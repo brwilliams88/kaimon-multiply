@@ -98,5 +98,6 @@ window.addEventListener('beforeinstallprompt', () => setTimeout(offer, 0));
 offer();
 document.getElementById('go').addEventListener('click', async () => { if (await promptInstall()) quick.innerHTML = '<h2>Installed!</h2><p>Open Kaimon from your Home Screen or app list.</p>'; });
 </script>
+<script type="module" src="js/core/cleanUrl.js"></script>
 </body>
 </html>

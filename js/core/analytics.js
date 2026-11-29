@@ -11,7 +11,8 @@
 // batches when online. Off switch: setOn(false), saved as 'kaimon.analytics' = 'off'.
 import { active, allProfiles } from './store.js';
 import { VERSION } from '../data/changelog.js';
-import { SHORT_TAG } from './urls.js';
+import { SHORT_TAG, SHORT_TEXT, dropTags } from './urls.js';
+export { dropTags };
 import { onSyncChange, status as syncStatus } from './sync.js';
 
 const SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
@@ -303,11 +304,14 @@ export function cleanPath(s) {
 // playkaimon.com redirect adds src=playkaimon first, so the last other tag wins
 // over it (see js/core/urls.js). Both come
 // off the address bar so a bookmark or home-screen icon doesn't keep them.
+// A visit through playkaimon.com also keeps ref_host = 'playkaimon.com', so
+// "Visits from playkaimon.com" counts it even when the link had its own tag.
 // A device seen before still gets the tag on this visit's open row (visitTag),
-// so a newsletter link counts returning players too.
+// so a newsletter link counts returning players too. Other parameters (like a
+// class code) stay in the address bar as they were.
 let visitTag = null;
 export function readRef(loc = location, referrer = (typeof document !== 'undefined' ? document.referrer : '')) {
-  let ref = null;
+  let ref = null, host = null;
   visitTag = null;
   try {
     const u = new URL(loc.href);
@@ -315,14 +319,14 @@ export function readRef(loc = location, referrer = (typeof document !== 'undefin
     if (tags.length) {
       const all = u.searchParams.getAll(tags[0]).map(cleanRef).filter(Boolean);
       ref = all.filter((t) => t !== SHORT_TAG).pop() || all[0] || null;
-      tags.forEach((k) => u.searchParams.delete(k));
-      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+      if (u.searchParams.getAll('src').map(cleanRef).includes(SHORT_TAG)) host = SHORT_TEXT;
+      history.replaceState(history.state, '', u.pathname + dropTags(u.search) + u.hash);
     }
   } catch { /* keep going */ }
   // First visit only: a device that already has an id was counted before.
   if (!isOn()) return ref;
-  if (ls.get(REF_KEY) || ls.get(ID_KEY)) { visitTag = ref; return ref; }
-  const src = ref ? { ref, host: null } : sourceOf(referrer, loc.host);
+  if (ls.get(REF_KEY) || ls.get(ID_KEY)) { visitTag = ref ? { ref, host } : null; return ref; }
+  const src = ref ? { ref, host } : sourceOf(referrer, loc.host);
   ls.set(REF_KEY, JSON.stringify({ ref: src.ref, host: src.host, land: cleanPath(loc.pathname), sent: 0 }));
   return src.ref;
 }
@@ -335,7 +339,7 @@ function trackOpen() {
     track('open', 1, {}, { ref, refHost: host, land: cleanPath(r.land) });
     ls.set(REF_KEY, JSON.stringify({ ...r, sent: 1 }));
   } else if (visitTag) {
-    track('open', 1, { back: 1 }, { ref: visitTag }); // a returning player opened a tagged link
+    track('open', 1, { back: 1 }, { ref: visitTag.ref, refHost: visitTag.host }); // a returning player opened a tagged link
   } else track('open', 1);
   visitTag = null;
 }

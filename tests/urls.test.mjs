@@ -57,6 +57,17 @@ test('the game never builds a link to the short address', () => {
   assert.ok(!JSON.stringify(mf).includes('playkaimon'));
 });
 
+test('the address bar loses only the tags', () => {
+  const d = an.dropTags;
+  assert.equal(d('?src=playkaimon&'), '');
+  assert.equal(d('?src=playkaimon'), '');
+  assert.equal(d('?code=X&src=playkaimon'), '?code=X');
+  assert.equal(d('?src=playkaimon&code=a%20b&'), '?code=a%20b');
+  assert.equal(d('?src=playkaimon&src=newsletter&ref=x'), '');
+  assert.equal(d('?code=X&&tab=2'), '?code=X&tab=2');
+  assert.equal(d(''), '');
+});
+
 test('?src= tags a new device, and a returning one only for this visit', () => {
   mem.clear();
   const loc = (q) => ({ href: 'https://brwilliams88.github.io/kaimon-multiply/' + q, host: 'brwilliams88.github.io', pathname: '/kaimon-multiply/' });
@@ -65,8 +76,14 @@ test('?src= tags a new device, and a returning one only for this visit', () => {
   // through playkaimon.com: the redirect's tag, or the link's own tag when it has one
   mem.clear();
   assert.equal(an.readRef(loc('?src=playkaimon&'), ''), 'playkaimon');
+  assert.equal(JSON.parse(mem.get('kaimon.ref')).host, 'playkaimon.com');
   mem.clear();
   assert.equal(an.readRef(loc('?src=playkaimon&src=newsletter'), ''), 'newsletter');
+  assert.equal(JSON.parse(mem.get('kaimon.ref')).host, 'playkaimon.com');
+  // a plain ?src= link is not counted as playkaimon.com
+  mem.clear();
+  an.readRef(loc('?src=newsletter'), '');
+  assert.equal(JSON.parse(mem.get('kaimon.ref')).host, null);
   // src wins over ref
   mem.clear();
   assert.equal(an.readRef(loc('?ref=whatsapp&src=newsletter'), ''), 'newsletter');

@@ -23,3 +23,15 @@ export const SHORT_TAG = 'playkaimon';
 
 // The short address as words: "playkaimon.com".
 export const SHORT_TEXT = SHORT_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+// The query without src= and ref= pairs, every other pair exactly as it was, and
+// no leftover "?" or "&" ('?src=playkaimon&' -> '', '?code=X&src=a' -> '?code=X').
+export function dropTags(search) {
+  const keep = String(search || '').replace(/^\?/, '').split('&').filter((pair) => {
+    if (!pair) return false;
+    let k = pair.split('=')[0];
+    try { k = decodeURIComponent(k.replace(/\+/g, ' ')); } catch { /* keep as typed */ }
+    return k !== 'src' && k !== 'ref';
+  });
+  return keep.length ? '?' + keep.join('&') : '';
+}

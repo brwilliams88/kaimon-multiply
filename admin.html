@@ -62,6 +62,8 @@ button, input { font: inherit; color: inherit; }
 .panel h2 { margin: 0 0 2px; font-size: 20px; }
 .panel .sub { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
 .panel .sub-h { margin: 20px 0 2px; font-size: 16px; }
+.short-box { display: flex; flex-direction: column; gap: 2px; margin: 0 0 14px; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 14px; background: #EEF6FF; }
+.short-box span { font-size: 14px; color: var(--ink-2); }
 .panel .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .linkbtn { border: 0; background: none; color: #1E6FD9; font-weight: 700; font-size: 14px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
 .chart { position: relative; }
@@ -312,6 +314,9 @@ function lineChart(id, rows, { label = '' } = {}) {
   });
   return `<div class="chart" id="${id}">${s}</svg></div>`;
 }
+// Visits through playkaimon.com (the redirect tags them; see js/core/urls.js).
+const shortLine = (x) => `<div class="short-box"><b>Visits from playkaimon.com</b><span>${(x?.visits || 0).toLocaleString()} visit${x?.visits === 1 ? '' : 's'}: ${x?.new || 0} new player${x?.new === 1 ? '' : 's'}, ${x?.back || 0} returning</span></div>`;
+
 // Class beta links (?ref=class or class-<code>), added up across class codes.
 function classTotal(list) {
   const n = (list || []).filter((x) => /^class(-[a-z0-9]{1,12})?$/.test(String(x.name))).reduce((a, x) => a + (+x.devices || 0), 0);
@@ -367,7 +372,7 @@ function render(s, fb) {
   ${tableOpen ? `<section class="card panel" style="margin-bottom:18px;overflow:auto"><table class="data"><thead><tr><th>Day</th><th>Players</th><th>New</th><th>Opens</th><th>Minutes</th><th>Rounds</th><th>Cards</th></tr></thead><tbody>${daily.slice().reverse().map((d) => `<tr><td>${esc(dayLabel(d.day))}</td><td>${fmt(d.players)}</td><td>${fmt(d.new_devices)}</td><td>${fmt(d.opens)}</td><td>${fmt(d.minutes)}</td><td>${fmt(d.rounds)}</td><td>${fmt(d.cards)}</td></tr>`).join('')}</tbody></table></section>` : ''}
 
   <section class="lists">
-    <div class="card panel" id="sources"><h2>Sources</h2><p class="sub">Where new players came from: a shared link, or the site that sent them</p>${classTotal(s.refs)}${ranked(s.refs, 'No new players yet.')}<h3 class="sub-h">Tagged visits</h3><p class="sub">Players who were already playing and opened a tagged link, like playkaimon.com/?src=newsletter</p>${ranked(s.visits || [], 'None yet.')}</div>
+    <div class="card panel" id="sources"><h2>Sources</h2>${shortLine(s.short)}<p class="sub">Where new players came from: a shared link, or the site that sent them</p>${classTotal(s.refs)}${ranked(s.refs, 'No new players yet.')}<h3 class="sub-h">Tagged visits</h3><p class="sub">Players who were already playing and opened a tagged link, like playkaimon.com/?src=newsletter</p>${ranked(s.visits || [], 'None yet.')}</div>
     <div class="card panel"><h2>Landing pages</h2><p class="sub">The page new players first opened</p>${ranked(s.lands, 'No new players yet.')}</div>
     <div class="card panel"><h2>Devices</h2><p class="sub">Players by device</p>${ranked(s.os)}</div>
     <div class="card panel"><h2>Browsers</h2><p class="sub">Players by browser</p>${ranked(s.browsers)}</div>

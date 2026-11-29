@@ -796,7 +796,7 @@ async function loadMaker(box) {
       <p class="note">Only you see this tab. Updated ${new Date(sm.generated_at || Date.now()).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.</p>
       <div class="mk-tiles">${tiles.map(([v, l, x]) => `<div class="mk-tile"><b>${v}</b><span>${l}</span><small>${x}</small></div>`).join('')}</div>
       <div class="mk-cols">
-        <div><h3>Where new players came from</h3>${list(sm.refs, 'No new players yet.')}${sm.visits?.length ? `<h3>Tagged visits</h3>${list(sm.visits, '')}` : ''}</div>
+        <div><h3>Visits from playkaimon.com</h3><p class="note">${sm.short?.visits || 0} visits: ${sm.short?.new || 0} new players, ${sm.short?.back || 0} returning</p><h3>Where new players came from</h3>${list(sm.refs, 'No new players yet.')}${sm.visits?.length ? `<h3>Tagged visits</h3>${list(sm.visits, '')}` : ''}</div>
         <div><h3>Devices</h3>${list(sm.os, 'None yet.')}</div>
       </div>
       <div class="row"><button class="btn-chunky btn-sm" type="button" data-mk-refresh>Refresh</button><button class="btn-chunky btn-primary btn-sm" type="button" data-mk-full>Open full dashboard</button></div>`;
