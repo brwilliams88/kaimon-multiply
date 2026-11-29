@@ -54,6 +54,7 @@ export const COLLECTED = [
   'Time zone, and the local day and hour of play',
   'App opens, rounds, battles, catches and minutes played',
   'Where the game was first opened from: a shared link tag, or the site name only (like linkedin.com), and the page it opened on',
+  'The tag on a link the game was opened from, like "newsletter" (just the tag, nothing else from the link)',
 ];
 
 export function analyticsId() {
@@ -297,18 +298,26 @@ export function cleanPath(s) {
   return /^\/[A-Za-z0-9._~\/-]{0,79}$/.test(p) ? p : null;
 }
 
+// A link tag: ?src=newsletter or ?ref=whatsapp (src wins if both). Both come
+// off the address bar so a bookmark or home-screen icon doesn't keep them.
+// A device seen before still gets the tag on this visit's open row (visitTag),
+// so a newsletter link counts returning players too.
+let visitTag = null;
 export function readRef(loc = location, referrer = (typeof document !== 'undefined' ? document.referrer : '')) {
   let ref = null;
+  visitTag = null;
   try {
     const u = new URL(loc.href);
-    if (u.searchParams.has('ref')) {
-      ref = cleanRef(u.searchParams.get('ref'));
-      u.searchParams.delete('ref');
+    const tags = ['src', 'ref'].filter((k) => u.searchParams.has(k));
+    if (tags.length) {
+      ref = cleanRef(u.searchParams.get(tags[0]));
+      tags.forEach((k) => u.searchParams.delete(k));
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
     }
   } catch { /* keep going */ }
   // First visit only: a device that already has an id was counted before.
-  if (!isOn() || ls.get(REF_KEY) || ls.get(ID_KEY)) return ref;
+  if (!isOn()) return ref;
+  if (ls.get(REF_KEY) || ls.get(ID_KEY)) { visitTag = ref; return ref; }
   const src = ref ? { ref, host: null } : sourceOf(referrer, loc.host);
   ls.set(REF_KEY, JSON.stringify({ ref: src.ref, host: src.host, land: cleanPath(loc.pathname), sent: 0 }));
   return src.ref;
@@ -318,8 +327,13 @@ function trackOpen() {
   const r = ls.json(REF_KEY, null);
   const ref = r && !r.sent ? cleanRef(r.ref) : null;
   const host = ref && /^[a-z0-9.-]{1,80}$/.test(r.host || '') ? r.host : null;
-  track('open', 1, {}, ref ? { ref, refHost: host, land: cleanPath(r.land) } : {});
-  if (ref) ls.set(REF_KEY, JSON.stringify({ ...r, sent: 1 }));
+  if (ref) {
+    track('open', 1, {}, { ref, refHost: host, land: cleanPath(r.land) });
+    ls.set(REF_KEY, JSON.stringify({ ...r, sent: 1 }));
+  } else if (visitTag) {
+    track('open', 1, { back: 1 }, { ref: visitTag }); // a returning player opened a tagged link
+  } else track('open', 1);
+  visitTag = null;
 }
 
 // ------------------------------------------------------------------ start

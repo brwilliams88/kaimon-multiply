@@ -36,6 +36,8 @@
 .share-quick[data-quick="whatsapp"] svg { color: #1FA855; }
 .share-quick:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 
+.sheet .share-easy { margin: 0; font-size: 17px; color: var(--ink-2); text-align: center; }
+.sheet .share-easy b { color: var(--ink); font-weight: 700; letter-spacing: .01em; }
 .sheet .share-note { margin: 0; font-size: 15px; color: var(--ink-2); text-align: center; }
 
 @media (prefers-reduced-motion: reduce) { .share-copy.copied svg { animation: none; } }

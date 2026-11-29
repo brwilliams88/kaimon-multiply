@@ -7,6 +7,7 @@ import { esc, sheet, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { qrSvg } from '../core/qr.js';
 import { shareUrl } from './share.js';
+import { SHORT_TEXT } from '../core/urls.js';
 
 const SUBJECT = 'Kaimon Multiply';
 
@@ -78,7 +79,6 @@ function loadCss() {
 export async function openPlayElsewhere(opts = {}) {
   await loadCss();
   const url = shareUrl('device');
-  const pretty = shareUrl().replace(/^https?:\/\//, '').replace(/\/$/, '');
   const canShare = typeof navigator.share === 'function';
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   const mail = `mailto:?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(url)}`;
@@ -86,7 +86,7 @@ export async function openPlayElsewhere(opts = {}) {
   const sh = sheet(`<div class="pe">
     <h2>Play on another device</h2>
     <p class="pe-sub">Point the other device's camera at the code, then tap the link that pops up.</p>
-    <figure class="pe-qr">${qrSvg(url, { label: 'QR code for the Kaimon Multiply link' })}<figcaption>${esc(pretty)}</figcaption></figure>
+    <figure class="pe-qr">${qrSvg(url, { label: 'QR code for the Kaimon Multiply link' })}<figcaption>Or type <b>${esc(SHORT_TEXT)}</b></figcaption></figure>
     <div class="pe-actions">
       <button class="btn-chunky btn-primary pe-btn" data-copy aria-live="polite">${ICON.copy}<span>Copy link</span></button>
       ${canShare
@@ -113,7 +113,7 @@ export async function openPlayElsewhere(opts = {}) {
       copyBtn.innerHTML = `${ICON.check}<span>Copied!</span>`;
       clearTimeout(reset);
       reset = setTimeout(() => { copyBtn.classList.remove('copied'); copyBtn.innerHTML = `${ICON.copy}<span>Copy link</span>`; }, 2000);
-    } else toast(`Couldn’t copy. The link is ${pretty}`, 4000);
+    } else toast(`Couldn’t copy. On the other device, type ${SHORT_TEXT}`, 4000);
   });
   sh.el.querySelector('[data-send]')?.addEventListener('click', async () => {
     sfx.tap();

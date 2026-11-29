@@ -1,7 +1,17 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '1.2.1';
+export const VERSION = '1.2.2';
 
 export const CHANGELOG = [
+  {
+    version: '1.2.2',
+    date: '2026-11-28',
+    title: "An easy address: playkaimon.com",
+    items: [
+      "The game has an easy address: playkaimon.com. Type it on any phone, tablet or computer to play.",
+      "Share the game and Play on another device now show playkaimon.com, so it's easy to tell a friend.",
+      "The class letter says \"Scan to play, or type playkaimon.com\".",
+    ],
+  },
   {
     version: '1.2.1',
     date: '2026-11-22',

@@ -1,0 +1,20 @@
+// The game's web addresses, in one place.
+//
+// APP_URL is the game's real, permanent home. Every link the game makes (share
+// links, class links, QR codes, sign-in redirects) is built from it, so installed
+// home-screen apps, saved progress and sign-ins never move.
+//
+// SHORT_URL is the easy address for people to read or type. It is a redirect run
+// outside this repo (Cloudflare): playkaimon.com/<path>?<query> goes to
+// APP_URL<path>?<query>. Use it only as words on screen, never as a link the
+// game builds, so nothing breaks if the domain ever lapses.
+//
+// To move the game's home later, change APP_URL here, then the copies that can't
+// import this file: the canonical and og: tags in index.html, install.html,
+// privacy.html and classroom.html, README.md, supabase/templates/, and APP_URL /
+// NEWS_APP in tools/apps-script/. tests/urls.test.mjs lists any that drift.
+export const APP_URL = 'https://brwilliams88.github.io/kaimon-multiply/';
+export const SHORT_URL = 'https://playkaimon.com';
+
+// The short address as words: "playkaimon.com".
+export const SHORT_TEXT = SHORT_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');

@@ -28,6 +28,7 @@ import { reportPanelHTML, bindReportPanel } from './reportPanel.js';
 import { offlineChipHTML, offlinePanelHTML, bindOfflinePanel, pendingNote, outboxPillHTML } from './offline.js';
 import { isOnline, onOfflineChange } from '../core/offline.js';
 import { calmModeRow } from './lightning.js'; // [systems] Calm mode
+import { SHORT_TEXT } from '../core/urls.js';
 
 
 let unlockedUntil = 0;
@@ -494,7 +495,7 @@ function drawMain(root, go) {
           <h2>Install on this device</h2>
           ${canPromptInstall() && !isInstalled() ? '<button class="btn-chunky btn-primary" data-install>Install Kaimon</button>' : ''}
           ${installHelpHTML()}
-          <div class="row"><span class="note">For another device, open <strong>brwilliams88.github.io/kaimon-multiply</strong> there, or scan a code.</span><button class="btn-chunky btn-sm" data-elsewhere>Play on another device</button></div>
+          <div class="row"><span class="note">For another device, type <strong>${SHORT_TEXT}</strong> there, or scan a code.</span><button class="btn-chunky btn-sm" data-elsewhere>Play on another device</button></div>
           ${isInstalled() ? '<div class="row"><span class="note">Kaimon got a new app icon in v0.5.0.</span><button class="btn-chunky btn-sm" data-newicon>New icon help</button></div>' : ''}
         </div>
 
@@ -795,7 +796,7 @@ async function loadMaker(box) {
       <p class="note">Only you see this tab. Updated ${new Date(sm.generated_at || Date.now()).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.</p>
       <div class="mk-tiles">${tiles.map(([v, l, x]) => `<div class="mk-tile"><b>${v}</b><span>${l}</span><small>${x}</small></div>`).join('')}</div>
       <div class="mk-cols">
-        <div><h3>Where new players came from</h3>${list(sm.refs, 'No new players yet.')}</div>
+        <div><h3>Where new players came from</h3>${list(sm.refs, 'No new players yet.')}${sm.visits?.length ? `<h3>Tagged visits</h3>${list(sm.visits, '')}` : ''}</div>
         <div><h3>Devices</h3>${list(sm.os, 'None yet.')}</div>
       </div>
       <div class="row"><button class="btn-chunky btn-sm" type="button" data-mk-refresh>Refresh</button><button class="btn-chunky btn-primary btn-sm" type="button" data-mk-full>Open full dashboard</button></div>`;

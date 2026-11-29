@@ -8,7 +8,9 @@
 // device and is never sent anywhere. No store import here, so classroom.html
 // can use these helpers without touching the game's save.
 
-export const GAME_URL = 'https://brwilliams88.github.io/kaimon-multiply/';
+import { APP_URL } from './urls.js';
+
+export const GAME_URL = APP_URL;
 export const CODE_MAX = 12;
 const KEY = 'kaimon.classBeta'; // 'due' | 'seen'
 

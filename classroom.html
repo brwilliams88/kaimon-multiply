@@ -127,11 +127,11 @@
           <li>The game counts simple things, like rounds played and a rough city, to see what's working. Never emails, real names or photos. A grown-up can turn this off in Grown-ups.</li>
         </ul>
       </div>
-      <figure class="l-qr"><div class="qr" data-qr></div><figcaption><b>Scan to play</b><span><span class="nb">brwilliams88.github.io/</span><wbr><span class="nb">kaimon-multiply</span></span></figcaption></figure>
+      <figure class="l-qr"><div class="qr" data-qr></div><figcaption><b>Scan to play</b><span>or type <span class="nb" data-short>playkaimon.com</span></span></figcaption></figure>
     </div>
     <footer class="l-foot">
       <p><b>This is an early beta.</b> Tell us what you think: in the game, open Menu, then Send feedback.</p>
-      <p>Privacy, in full: <span class="nb">brwilliams88.github.io/</span><wbr><span class="nb">kaimon-multiply/</span><wbr><span class="nb">privacy.html</span></p>
+      <p>Privacy, in full: <span class="nb"><span data-short>playkaimon.com</span>/privacy.html</span></p>
     </footer>
   </article>
 
@@ -141,12 +141,14 @@
 <script type="module">
 import { qrSvg } from './js/core/qr.js';
 import { classLink, cleanCode } from './js/core/classBeta.js';
+import { SHORT_TEXT } from './js/core/urls.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const params = new URLSearchParams(location.search);
 let code = cleanCode(params.get('code'));
 const codeIn = $('[data-code]');
+$$('[data-short]').forEach((el) => { el.textContent = SHORT_TEXT; });
 
 function paint() {
   const url = classLink(code);

@@ -11,7 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://brwilliams88.github.io/kaimon-multiply/">brwilliams88.github.io/kaimon-multiply</a><br>
+  <b>Play at <a href="https://playkaimon.com">playkaimon.com</a></b><br>
+  <sub>The game's home is <a href="https://brwilliams88.github.io/kaimon-multiply/">brwilliams88.github.io/kaimon-multiply</a>; playkaimon.com is the easy address that takes you there.</sub><br>
   <sub>Free · No ads · No account needed · Works offline · iPad, iPhone, Android, Chromebook</sub>
 </p>
 
@@ -74,7 +75,7 @@ The short version, from the [Privacy page](https://brwilliams88.github.io/kaimon
 
 ## Install on a phone, tablet or Chromebook
 
-Open [the game](https://brwilliams88.github.io/kaimon-multiply/), then:
+Open [the game](https://brwilliams88.github.io/kaimon-multiply/) (or type **playkaimon.com**), then:
 
 - **iPad or iPhone:** tap **Share**, then **Add to Home Screen**.
 - **Android:** tap the menu, then **Install app**.

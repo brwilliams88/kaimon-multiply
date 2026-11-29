@@ -2,9 +2,10 @@
 // shared: never a trainer's name, progress or anything else from this device.
 import { esc, sheet, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
+import { APP_URL, SHORT_TEXT } from '../core/urls.js';
 
 // Always share the public address, even from a test copy or the installed app.
-const PUBLIC_URL = 'https://brwilliams88.github.io/kaimon-multiply/';
+const PUBLIC_URL = APP_URL;
 // ref tags the link with where it was shared (share, link, email, text, whatsapp); see js/core/analytics.js.
 export const shareUrl = (ref) => { const u = document.querySelector('link[rel="canonical"]')?.href || PUBLIC_URL; return ref ? u + (u.includes('?') ? '&' : '?') + 'ref=' + encodeURIComponent(ref) : u; };
 
@@ -80,6 +81,7 @@ export function shareSheet(opts = {}) {
     </figure>
     <button class="btn-chunky btn-primary btn-xl share-copy" data-copy aria-live="polite">${ICON.copy}<span>Copy link</span></button>
     <div class="share-quicks">${quick}</div>
+    <p class="share-easy">Tell a friend: <b>${esc(SHORT_TEXT)}</b></p>
     <p class="share-note">Only the link is shared. Nothing about your trainers leaves this device.</p>
   </div>`, { ...opts, cls: 'share-sheet', x: true });
 
