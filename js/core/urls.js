@@ -16,5 +16,10 @@
 export const APP_URL = 'https://brwilliams88.github.io/kaimon-multiply/';
 export const SHORT_URL = 'https://playkaimon.com';
 
+// The redirect adds ?src=playkaimon to every visit, ahead of any tag in the link
+// itself (playkaimon.com/?src=newsletter arrives as ?src=playkaimon&src=newsletter).
+// Analytics keeps the more specific tag, or this one when there is no other.
+export const SHORT_TAG = 'playkaimon';
+
 // The short address as words: "playkaimon.com".
 export const SHORT_TEXT = SHORT_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');

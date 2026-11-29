@@ -11,6 +11,7 @@
 // batches when online. Off switch: setOn(false), saved as 'kaimon.analytics' = 'off'.
 import { active, allProfiles } from './store.js';
 import { VERSION } from '../data/changelog.js';
+import { SHORT_TAG } from './urls.js';
 import { onSyncChange, status as syncStatus } from './sync.js';
 
 const SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
@@ -298,7 +299,9 @@ export function cleanPath(s) {
   return /^\/[A-Za-z0-9._~\/-]{0,79}$/.test(p) ? p : null;
 }
 
-// A link tag: ?src=newsletter or ?ref=whatsapp (src wins if both). Both come
+// A link tag: ?src=newsletter or ?ref=whatsapp (src wins if both). The
+// playkaimon.com redirect adds src=playkaimon first, so the last other tag wins
+// over it (see js/core/urls.js). Both come
 // off the address bar so a bookmark or home-screen icon doesn't keep them.
 // A device seen before still gets the tag on this visit's open row (visitTag),
 // so a newsletter link counts returning players too.
@@ -310,7 +313,8 @@ export function readRef(loc = location, referrer = (typeof document !== 'undefin
     const u = new URL(loc.href);
     const tags = ['src', 'ref'].filter((k) => u.searchParams.has(k));
     if (tags.length) {
-      ref = cleanRef(u.searchParams.get(tags[0]));
+      const all = u.searchParams.getAll(tags[0]).map(cleanRef).filter(Boolean);
+      ref = all.filter((t) => t !== SHORT_TAG).pop() || all[0] || null;
       tags.forEach((k) => u.searchParams.delete(k));
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
     }

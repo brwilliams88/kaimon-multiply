@@ -62,6 +62,11 @@ test('?src= tags a new device, and a returning one only for this visit', () => {
   const loc = (q) => ({ href: 'https://brwilliams88.github.io/kaimon-multiply/' + q, host: 'brwilliams88.github.io', pathname: '/kaimon-multiply/' });
   assert.equal(an.readRef(loc('?src=Newsletter'), ''), 'newsletter');
   assert.equal(JSON.parse(mem.get('kaimon.ref')).ref, 'newsletter');
+  // through playkaimon.com: the redirect's tag, or the link's own tag when it has one
+  mem.clear();
+  assert.equal(an.readRef(loc('?src=playkaimon&'), ''), 'playkaimon');
+  mem.clear();
+  assert.equal(an.readRef(loc('?src=playkaimon&src=newsletter'), ''), 'newsletter');
   // src wins over ref
   mem.clear();
   assert.equal(an.readRef(loc('?ref=whatsapp&src=newsletter'), ''), 'newsletter');
