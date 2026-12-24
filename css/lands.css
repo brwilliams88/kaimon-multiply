@@ -176,6 +176,7 @@
 .story-gift .kart { position: relative; width: min(70%, 220px); height: 82%; }
 .story .kart img { width: 100%; height: 100%; object-fit: contain; }
 .story-burst { position: absolute; width: 290px; max-width: 90%; }
+.story-foot.end { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 8px 16px 20px; background: linear-gradient(rgba(255, 253, 246, 0), #FFFDF6 10px); }
 .story-k { display: flex; align-items: flex-end; gap: 10px; }
 .story-teacher { flex: none; width: clamp(84px, 24vw, 130px); }
 .story-teacher img { display: block; width: 100%; height: auto; }
