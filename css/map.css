@@ -19,7 +19,7 @@
 .wm-plate { height: calc(var(--h) * var(--u)); }
 .wm-bridge-art { transform: skewY(var(--tilt)); filter: drop-shadow(0 calc(2.5 * var(--u)) 0 rgba(20, 60, 110, .28)); }
 .wm-land { position: absolute; inset: 0; pointer-events: none; }
-.wm-land, .wm-globe, .wm-mystery { transition: opacity .22s; }
+.wm-land, .wm-globe, .wm-mystery, .wm-isle, .wm-hint { transition: opacity .22s; }
 .wm-land[inert] { opacity: 0; } /* the edge of the other land peeks in, without its buttons. A land's spots fade as one. */
 /* The welcome deck shows the map as a picture: its spots are all switched off, and the land it is looking at keeps its names. */
 .w2-map[data-at="mul"] [data-land-spots="mul"], .w2-map[data-at="div"] [data-land-spots="div"] { opacity: 1; }
@@ -214,6 +214,45 @@
 .wm-mystery-pic { display: block; width: 100%; opacity: .92; }
 .wm-mystery b { position: absolute; left: 61%; top: 13.5%; translate: -50% -50%; rotate: -6deg; font-size: calc(var(--w) * .16 * var(--u)); line-height: 1; font-weight: 700; color: #5B4BB0; }
 .wm-stage.world .wm-mystery { opacity: 1; pointer-events: auto; }
+/* The Isle of X, once the fog has lifted: the painted island, a small flag with the letter x
+   (drawn by the game) and its name. The whole thing is the button: Bridgeon takes you there. */
+.wm-isle { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); min-width: calc(48px / var(--zw)); min-height: calc(48px / var(--zw)); translate: -50% -50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--ink); opacity: 0; pointer-events: none; }
+.wm-isle-in { position: relative; display: block; width: calc(var(--w) * var(--u)); }
+.wm-isle-pic { display: block; width: 100%; }
+.wm-xflag { position: absolute; left: 60%; top: -24%; width: 34%; height: auto; display: block; transform-origin: 16% 100%; }
+.wm-isle-glint { position: absolute; left: 44%; top: 58%; width: 22%; opacity: 0; animation: wmTwinkle 4.4s 2.4s ease-in-out infinite; }
+.wm-fog { position: absolute; left: -12%; top: 8%; width: 124%; max-width: none; opacity: 0; pointer-events: none; }
+.wm-isle .wm-isle-name { position: absolute; left: 50%; top: 100%; margin: 0; padding: 0; min-width: 0; border: 0; border-radius: 0; background: none; box-shadow: none; white-space: nowrap; font-size: 14px; line-height: 1; scale: calc(1 / var(--zw)); translate: -50% 0; transform-origin: 50% 0; -webkit-text-stroke: 5px #fff; paint-order: stroke fill; }
+.wm-stage.world .wm-isle { opacity: 1; pointer-events: auto; }
+.wm-isle:active .wm-isle-in { translate: 0 calc(2px / var(--zw)); }
+.wm-isle:focus-visible { outline: 0; } .wm-isle:focus-visible .wm-isle-in { outline: calc(4px / var(--zw)) solid var(--coral); outline-offset: calc(3px / var(--zw)); border-radius: 30%; }
+/* On a land's view a small chip in the corner says where the island went: it zooms out. */
+.wm-hint { position: absolute; z-index: 1; right: 6px; top: 56px; min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); }
+.wm-hint span { display: flex; align-items: center; gap: 3px; padding: 3px 7px 4px 10px; border: 2.5px solid var(--ink); border-radius: 99px; background: #FFFBEF; box-shadow: 0 3px 0 var(--ink); font-size: 13px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.wm-hint svg { width: 14px; height: 14px; display: block; }
+.wm-hint:active span { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.wm-hint:focus-visible { outline: 0; } .wm-hint:focus-visible span { outline: 4px solid var(--coral); outline-offset: 2px; }
+.wm-stage:is(.world, .trip, .ride) .wm-hint { opacity: 0; pointer-events: none; }
+@container (min-width: 600px) { .wm-hint { right: 12px; top: 66px; } .wm-hint span { font-size: 15px; padding: 4px 9px 5px 12px; } .wm-hint svg { width: 16px; height: 16px; } .wm-isle .wm-isle-name { font-size: 17px; } }
+/* The fog lifts (once): it thins and blows away, the island pops up and its flag unfurls. */
+.wm-stage.lift .wm-fog { animation: wmFogOff 1.5s .5s ease-in both; }
+.wm-stage.lift .wm-isle-pic { animation: wmIsleUp 1s .9s cubic-bezier(.3, 1.5, .5, 1) both; }
+.wm-stage.lift :is(.wm-xflag, .wm-isle-name) { animation: wmFlagUp .5s 1.75s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes wmFogOff { 0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } 100% { opacity: 0; transform: translate3d(34%, -22%, 0) scale(1.5); } }
+@keyframes wmIsleUp { 0% { opacity: 0; transform: translateY(18%) scale(.6); } 100% { opacity: 1; transform: none; } }
+@keyframes wmFlagUp { 0% { opacity: 0; transform: scale(.2); } 100% { opacity: 1; transform: none; } }
+/* The ride there: Bridgeon comes up at the bridge and swims out to the island (the three
+   places are set by map.js). Everything else holds still. */
+.wm-rider { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; opacity: 0; pointer-events: none; transform: translate3d(calc(var(--r0x) * var(--u)), calc(var(--r0y) * var(--u)), 0) scale(.4); }
+.wm-stage.ride .wm-rider { animation: wmRide 1.5s both; }
+.wm-stage.ride :is(.wm-bridgeon, .wm-info) { opacity: 0; }
+@keyframes wmRide {
+  0% { opacity: 0; transform: translate3d(calc(var(--r0x) * var(--u)), calc((var(--r0y) + 12) * var(--u)), 0) rotate(0deg) scale(.4); animation-timing-function: cubic-bezier(.3, 1.3, .5, 1); }
+  16% { opacity: 1; transform: translate3d(calc(var(--r0x) * var(--u)), calc(var(--r0y) * var(--u)), 0) rotate(-6deg) scale(1); animation-timing-function: cubic-bezier(.5, 0, .6, 1); }
+  56% { opacity: 1; transform: translate3d(calc(var(--r1x) * var(--u)), calc(var(--r1y) * var(--u)), 0) rotate(-16deg) scale(.86); animation-timing-function: cubic-bezier(.3, 0, .4, 1); }
+  90% { opacity: 1; transform: translate3d(calc(var(--r2x) * var(--u)), calc(var(--r2y) * var(--u)), 0) rotate(-4deg) scale(.62); }
+  100% { opacity: 0; transform: translate3d(calc(var(--r2x) * var(--u)), calc(var(--r2y) * var(--u)), 0) rotate(0deg) scale(.4); }
+}
 .wm-mystery:focus-visible { outline: 0; } .wm-mystery:focus-visible .wm-mystery-pic { outline: calc(4px / var(--zw)) solid var(--coral); outline-offset: calc(3px / var(--zw)); border-radius: 30%; }
 
 /* A spot's sheet. */
@@ -254,33 +293,65 @@ span.wms-art { display: grid; place-items: center; }
 /* The fare card: the captain's hat on the S.S. Equals, a fact the trainer knows, its twin to
    answer, and a number pad. */
 .wf { gap: 8px; }
-.wf-top { height: 104px; overflow: hidden; background: #2FB6EA; }
-.wf-ship { position: absolute; left: 50%; bottom: 4px; width: 104px; translate: -50% 0; display: block; }
+.wf-top { height: 84px; overflow: hidden; background: #2FB6EA; }
+.wf-ship { position: absolute; left: 50%; bottom: 3px; width: 88px; translate: -50% 0; display: block; }
 .wf-boat { display: block; width: 100%; }
-.wf-hat { position: absolute; left: 47%; top: -3px; width: 40px; translate: -50% 0; rotate: -8deg; display: block; }
-.wf-q { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.wf-hat { position: absolute; left: 47%; top: -3px; width: 34px; translate: -50% 0; rotate: -8deg; display: block; }
+/* The ticket: what the fare is on the left, what paying it earns on the stub. A right answer
+   stamps it and fills the sail. */
+.wf-ticket { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; border: 3px solid var(--ink); border-radius: 16px; background: #FFFBEF; box-shadow: 0 4px 0 var(--ink); }
+.wf-tk { display: grid; align-content: center; gap: 2px; padding: 8px 12px; min-width: 0; }
+.wf-tk strong { font-size: 19px; line-height: 1.1; }
+.wf-tk small { font-size: 15px; font-weight: 600; line-height: 1.15; color: var(--ink-2); }
+.wf-prize { display: flex; align-items: center; gap: 7px; padding: 8px 12px 8px 11px; border-left: 3px dashed var(--ink); border-radius: 0 12px 12px 0; background: #E4F1FC; color: var(--ink); transition: background-color .25s; }
+.wf-prize > span { display: grid; gap: 1px; }
+.wf-prize strong { font-size: 15px; line-height: 1.1; white-space: nowrap; }
+.wf-prize small { font-size: 17px; font-weight: 700; line-height: 1.1; color: var(--coral-ink); white-space: nowrap; }
+.wf-sail { flex: none; width: 34px; height: 34px; display: block; }
+.wf-sail-fill { fill: #fff; transform-box: fill-box; transform-origin: 0 100%; transition: fill .3s; }
+.wf-gust { opacity: .28; }
+.wf-stamp { position: absolute; left: 50%; top: 50%; padding: 1px 12px 3px; border: 3.5px solid var(--coral-ink); border-radius: 10px; background: rgba(255, 251, 239, .9); color: var(--coral-ink); font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: .04em; text-transform: uppercase; translate: -50% -50%; rotate: -11deg; opacity: 0; scale: 2.2; pointer-events: none; }
+.wf.right .wf-stamp { opacity: 1; scale: 1; transition: scale .22s cubic-bezier(.3, 1.4, .5, 1), opacity .12s; }
+.wf.right .wf-prize { background: var(--sun); }
+.wf.right .wf-sail-fill { fill: #fff; animation: wfSail .6s .15s cubic-bezier(.3, 1.5, .5, 1) both; }
+.wf.right .wf-gust { opacity: 1; animation: wfGust .9s .2s ease-out 2; }
+.wf.right .wf-tk { opacity: .55; }
+@keyframes wfSail { 0% { transform: scaleX(.3); } 100% { transform: scaleX(1.12); } }
+@keyframes wfGust { 0% { transform: translateX(-5px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateX(6px); opacity: 0; } }
+.wf-q { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 2px; }
 .wf p:is(.wf-know, .wf-eq) { margin: 0; display: flex; align-items: center; justify-content: center; gap: .24em; font-weight: 700; line-height: 1.1; white-space: nowrap; }
-.wf p.wf-know { font-size: 25px; color: var(--ink-2); }
+.wf p.wf-know { font-size: 24px; color: var(--ink-2); }
 .wf-know .ans { color: inherit; }
 .wf-so { margin-left: .5em; padding: 1px 11px 3px; border-radius: 99px; background: var(--sun); color: var(--ink); font-size: .74em; }
-.wf p.wf-eq { padding: .1em .5em .14em; border: 3.5px solid var(--ink); border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--ink); font-size: 42px; }
+.wf p.wf-eq { padding: .1em .5em .14em; border: 3.5px solid var(--ink); border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--ink); font-size: 40px; }
 .wf :is(.wf-know, .wf-eq) :is(.times, .eq) { font-size: 1em; margin: 0; color: inherit; -webkit-text-stroke: 0; }
 .wf :is(.wf-know, .wf-eq) .op-div { --op-sw: 0; width: .8em; height: .8em; }
 .wf .wf-eq .answer-val { min-width: 1.5em; height: 1.16em; padding: 0 .1em; display: grid; place-items: center; border: 3px dashed var(--ink); border-radius: 12px; background: #FFF3C4; font-size: 1em; letter-spacing: 0; }
 .wf .wf-eq .answer-val.empty::before { content: attr(data-ph); color: rgba(20, 33, 61, .3); }
 .wf .wf-eq .ans { padding: 0 .24em; border-radius: 12px; background: #D6F2D9; color: var(--grass-ink); font-size: 1em; }
 .wf.wrong .wf-eq .ans { background: #FFE2A8; color: var(--ink); }
-.wf p.wf-say { margin: 2px 0 0; text-align: center; font-size: 19px; font-weight: 700; }
+.wf p.wf-say { margin: 2px 0 0; text-align: center; font-size: 20px; font-weight: 700; }
 .wf-say:empty { display: none; }
 .wf.right .wf-say { color: var(--grass-ink); }
 .wf-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; width: min(100%, 320px); margin: 4px auto 0; }
-.wf-pad[hidden] { display: none; }
+.wf :is(.wf-pad, .wf-go, .wf-skip)[hidden] { display: none; }
 .wf-pad .key { height: 46px; font-size: 25px; border-radius: 14px; }
 .wf-pad .key svg { width: 30px; height: 24px; display: block; margin: auto; }
-.wf-skip { width: 100%; min-height: 48px; margin-top: 2px; font-size: 19px; }
-.wf-skip.btn-primary { min-height: 58px; font-size: 22px; }
+.wf-go { width: 100%; min-height: 58px; margin-top: 2px; font-size: 22px; }
+/* Skipping is allowed and quiet: a small link, not a button. */
+.wf-skip { align-self: center; min-height: 44px; margin: -4px 0 -8px; padding: 0 18px; border: 0; background: none; color: var(--ink-2); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.wf-skip:focus-visible { outline: 3px solid var(--coral); outline-offset: -6px; border-radius: 12px; }
 /* A short screen: the picture steps aside so the whole card shows without scrolling. */
-@media (max-height: 640px) { .wf { gap: 6px; } .wf-top { display: none; } .wf-pad .key { height: 38px; font-size: 22px; } .wf p.wf-eq { font-size: 34px; } .wf p.wf-know { font-size: 21px; } .sheet .wf .wms-what { font-size: 16px; } .wf-skip { min-height: 44px; } }
+@media (max-height: 640px) { .wf { gap: 6px; } .wf-top { display: none; } .wf-pad .key { height: 36px; font-size: 22px; } .wf p.wf-eq { font-size: 32px; } .wf p.wf-know { font-size: 20px; } .wf-tk { padding: 5px 10px; } .wf-tk strong { font-size: 17px; } .wf-tk small { font-size: 14px; } .wf-prize { padding: 5px 9px; } .wf-sail { width: 28px; height: 28px; } .wf-skip { min-height: 44px; margin: -8px 0 -10px; } }
+@media (prefers-reduced-motion: reduce) { .wf.right :is(.wf-sail-fill, .wf-gust) { animation: none; } .wf.right .wf-stamp { transition: none; } }
+
+/* Ride Bridgeon, on the bridge's sheet once the Isle of X is open. */
+.wms-ride { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding-top: 12px; border-top: 2px solid #E3E9F2; }
+.wms-ride img { width: 92px; height: auto; display: block; }
+.wms-ride strong { display: block; font-size: 18px; line-height: 1.15; }
+.wms-ride p { margin-top: 2px; font-size: 15px; color: var(--ink-2); }
+.wms-ride .btn-chunky { padding: 10px 14px; background: var(--sun); white-space: nowrap; }
+@media (max-width: 430px) { .wms-ride { grid-template-columns: auto minmax(0, 1fr); } .wms-ride .btn-chunky { grid-column: 1 / -1; } .wms-ride img { width: 76px; } }
 
 .wms-note { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 2px solid #E3E9F2; color: var(--ink-2); font-size: 16px; }
 .wms-ferry { flex: none; width: 46px; height: auto; display: block; }
@@ -398,8 +469,10 @@ i.wa { height: calc(var(--s) * var(--u)); }
 /* Rest: nothing moves while the map can't be seen, the land off to the side waits, and
    everything holds still for the half second the camera glides (the glide is then the only
    thing the device has to draw). */
-.wm-stage:is(.calm, .glide) :is(.wa, .wm-bob, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek, .wm-hand),
-.wm-stage.trip :is(.wa, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek, .wm-hand),
+.wm-stage:is(.calm, .glide) :is(.wa, .wm-bob, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek, .wm-hand, .wm-isle-glint),
+.wm-stage:not(.world) .wm-isle-glint,
+.wm-stage:is(.trip, .ride) :is(.wa, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek, .wm-hand),
+.wm-stage.calm.lift :is(.wm-fog, .wm-isle-pic, .wm-xflag, .wm-isle-name),
 .wm-stage:not(.world)[data-at="mul"] [data-amb="div"] :is(.wa, .wm-hand),
 .wm-stage:not(.world)[data-at="div"] [data-amb="mul"] .wa,
 .wm-land[inert] :is(.wm-pin, .wm-peek) { animation-play-state: paused; }
@@ -410,5 +483,7 @@ i.wa { height: calc(var(--s) * var(--u)); }
   .wm-stage :is(.wa, .wm-bob, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek) { animation: none; }
   .wm-stage :is(.wa-comet, .wa-bolt, .wa-puff, .wa-fall, .wa-glint, .wa-shine, .wm-bird, .wm-bridgeon) { display: none; }
   .wm-stage .wm-hand { animation: none; transform: rotate(var(--a)); } /* the clock still shows the time the map was drawn */
-  .wm-stage.glide :is(.wm-sea, .wm-world, .wm-sky), .wm-land, .wm-bridge, .wm-info, .wm-globe, .wm-mystery, .wm-ferry, .wm-ferry-art, .wm-tab, .wm-out { transition: none; }
+  .wm-stage.glide :is(.wm-sea, .wm-world, .wm-sky), .wm-land, .wm-bridge, .wm-info, .wm-globe, .wm-mystery, .wm-isle, .wm-hint, .wm-ferry, .wm-ferry-art, .wm-tab, .wm-out { transition: none; }
+  .wm-stage.lift :is(.wm-isle-pic, .wm-xflag, .wm-isle-name), .wm-stage.ride .wm-rider { animation: none; }
+  .wm-fog, .wm-isle-glint { display: none; }
 }
