@@ -12,6 +12,7 @@ const M = await import('../js/ui/map.js');
 const { newProfile } = await import('../js/core/store.js');
 const { factsForRegion } = await import('../js/core/facts.js');
 const { regionSpecies } = await import('../js/core/game.js');
+const { nextUp } = await import('../js/core/nextup.js');
 const { regionByKey } = await import('../js/core/lands.js');
 const regionSpeciesOf = (key) => regionSpecies(regionByKey(key).table);
 
@@ -33,19 +34,65 @@ test('spots fit the window, are big enough to tap and never overlap', () => {
   const narrowest = { phone: 320, wide: 600 }; // Home gives a map narrower than 600 the phone layout
   for (const L of Object.values(M.LAYOUTS)) {
     const px = narrowest[L.id] / L.view; // one unit on the narrowest screen that gets this layout
-    assert.ok(L.hit[0] * px >= 44 && L.hit[1] * px >= 44, L.id);
     for (const land of ['mul', 'div']) {
+      const m = M.markOf(L, land);
+      assert.ok(m.w * px >= 44 && m.h * px >= 44, `${L.id} ${land}`);
       const pan = M.panFor(L, land), boxes = M.spotsOf(L, land).map((s) => ({ key: s.key, ...M.hitBox(L, s) }));
       for (const b of boxes) {
         assert.ok(b.x0 - pan >= 0 && b.x1 - pan <= L.view, b.key);
         assert.ok(b.y0 >= L.bar && b.y1 <= L.H, b.key); // clear of the land buttons, inside the window
-        for (const o of boxes) if (o !== b) assert.ok(o.x0 >= b.x1 || o.x1 <= b.x0 || o.y0 >= b.y1 || o.y1 <= b.y0, `${b.key} ${o.key}`);
+        for (const o of boxes) if (o !== b) assert.ok(o.x0 >= b.x1 || o.x1 <= b.x0 || o.y0 >= b.y1 || o.y1 <= b.y0, `${L.id} ${b.key} ${o.key}`);
       }
       const { mid, len } = M.bridgeLine(L); // the middle of the bridge shows from both lands
       assert.ok(mid[0] - pan > 22 && mid[0] - pan < L.view - 22 && len > 44, L.id);
     }
     // The painted plates never run into each other, and a land fills its window.
     assert.ok(L.gap > 0 && L.land <= L.view && Math.abs(L.land / L.landH - (L.id === 'phone' ? 2 / 3 : 3 / 2)) < 0.01);
+    // Names are big enough to read: 13 px on a 390 phone where the land has room, never under 12.
+    assert.ok(L.mark.div.fs >= 13 && L.mark.mul.fs >= 12.5);
+  }
+});
+
+test('the trainer\'s pin sits by its own marker and never on another region\'s', () => {
+  // Every region and place, in both lands and both layouts, with and without a Gym flag.
+  for (const L of Object.values(M.LAYOUTS)) {
+    for (const land of ['mul', 'div']) {
+      const spots = M.spotsOf(L, land);
+      for (const s of spots) {
+        for (const lift of [0, L.r * 1.5]) {
+          const pin = M.perch(L, land, s.key, { lift }), half = pin.size / 2;
+          assert.equal(pin.clash, 0, `${L.id} ${s.key}`);
+          for (const o of spots) {
+            if (o.key === s.key) continue;
+            const b = M.labelBox(L, o);
+            assert.ok(pin.x + half <= b.x0 || pin.x - half >= b.x1 || pin.y + half <= b.y0 || pin.y - half >= b.y1, `${L.id}: the pin for ${s.key} is on ${o.key}`);
+          }
+          // It touches its own marker: straight above it, or against one side.
+          const me = M.labelBox(L, s);
+          assert.ok(pin.side === 'C' ? Math.abs(pin.x - s.x) < L.r && pin.y < me.y0 && pin.y > me.y0 - pin.size * 2 : pin.y > me.y0 - half && pin.y < me.y1, `${L.id} ${s.key} ${pin.side}`);
+        }
+      }
+    }
+  }
+  // The same place for the same save, and the map draws it there.
+  const p = fresh(); p.land = 'div'; learn(p, 'd7', 2);
+  const L = M.LAYOUTS.phone, here = M.hereOf(nextUp(p));
+  assert.ok(here && here.startsWith('d'));
+  const flag = M.regionState(p, here).gym === 'ready', at = M.perch(L, 'div', here, { lift: flag ? L.r * 1.5 : 0 });
+  assert.ok(M.mapHTML(p, L).includes(`class="wm-pin to-${at.side}" style="--x:${at.x};--y:${at.y};`));
+});
+
+test('Dividia\'s coins hold the drawn sign beside the number, never a typed one', () => {
+  const p = fresh(); p.land = 'div';
+  for (const L of Object.values(M.LAYOUTS)) {
+    const html = M.mapHTML(p, L), coins = html.match(/<span class="wm-pic wm-two">[\s\S]*?<\/b>/g) || [];
+    assert.equal(coins.length, 10);
+    coins.forEach((c, i) => {
+      assert.match(c, /<i class="wm-sg"><svg class="op-div"/); // the sign from equation.js, on its own white half
+      assert.match(c, new RegExp(`<b class="wm-n${i === 9 ? ' long' : ''}">${i + 1}</b>$`));
+      assert.doesNotMatch(c, /÷|-\d/);
+    });
+    assert.equal((html.match(/class="wm-logo"/g) || []).length, 2); // the P on each Papa's Gym
   }
 });
 
@@ -53,6 +100,12 @@ test('the camera: a land close up, or the whole world', () => {
   for (const L of Object.values(M.LAYOUTS)) {
     assert.deepEqual(M.camera(L, 'land', 'mul'), { x: 0, y: 0, z: 1 });
     assert.deepEqual(M.camera(L, 'land', 'div'), { x: M.worldW(L) - L.view, y: 0, z: 1 });
+    // A ferry trip goes in close on the ship at each stop, inside the painted world.
+    for (const land of ['mul', 'div']) {
+      const c = M.camera(L, 'sail', land), [fx, fy] = L.ferry[land];
+      assert.ok(c.z > 1.2 && c.z < 1.5 && c.x >= 0 && c.y >= 0 && c.y + L.H / c.z <= L.H + 20);
+      assert.ok(fx > c.x + 60 && fx < c.x + L.view / c.z - 60 && fy > c.y + 60 && fy < c.y + L.H / c.z - 20, `${L.id} ${land}`);
+    }
     const w = M.camera(L, 'world', 'div');
     assert.deepEqual(w, M.camera(L, 'world', 'mul')); // one world view, whichever land it came from
     assert.ok(w.z < 0.7 && Math.abs(w.z * M.worldW(L) - L.view) < 0.5); // the whole strip, edge to edge
@@ -73,7 +126,7 @@ test('a tap on a landmark finds its spot, and a tap on open sea finds none', () 
     for (const land of ['mul', 'div']) {
       for (const s of M.spotsOf(L, land)) {
         assert.equal(M.nearestSpot(L, land, s.x, s.y), s.key); // on its coin
-        assert.equal(M.nearestSpot(L, land, s.x, s.y - L.r * 3), s.key); // on its picture
+        assert.equal(M.nearestSpot(L, land, s.x, s.y - L.r * 2.4), s.key); // on its picture
       }
     }
     const { mid } = M.bridgeLine(L);
