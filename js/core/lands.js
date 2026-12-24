@@ -17,14 +17,14 @@ export const LANDS = [
 export const landById = (id) => LANDS.find((l) => l.id === id) || LANDS[0];
 const PREFIX = { mul: 'm', div: 'd' };
 
-// Dividia's ten regions, in order. Leader names are stand-ins and may change.
+// Dividia's ten regions, in order. Most leader names are stand-ins and may change.
 const DIVIDIA = [
   { name: 'Lonestar Dunes', type: 'cosmic', badge: 'Lone Star Badge', champion: 'Little Leader' },
   { name: 'Halfmoon Harbor', type: 'water', badge: 'Halfmoon Badge', champion: 'Luna' },
   { name: 'Clover Fields', type: 'leaf', badge: 'Clover Badge', champion: 'Farmer Trey' },
   { name: 'Foursquare Quarry', type: 'stone', badge: 'Square Badge', champion: 'Mason Quad' },
   { name: 'Highfive Volcano', type: 'fire', badge: 'Highfive Badge', champion: 'Chief Cinco' },
-  { name: 'Honeycomb Hollow', type: 'spark', badge: 'Honey Badge', champion: 'Bea' },
+  { name: 'Honeycomb Hollow', type: 'spark', badge: 'Honey Badge', champion: 'Seb-Bee' },
   { name: 'Rainbow Falls', type: 'frost', badge: 'Prism Badge', champion: 'Iris' },
   { name: 'Octo Docks', type: 'metal', badge: 'Anchor Badge', champion: 'Dockmaster Otto' },
   { name: 'Cloud Nine', type: 'wind', badge: 'Cloud Badge', champion: 'Pilot Nina' },
