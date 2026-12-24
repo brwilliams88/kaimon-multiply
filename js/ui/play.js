@@ -35,6 +35,7 @@ import { quick } from '../core/prefs.js';
 import { $, on, esc, sheet, wait, toast, soundButton, reducedMotion, setFlame, say, wirePad, guideKeys } from './dom.js';
 import { secondChance, lanternGlow, offerHint, openScroll } from './items.js'; import { hintedMs, hintPlan, hintDue } from '../core/items.js'; import { hintWorthy } from '../core/facts.js'; import { afterRound } from './quests.js'; import { calmMode } from '../core/lightning.js'; // [systems] items, quests, Calm mode
 import { firstGameGuide, finishFirstGame, wantsFirstGame, GUIDE_FACTS } from './firstGame.js';
+import { noteRound } from './feedback.js';
 import { saveAskHTML, wireSaveAsk } from './saveNudge.js'; // not saved yet: Teacher K asks, once in a while
 
 // The belt's streak ball wears a little flame (it comes from your streak, and it's free).
@@ -226,6 +227,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (S.n === 0 && !S.dealt && !quick(p)) {
       // The first card is dealt face down (the Kaimon card back), then flips up.
       S.dealt = true;
+      S.padAt = Infinity; // the pad waits for the flip
       el.back.innerHTML = `<img class="cover-art" src="${CARD_BACK}" alt="" draggable="false">`;
       el.back.classList.add('cover');
       el.inner.classList.add('no-anim', 'flipped', 'back-up');
@@ -234,6 +236,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       el.stage.classList.add('dealing');
       setTimeout(() => {
         flip(false);
+        S.padAt = performance.now() + 100;
         S.shownAt = performance.now();
         el.stage.classList.remove('dealing');
         setTimeout(() => { el.back.classList.remove('cover'); if (el.back.querySelector('.cover-art')) el.back.innerHTML = ''; }, 320);
@@ -635,6 +638,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
   }
 
   function finish() {
+    if (S.answered) noteRound(); // the rating prompt waits for one (feedback.js)
     if (G) G.answered();
     S.mic?.destroy();
     stopVoice();
@@ -786,7 +790,12 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     const q = S.queued; S.queued = [];
     if (S.phase === 'ask' || S.phase === 'learn') q.forEach((v) => typeKey(v, true));
   }
-  wirePad(root, (v) => {
+  // The first card: a double tap on Play lands its second tap here, so the pad waits until
+  // the card has flipped up (or half a second, when it is dealt face up). What counts is when
+  // the finger came down: a slow device may only get to the tap later.
+  S.padAt ??= performance.now() + 500;
+  wirePad(root, (v, k, e) => {
+    if (S.n === 0 && Math.min(performance.now(), e?.timeStamp || Infinity) < S.padAt) return;
     if (S.phase === 'done') { advance(); return; }
     if (S.phase === 'result') {
       if (!S.skip && performance.now() - (S.answeredAt || 0) > 400) { S.skip = true; S.wake?.(); }

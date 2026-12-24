@@ -162,9 +162,10 @@ const door = (land, sym, scene, name, does, line) => {
   const pic = place ? `<span class="w2-place"${sea ? ` style="--sea:${cssUrl(sea).replace(/"/g, "'")}"` : ''}><img src="${place}" alt="" draggable="false"></span>` : `<span class="w2-place"><img class="flat" src="${sceneSrc(scene, true)}" alt="" draggable="false"></span>`;
   return `<button class="w2-door w2-door-${land}" data-go="${land}">${pic}<span class="w2-medal">${medal ? `<img src="${medal}" alt="" draggable="false">` : ''}<b>${signHTML(sym)}</b></span><strong>${name}</strong><small>${does}</small><span class="btn-chunky btn-primary">${line}</span></button>`;
 };
+const doors = (first) => door('mul', '×', '1', 'Multara', 'The land of multiplying', first) + door('div', '÷', 'ferry', 'Dividia', 'The land of dividing', 'Set sail');
 const goCard = (p, go, close) => ({
   pose: 'won', words: ['Where to first?', 'You can switch lands on the map any time.'], btn: null,
-  pic: `<div class="w2-doors">${door('mul', '×', '1', 'Multara', 'The land of multiplying', 'Play now')}${door('div', '÷', 'ferry', 'Dividia', 'The land of dividing', 'Set sail')}</div>`,
+  pic: `<div class="w2-doors">${doors('Play now')}</div>`,
   bind({ pic }) {
     pic.addEventListener('click', (e) => {
       const land = e.target.closest('[data-go]')?.dataset.go;
@@ -179,6 +180,38 @@ const goCard = (p, go, close) => ({
 
 // ---------- the deck ----------
 let open = false;
+
+// A brand new trainer picks a land too, after the first game (firstGame.js): the same two
+// doors on one card. Anything but Dividia stays in Multara. onPick(land) runs once.
+export function openLandPick(onPick) {
+  if (open) return;
+  open = true;
+  const el = document.createElement('div');
+  el.className = 'w2 w2-pick'; el.tabIndex = -1;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Where to first?');
+  el.innerHTML = `<div class="w2-in"><span></span>
+    <div class="w2-pic"><div class="w2-doors">${doors('Start here')}</div></div>
+    <div class="w2-k"><img class="w2-teacher" src="${trainerSrc('teacher-k', 'point')}" alt="Teacher K" draggable="false"><div class="w2-say"><h2>Where to first?</h2><p>New to dividing? Start in Multara. You can switch lands on the map any time.</p></div></div></div>`;
+  const app = document.getElementById('app');
+  const pick = (land) => {
+    if (!open) return;
+    open = false;
+    document.removeEventListener('keydown', key, true);
+    document.documentElement.classList.remove('w2-open');
+    if (app) app.inert = false;
+    el.remove();
+    onPick(land);
+  };
+  const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pick('mul'); } };
+  document.body.appendChild(el);
+  document.documentElement.classList.add('w2-open');
+  if (app) app.inert = true;
+  document.addEventListener('keydown', key, true);
+  el.addEventListener('click', (e) => { const land = e.target.closest('[data-go]')?.dataset.go; if (land) { unlock(); sfx.tap(); pick(land); } });
+  el.querySelector('[data-go="mul"]').focus({ preventScroll: true });
+  say('Where to first? Multara, the land of multiplying, or Dividia, the land of dividing.');
+}
+
 export const welcomeOpen = () => open;
 
 // replay: from Grown-ups. It ends back there, and nothing is marked as seen.

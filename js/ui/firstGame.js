@@ -86,7 +86,17 @@ export function firstGameGuide(p, { onReady }) {
 }
 
 // Home, right after the first game: a quick tour of where things are.
-// Every step has Next (and Skip), and a tap on anything else just goes there.
+// Every step has Next (and Skip), and a tap on anything else just goes there. It ends with
+// the two lands: pick where to start.
+const pickLand = () => {
+  coachEnd();
+  import('./welcome2.js').then(({ openLandPick }) => {
+    if (!document.querySelector('.home')) return;
+    window.scrollTo(0, 0);
+    // The map's own Dividia button does the rest: the trip, the cards on Home and the story.
+    openLandPick((land) => { if (land === 'div') document.querySelector('.home [data-land="div"]')?.click(); });
+  }).catch(() => { /* the map's buttons are still there */ });
+};
 export function homeTour() {
   const steps = [
     { id: 'next', target: '.nu', radius: 30, prefer: ['below', 'right', 'above'],
@@ -95,20 +105,18 @@ export function homeTour() {
       text: 'Your Kaidex keeps every Kaimon you catch. Can you find them all?' },
     { id: 'gyms', target: '[data-spot="m1"]', radius: 20, pad: 6, prefer: ['below', 'above', 'left', 'right'],
       text: 'Each region has a gym. Get a Bronze medal to battle its Gym Leader!' },
-    { id: 'lands', target: '[data-land="div"]', radius: 20, pad: 6, prefer: ['below', 'above'],
-      text: 'There are two lands! Multara is times tables. Dividia is dividing, for when you are ready.' },
     { id: 'menu', target: '[data-menu]', radius: 99, pad: 6, prefer: ['below', 'left'],
       text: 'Forgot something? How to play is in the Menu.' },
   ].filter((s) => document.querySelector(s.target));
   const show = (i) => {
     const s = steps[i];
-    if (!s) return coachEnd();
+    if (!s) return pickLand();
     const el = document.querySelector(s.target);
     // Bring it into view first (Next up can be below the fold on a phone).
     const r = el.getBoundingClientRect();
     if (r.top < 70 || r.bottom > innerHeight - 20) el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
     const last = i === steps.length - 1;
-    coach({ ...s, button: last ? 'Got it' : 'Next', alt: last ? null : 'Skip', onAlt: () => coachEnd(), onNext: () => show(i + 1) });
+    coach({ ...s, button: last ? 'Got it' : 'Next', alt: last ? null : 'Skip', onAlt: pickLand, onNext: () => show(i + 1) });
   };
   setTimeout(() => { if (document.querySelector('.home')) show(0); }, 450);
 }
