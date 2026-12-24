@@ -233,7 +233,7 @@ export function applySnapshot(p, d) {
     // Weekly report tallies (see apply in actions.js). Older saves don't have them.
     for (const k of ['k', 'b', 'w']) if (r[k]) cur[k] = (cur[k] || 0) + r[k];
     if (r.s) cur.s = Math.max(cur.s || 0, r.s);
-    for (const [tb, x] of Object.entries(r.t || {})) { const c = (cur.t = cur.t || {})[tb] || (cur.t[tb] = [0, 0]); c[0] += x[0] || 0; c[1] += x[1] || 0; }
+    for (const f of ['t', 'td']) for (const [tb, x] of Object.entries(r[f] || {})) { const c = (cur[f] = cur[f] || {})[tb] || (cur[f][tb] = [0, 0]); c[0] += x[0] || 0; c[1] += x[1] || 0; }
     for (const k of ['m', 'kn']) for (const [id, n] of Object.entries(r[k] || {})) { const o = cur[k] = cur[k] || {}; o[id] = (o[id] || 0) + n; }
     for (const [id, lv] of Object.entries(r.up || {})) { const o = cur.up = cur.up || {}; o[id] = Math.max(o[id] || 0, lv); }
   }

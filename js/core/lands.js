@@ -81,4 +81,4 @@ export function standInFor(k) {
 
 // A day's answers in one region, from its play record: [answers, right].
 // Multara counts live in r.t (as always), Dividia's in r.td.
-export const dayTally = (rec, k) => (landOfKey(k) === 'mul' ? rec?.t?.[k] : rec?.td?.[k]) || [0, 0];
+export const dayTally = (rec, k) => (landOfKey(k) === 'mul' ? rec?.t?.[saveKeyOf(k)] : rec?.td?.[k]) || [0, 0];

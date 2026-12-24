@@ -2,7 +2,7 @@
 // local profile right away and queued for family sync. Events from other
 // devices are applied the same way when they arrive, so devices merge cleanly.
 import { save, deviceId } from './store.js';
-import { applyAnswer, levelOf, levelRank, parseFact } from './facts.js';
+import { applyAnswer, levelOf, levelRank, tableOfFact, MISS } from './facts.js';
 import { dayRec } from './playtime.js';
 import { answerXP, XP } from './xp.js';
 import { byId as SPECIES_BY } from '../data/creatures.js';
@@ -34,10 +34,11 @@ export function apply(p, ev) {
       p.stats.answers++;
       if (d.ok) p.stats.correct++;
       const r = dayRec(p, today(ev.t)); r.a++; if (d.ok) r.c++;
-      // For the weekly report: answers and right answers per times table (t),
+      // For the weekly report: answers and right answers per times table (t) and per
+      // Dividia region (td, on its own so nothing that reads t ever meets a 'd7'),
       // misses per fact (m), and medals reached that day (up: fact -> level rank).
-      const tb = parseFact(String(d.f))[0];
-      if (tb) { r.t = r.t || {}; const x = r.t[tb] || (r.t[tb] = [0, 0]); x[0]++; if (d.ok) x[1]++; }
+      const tb = tableOfFact(String(d.f));
+      if (tb) { const k = typeof tb === 'number' ? 't' : 'td'; r[k] = r[k] || {}; const x = r[k][tb] || (r[k][tb] = [0, 0]); x[0]++; if (d.ok) x[1]++; }
       if (!d.ok) { r.m = r.m || {}; r.m[d.f] = (r.m[d.f] || 0) + 1; }
       const after = levelRank(levelOf(p.facts[d.f]));
       if (after >= 2 && after > levelRank(before)) { r.up = r.up || {}; r.up[d.f] = Math.max(r.up[d.f] || 0, after); }
@@ -160,7 +161,9 @@ export function boostLeft(p) {
 
 // Convenience actions used by the screens.
 // team: in battles, the keys of the other two team Kaimon (they get half the XP).
-export function answer(p, factId, ok, ms, via, team) {
+// opts.ask: MISS for a missing-number card. It is saved as d.q, never d.x: d.x is the
+// XP of every answer event, and a word there would break p.xp on every device.
+export function answer(p, factId, ok, ms, via, team, opts = {}) {
   const before = levelOf(p.facts[factId]);
   let x = answerXP(before, ok, ms, p.settings.fastMs || 5000);
   // Daily boost: the first right answers each day give more XP (Home shows how many are left).
@@ -169,6 +172,7 @@ export function answer(p, factId, ok, ms, via, team) {
   const b = buddyOf(p).key;
   const d = { f: factId, ok: ok ? 1 : 0, ms: Math.round(ms), via, x, b };
   if (team?.length) d.s = team.filter((k) => k && k !== b);
+  if (opts.ask === MISS) d.q = MISS;
   emit(p, 'a', d);
   return { before, after: levelOf(p.facts[factId]), xp: x, boosted, boostLeft: boostLeft(p), evolved: evolveReady(p) };
 }
