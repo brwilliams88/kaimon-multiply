@@ -37,7 +37,7 @@ export const REGIONS = [
 // [name, type or [type, type], region, line, stage, desc, mega?, extra?]
 // region: a table number, a Dividia region key ('d7'), 0 for starters, or 'gift',
 // 'legend', 'papa' or 'mythic'. Kaidex numbers are assigned in order, so #001 to #058 can never
-// move: a new Kaimon always goes after Papazilla, and Kairo and Kairos stay last.
+// move: a new Kaimon always goes after the ones before it, and Kairo and Kairos stay last.
 // extra: any of the fields listed at SPECIES below.
 const RAW = [
   ['Kaizo', 'dragon', 0, 'kaimo', 1, 'A round baby dragon with stubby wings and a gold gem on its forehead. The face of every Kaimon game.'],
@@ -186,6 +186,15 @@ const RAW = [
 
   // Team Papa in Dividia
   ['Halfzilla', 'papa', 'papa', 'halfzilla', 1, 'Papazilla\u2019s cousin from the second gym. Beat it and it splits into two half-size Halfzillas, then four. It hates sharing snacks.', null, { land: 'div' }],
+
+  // ---- the last four, so the Kaidex is a round 110 ----
+  // Swap candidates: Scarasix (Multara) and Anchorgi (Dividia). If the family sends its own
+  // drawings before 2.0 goes out, those Kaimon take these two places (id, name and all). Once
+  // 2.0 is out, players may own them, so both stay and new drawings get the next numbers.
+  ['Scarasix', 'stone', 6, 'scarasix', 1, 'A crystal beetle with six sparkly legs. When four of them dance, that is 24 tapping feet.', null, { wildOnly: true }], // swap candidate
+  ['Cometen', 'cosmic', 10, 'cometen', 1, 'A little space lemur whose tail curls into a big round zero. In the 10s, that zero always hops on the end.', null, { wildOnly: true }],
+  ['Sevenguin', 'frost', 'd7', 'sevenguin', 1, 'A neat little penguin. It shares 21 fish across the week, so every day gets three.'],
+  ['Anchorgi', 'metal', 'd8', 'anchorgi', 1, 'A sturdy steel corgi that guards the docks. It splits 24 biscuits 8 ways and never drops a crumb.'], // swap candidate
 
   // ---- always last ----
   ['Kairo', 'mythic', 'mythic', 'mythic', 1, 'Nobody had ever caught it. Some say it was dreamed up by a trainer named Kai, and that it flew around until Kai was ready.', null, { sketch: 'mythic', drawnBy: 'Kai' }],

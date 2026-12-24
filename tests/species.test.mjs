@@ -59,7 +59,7 @@ test('the new Kaimon', () => {
 });
 
 test('the Dividia roster: every region has its own, forms name a real Kaimon, and all of them count', () => {
-  assert.equal(SPECIES.filter((s) => s.land === 'div').length, 44);
+  assert.equal(SPECIES.filter((s) => s.land === 'div').length, 46);
   for (const r of regionsOf('div')) {
     const own = G.regionSpecies(r.table);
     assert.ok(own.length >= 3 && own.some((s) => s.stage === 1), r.key);
@@ -70,6 +70,33 @@ test('the Dividia roster: every region has its own, forms name a real Kaimon, an
   const p = newProfile('Kai', 0); p.starter = 'kaimo';
   assert.equal(G.dexCounts(p).total, SPECIES.length, 'Papazilla and Halfzilla too');
   for (const s of SPECIES) if (!A.REAL_ART.has(s.art)) assert.match(A.kaimonSrc(s), /^data:/, 'a stand-in, never another picture');
+});
+
+test('110 Kaimon: Kairo is #109 and Kairos is #110', () => {
+  assert.equal(SPECIES.length, 110);
+  assert.deepEqual(['scarasix', 'cometen', 'sevenguin', 'anchorgi', 'mythic', 'kairos'].map((id) => byId(id).num), [105, 106, 107, 108, 109, 110]);
+  for (const land of ['mul', 'div']) { const p = newProfile('Kai', 0); p.starter = 'kaimo'; p.land = land; assert.equal(G.dexCounts(p).total, 110); }
+  const p = newProfile('Kai', 0); p.starter = 'kaimo';
+  const n = G.dexCounts(p).caught;
+  for (const id of ['scarasix', 'cometen', 'sevenguin', 'anchorgi']) p.dex[id] = { seen: 1, caught: 1, shiny: 0 };
+  p.dex.papazilla = { seen: 3, caught: 0, shiny: 0 };
+  assert.deepEqual([G.dexCounts(p).caught, G.dexCounts(p).seen], [n + 4, n + 5]);
+});
+
+test('the last four Kaimon turn up for a brand new trainer, alone and with a friend', () => {
+  const p = newProfile('Kai', 0); p.starter = 'kaimo';
+  const pal = { pal: true, facts: {}, dex: {} };
+  for (const [id, table] of [['scarasix', 6], ['cometen', 10], ['sevenguin', 'd7'], ['anchorgi', 'd8']]) {
+    const s = byId(id);
+    assert.deepEqual([s.region, s.stages, s.rarity, s.minBuddy, s.art], [table, 1, 'uncommon', undefined, id]);
+    const meets = (f) => { for (let i = 0; i < 1500; i++) if (f().id === id) return true; return false; };
+    assert.ok(meets(() => G.pickEncounter(p, table)), id);
+    assert.ok(meets(() => coopEncounter(pal, table)), id + ' with a friend');
+    const lv = arrivalLevel(p, s);
+    assert.ok(lv >= 1 && lv < 20, id);
+    assert.ok(G.catchChance(s, 'capture', 0.15) > 0.4, id);
+    if (typeof table === 'number') for (let i = 0; i < 60; i++) for (const kind of ['grunt', 'champ']) assert.ok(!opponent({ ...p, settings: { ...p.settings, tables: [table] } }, kind, kind === 'champ' ? table : null, 1).team.some((m) => m.species.id === id), 'Multara teams stay as they were');
+  }
 });
 
 test('every picture asked for exists, or is a drawn stand-in', () => {
