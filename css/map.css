@@ -24,6 +24,8 @@
 /* The welcome deck shows the map as a picture: its spots are all switched off, and the land it is looking at keeps its names. */
 .w2-map[data-at="mul"] [data-land-spots="mul"], .w2-map[data-at="div"] [data-land-spots="div"] { opacity: 1; }
 .w2-map .wm-info { display: none; }
+/* The welcome deck's map window can be short: a band of sea behind its land buttons, so no half-covered sign shows under them. */
+.w2-map .wm-tabs::before { content: ""; position: absolute; z-index: -1; left: -14px; right: -14px; top: -12px; bottom: -14px; background: linear-gradient(#2FB6EA 72%, rgba(47, 182, 234, 0)); }
 
 /* The buttons over the map, laid out like the world: Multara, the whole world, Dividia.
    Each land's button carries its crest (a painted medal with the sign drawn on it), its

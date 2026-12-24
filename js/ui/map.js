@@ -47,7 +47,7 @@ const PHONE = {
   mark: { mul: { w: 90, h: 58, drop: 16, row: true, fs: 12.5 }, div: { w: 76, h: 60, drop: 38, fs: 13 } }, hit: [76, 58],
   top: { mul: 34, div: 26 },
   mul: at([['m1', [185, 1262]], ['m2', [480, 1292]], ['m3', [800, 1290]], ['m4', [815, 958]], ['m5', [500, 968]], ['m6', [200, 958]], ['m7', [190, 660]], ['m8', [505, 672]], ['m9', [800, 682]], ['m10', [815, 398]], ['papa', [510, 412]], ['tower', [200, 418]]]),
-  div: at([['d1', [225, 1290]], ['d2', [510, 1314]], ['d3', [850, 1312]], ['d4', [850, 1030]], ['d5', [520, 1030]], ['d6', [190, 890]], ['d7', [384, 698]], ['d8', [855, 752]], ['d9', [875, 440]], ['d10', [556, 422]], ['papa2', [190, 488]]]),
+  div: at([['d1', [250, 1290]], ['d2', [510, 1314]], ['d3', [850, 1312]], ['d4', [850, 1030]], ['d5', [520, 1030]], ['d6', [190, 890]], ['d7', [384, 698]], ['d8', [855, 752]], ['d9', [875, 440]], ['d10', [556, 422]], ['papa2', [190, 488]]]),
   ends: { mul: [958, 1046], div: [40, 1070] }, // where the bridge lands on each plate
   // What moves, by land: [kind, x, y, size in units, delay in seconds].
   amb: {
@@ -59,7 +59,7 @@ const PHONE = {
   // and how wide it is. dock: Multara's ferry dock (Dividia's is painted on Lonestar Dunes).
   // bridgeon: where Bridgeon's back comes up, under the bridge. clock: the face of Countdown
   // Castle's clock on the Dividia plate, and its radius. dress: far things for the world view.
-  ferry: { mul: [354, 436], div: [384, 432], w: 34, hit: 56 }, dock: [291, 404, 48], bridgeon: [358, 392, 28],
+  ferry: { mul: [354, 436], div: [398, 434], w: 34, hit: 56 }, dock: [291, 404, 48], bridgeon: [358, 392, 28],
   logo: { mul: [510, 300, 8.5], div: [215, 306, 9] }, // the round emblem on each Papa's Gym: the game draws its P
   clock: { at: [583, 230], r: 10 }, peeks: 3,
   glints: [[344, 250], [150, 62], [410, 227], [607, 377], [438, 477]],
@@ -79,7 +79,7 @@ const WIDE = {
       ['fall', 1302, 806, 10, 0.2], ['fall', 1320, 812, 10, 0.9], ['shine', 626, 780, 10, 0.6], ['shine', 984, 415, 10, 3.4]],
     div: [['puff', 1340, 366, 16, 0], ['puff', 1340, 366, 16, 2.6], ['fall', 664, 500, 11, 0], ['fall', 690, 506, 11, 0.5], ['fall', 716, 500, 11, 1], ['mist', 690, 574, 32, 0], ['drone', 1045, 62, 14, 0], ['drone', 1045, 62, 11, -5.5], ['bee', 1040, 322, 5.4, 0], ['bee', 1040, 322, 5.4, -2.2], ['cloudlet', 140, 96, 30, 0], ['lamp', 656, 738, 18, 0], ['glow', 256, 766, 36, 0], ['spark', 260, 746, 9, 1], ['boat', 860, 936, 17, 0], ['shine', 520, 870, 9, 1.6]],
   },
-  ferry: { mul: [694, 454], div: [738, 436], w: 46, hit: 70 }, dock: [606, 408, 66], bridgeon: [686, 392, 40],
+  ferry: { mul: [694, 454], div: [732, 436], w: 46, hit: 70 }, dock: [606, 408, 66], bridgeon: [686, 392, 40],
   logo: { mul: [922, 193, 11], div: [1061, 86, 10] },
   clock: { at: [522, 127], r: 12.5 }, peeks: 4,
   glints: [[684, 150], [10, 70], [938, 164], [909, 302], [1197, 319]],
