@@ -12,9 +12,17 @@
 /* A private test copy says so (js/core/env.js). */
 .preview-banner { margin: 0; padding: 3px 12px; text-align: center; font-size: 13px; font-weight: 600; color: #14213D; background: #FFD23F; border: 2.5px solid #14213D; border-radius: 99px; justify-self: center; align-self: center; }
 
-/* The widest equations (100 ÷ 10) get smaller on a narrow card instead of touching its edges. */
-.play.v2 .qplate:not(.done):has(.times.long) { font-size: min(clamp(40px, 15cqh, 104px), 16.5cqw); }
-.face.back .card-q:has(.times.long) { font-size: min(clamp(30px, 12cqh, 96px), 15cqw); }
+/* A long equation gets just small enough for its card. --eq is how wide this one is, in
+   ems (eqFit in equation.js); --fs is the size it has when there is room. The other
+   numbers are the = sign, the gaps, the plate's padding and the space at the card's edge. */
+.qplate { font-size: min(var(--fs), var(--cap, 100cqw), (100cqw - var(--edge, 15px)) / (var(--eq, 1) + 1.69)); }
+.face.back .answer-reveal { font-size: min(var(--fs), var(--cap, 100cqw), (100cqw - var(--edge, 24px)) / (var(--eq, 1) + 1.155)); }
+/* Division cards are all new, so they keep a little more air at the edges. */
+.qplate:has(.is-div) { --edge: 32px; }
+.answer-reveal:has(.is-div) { --edge: 44px; }
+/* The widest of all, with 100 in the question, keep a little more air. */
+.qplate:not(.done):has(.times.long) { --cap: 16.5cqw; }
+.face.back .answer-reveal:has(.times.long) { --fs: clamp(30px, 12cqh, 96px); --cap: 15cqw; }
 /* Small phones: the triangle and Teacher K's line are the lesson; the counting row gives them its room. */
 @container (max-height: 340px) { .hint-scroll:has(.fam) > p, .hint-scroll:has(.fam) > .ladder { display: none; } }
 
