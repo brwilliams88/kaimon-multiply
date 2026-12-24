@@ -1,53 +1,110 @@
 // The world map on Home: Multara (one island), Dividia (ten islets) and the Missing
 // Number Bridge between them. It is a menu, not a place to wander: every spot is a
-// button, and the only motion is a short slide between lands and a little depth.
+// button. The map is one painted world under one camera with two levels: a land close
+// up (where Home opens), and the whole world zoomed out. Zooming is the same painting
+// getting bigger, so nothing swaps.
 //
 // Top half: layout data and pure functions (what goes where, what a spot says for a
-// save), tested in tests/map.test.mjs. Bottom half: drawing and touch.
-// Everything is measured in map units. CSS turns a unit into pixels (--u in map.css),
-// so the map resizes by itself.
-import { TYPES } from '../data/creatures.js';
+// save, where the camera looks), tested in tests/map.test.mjs. Bottom half: drawing
+// and touch. Everything is measured in map units. CSS turns a unit into pixels (--u in
+// map.css), so the map resizes by itself.
+//
+// Motion: the camera is a CSS transition and everything that moves by itself is a CSS
+// keyframe on transform or opacity. No script runs while the map is still.
+import { TYPES, byId } from '../data/creatures.js';
 import { LANDS, currentLand, regionsOf, regionByKey, regionKey, regionTag, tablesFor } from '../core/lands.js';
 import { DIV_SIGN_SMALL, signHTML, withSigns } from './equation.js';
 import { LEVEL_LABEL, tableOfFact } from '../core/facts.js';
 import { medalProgress, nextUp, turnOf } from '../core/nextup.js';
 import { bossUnlocked, gymOpen, papa2Open, papa2Won } from '../core/battle.js';
 import { towerState } from '../core/tower.js';
+import { regionSpecies } from '../core/game.js';
 import { hasArt, sceneSrc, gymSrc, mapSrc, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
+import { kaimonSrc, REAL_ART } from '../core/art.js';
 import { spinHTML, bindSpin } from './spin.js';
 import { esc, signText, on, sheet, reducedMotion } from './dom.js';
 
 const INK = '#14213D';
 
 // ---------- layout ----------
-// The world is one long strip: Multara, the gap with the bridge, Dividia. The window
-// shows one land plus the whole bridge, so sliding by `pan` changes lands.
-//   view   how much of the strip the window shows    H  its height
-//   land   width of one land                         gap  the water between them
-//   r      radius of a spot
-// Spots are inside their own land (0 to land). Row 1 is at the bottom, near the
-// thumb, and next to the bridge: the path climbs from there.
+// The world is one long strip: Multara, the sea with the bridge, Dividia. In a land view
+// the window shows one land, the bridge and the edge of the other land.
+//   view, H   the window, in units           land, landH   one land's painted plate
+//   gap       the sea between the plates     top           how far down each plate starts
+//   k         units for one pixel of a plate (places are written as plate pixels, read
+//             off the paintings, so a repainted plate only needs new numbers here)
+//   r         radius of a spot's coin        hit           the size of a spot's button
+// A spot's place is the middle of its caption (a coin and a name) at the foot of its
+// landmark. Its button reaches up over the landmark. The order is the path through the
+// land, and the keyboard order.
 const at = (list) => Object.fromEntries(list);
 const PHONE = {
-  id: 'phone', view: 390, H: 482, land: 300, gap: 74, r: 27, islet: [44, 38],
-  mul: at([['m1', [54, 396]], ['m2', [150, 408]], ['m3', [246, 394]], ['m4', [248, 304]], ['m5', [151, 316]], ['m6', [55, 302]], ['m7', [52, 210]], ['m8', [148, 222]], ['m9', [246, 212]], ['m10', [246, 120]], ['papa', [150, 128]], ['tower', [54, 116]]]),
-  div: at([['d1', [54, 396]], ['d2', [150, 408]], ['d3', [246, 394]], ['d4', [248, 304]], ['d5', [151, 316]], ['d6', [55, 302]], ['d7', [52, 210]], ['d8', [148, 222]], ['d9', [246, 212]], ['d10', [246, 120]], ['papa2', [150, 128]]]),
-  ferry: [52, 116], bridge: [337, 398],
-  coast: [[26, 88], [66, 72], [104, 78], [130, 92], [172, 84], [206, 68], [250, 64], [284, 84], [294, 126], [288, 158], [272, 176], [286, 200], [295, 236], [280, 268], [292, 302], [296, 338], [274, 360], [290, 392], [291, 432], [262, 452], [214, 450], [180, 466], [132, 468], [104, 452], [60, 462], [20, 446], [6, 404], [18, 364], [5, 326], [8, 286], [28, 262], [8, 232], [5, 192], [24, 166], [8, 132]],
+  id: 'phone', view: 390, H: 482, land: 321, landH: 481.5, gap: 50, k: 321 / 1024, r: 15, hit: [92, 58], bar: 60,
+  top: { mul: 34, div: 26 },
+  mul: at([['m1', [185, 1262]], ['m2', [480, 1292]], ['m3', [800, 1290]], ['m4', [815, 958]], ['m5', [500, 968]], ['m6', [200, 958]], ['m7', [190, 660]], ['m8', [505, 672]], ['m9', [800, 682]], ['m10', [815, 398]], ['papa', [510, 412]], ['tower', [200, 418]]]),
+  div: at([['d1', [215, 1296]], ['d2', [510, 1322]], ['d3', [845, 1302]], ['d4', [845, 982]], ['d5', [510, 992]], ['d6', [170, 982]], ['d7', [170, 678]], ['d8', [510, 692]], ['d9', [845, 688]], ['d10', [722, 392]], ['papa2', [300, 398]]]),
+  ends: { mul: [958, 1046], div: [44, 1112] }, // where the bridge lands on each plate
+  // What moves, by land: [kind, x, y, size in units, delay in seconds].
+  amb: {
+    mul: [['spark', 800, 192, 10, 0], ['spark', 708, 262, 7, 1.4], ['spark', 884, 300, 8, 2.3], ['comet', 700, 150, 15, 0], ['bolt', 496, 842, 12, 0], ['gear', 636, 500, 13, 0], ['puff', 492, 492, 11, 0], ['puff', 492, 492, 11, 2.4], ['glow', 827, 575, 30, 0], ['flag', 517, 196, 12, 0], ['spark', 203, 146, 8, 0.8]],
+    div: [['puff', 512, 792, 13, 0], ['puff', 512, 792, 13, 2.6], ['fall', 160, 560, 9, 0], ['fall', 196, 566, 9, 0.5], ['fall', 228, 560, 9, 1], ['mist', 195, 632, 26, 0], ['drone', 300, 196, 11, 0], ['drone', 300, 196, 9, -5.5], ['bee', 170, 826, 3.4, 0], ['bee', 170, 826, 3.4, -2.2], ['cloudlet', 850, 545, 24, 0], ['hand', 722, 222, 9, 0], ['lamp', 603, 1120, 16, 0], ['glow', 258, 1170, 30, 0], ['spark', 262, 1150, 8, 1], ['boat', 660, 1408, 15, 0]],
+  },
+  // The sea's own pieces, in world units: the ferry's two stops, where Bridgeon comes up, glints.
+  ferry: [[306, 446], [398, 452], 40], bridgeon: [346, 304, 40],
+  glints: [[340, 250], [352, 420], [150, 62], [20, 468], [478, 172], [586, 262], [478, 366], [592, 366], [650, 468]],
+  dress: [['compass', 20, 548, 86], ['islet-1', 470, 560, 62], ['islet-2', 330, -82, 50]],
 };
 const WIDE = {
-  id: 'wide', view: 760, H: 510, land: 560, gap: 140, r: 36, islet: [62, 50],
-  mul: at([['m1', [78, 396]], ['m2', [212, 410]], ['m3', [348, 394]], ['m4', [482, 404]], ['m5', [484, 268]], ['m6', [350, 254]], ['m7', [214, 270]], ['m8', [80, 256]], ['m9', [80, 126]], ['m10', [214, 140]], ['papa', [350, 124]], ['tower', [484, 132]]]),
-  div: at([['d1', [78, 396]], ['d2', [212, 410]], ['d3', [348, 394]], ['d4', [482, 404]], ['d5', [484, 268]], ['d6', [350, 254]], ['d7', [214, 270]], ['d8', [80, 256]], ['d9', [80, 126]], ['d10', [214, 140]], ['papa2', [350, 124]]]),
-  ferry: [488, 136], bridge: [630, 398],
-  coast: [[34, 84], [90, 62], [146, 74], [186, 94], [240, 84], [292, 60], [360, 62], [412, 88], [462, 70], [520, 74], [550, 116], [546, 164], [516, 196], [540, 232], [553, 282], [522, 322], [530, 356], [552, 402], [542, 452], [496, 480], [436, 464], [392, 470], [340, 460], [284, 468], [236, 490], [170, 484], [128, 460], [70, 468], [22, 444], [8, 392], [30, 344], [22, 316], [6, 264], [18, 214], [40, 190], [12, 156], [10, 116]],
+  id: 'wide', view: 760, H: 510, land: 640, landH: 426.7, gap: 70, k: 640 / 1536, r: 19, hit: [128, 72], bar: 60,
+  top: { mul: 80, div: 52 },
+  mul: at([['m1', [225, 846]], ['m2', [590, 884]], ['m3', [930, 886]], ['m4', [1290, 888]], ['m5', [1280, 586]], ['m6', [930, 572]], ['m7', [590, 598]], ['m8', [235, 556]], ['m9', [240, 302]], ['m10', [600, 322]], ['papa', [935, 322]], ['tower', [1310, 336]]]),
+  div: at([['d1', [235, 896]], ['d2', [595, 906]], ['d3', [950, 902]], ['d4', [1320, 912]], ['d5', [1325, 586]], ['d6', [955, 582]], ['d7', [600, 592]], ['d8', [230, 592]], ['d9', [285, 292]], ['d10', [762, 292]], ['papa2', [1225, 292]]]),
+  ends: { mul: [1462, 655], div: [62, 765] },
+  amb: {
+    mul: [['spark', 603, 150, 12, 0], ['spark', 520, 232, 8, 1.4], ['spark', 690, 250, 9, 2.3], ['comet', 500, 110, 18, 0], ['bolt', 1266, 444, 13, 0], ['gear', 322, 404, 15, 0], ['puff', 242, 380, 13, 0], ['puff', 242, 380, 13, 2.4], ['glow', 268, 198, 36, 0], ['flag', 958, 104, 14, 0], ['spark', 1316, 40, 9, 0.8]],
+    div: [['puff', 1338, 380, 16, 0], ['puff', 1338, 380, 16, 2.6], ['fall', 578, 458, 11, 0], ['fall', 608, 464, 11, 0.5], ['fall', 636, 458, 11, 1], ['mist', 606, 532, 32, 0], ['drone', 1240, 118, 13, 0], ['drone', 1240, 118, 11, -5.5], ['bee', 1000, 440, 4, 0], ['bee', 1000, 440, 4, -2.2], ['cloudlet', 300, 120, 30, 0], ['hand', 777, 148, 10, 0], ['lamp', 507, 696, 18, 0], ['glow', 285, 790, 36, 0], ['spark', 288, 768, 9, 1], ['boat', 770, 968, 17, 0]],
+  },
+  ferry: [[636, 440], [744, 452], 46], bridgeon: [676, 292, 50],
+  glints: [[672, 150], [690, 480], [10, 70], [630, 70], [912, 198], [1062, 204], [880, 330], [1040, 462], [1236, 330]],
+  dress: [['compass', 70, 640, 96], ['islet-1', 1180, 612, 84], ['islet-2', 700, -120, 70]],
 };
 export const LAYOUTS = { phone: PHONE, wide: WIDE };
-export const landX = (L, land) => (land === 'div' ? L.land + L.gap : 0); // where a land starts on the strip
+export const landX = (L, land) => (land === 'div' ? L.land + L.gap : 0); // where a land's plate starts on the strip
 export const worldW = (L) => L.land * 2 + L.gap;
 export const panFor = (L, land) => (land === 'div' ? worldW(L) - L.view : 0);
-// Every spot of a land in path order (also the keyboard order), in strip units.
-export const spotsOf = (L, land) => Object.entries(L[land]).map(([key, [x, y]]) => ({ key, land, x: x + landX(L, land), y }));
+const f1 = (n) => +n.toFixed(1);
+// A place on a land's plate (plate pixels) in world units.
+export const onPlate = (L, land, [px, py]) => [f1(landX(L, land) + px * L.k), f1(L.top[land] + py * L.k)];
+// Every spot of a land in path order (also the keyboard order), in world units.
+export const spotsOf = (L, land) => Object.entries(L[land]).map(([key, pt]) => { const [x, y] = onPlate(L, land, pt); return { key, land, x, y }; });
+// The box a spot's button fills: its caption, and the lower part of the landmark above it.
+export const hitBox = (L, s) => ({ x0: s.x - L.hit[0] / 2, x1: s.x + L.hit[0] / 2, y0: s.y + L.r + 2 - L.hit[1], y1: s.y + L.r + 2 });
+// The bridge: its two ends and its middle, in world units.
+export function bridgeLine(L) {
+  const a = onPlate(L, 'mul', L.ends.mul), b = onPlate(L, 'div', L.ends.div);
+  return { a, b, mid: [f1((a[0] + b[0]) / 2), f1((a[1] + b[1]) / 2)], len: f1(Math.hypot(b[0] - a[0], b[1] - a[1])), tilt: f1(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) };
+}
+
+// ---------- the camera ----------
+// Where the window looks: its top left corner in world units and how far it is zoomed.
+// 'land' shows one land at full size. 'world' pulls back until the whole strip fits, and
+// sits it in the middle of the space under the land buttons.
+export function camera(L, mode, land) {
+  if (mode !== 'world') return { x: panFor(L, land), y: 0, z: 1 };
+  const z = +(L.view / worldW(L)).toFixed(4);
+  const y0 = Math.min(L.top.mul, L.top.div), y1 = Math.max(L.top.mul, L.top.div) + L.landH;
+  return { x: 0, y: f1((y0 + y1) / 2 - (L.bar + L.H) / 2 / z), z };
+}
+// The land under a point of the window (0 to 1 across) in the world view.
+export const landAt = (L, fx) => (fx * worldW(L) < L.land + L.gap / 2 ? 'mul' : 'div');
+// The spot nearest to a world point, for a tap on a landmark's picture. Its landmark
+// stands above its coin, so the reach is measured from a little higher up. null when
+// the tap is far from all of them.
+export function nearestSpot(L, land, x, y) {
+  let best = null, far = L.hit[0] * 0.62;
+  for (const s of spotsOf(L, land)) { const d = Math.hypot(s.x - x, (s.y - L.r * 2.2 - y) * 0.85); if (d < far) { far = d; best = s.key; } }
+  return best;
+}
 
 // ---------- what the map says for a save ----------
 // The spot the Next up card is about, or null when it isn't about one place.
@@ -125,21 +182,24 @@ export function spotLabel(p, key, here = false) {
 }
 
 // ---------- pictures ----------
-// Every picture on the map comes through here. null means "not painted yet", and the
-// map draws a shape instead. To swap in real art, drop in the file and run gen-sw.
-//   spot      the round picture of a region, Papa's Gym or the tower
-//   land      mul-phone, mul-wide (the island), d1 to d10 and papa2 (islets), bridge, ferry
+// Every picture on the map comes through here. null means "not painted", and the map
+// draws a plain shape or leaves the piece out. To swap in new art, drop the file in
+// assets/map/ and run gen-sw.
+//   spot      the picture on a region's, Papa's Gym's or the tower's sheet
+//   land      a painted piece of the map: the plates (mul-phone, mul-wide, div-phone,
+//             div-wide), sea, bridge, ferry, bridgeon, and the small things that move
 export function mapPic(what, key) {
   if (what !== 'spot') return mapSrc(key);
-  if (key === 'papa' || key === 'papa2') return gymSrc('papa', true);
+  if (key === 'papa' || key === 'papa2') return gymSrc(key === 'papa2' && hasArt('scenes/gyms/thumb', 'papa2') ? 'papa2' : 'papa', true);
   if (key === 'tower') return sceneSrc('tower', true);
   const t = regionByKey(key).table;
   return hasArt('scenes/thumb', t) ? sceneSrc(String(t), true) : null;
 }
+const art = (name, cls, style = '') => { const src = mapPic('land', name); return src ? `<img class="${cls}" src="${src}" alt="" draggable="false" decoding="async"${style ? ` style="${style}"` : ''}>` : ''; };
+const box = (x, y, w, h) => `--x:${f1(x)};--y:${f1(y)};--w:${f1(w)}${h == null ? '' : `;--h:${f1(h)}`}`;
 
-// ---------- drawing: shapes ----------
-const f1 = (n) => +n.toFixed(1);
-// A smooth closed line through points.
+// ---------- drawing: the painted world ----------
+// A smooth closed line through points, for the plain shapes that stand in for a plate.
 export function smooth(pts) {
   const n = pts.length, P = (i) => pts[(i + n) % n];
   let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
@@ -149,147 +209,148 @@ export function smooth(pts) {
   }
   return d + 'Z';
 }
-// A lumpy round shape. The same seed always gives the same shape.
 const blob = (x, y, rx, ry, seed) => smooth(Array.from({ length: 9 }, (_, i) => {
   const a = (i / 9) * Math.PI * 2, k = 1 + 0.09 * Math.sin(seed * 12.9 + i * 2.4) + 0.05 * Math.cos(seed * 4.1 + i * 4.7);
   return [x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k];
 }));
 
-const GROUND = { leaf: '#8FD694', water: '#F7DFA4', fire: '#F2A07B', wind: '#BFEBDD', spark: '#F9DC73', stone: '#D8B591', frost: '#E6F5FC', metal: '#BAC5D5', shadow: '#A994DC', cosmic: '#A5B1EC', papa: '#EFA3A3', tower: '#FFF1C2' };
-// Small things that grow on the land, standing on (0, 0), about 24 units tall.
-const PROPS = {
-  leaf: '<path d="M-2 0V-8H2V0Z" fill="#9C6B3F"/><circle cy="-15" r="9" fill="#3FA34D"/>',
-  water: '<path d="M-2 0C-1-7 0-11 3-16L6-15C3-10 2-6 3 0Z" fill="#C98F55"/><path d="M4-16C-2-23-9-20-11-13-6-16-1-16 4-16 0-13-1-10-1-7 4-9 6-12 5-15 9-13 12-9 12-6 15-14 10-21 4-16Z" fill="#46B35A"/>',
-  fire: '<path d="M-13 0L-5-17H5L13 0Z" fill="#8A4632"/><path d="M-6-14.5L-5-17H5L7-12.5 3-9 0-13-3-8Z" fill="#FFB02E"/>',
-  wind: '<path d="M-10-4C-16-4-15-13-9-12-8-19 3-20 5-14 12-16 15-5 8-4Z" fill="#fff"/>',
-  spark: '<path d="M3-22L-8-9H-1L-4 0 8-13H1Z" fill="#FFD23F"/>',
-  stone: '<path d="M-12 0L-10-9-4-13 2-9 4 0Z" fill="#B08968"/><path d="M1 0L3-15 7-20 12-14 11 0Z" fill="#F0A7D0"/>',
-  frost: '<path d="M-2 0V-4H2V0Z" fill="#9C6B3F"/><path d="M-10-3L0-23 10-3Z" fill="#5BB8C9"/><path d="M-5-13L0-23 5-13 2-14.5 0-11-2-14.5Z" fill="#fff"/>',
-  metal: '<path d="M-12 0V-10L-4-15V-10L4-15V-1H4V0Z" fill="#94A1B8"/><path d="M4 0V-22H10V0Z" fill="#E8894A"/>',
-  shadow: '<path d="M-6 0V-15L0-23 6-15V0Z" fill="#6E50B5"/><path d="M-2-6V-11H2V-6Z" fill="#FFD23F"/>',
-  cosmic: '<path d="M0-22L3-14.5 11-14 5-9 7-1 0-5.5-7-1-5-9-11-14-3-14.5Z" fill="#FFD23F"/>',
+// A land's plate. With no painting, a plain island (or ten) in sand and grass.
+function plate(L, land) {
+  const x = landX(L, land), y = L.top[land], src = mapPic('land', `${land}-${L.id}`);
+  if (src) return `<img class="wm-plate" src="${src}" alt="" draggable="false" decoding="async" style="${box(x, y, L.land, L.landH)}">`;
+  const isle = (d) => `<path d="${d}" fill="#F4E2AE" stroke="${INK}" stroke-width="3"/><path d="${d}" fill="#9ADB9C" transform-origin="center" transform="scale(.9)" style="transform-box:fill-box"/>`;
+  const body = land === 'mul' ? isle(blob(L.land / 2, L.landH / 2, L.land * 0.44, L.landH * 0.42, 2))
+    : spotsOf(L, land).map((s, i) => isle(blob(s.x - x, s.y - y - L.r, L.hit[0] * 0.56, L.hit[0] * 0.44, i + 3))).join('');
+  return `<svg class="wm-plate" viewBox="0 0 ${L.land} ${f1(L.landH)}" style="${box(x, y, L.land, L.landH)}">${body}</svg>`;
+}
+
+// The painted bridge. Its towers stand on the two landings, and it leans to reach them.
+function bridgeArt(L) {
+  const b = bridgeLine(L), w = b.len * 760 / 640, h = w * 266 / 760;
+  return art('bridge', 'wm-bridge-art', `${box(b.mid[0] - w / 2, b.mid[1] - h * 0.8, w, h)};--tilt:${b.tilt}deg`);
+}
+
+// Things that move by themselves. Each is one small picture (or a dot of light drawn in
+// CSS) with one keyframe animation in map.css. A piece with no picture is left out.
+const AMB_PIC = { spark: 'spark', comet: 'comet', bolt: 'bolt', gear: 'gear', puff: 'puff', flag: 'flag', drone: 'drone', cloudlet: 'cloud-3', boat: 'boat' };
+const moving = (kind, x, y, s, d = 0) => {
+  const st = `--x:${f1(x)};--y:${f1(y)};--s:${s};--d:${d}s`;
+  return AMB_PIC[kind] ? art(AMB_PIC[kind], `wa wa-${kind}`, st) : `<i class="wa wa-${kind}" style="${st}"></i>`;
 };
-const prop = (type, x, y, s) => (PROPS[type] ? `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s})" stroke="${INK}" stroke-width="${f1(2 / s)}" stroke-linejoin="round">${PROPS[type]}</g>` : '');
-const typeOf = (key) => regionByKey(key)?.type || (key === 'tower' ? 'tower' : 'papa');
-const picture = (src, x, y, w, h) => `<image href="${src}" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}"/>`;
+const ambient = (L, land) => `<div class="wm-amb" data-amb="${land}">${L.amb[land].map(([kind, px, py, s, d]) => moving(kind, ...onPlate(L, land, [px, py]), s, d)).join('')}</div>`;
 
-// The line from one spot to the next, bent a little.
-const leg = (a, b, i) => { const k = i % 2 ? 0.12 : -0.12; return `M${a.x} ${a.y}Q${f1((a.x + b.x) / 2 - (b.y - a.y) * k)} ${f1((a.y + b.y) / 2 + (b.x - a.x) * k)} ${b.x} ${b.y}`; };
-const props = (L, spots) => {
-  const s = f1(L.r / 27 * 0.92);
-  return spots.map((q, i) => prop(typeOf(q.key), q.x - L.r - 7 * s, q.y - 1, s) + prop(typeOf(q.key), q.x + L.r + 7 * s, q.y + (i % 2 ? 9 : 5), f1(s * 0.78))).join('');
-};
-
-function island(L, p) {
-  const spots = spotsOf(L, 'mul'), art = mapPic('land', 'mul-' + L.id); // phone and wide have their own shape
-  const legs = spots.slice(1).map((b, i) => ({ d: leg(spots[i], b, i), won: !!p.battles.champs[regionByKey(spots[i].key)?.table] }));
-  const road = `<g fill="none" stroke-linecap="round"><path d="${legs.map((l) => l.d).join('')}" stroke="${INK}" stroke-width="${L.r * 0.36}"/><path d="${legs.map((l) => l.d).join('')}" stroke="#FFF8E7" stroke-width="${L.r * 0.2}"/>${legs.filter((l) => l.won).map((l) => `<path d="${l.d}" stroke="#FFD23F" stroke-width="${L.r * 0.2}"/>`).join('')}</g>`;
-  if (art) return picture(art, 0, 0, L.land, L.H) + road;
-  const d = smooth(L.coast);
-  return `<path d="${d}" fill="#BDE7FF" stroke="#BDE7FF" stroke-width="22" stroke-linejoin="round"/>
-    <path d="${d}" transform="translate(0 9)" fill="#C99A5B" stroke="${INK}" stroke-width="3.5"/>
-    <path d="${d}" fill="#FBE7B2" stroke="${INK}" stroke-width="3.5"/>
-    <clipPath id="wm-coast"><path d="${d}"/></clipPath>
-    <g clip-path="url(#wm-coast)"><path d="${d}" fill="#9ADB9C" stroke="#FBE7B2" stroke-width="13"/>
-    ${spots.map((q, i) => `<path d="${blob(q.x, q.y + 8, L.r * 1.86, L.r * 1.66, i + 1)}" fill="${GROUND[typeOf(q.key)]}" stroke="#fff" stroke-opacity=".55" stroke-width="2.5"/>`).join('')}
-    <path d="${d}" fill="none" stroke="#FBE7B2" stroke-width="13"/></g>
-    <path d="${d}" fill="none" stroke="${INK}" stroke-width="3.5"/>
-    ${road}${props(L, spots)}`;
+// The sea between and around the lands: glints, the S.S. Equals going back and forth,
+// Bridgeon's back coming up beside the bridge, and a few far things for the world view.
+function seaLife(L) {
+  const [a, b, fs] = L.ferry, [bx, by, bs] = L.bridgeon;
+  const ferry = art('ferry', 'wm-bob');
+  const back = art('bridgeon', 'wm-rise');
+  return `${L.dress.map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('')}
+    ${L.glints.map(([x, y], i) => art('glint', 'wa wa-glint', `--x:${x};--y:${y};--s:${7 + (i % 3) * 2};--d:${f1((i * 1.7) % 6)}s`)).join('')}
+    ${back ? `<span class="wm-bridgeon" style="${box(bx - bs / 2, by - bs * 0.7, bs)}">${back}</span>` : ''}
+    ${ferry ? `<span class="wm-ferry" style="${box(a[0] - fs / 2, a[1] - fs * 0.9, fs)};--dx:${f1(b[0] - a[0])};--dy:${f1(b[1] - a[1])}">${ferry}</span>` : ''}`;
 }
 
-// A plank bridge between two points.
-const planks = (d, w) => `<g fill="none"><path d="${d}" stroke="${INK}" stroke-width="${w + 6}"/><path d="${d}" stroke="#E3AE6C" stroke-width="${w}"/><path d="${d}" stroke="#A66F38" stroke-width="${w}" stroke-dasharray="2 6"/></g>`;
-
-function islets(L) {
-  const spots = spotsOf(L, 'div'), [rx, ry] = L.islet;
-  const one = (q, i) => {
-    const art = mapPic('land', q.key);
-    if (art) return picture(art, q.x - rx * 1.2, q.y + 8 - ry * 1.4, rx * 2.4, ry * 2.8);
-    const d = blob(q.x, q.y + 9, rx, ry, i + 3), g = GROUND[typeOf(q.key)];
-    return `<path d="${d}" fill="#C99A5B" stroke="${INK}" stroke-width="3" transform="translate(0 7)"/><path d="${d}" fill="#FBE7B2" stroke="${INK}" stroke-width="3"/><path d="${blob(q.x, q.y + 8, rx * 0.86, ry * 0.82, i + 3)}" fill="${g}"/>`;
-  };
-  return `${spots.map((q, i) => `<path d="${blob(q.x, q.y + 12, rx + 9, ry + 9, i + 3)}" fill="#BDE7FF"/>`).join('')}
-    ${planks(spots.slice(1).map((b, i) => leg(spots[i], b, i)).join(''), L.r * 0.3)}
-    ${spots.map(one).join('')}${props(L, spots)}`;
+// Clouds, and XYbuddy crossing the sky once this trainer has seen it.
+function sky(p) {
+  const bird = byId('xybuddy'), seen = bird && p.dex?.xybuddy?.seen && REAL_ART.has(bird.art);
+  return `${art('cloud-1', 'wm-cloud c1')}${art('cloud-2', 'wm-cloud c2')}${art('cloud-4', 'wm-cloud c3')}${art('cloud-3', 'wm-cloud c4')}
+    ${seen ? `<img class="wm-bird" src="${kaimonSrc(bird)}" alt="" draggable="false" decoding="async">` : ''}`;
 }
 
-function bigBridge(L) {
-  const [x, y] = L.bridge, w = L.gap / 2 + L.r * 0.75, art = mapPic('land', 'bridge');
-  if (art) return picture(art, x - w, y - w * 0.6, w * 2, w * 1.2);
-  const h = L.r * 0.3, d = `M${x - w} ${y + h}Q${x} ${y - h * 1.6} ${x + w} ${y + h}`;
-  const pier = (k) => `<rect x="${f1(x + k * w * 0.42 - 5)}" y="${y - 2}" width="10" height="${f1(L.r * 0.95)}" rx="3" fill="#C99A5B" stroke="${INK}" stroke-width="3"/>`;
-  return `${pier(-1)}${pier(1)}${planks(d, L.r * 0.56)}`;
-}
-
-// The S.S. Equals: a ferry shaped like an equals sign.
-function ferry(L) {
-  const [fx, y] = L.ferry, x = fx + landX(L, 'div'), s = L.r / 27, art = mapPic('land', 'ferry');
-  if (art) return picture(art, x - 30 * s, y - 30 * s, 60 * s, 60 * s);
-  return `<g transform="translate(${x} ${y}) scale(${f1(s)})" stroke="${INK}" stroke-width="3" stroke-linejoin="round"><ellipse cy="15" rx="37" ry="8" fill="#BDE7FF" stroke="none"/><path d="M8-15V-27H17V-15" fill="#FF6B4A"/><rect x="-26" y="-16" width="52" height="12" rx="6" fill="#fff"/><path d="M-13-4V3M13-4V3" fill="none"/><rect x="-30" y="2" width="60" height="14" rx="7" fill="#FFD23F"/></g>`;
-}
-
-const cloud = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-34 12C-52 12-50-10-32-8-30-28-2-30 4-14 14-24 34-16 30-2 46-4 46 12 32 12Z" fill="#fff" stroke="${INK}" stroke-width="${f1(3 / s)}" stroke-linejoin="round"/>`;
-const wave = (x, y) => `M${x} ${y}q5-6 10 0t10 0`;
-function sea(L) {
-  const W = worldW(L), out = [];
-  for (let y = 24, i = 0; y < L.H; y += 34, i++) for (let x = (i % 3) * 37 - 10; x < W + 40; x += 108) out.push(wave(f1(x + (i * 53 % 29)), y));
-  return `<path d="${out.join('')}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>`;
+// One or two Kaimon this trainer has caught, peeking out beside their regions: the one
+// at Next up first, then the region with the most caught.
+export function peekers(p, land, here) {
+  const out = [];
+  for (const r of regionsOf(land)) {
+    const got = regionSpecies(r.table).filter((s) => p.dex[s.id]?.caught).sort((a, b) => b.stage - a.stage);
+    if (got.length) out.push({ key: r.key, species: got[0], n: got.length + (r.key === here ? 100 : 0) });
+  }
+  return out.sort((a, b) => b.n - a.n).slice(0, 2);
 }
 
 // ---------- drawing: spots ----------
 const LOCK = '<span class="wm-lock"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="currentColor"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0V10.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>';
-const ring = (frac) => `<svg class="wm-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28.5" fill="#fff" stroke="${INK}" stroke-width="3"/>${frac > 0 ? `<circle class="wm-fill" cx="30" cy="30" r="24.7" pathLength="100" stroke-dasharray="${Math.max(3, Math.round(frac * 100))} 100" transform="rotate(-90 30 30)"/>` : ''}<circle cx="30" cy="30" r="21.8" fill="${INK}"/></svg>`;
+// A coin: a white ring that fills toward the next medal, around the region's color.
+const coin = (frac) => `<svg class="wm-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#fff" stroke="${INK}" stroke-width="4"/>${frac > 0 ? `<circle class="wm-fill" cx="30" cy="30" r="23.4" pathLength="100" stroke-dasharray="${Math.max(4, Math.round(frac * 100))} 100" transform="rotate(-90 30 30)"/>` : ''}<circle class="wm-core" cx="30" cy="30" r="19.6"/></svg>`;
 const xy = (q) => `--x:${q.x};--y:${q.y}`;
 const colors = (type) => { const t = TYPES[type]; return `--rc:${t.color};--rl:${t.light};--ri:${t.ink}`; };
-const disc = (key) => {
-  const src = mapPic('spot', key), r = regionByKey(key);
-  return src ? `<span class="wm-disc"><img src="${src}" alt="" draggable="false" decoding="async"></span>` : `<span class="wm-disc wm-drawn">${typeIcon(r.type)}</span>`;
+const PLACE_MARK = { papa: 'P', papa2: 'P', tower: '100' };
+
+// A name on two lines: the words split as evenly as they can be.
+const twoLines = (name) => {
+  const w = name.split(' ');
+  if (w.length < 2) return esc(name);
+  const k = w.length > 2 && w[0].length + w[1].length < w.slice(2).join(' ').length + 4 ? 2 : 1;
+  return `${esc(w.slice(0, k).join(' '))}<br>${esc(w.slice(k).join(' '))}`;
 };
 
+// A spot: a caption (coin and name) at the foot of its landmark. The badge, the Gym flag
+// and the medal are pinned around it.
 function spotHTML(p, q, here, glow) {
   const r = regionByKey(q.key), label = esc(spotLabel(p, q.key, here));
   if (!r) {
     const s = placeState(p, q.key);
-    return `<button class="wm-spot wm-place${s.open ? ' open' : ' locked'}${here ? ' here' : ''}" data-spot="${q.key}" style="${xy(q)};${colors(q.key === 'tower' ? 'legend' : 'papa')}" aria-label="${label}">
-      <span class="wm-pic">${disc(q.key)}${s.open ? '' : LOCK}</span><span class="wm-name">${esc(s.name)}</span></button>`;
+    return `<button class="wm-spot wm-place wm-${q.key === 'tower' ? 'tower' : 'papa'}${s.open ? ' open' : ' locked'}${here ? ' here' : ''}" data-spot="${q.key}" style="${xy(q)};${colors(q.key === 'tower' ? 'legend' : 'papa')}" aria-label="${label}">
+      <span class="wm-cap"><span class="wm-pic">${coin(0)}<b class="wm-n">${PLACE_MARK[q.key]}</b>${s.open ? '' : LOCK}</span><span class="wm-name">${twoLines(s.name)}</span></span></button>`;
   }
   const s = regionState(p, q.key), ready = s.on && s.gym === 'ready';
   return `<button class="wm-spot${here ? ' here' : ''}${s.on ? '' : ' off'}" data-spot="${q.key}" style="${xy(q)};${colors(r.type)}" aria-label="${label}">
-    <span class="wm-pic">${ring(s.frac)}${disc(q.key)}<b class="wm-n">${r.land === 'div' ? `<small>${DIV_SIGN_SMALL}</small>` : ''}${r.n}${r.land === 'div' ? '' : '<small>s</small>'}</b>
-    ${s.tier ? itemImg('medal-' + s.tier, 'wm-medal') : ''}${s.won ? badgeImg(r.table, 'wm-badge') : ''}${ready ? `<span class="wm-gym${glow ? ' sup-glow' : ''}">Gym!</span>` : ''}</span>
-    <span class="wm-name">${esc(r.name)}</span></button>`;
+    ${s.won ? badgeImg(r.table, 'wm-badge') : ''}${ready ? `<span class="wm-gym${glow ? ' sup-glow' : ''}">Gym!</span>` : ''}
+    <span class="wm-cap"><span class="wm-pic">${coin(s.frac)}<b class="wm-n">${r.land === 'div' ? `<small>${DIV_SIGN_SMALL}</small>` : ''}${r.n}${r.land === 'div' ? '' : '<small>s</small>'}</b>${s.tier ? itemImg('medal-' + s.tier, 'wm-medal') : ''}</span><span class="wm-name">${twoLines(r.name)}</span></span></button>`;
 }
 
-const svg = (L, body, cls = '') => `<svg class="wm-svg ${cls}" viewBox="0 0 ${worldW(L)} ${L.H}" aria-hidden="true">${body}</svg>`;
+// A land's sign in the world view. The whole land is the button.
+function globeHTML(p, L, id, face) {
+  const l = LANDS.find((x) => x.id === id), c = landCount(p, id), here = currentLand(p) === id;
+  return `<button class="wm-globe" data-zoom="${id}" inert style="${box(landX(L, id), L.top[id], L.land, L.landH)}" aria-label="${l.name}. ${c.won} of ${c.total} badges.${here ? ' You are here.' : ''} Zoom in.">
+    <span class="wm-post">${here && face ? `<span class="wm-you" aria-hidden="true">${face}</span>` : ''}<span class="wm-sym">${signHTML(l.sym)}</span><span class="wm-post-text"><strong>${l.name}</strong><small>${c.won} of ${c.total} badges</small></span></span></button>`;
+}
+
+// The camera as CSS, one transform for each layer. The sea moves a little less than the
+// land and the sky a little more, which is all the depth there is.
+export function cameraCSS(L, cam) {
+  const zw = L.view / worldW(L), t = (cam.z - zw) / (1 - zw); // 0 in the world view, 1 in a land
+  const off = cam.x + L.view / 2 / cam.z - worldW(L) / 2; // how far the window's middle is from the world's
+  const move = (x, y, z) => `translate3d(calc(${f1(x)} * var(--u)),calc(${f1(y)} * var(--u)),0) scale(${+z.toFixed(4)})`;
+  return { world: move(-cam.x * cam.z, -cam.y * cam.z, cam.z), sea: move(-off * 0.28, 0, 1.06 + t * 0.3), sky: move(-off * 0.5, 0, 1 + t * 0.3) };
+}
 
 // face: the trainer's face for the "you are here" pin. glow: a ready gym glows.
 export function mapHTML(p, L, { face = '', glow = false } = {}) {
-  const land = currentLand(p), [bx, by] = L.bridge;
+  const land = currentLand(p), b = bridgeLine(L), css = cameraCSS(L, camera(L, 'land', land));
   const spots = (id) => {
     const here = hereOf(nextUp({ ...p, land: id }));
     const list = spotsOf(L, id), q = list.find((s) => s.key === here);
+    const peek = peekers(p, id, here).map((k) => { const s = list.find((x) => x.key === k.key); return `<img class="wm-peek" src="${kaimonSrc(k.species)}" alt="" draggable="false" decoding="async" style="${xy(s)}">`; }).join('');
     return `<div class="wm-land" data-land-spots="${id}" role="group" aria-label="${LANDS.find((l) => l.id === id).name}"${id === land ? '' : ' inert'}>
+      <span class="wm-peeks" aria-hidden="true">${peek}</span>
       ${list.map((s) => spotHTML(p, s, s.key === here, glow)).join('')}
       ${q ? `<span class="wm-pin" style="${xy(q)}" aria-hidden="true"><span>${face}</span></span>` : ''}</div>`;
   };
-  return `<div class="wm-stage wm-${L.id}" style="--view:${L.view};--h:${L.H};--w:${worldW(L)};--r:${L.r}">
-    <div class="wm-layer" data-depth="0.45">${svg(L, sea(L))}</div>
-    <div class="wm-layer" data-depth="1">${svg(L, bigBridge(L) + island(L, p) + islets(L) + ferry(L))}</div>
-    <div class="wm-layer" data-depth="1" data-lift="1">
+  return `<div class="wm-stage wm-${L.id}" data-at="${land}" style="--view:${L.view};--h:${L.H};--r:${L.r};--hw:${L.hit[0]};--hh:${L.hit[1]};--zw:${+(L.view / worldW(L)).toFixed(4)}">
+    <div class="wm-sea" aria-hidden="true" style="transform:${css.sea}">${art('sea', 'wm-sea-pic')}</div>
+    <div class="wm-world" style="transform:${css.world}">
+      <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${seaLife(L)}${bridgeArt(L)}${ambient(L, 'mul')}${ambient(L, 'div')}</div>
       ${spots('mul')}
-      <button class="wm-bridge" data-bridge style="--x:${bx};--y:${by}" aria-label="Missing Number Bridge. Find the hidden number."><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span><span class="wm-name">Missing Number Bridge</span></button>
+      <button class="wm-bridge" data-bridge style="--x:${b.mid[0]};--y:${b.mid[1]}" aria-label="Missing Number Bridge. Find the hidden number."><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span><span class="wm-name">Missing Number Bridge</span></button>
       ${spots('div')}
+      ${globeHTML(p, L, 'mul', face)}${globeHTML(p, L, 'div', face)}
     </div>
-    <div class="wm-layer wm-clouds" data-depth="1.35">${svg(L, L.id === 'phone' ? cloud(352, 150, 0.62) + cloud(330, 268, 0.46) : cloud(655, 150, 1) + cloud(628, 262, 0.66))}</div>
+    <div class="wm-sky" aria-hidden="true" style="transform:${css.sky}">${sky(p)}</div>
   </div>`;
 }
 
-export function tabsHTML(p) {
+// The buttons over the map, laid out like the world: Multara, the whole world, Dividia.
+// world: false leaves the middle button out (the welcome deck's picture of the map).
+const WORLD_ICON = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11.5" fill="#6CCBF4" stroke="currentColor" stroke-width="2.6"/><path d="M6.2 9.5c2.400-1.200 4.800-.9 5.900.9 1 1.700-.3 3.100-2 3.700-1.800.7-1.700 2.900-3.300 3.100-1.500.2-3-2.300-2.900-4.300.1-1.400.9-2.700 2.300-3.400ZM16.500 13.500c1.600-1 4.500-.8 5.500.9.900 1.600-.2 4.100-2 5.300-1.500 1-3.300.6-3.800-1-.4-1.300-1.300-1.800-1.300-3 0-.9.700-1.700 1.600-2.200ZM14.500 5.200c1.300-.8 3.200-.5 4.100.5.700.800.100 1.900-1.100 2.200-1.300.3-2.800-.2-3.300-1.100-.3-.6-.2-1.300.3-1.600Z" fill="#8FD694" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+export function tabsHTML(p, { world = false } = {}) {
   const land = currentLand(p);
-  return `<div class="wm-tabs" role="group" aria-label="Pick a land">${LANDS.map((l) => {
+  const tab = (l) => {
     const c = landCount(p, l.id);
     return `<button class="wm-tab" data-land="${l.id}" aria-pressed="${l.id === land}" aria-label="${l.name}. ${c.won} of ${c.total} badges."><span class="wm-sym">${signHTML(l.sym)}</span><strong>${l.name}</strong><small>${c.won}/${c.total}</small></button>`;
-  }).join('')}</div>`;
+  };
+  return `<div class="wm-tabs${world ? ' has-world' : ''}" role="group" aria-label="Pick a land">${tab(LANDS[0])}${world ? `<button class="wm-out" data-world aria-pressed="false" aria-label="The whole world. Zoom out.">${WORLD_ICON}</button>` : ''}${tab(LANDS[1])}</div>`;
 }
 
 // ---------- sheets ----------
@@ -319,88 +380,115 @@ export function openSpot(p, key, act) {
 }
 
 // ---------- touch ----------
-// One animation loop runs only while something moves, then stops (as in holo.js).
-// Returns { slideTo(land), destroy() }.
-export function bindMap(el, L, { land, onSwipe }) {
-  const stage = el.querySelector('.wm-stage'), layers = [...el.querySelectorAll('.wm-layer')].map((n) => ({ n, k: +n.dataset.depth, lift: +n.dataset.lift || 0 }));
+// The camera glides with a CSS transition. Script only runs when a finger moves or a
+// button is pressed: there is no loop.
+//   land     the land to open on
+//   onSwipe  (land) a sideways swipe asked for the other land
+//   onMode   (mode, land) the view changed ('land' or 'world')
+//   intro    open on the world view for a moment, then glide into the land
+// Returns { slideTo(land), world(), mode(), destroy() }.
+export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, intro = false } = {}) {
+  const stage = el.querySelector('.wm-stage'), layer = { world: stage.querySelector('.wm-world'), sea: stage.querySelector('.wm-sea'), sky: stage.querySelector('.wm-sky') };
   const max = panFor(L, 'div');
-  let base = panFor(L, land), raf = 0, last = 0, press = null, dragged = false, dead = false;
-  const cur = { pan: base, x: 0, y: 0 }, to = { ...cur };
+  let mode = 'land', at = land, cur = camera(L, 'land', land), press = null, pinch = null, dragged = false, dead = false, timer = 0;
+  const touches = new Map();
 
-  const paint = () => {
-    for (const { n, k, lift } of layers) {
-      // Near things lean a little more than far things.
-      const lean = (k - 0.45 + lift * 0.35) * 5;
-      n.style.transform = `translate3d(calc(${(-cur.pan * k - cur.x * lean).toFixed(2)} * var(--u)),calc(${(-cur.y * lean).toFixed(2)} * var(--u)),0)`;
-    }
-  };
-  const frame = (now) => {
-    raf = 0;
-    if (dead || !el.isConnected) return destroy();
-    const k = 1 - Math.exp(-Math.min(50, now - last || 16) / (press?.drag ? 35 : 105));
-    last = now;
-    let far = 0;
-    for (const key of ['pan', 'x', 'y']) { const d = to[key] - cur[key]; cur[key] += d * k; far = Math.max(far, Math.abs(d) * (key === 'pan' ? 1 : 5)); }
-    if (far < 0.25) { Object.assign(cur, to); paint(); if (!press) stage.classList.remove('live'); return; }
-    paint();
-    raf = requestAnimationFrame(frame);
-  };
-  const run = () => {
+  const paint = (cam) => { cur = cam; const css = cameraCSS(L, cam); for (const k in layer) layer[k].style.transform = css[k]; };
+  // Go to a view. cut: no glide. Asking again for the view it is already gliding to finishes at once.
+  const show = (m, id = at, { cut = false } = {}) => {
     if (dead) return;
-    if (reducedMotion()) { Object.assign(cur, { pan: base, x: 0, y: 0 }); Object.assign(to, cur); paint(); return; }
-    if (raf) return;
-    stage.classList.add('live');
-    last = performance.now();
-    raf = requestAnimationFrame(frame);
+    clearTimeout(timer);
+    const same = m === mode && id === at && stage.classList.contains('glide');
+    mode = m; at = id;
+    stage.classList.toggle('world', m === 'world');
+    stage.dataset.at = id;
+    stage.querySelectorAll('[data-land-spots]').forEach((n) => { n.inert = m === 'world' || n.dataset.landSpots !== id; });
+    stage.querySelectorAll('[data-zoom]').forEach((n) => { n.inert = m !== 'world'; });
+    stage.classList.toggle('glide', !(cut || same || reducedMotion()));
+    stage.classList.remove('drag');
+    paint(camera(L, m, id));
+    onMode(m, id);
   };
-  const slideTo = (id) => {
-    base = to.pan = panFor(L, id);
-    el.querySelectorAll('[data-land-spots]').forEach((n) => { n.inert = n.dataset.landSpots !== id; });
-    run();
+  layer.world.addEventListener('transitionend', (e) => { if (e.target === layer.world) stage.classList.remove('glide'); });
+
+  // Where a point of the screen is in the world.
+  const worldPoint = (e) => {
+    const b = stage.getBoundingClientRect(), u = b.width / L.view;
+    return { fx: (e.clientX - b.left) / b.width, x: cur.x + (e.clientX - b.left) / u / cur.z, y: cur.y + (e.clientY - b.top) / u / cur.z };
   };
 
   const down = (e) => {
+    clearTimeout(timer); // any touch ends the opening look
+    touches.set(e.pointerId, e);
+    if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); press = null; dragged = true; return; }
     dragged = false;
-    if (e.isPrimary === false || e.button > 0) return;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, scale: L.view / stage.clientWidth, drag: false };
+    if (e.isPrimary === false || e.button > 0 || mode !== 'land') return;
+    press = { id: e.pointerId, x: e.clientX, t: e.timeStamp, y: e.clientY, scale: L.view / stage.clientWidth, drag: false };
   };
   const move = (e) => {
-    if (press && e.pointerId === press.id) {
-      const dx = e.clientX - press.x, dy = e.clientY - press.y;
-      if (!press.drag) {
-        if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy)) return;
-        press.drag = dragged = true;
-        try { stage.setPointerCapture(e.pointerId); } catch { /* the finger already left */ }
-      }
-      const want = base - dx * press.scale, over = want < 0 ? want : want > max ? want - max : 0;
-      to.pan = want - over * 0.8; // past the edge it pulls back
-      to.y = Math.max(-1, Math.min(1, -dy / 90));
-      run();
-    } else if (!press && e.pointerType === 'mouse') {
-      const b = stage.getBoundingClientRect();
-      to.x = ((e.clientX - b.left) / b.width) * 2 - 1; to.y = ((e.clientY - b.top) / b.height) * 2 - 1;
-      run();
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, e);
+    if (pinch && touches.size === 2) {
+      // Two fingers: together zooms out, apart zooms in to the land between them.
+      const [a, b] = [...touches.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (mode === 'land' && d < pinch * 0.8) { pinch = 0; show('world'); }
+      else if (mode === 'world' && d > pinch * 1.25) { pinch = 0; stage.querySelector(`[data-zoom="${landAt(L, worldPoint({ clientX: (a.clientX + b.clientX) / 2, clientY: a.clientY }).fx)}"]`)?.click(); }
+      return;
     }
+    if (!press || e.pointerId !== press.id) return;
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (!press.drag) {
+      if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy)) return;
+      press.drag = dragged = true;
+      stage.classList.remove('glide'); stage.classList.add('drag');
+      try { stage.setPointerCapture(e.pointerId); } catch { /* the finger already left */ }
+    }
+    const base = panFor(L, at), want = base - dx * press.scale, over = want < 0 ? want : want > max ? want - max : 0;
+    paint({ x: want - over * 0.8, y: 0, z: 1 }); // past the edge it pulls back
   };
   const up = (e) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch = null;
     if (!press || e.pointerId !== press.id) return;
     const { drag, x, t, scale } = press;
     press = null;
     if (!drag) return;
     const dx = (e.clientX - x) * scale, quick = Math.abs(dx) / Math.max(1, e.timeStamp - t) > 0.45;
-    to.pan = base; to.x = to.y = 0;
     const next = dx < 0 ? 'div' : 'mul';
-    if (e.type === 'pointerup' && Math.abs(dx) > (quick ? 24 : L.view * 0.2) && panFor(L, next) !== base) onSwipe(next);
-    run();
+    const go = e.type === 'pointerup' && Math.abs(dx) > (quick ? 24 : L.view * 0.2) && next !== at;
+    show('land', at); // glide back, unless the swipe picks the other land
+    if (go) onSwipe(next);
   };
-  const leave = () => { if (!press) { to.x = to.y = 0; run(); } };
-  // The tap that ends a drag must not press the spot under it.
-  const click = (e) => { if (dragged) { dragged = false; if (e.detail) { e.preventDefault(); e.stopPropagation(); } } };
-  const EV = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: leave };
+  // A tap on the painting itself: the nearest landmark, or the land under the finger in the world view.
+  const click = (e) => {
+    if (dragged) { dragged = false; if (e.detail) { e.preventDefault(); e.stopPropagation(); } return; } // the tap that ends a drag presses nothing
+    if (e.target.closest('button')) return;
+    const pt = worldPoint(e);
+    const hit = mode === 'world' ? stage.querySelector(`[data-zoom="${landAt(L, pt.fx)}"]`)
+      : stage.querySelector(`[data-spot="${nearestSpot(L, at, pt.x, pt.y)}"]`);
+    if (hit && !hit.closest('[inert]')) { e.stopPropagation(); hit.click(); }
+  };
+  const EV = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
   for (const [k, fn] of Object.entries(EV)) stage.addEventListener(k, fn);
   stage.addEventListener('click', click, true);
-  paint();
+  stage.addEventListener('keydown', () => clearTimeout(timer));
 
-  function destroy() { dead = true; cancelAnimationFrame(raf); }
-  return { slideTo, destroy };
+  // Nothing moves by itself while the map can't be seen: off screen, a hidden tab, or
+  // under a sheet or another screen.
+  let seen = true;
+  const calm = () => { if (!dead) stage.classList.toggle('calm', !seen || document.hidden || !!document.querySelector('.sheet-wrap, .overlay, .sup-scene, dialog[open]')); };
+  const io = globalThis.IntersectionObserver ? new IntersectionObserver(([x]) => { seen = x.isIntersecting; calm(); }) : null;
+  io?.observe(stage);
+  const mo = globalThis.MutationObserver ? new MutationObserver(calm) : null;
+  mo?.observe(document.body, { childList: true });
+  document.addEventListener('visibilitychange', calm);
+  calm();
+
+  show('land', land, { cut: true });
+  if (intro && !reducedMotion()) {
+    show('world', land, { cut: true });
+    timer = setTimeout(() => { if (el.isConnected) show('land', land); }, 1500);
+  }
+
+  function destroy() { dead = true; clearTimeout(timer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
+  return { slideTo: (id) => show('land', id), world: () => show('world'), mode: () => mode, destroy };
 }

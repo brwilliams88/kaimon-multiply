@@ -43,6 +43,13 @@ import { hatCheck } from '../core/wardrobe.js';
 import { onSyncChange } from '../core/sync.js';
 import { NAMES } from '../core/welcome2.js';
 
+// The painted map's opening look (the whole world, then the trainer's land) plays once
+// on a device. The flag stays on this device.
+const MAP_SEEN = 'kaimon.map2.seen';
+function firstLook() {
+  try { if (localStorage.getItem(MAP_SEEN)) return false; localStorage.setItem(MAP_SEEN, '1'); return true; } catch { return false; }
+}
+
 // Daily boost: the first right answers each day give triple XP. Say how many are
 // left, so the extra XP is never a surprise (and its end isn't either).
 function boostChip(p) {
@@ -191,7 +198,7 @@ export function renderHome(root, go, params = {}) {
         </div>
 
         <div class="home-regions">
-          <section class="wm" aria-label="World map">${tabsHTML(p)}<div class="wm-box"></div></section>
+          <section class="wm" aria-label="World map">${tabsHTML(p, { world: true })}<div class="wm-box"></div></section>
           <div class="buddy">
             <button class="buddy-art" data-buddyteam aria-label="Your Buddy, ${esc(partner.species.name)}, level ${partner.level}. Tap to switch.">${creatureArt(partner.species)}</button>
             <span class="buddy-info">
@@ -266,18 +273,24 @@ export function renderHome(root, go, params = {}) {
   // ---------- the world map ----------
   const box = root.querySelector('.wm-box'), wide = matchMedia('(min-width: 600px)');
   let map = null, L = null;
+  // The buttons over the map say where the camera is: on a land, or on the whole world.
+  const markTabs = (mode, id) => {
+    root.querySelectorAll('.wm-tabs [data-land]').forEach((b) => b.setAttribute('aria-pressed', mode === 'land' && b.dataset.land === id));
+    root.querySelector('.wm-tabs [data-world]')?.setAttribute('aria-pressed', mode === 'world');
+  };
   const drawMap = () => {
     map?.destroy();
     L = wide.matches ? LAYOUTS.wide : LAYOUTS.phone;
     box.innerHTML = mapHTML(p, L, { face: avatarSVG(trainerLook(p)), glow: !!params.glow });
-    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand });
+    // The first time this device shows the painted map, it opens on the whole world for a moment.
+    const intro = !params.guide && !map && firstLook();
+    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand, onMode: markTabs, intro });
   };
-  // Going to the other land: the map slides, and the cards around it change to match.
+  // Going to a land: the map glides there, and the cards around it change to match.
   const pickLand = (id) => {
+    map.slideTo(id);
     if (id === currentLand(p)) return;
     setLand(p, id);
-    map.slideTo(id);
-    root.querySelectorAll('[data-land]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.land === id));
     const put = (slot, html) => { root.querySelector(`[data-slot="${slot}"]`).innerHTML = html; };
     put('next', nextCard(p, nextUp(p))); put('actions', actionsHTML(p)); put('quests', questsCard(p));
     say(landById(id).name);
@@ -287,6 +300,9 @@ export function renderHome(root, go, params = {}) {
   const turned = () => { if (root.isConnected) drawMap(); else wide.removeEventListener('change', turned); };
   wide.addEventListener('change', turned);
   on(root, 'click', '[data-land]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.land); });
+  on(root, 'click', '[data-zoom]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.zoom); });
+  // The world button zooms out. Pressed again, it goes back to the trainer's land.
+  on(root, 'click', '[data-world]', () => { unlock(); sfx.tap(); if (map.mode() === 'world') map.slideTo(currentLand(p)); else { map.world(); say('The whole world'); } });
   const leave = (name, prm) => { if (timesUp()) return; keepPlace(); go(name, prm); };
   on(root, 'click', '[data-spot]', (e, el) => {
     unlock(); sfx.tap();

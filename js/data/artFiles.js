@@ -13,5 +13,6 @@ export const ART_FILES = {
   'items': ["bag","evolution-crystal","good-work-stamp","hint-lamp","lucky-clover","medal-bronze","medal-gold","medal-silver","medal-star","power-snack","sparkle-charm","streak-flame","time-freeze","xp-star"],
   'story': [],
   'spin': ["badge-1-192","badge-10-192","badge-2-192","badge-3-192","badge-4-192","badge-5-192","badge-6-192","badge-7-192","badge-8-192","badge-9-192","capture-192","crystal-evolve-192","crystal-evolve-384","crystal-mega-192","crystal-mega-384","legend-192","mega-192","super-192"],
+  'map': ["boat","bolt","bridge","bridgeon","cloud-1","cloud-2","cloud-3","cloud-4","comet","compass","div-phone","div-wide","drone","ferry","flag","gear","glint","hive","islet-1","islet-2","mul-phone","mul-wide","puff","sea","spark","wave"],
   'trainers': [],
 };
