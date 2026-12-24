@@ -15,6 +15,7 @@ import { PAPA2_KEY, rivalKey } from './battle.js';
 import { FLOORS } from './tower.js';
 import { clearChamber, ISLE_BIRD, LAST } from './isle.js';
 import { passLesson, LESSONS } from './nozomi.js';
+import { payFare, MOSSY, FARES } from './mossy.js';
 import { MYTHIC_ID } from '../data/creatures.js';
 
 export const TEST_TRAINERS = [
@@ -28,6 +29,8 @@ export const TEST_TRAINERS = [
   { key: 'xy', label: 'XYbuddy caught', name: 'Test: XY caught' },
   { key: 'nz1', label: 'Nozomi’s lessons: start', name: 'Test: Swim start' },
   { key: 'nz3', label: 'Nozomi’s lessons: finale ready', name: 'Test: Swim tag' },
+  { key: 'mossy', label: 'Mossyshark is near (9 paid fares)', name: 'Test: Mossy' },
+  { key: 'glitch', label: 'Glitcher glitches in next round', name: 'Test: Glitcher' },
 ];
 
 const DAY = 86400000;
@@ -132,6 +135,14 @@ const BUILD = {
     T.tips(4, 'nz-hello');
     for (const { n } of LESSONS) passLesson(p, n, daysAgo(now, LESSONS.length - n + 1)); // the game's own rule: in order, one a day
   },
+  // One paid fare away. The next fare card that is answered brings it up.
+  mossy(T, p, now) {
+    BUILD.nz1(T, p);
+    for (let i = 1; i < FARES; i++) payFare(p, i % 2 ? 'div' : 'mul', daysAgo(now, Math.ceil(i / 2) + 1));
+    T.event('seen', { n: MOSSY }, 4);
+  },
+  // glitcher.js looks for this trainer's id, and only on a test copy.
+  glitch(T, p) { BUILD.half(T, p); },
   xy(T, p, now) {
     T.tips(27, 'first');
     cave(T, p, now, LAST);

@@ -2,7 +2,7 @@ import { active } from '../core/store.js';
 import { regionByKey, regionsOf, regionTag } from '../core/lands.js';
 import { SPECIES, TYPES, byId, lineOf, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
-import { typeIcon } from '../core/assets.js';
+import { typeIcon, uiImg } from '../core/assets.js';
 import { dexState, dexCounts, dexVisible } from '../core/game.js';
 import { roster, buddyOf, current } from '../core/levels.js';
 import { setBuddy } from './teamPicker.js';
@@ -45,6 +45,8 @@ const RARITY = {
 const LEGEND_FOUND = {
   dividix: 'Flies over Dividia for trainers who beat Papa’s second gym',
   xybuddy: 'Nobody has ever caught it. They say X marks the spot',
+  mossyshark: 'Follows the S.S. Equals. Pay 10 ferry fares and it comes up beside the ship',
+  glitcher: 'Glitches into practice rounds, very rarely, once you have a badge',
   bridgeon: 'Lives at the Missing Number Bridge. Get 60 cards right there to meet it',
 };
 function foundIn(s, st) {
@@ -62,6 +64,8 @@ function foundIn(s, st) {
 
 function regionLabel(s) {
   if (s.id === 'xybuddy') return 'The Cave of X';
+  if (s.id === 'mossyshark') return 'The sea';
+  if (s.id === 'glitcher') return 'Anywhere';
   if (s.region === 0) return 'Starter';
   if (s.region === 'legend') return s.land === 'div' ? 'Dividia' : 'The Hundred Tower';
   if (s.region === 'gift') return 'Dividia';
@@ -276,6 +280,8 @@ function familyOf(p, s) {
   const line = all.filter((x) => !hiddenFuture(p, x));
   return { line, stages: line.length < all.length ? line.length : s.stages };
 }
+// Glitcher's own tag, from Kai's drawing: "Very rare", with the circled ?! mark.
+const rareTag = (s) => (s.rareTag ? `<span class="rare-tag">${uiImg('icons/glitch')}${esc(s.rareTag)}</span>` : '');
 const dotsHTML = (s) => { const r = RARITY[s.rarity] || RARITY.common; return `<span class="rar-dots" role="img" aria-label="${r[0]}, ${r[2]} of 5">${'<i class="on"></i>'.repeat(r[2])}${'<i></i>'.repeat(5 - r[2])}</span>`; };
 
 // ---------- the card's own words ----------
@@ -285,7 +291,7 @@ function cardFoot(p, s, st) {
   const secret = s.region === 'mythic' && st !== 'caught';
   const where = s.region === 'mythic' ? 'Home unknown' : regionLabel(s);
   // Two types fill the first row, so the rarity dots take the stage's place (the stage is on the back).
-  if (typesOf(s).length > 1) return `<span class="holo-types two">${typeChips(s)}</span><span class="holo-row holo-quiet"><span>${esc(where)}</span>${dotsHTML(s)}</span>`;
+  if (typesOf(s).length > 1) return `<span class="holo-types two">${typeChips(s)}</span><span class="holo-row holo-quiet"><span>${esc(where)}</span>${rareTag(s) || dotsHTML(s)}</span>`;
   return `<span class="holo-row"><span class="holo-types">${typeChips(s)}</span>${dotsHTML(s)}</span>
     <span class="holo-row holo-quiet"><span>${esc(where)}</span>${stages > 1 && !secret ? `<span>Stage ${s.stage} of ${stages}</span>` : ''}</span>`;
 }
@@ -351,7 +357,8 @@ function showEntry(p, s, onBuddy) {
       ${(() => {
         const r = RARITY[s.rarity] || RARITY.common;
         const rows = [
-          ['Rarity', `<span class="rar-dots" aria-label="${r[2]} of 5">${'<i class="on"></i>'.repeat(r[2])}${'<i></i>'.repeat(5 - r[2])}</span> ${r[0]}`],
+          ['Rarity', `<span class="rar-dots" aria-label="${r[2]} of 5">${'<i class="on"></i>'.repeat(r[2])}${'<i></i>'.repeat(5 - r[2])}</span> ${s.rareTag ? rareTag(s) : r[0]}`],
+          ...(s.id === 'glitcher' ? [['HP', '???... 500?']] : []),
           ['Found', signText(foundIn(s, st))],
         ];
         if (st === 'caught' && e.caught > 0) {
@@ -367,7 +374,7 @@ function showEntry(p, s, onBuddy) {
           rows.push(['Seen', `${e.seen || 1} time${(e.seen || 1) === 1 ? '' : 's'}`]);
         }
         if (e.esc) rows.push(['Got away', `${e.esc} time${e.esc === 1 ? '' : 's'}`]);
-        return `<dl class="entry-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="entry-hint">${esc(s.region === 'papa' ? 'It still helps Boss Papa in his battles' : s.id === 'xybuddy' ? 'Win the battle at the bottom of the cave, and your ball never misses' : r[1])}</p>`;
+        return `<dl class="entry-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="entry-hint">${esc(s.region === 'papa' ? 'It still helps Boss Papa in his battles' : s.id === 'xybuddy' ? 'Win the battle at the bottom of the cave, and your ball never misses' : s.id === 'mossyshark' ? 'Win the battle beside the ship, and your ball never misses' : s.id === 'glitcher' ? 'Win his battle, and your ball never misses. Three misses, and he uses Leave' : r[1])}</p>`;
       })()}
       ${line.length > 1 ? `<div class="entry-line">${line.map((x, i) => { const xs = dexState(p, x.id, R); const at = i ? line[i - 1].evolveAt : null; return `${i ? `<span class="line-arrow" aria-label="${at ? `evolves at level ${at}` : 'evolves'}">›${at ? `<small>Lv ${at}</small>` : ''}</span>` : ''}<div class="line-step${x.num === s.num ? ' cur' : ''}">${creatureArt(x, { mode: xs === 'caught' ? 'full' : xs })}<span>${esc(shownName(x, xs))}</span></div>`; }).join('')}</div>` : ''}
       ${megaEntryHTML(p, s, st)}`; // Mega hook

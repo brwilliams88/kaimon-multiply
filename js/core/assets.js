@@ -135,7 +135,7 @@ export function habitatSrc(s) {
   const region = s.region;
   if (region === 'gift') return sceneSrc('ferry', true);
   if (s.land === 'div' && region === 'papa') return sceneSrc('papa2', true);
-  if (region === 'legend' && s.land === 'div') return s.id === 'bridgeon' ? sceneSrc('bridge', true) : null; // nobody knows where the other two live
+  if (region === 'legend' && s.land === 'div') return s.id === 'bridgeon' ? sceneSrc('bridge', true) : s.id === 'mossyshark' ? sceneSrc('ferry', true) : null; // nobody knows where the others live
   if (region === 0) return sceneSrc('training', true);
   if (region === 'papa' || region === 'legend') return sceneSrc(region === 'papa' ? 'papa' : 'tower', true);
   return regionByKey(region) ? sceneSrc(String(region), true) : null;

@@ -6,7 +6,7 @@ import { showPapaJoins } from './papaJoin.js';
 import { active, save } from '../core/store.js';
 import { TYPES, byId, MYTHIC_ID } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
-import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText } from '../core/facts.js';
+import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText, missCard, MISS } from '../core/facts.js';
 import { regionByKey, regionsOf, regionTag } from '../core/lands.js';
 import { eqHTML, withSigns, DIV_SIGN } from './equation.js';
 import { lessonInline } from './trickArt.js';
@@ -35,6 +35,7 @@ import { limitReached } from '../core/playtime.js';
 import { startMusic, stopMusic, setPinch } from '../core/music.js';
 import { $, on, esc, signText, xText, sheet, reducedMotion, soundButton, setFlame, fitHpName, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
+import { tear, breakUp } from './glitch.js'; // Glitcher's effects
 import { vsHint, matchType, matchTypes } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
 import { pendingPrize } from '../core/surprise.js'; import { byId as wearItem } from '../core/wardrobe.js'; import { hatPic } from './wardrobe.js'; import { trainerLook as lookFor, charLook } from './avatars.js'; // a surprise's Boss Papa prize
 import { canSnack, useSnack, itemCount, claimSurprisePrize } from '../core/items.js'; import { towerCrystal } from '../core/tower.js'; import { claimGymCrystals } from '../core/megas.js'; import { itemIcon } from './items.js'; // [systems] Power Snack
@@ -99,9 +100,15 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   // [wild] A wild battle (from practice, see play.js): one wild Kaimon against your
   // Buddy. The rest of your team cheers from the side and still gets half the XP.
   const isWild = kind === 'wild' && !!wild;
+  // A big wild battle (Mossyshark, js/core/mossy.js, and Glitcher, js/core/glitcher.js):
+  // its HP goes all the way down, and then the ball never misses. Everything it does
+  // differently is in this object. Every other battle has none, and nothing below that
+  // asks for it runs.
+  const big = (isWild && wild.big) || null;
   const ask = isWild ? wild.ask || null : null; // the bridge keeps its missing-number cards
   const calm = isWild && calmMode(p); // Calm mode: no speed meter, every hit the same
   const opp = isWild ? wildOpponent(wild.species, wild.lv, wild.table) : opponent(p, kind, table, grunt);
+  if (big) { opp.team[0].hp = opp.team[0].max = big.hp; opp.ui = { type: big.type }; opp.deal = big.deal; }
   if (opp.ui?.go) go = opp.ui.go(go); // Hundred Tower hook: every way out goes back to the Tower
   let crew = myTeam(p);
   let mine = isWild ? crew.slice(0, 1) : crew;
@@ -120,7 +127,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   root.style.setProperty('--rl', t.light);
   root.style.setProperty('--ri', t.ink);
   // The arena is the place itself: the Gym Leader's region, or Papa's Gym for Team Papa.
-  root.style.setProperty('--scene', cssUrl(sceneSrc(ask ? 'bridge' : sceneKey({ kind, table: opp.table }))));
+  root.style.setProperty('--scene', cssUrl(sceneSrc(big?.scene || (ask ? 'bridge' : sceneKey({ kind, table: opp.table })))));
 
   const introLine = opp.ui?.intro || (kind === 'champ' ? (CHAMP_LINES[opp.table] || `Welcome to ${region.name}! Can you divide by ${region.n}?`) : kind === 'quiz' ? 'Pop Quiz! These are the facts that keep getting away from you. Let\u2019s catch them today!' : kind === 'boss' ? bossHello() : opp.says ? opp.says.hello : dadJoke('appear', land)); // Hundred Tower hook: opp.ui.intro
 
@@ -152,7 +159,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   }
 
   root.innerHTML = `
-    <section class="screen play battle v2 battle-${isPapa ? 'boss' : kind}${isWild ? (calm ? ' calm-mode' : '') : ' intro-on'}">
+    <section class="screen play battle v2 battle-${isPapa ? 'boss' : kind}${isWild ? (calm ? ' calm-mode' : '') : ' intro-on'}${big ? ` big-wild bw-${wild.species.id}` : ''}">
       <header class="play-top">
         <button class="icon-btn" data-exit aria-label="Leave battle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
         ${isWild ? `<div class="vs-chip wild-chip-top"><span class="vs-av wild-av">${creatureArt(opp.team[0].species)}</span><span><strong>Wild ${esc(opp.name)}</strong><small class="wild-turns" aria-live="polite"></small></span></div>`
@@ -527,11 +534,14 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
 
   // ---------- flow ----------
   function next() {
+    // Glitcher's Unknown: a short glitch first, and only then a card that is easy to read.
+    const unknown = !!big?.unknown?.(S.n);
+    if (unknown && S.warned !== S.n) { S.warned = S.n; return useUnknown().then(next); }
     const dealt = opp.deal?.(S); // the Cave of X deals its own cards: a letter for a number
     const id = dealt ? dealt.id : pickNext(p, pool, S.recent, S.requeue, S.n);
     S.recent.push(id); if (S.recent.length > 3) S.recent.shift();
     S.fact = id;
-    S.card = dealt || cardFor(id, ask);
+    S.card = dealt || (unknown ? missCard(id) : cardFor(id, ask));
     el.q.innerHTML = eqHTML(S.card);
     say(askWords(S.card));
     el.qcard.className = 'q-card';
@@ -549,6 +559,20 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     startPower();
     S.mic?.ready();
     flushKeys();
+  }
+
+  async function useUnknown() {
+    S.phase = 'result';
+    S.skip = false;
+    const sp = opp.team[0].species, q = quick(p);
+    el.msg.classList.remove('learn');
+    el.msg.textContent = `${sp.name} used Unknown! Find the missing number.`;
+    say('Unknown! Find the missing number.');
+    sfx.special();
+    callout('Unknown!', { type: sp.type, big: true, sub: 'A number is missing!' });
+    tear(el.foeMon);
+    tear(el.qcard);
+    await nap(q ? 420 : 800);
   }
 
   // The other side sends out its next Kaimon. Papazilla gets a proper entrance.
@@ -596,7 +620,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const ans = S.card.answer;
     const ok = parseInt(S.input, 10) === ans;
     // The Buddy gets the XP; the other two on the team get half (levels.js).
-    const res = answer(p, S.fact, ok, ms, via, crew.slice(1).map((m) => m.key), { ask: opp.ask || ask });
+    const res = answer(p, S.fact, ok, ms, via, crew.slice(1).map((m) => m.key), { ask: opp.ask || ask || (big && S.card.ask ? MISS : null) });
     if (res.xp) S.teamXP = (S.teamXP || 0) + Math.round(res.xp * SHARE);
     if (res.evolved.length) S.evolved = [...(S.evolved || []), ...res.evolved];
     onAnswer(S, S.fact, ok);
@@ -619,10 +643,11 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         if (st.strike) hit = splitHit(hit);
         else drawSplit();
       }
+      if (big) hit.dmg = big.soften(hit.dmg); // always about as many right answers, whatever the Buddy
       const move = moveName(me.species), effType = matchType(me.species);
       el.msg.textContent = hit.split ? `Split Strike! ${me.species.name} splits into ${ans}!` : hit.special ? `${powerLabel(pw)}! ${me.species.name} used ${move}!` : `${powerLabel(pw)}! ${me.species.name} attacks!`;
       if (hit.special || hit.split) sfx.special();
-      if (hit.split) callout('Split Strike!', { type: me.species.type, big: true, sub: withSigns(`${factText(S.card.id)} = ${ans} hits at once!`), raw: true, eff: hit.eff, effType });
+      if (hit.split) callout('Split Strike!', { type: me.species.type, big: true, sub: S.card.ask ? `${ans} hits at once!` : withSigns(`${factText(S.card.id)} = ${ans} hits at once!`), raw: true, eff: hit.eff, effType });
       if (hit.special) callout(`${move}!`, { type: me.species.type, crit: hit.crit, sub: hit.crit ? 'Critical!' : '', eff: hit.eff, effType });
       else if (hit.crit && !hit.split) callout('Critical!', { crit: true, eff: hit.eff, effType });
       const lunge = anim(el.meMon, 'lunge', q ? 200 : 260);
@@ -645,7 +670,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       if (hit.crit) el.msg.textContent = hit.special ? `${move}! Critical hit!` : 'Critical hit!';
       if (S.snack) { await nap(q ? 160 : 220); feedSnack(); } // [systems] Power Snack
       await nap(q ? 240 : 320);
-      if (isWild) { drawTurns(); if (throwNow(foe.hp, foe.max, S.answered)) return wildThrow(pw); S.n++; return next(); } // [wild]
+      if (isWild) { drawTurns(); if (big ? foe.hp <= 1 : throwNow(foe.hp, foe.max, S.answered)) return wildThrow(pw); S.n++; return next(); } // [wild]
       if (opp.tag) { S.tag = (S.tag || 0) + 1; drawTag(); if (S.tag >= opp.tag.every && foe.hp > 0) await tagStrike(); }
       if (foe.hp <= 0) {
         sfx.faint();
@@ -668,9 +693,11 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       el.qcard.classList.add('wrong');
       say(`Not quite. ${tellWords(S.card)}.`);
       el.q.innerHTML = eqHTML(S.card, { done: true });
-      const fm = FOE_MOVES[foe.species.type];
+      if (big) { S.misses = (S.misses || 0) + 1; drawTurns(); }
+      const fm = big?.attack || FOE_MOVES[foe.species.type];
       el.msg.textContent = fm ? `${foe.species.name} used ${fm}!` : `${foe.species.name} hits back!`;
       if (fm) callout(`${fm}!`, { type: foe.species.type, at: 'me' });
+      if (big?.glitch) tear(el.foeMon);
       const back = anim(el.foeMon, 'lunge-foe', q ? 200 : 260);
       await nap(q ? 40 : 60);
       await shootFx(el.fx, el.arena, el.foeMon, el.meMon, foe.species.type, { quick: q });
@@ -715,8 +742,9 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     if (parseInt(S.input, 10) === S.mustType) {
       sfx.tap();
       S.phase = 'moving';
+      if (big?.misses && (S.lost || S.misses >= big.misses)) return useLeave();
       if (S.lost) return finish(false);
-      if (isWild) { drawTurns(); const f = opp.team[0]; if (throwNow(f.hp, f.max, S.answered)) return wildThrow(S.lastPw || 0.5); } // [wild]
+      if (isWild && !big) { drawTurns(); const f = opp.team[0]; if (throwNow(f.hp, f.max, S.answered)) return wildThrow(S.lastPw || 0.5); } // [wild]
       S.n++;
       next();
     } else { setInput(''); sfx.wrong(); }
@@ -729,6 +757,11 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   function drawTurns() {
     const box = $('.wild-turns', root);
     if (!box) return;
+    if (big) { // no turns to count. Glitcher's three misses, if it has them
+      const m = big.misses, used = Math.min(m || 0, S.misses || 0);
+      box.innerHTML = `<span class="wt-lv">Lv ${opp.team[0].lv}</span>${m ? `<span class="wt-pips" aria-hidden="true">${Array.from({ length: m }, (_, i) => `<i class="${i < used ? 'used' : ''}"></i>`).join('')}</span><span class="sr-only">He leaves after ${m - used} more ${m - used === 1 ? 'miss' : 'misses'}</span>` : ''}`;
+      return;
+    }
     const left = Math.max(0, WILD.turns - S.answered);
     box.innerHTML = `<span class="wt-lv">Lv ${opp.team[0].lv}</span><span class="wt-pips" aria-hidden="true">${Array.from({ length: WILD.turns }, (_, i) => `<i class="${i < S.answered ? 'used' : ''}"></i>`).join('')}</span><span class="sr-only">${left} ${left === 1 ? 'answer' : 'answers'} until you throw</span>`;
   }
@@ -740,14 +773,32 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     drawTurns();
     if (!reducedMotion()) el.meMon.classList.add('so-hidden');
     el.qcard.classList.add('pre');
-    el.msg.textContent = `Wild ${sp.name} wants to battle!`;
+    el.msg.textContent = big ? big.hello : `Wild ${sp.name} wants to battle!`;
     sfx.special();
-    callout('Wild battle!', { type: sp.type, sub: 'Knock its HP down, then throw!' });
+    callout(big ? big.call : 'Wild battle!', { type: sp.type, big: !!big, sub: big ? big.sub : 'Knock its HP down, then throw!' });
+    if (big?.glitch) tear(el.foeMon);
+    if (big?.music && p.settings.music !== false) startMusic();
     anim(el.foeHp, 'hp-in', 300);
     await Promise.all([reducedMotion() ? nap(150) : anim(el.foeMon, 'so-pop', 340), sendOut('me', { trainer: true })]);
     await nap(quick(p) ? 300 : 650);
     next();
-    el.msg.textContent = 'Right answers knock its HP down!';
+    el.msg.textContent = big?.misses ? `Knock his HP down! He leaves after ${big.misses} misses.` : 'Right answers knock its HP down!';
+  }
+
+  // Glitcher's Leave: he breaks up into little squares and is gone. Nothing is lost.
+  async function useLeave() {
+    S.phase = 'throw';
+    S.skip = false;
+    cancelAnimationFrame(S.raf);
+    el.msg.classList.remove('learn');
+    el.msg.textContent = `${opp.name} used Leave!`;
+    el.qcard.classList.add('pre');
+    sfx.escape();
+    callout('Leave!', { type: opp.team[0].species.type, big: true });
+    breakUp(el.foeMon);
+    await nap(900);
+    el.foeMon.classList.add('wild-gone');
+    return finishWild({ won: false, caught: false });
   }
 
   // Pick a ball for the throw. Only asks when you have special balls; the free
@@ -864,12 +915,14 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     stopVoice();
     const foe = opp.team[0], sp = foe.species, left = foe.hp / foe.max;
     el.qcard.classList.add('pre');
-    el.msg.textContent = left <= WILD.red ? `${sp.name} is worn out. Throw a ball!` : `${sp.name} wants to run. Throw a ball!`;
-    const ball = await pickBall(left <= WILD.red ? `${sp.name}'s HP is low!` : `${sp.name} wants to run!`);
+    if (big?.glitch) el.foeMon.classList.add('calm-glitch');
+    el.msg.textContent = big ? big.worn : left <= WILD.red ? `${sp.name} is worn out. Throw a ball!` : `${sp.name} wants to run. Throw a ball!`;
+    const ball = big ? ballForStreak(p, S.streak) : await pickBall(left <= WILD.red ? `${sp.name}'s HP is low!` : `${sp.name} wants to run!`);
+    if (big) await nap(700);
     if (S.phase !== 'pick') return; // let go while picking
     S.phase = 'throw';
     S.skip = false;
-    const roll = rollWildCatch(sp, ball, left, pw);
+    const roll = big ? { caught: true, shakes: 3 } : rollWildCatch(sp, ball, left, pw); // a big one is yours once its HP is gone
     el.msg.textContent = `${BALLS[ball].name}, go!`;
     await throwAnim(ball, roll);
     let res = null;
@@ -897,11 +950,12 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     if (out.caught) sfx.win(); else if (!out.won) sfx.lose();
     const r = out.res;
     const num = String(sp.num).padStart(3, '0');
+    if (big?.alone) { stopMusic(0.25); endTime(); save(); syncNow(); }
     const head = out.caught ? (r?.isNew ? 'New Kaimon!' : 'Caught!') : out.won ? 'So close!' : 'Good battle!';
-    const title = out.caught ? `You caught ${sp.name}!` : `${sp.name} got away`;
+    const title = out.caught ? `You caught ${sp.name}!` : big ? big.gone : `${sp.name} got away`;
     const line = out.caught
       ? (r?.isNew ? `#${num} added to your Kaidex. It joins your team at Lv ${r.lv}.` : r?.dup ? `Your ${sp.name} got stronger: +${DUP_XP} XP.` : `It joins your team at Lv ${r?.lv || foe.lv}.`)
-      : out.won ? `${out.shakes === 2 ? 'Argh! It broke free at the last second.' : 'It broke free!'} ${runLine()}` : `${sp.name} was really strong. ${runLine()}`;
+      : out.won ? `${out.shakes === 2 ? 'Argh! It broke free at the last second.' : 'It broke free!'} ${runLine()}` : big ? big.goneLine : `${sp.name} was really strong. ${runLine()}`;
     const rm = reducedMotion();
     const ov = document.createElement('div');
     ov.className = `overlay result br wild-res ${out.caught ? 'won' : 'lost'}`;
@@ -923,7 +977,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         ${r?.isNew && kidLine(sp) ? `<p class="kid-said">${kidMark()}<span>${esc(kidLine(sp))}</span></p>` : ''}
         ${teamLine()}
         ${out.caught ? '' : '<p class="br-kind">Every answer still counts as practice.</p>'}
-        <div class="sheet-actions"><button class="btn-chunky btn-primary btn-xl" data-done>Keep going</button></div>
+        <div class="sheet-actions"><button class="btn-chunky btn-primary btn-xl" data-done>${big?.alone ? 'Back to shore' : 'Keep going'}</button></div>
       </div>`;
     el.arena.appendChild(ov);
     setTimeout(() => ov.querySelector('[data-done]')?.focus({ preventScroll: true }), rm ? 0 : 300);
@@ -1112,14 +1166,14 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   const screenEl = root.firstElementChild;
   const flushTime = () => {
     if (!document.body.contains(screenEl)) { document.removeEventListener('visibilitychange', flushTime); return; }
-    if (isWild) return; // [wild] practice counts the time of a wild battle
+    if (isWild && !big?.alone) return; // [wild] practice counts the time of a wild battle
     if (!document.hidden || S.done) return;
     if (!S.answered) return;
     session(p, Date.now() - S.startedAt, S.best, !!S.flushed);
     S.flushed = true; S.startedAt = Date.now(); save(); syncNow();
   };
   document.addEventListener('visibilitychange', flushTime);
-  const endTime = () => { if (isWild) { S.done = true; return; } S.done = true; document.removeEventListener('visibilitychange', flushTime); session(p, Date.now() - S.startedAt, S.best, !!S.flushed); };
+  const endTime = () => { if (big && S.done) return; if (isWild && !big?.alone) { S.done = true; return; } S.done = true; document.removeEventListener('visibilitychange', flushTime); session(p, Date.now() - S.startedAt, S.best, !!S.flushed); };
   // ---------- input ----------
   on(root, 'click', '[data-start]', async () => {
     if (S.phase !== 'intro') return;
@@ -1193,10 +1247,11 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   on(root, 'click', '[data-exit]', () => {
     if (isWild) { // [wild] let it go: it runs off, and the answers still count
       if (S.phase === 'over') return root.querySelector('[data-done]')?.click();
-      const sh = sheet(`<h2>Let it go?</h2><p>${esc(opp.name)} will run off. Your answers still count.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Let it go</button><button class="btn-chunky" data-close>Keep battling</button></div>`);
+      const sh = sheet(`<h2>Let it go?</h2><p>${big ? esc(big.leave) : `${esc(opp.name)} will run off. Your answers still count.`}</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Let it go</button><button class="btn-chunky" data-close>Keep battling</button></div>`);
       sh.el.querySelector('[data-stop]').addEventListener('click', () => {
         sh.close(); S.mic?.destroy(); stopVoice(); cancelAnimationFrame(S.raf);
         S.phase = 'over'; root.querySelector('.wild-pick')?.remove();
+        if (big?.alone) { stopMusic(); if (S.answered) endTime(); }
         save(); go('wild-done', { left: true });
       });
       return;

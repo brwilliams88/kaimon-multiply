@@ -275,7 +275,7 @@ const MOVES = {
   spark: 'Thunder Zap', stone: 'Crystal Crash', frost: 'Blizzard', metal: 'Gear Grinder', shadow: 'Moon Pounce',
   cosmic: 'Meteor Shower', legend: 'Hundred Blast', papa: 'Dumbbell Drop', mythic: 'Dream Burst',
 };
-export const moveName = (s) => MOVES[s.type] || 'Power Move';
+export const moveName = (s) => s.move || MOVES[s.type] || 'Power Move';
 
 // The trickiest facts: missed lately or still low, from the tables being practiced.
 export function quizFacts(profile, tables) {
