@@ -49,6 +49,7 @@ test('the new Kaimon', () => {
   assert.deepEqual(pick('xybuddy'), [['fire', 'wind'], 'legend', 'div', 'legendary', 1, null]);
   assert.deepEqual(pick('dividix'), [['legend'], 'legend', 'div', 'legendary', 1, null]);
   assert.equal(byId('xybuddy').minBuddy, 41);
+  assert.equal(byId('xybuddy').name, 'XYbuddy');
   assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebi'], ['xybuddy', 'Maxwell'], ['mythic', 'Kai'], ['kairos', 'Kai']]);
   assert.deepEqual(SPECIES.filter((s) => s.sketch).map((s) => s.id), ['mythic', 'kairos'], 'the other drawings wait for permission');
   for (const s of SPECIES) {

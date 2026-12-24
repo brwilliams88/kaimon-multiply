@@ -179,7 +179,7 @@ const RAW = [
   ['Castle Kittnyx', 'shadow', 'd10', 'kittnyx-d', 1, 'A Kittnyx with ten bright stars on its tail, one for each tower.', null, { id: 'kittnyx-d', variantOf: 'kittnyx' }],
 
   // Legendaries (land div)
-  ['XYBUDDY', ['fire', 'wind'], 'legend', 'xybuddy', 1, 'The great fire bird from the drawings. They say a Mega Kaiblaze once flew across the sea and became the first one.', null,
+  ['XYbuddy', ['fire', 'wind'], 'legend', 'xybuddy', 1, 'The great fire bird from the drawings. They say a Mega Kaiblaze once flew across the sea and became the first one.', null,
     { land: 'div', minBuddy: 41, drawnBy: 'Maxwell' }],
   ['Dividix', 'legend', 'legend', 'dividix', 1, 'The twin of Multiplix. It shared one island into ten fair pieces so every Kaimon had a home.', null, { land: 'div' }],
   ['Bridgeon', 'legend', 'legend', 'bridgeon', 1, 'A long, calm serpent that became the first bridge. It holds the islands together.', null, { land: 'div' }],
