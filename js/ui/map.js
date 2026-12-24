@@ -20,7 +20,7 @@ import { bossUnlocked, gymOpen, papa2Open, papa2Won } from '../core/battle.js';
 import { towerState } from '../core/tower.js';
 import { papaJoinLine } from '../core/papaJoin.js';
 import { regionSpecies } from '../core/game.js';
-import { hasArt, sceneSrc, gymSrc, mapSrc, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
+import { hasArt, sceneSrc, gymSrc, mapSrc, fxSrc, uiImg, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
 import { kaimonSrc, REAL_ART } from '../core/art.js';
 import { spinHTML, bindSpin } from './spin.js';
 import { esc, signText, on, sheet, reducedMotion } from './dom.js';
@@ -58,12 +58,13 @@ const PHONE = {
   },
   // The sea's own pieces, in world units. signDx: how far the bridge's sign steps aside in each
   // land's view, so the window's edge never cuts it. mystery: the far island in the fog, which
-  // only the world view shows. ferry: where the S.S. Equals ties up at each land
+  // only the world view shows. isle: how wide it is once the fog has lifted (the Isle of X), how
+  // wide Bridgeon is on the ride there, and side: its name stands beside it, not under it. ferry: where the S.S. Equals ties up at each land
   // and how wide it is. dock: Multara's ferry dock (Dividia's is painted on Lonestar Dunes).
   // bridgeon: where Bridgeon's back comes up, under the bridge. clock: the face of Countdown
   // Castle's clock on the Dividia plate, and its radius. dress: far things for the world view.
   ferry: { mul: [350, 420], div: [392, 434], w: 34, hit: 56 }, dock: [285, 386, 48], bridgeon: [378, 392, 26], signDx: { mul: -5, div: 12 },
-  mystery: [512, -86, 64],
+  mystery: [512, -72, 64], isle: { w: 78, ride: 240, side: true },
   logo: { mul: [358, 181, 8.5], div: [215, 306, 9] }, // the round emblem on each Papa's Gym: the game draws its P
   clock: { at: [583, 230], r: 10 }, peeks: 3,
   glints: [[344, 250], [20, 62], [410, 227], [607, 377], [438, 477]],
@@ -84,7 +85,7 @@ const WIDE = {
     div: [['puff', 1340, 366, 16, 0], ['puff', 1340, 366, 16, 2.6], ['fall', 664, 500, 11, 0], ['fall', 690, 506, 11, 0.5], ['fall', 716, 500, 11, 1], ['mist', 690, 574, 32, 0], ['drone', 1045, 62, 14, 0], ['drone', 1045, 62, 11, -5.5], ['bee', 1040, 322, 5.4, 0], ['bee', 1040, 322, 5.4, -2.2], ['cloudlet', 140, 96, 30, 0], ['lamp', 656, 738, 18, 0], ['glow', 256, 766, 36, 0], ['spark', 260, 746, 9, 1], ['boat', 860, 936, 17, 0], ['shine', 520, 870, 9, 1.6]],
   },
   ferry: { mul: [648, 400], div: [732, 436], w: 46, hit: 70 }, dock: [558, 352, 66], bridgeon: [702, 372, 38], signDx: { mul: 0, div: 0 },
-  mystery: [1238, -112, 84],
+  mystery: [1238, -100, 84], isle: { w: 100, ride: 300 },
   logo: { mul: [890, 146, 9.5], div: [1061, 86, 10] },
   clock: { at: [522, 127], r: 12.5 }, peeks: 4,
   glints: [[684, 150], [10, 70], [938, 164], [909, 302], [1197, 319]],
@@ -238,8 +239,32 @@ export const BRIDGE = {
   label: 'Missing Number Bridge. A place to play: find the hidden number.',
 };
 
-// The far island in the fog. It is a secret for a later day: one line, and nowhere to go.
+// The far island in the fog. Until a trainer has won at Papa's Gym in both lands it is a
+// secret: one line, and nowhere to go.
 export const MYSTERY = { label: 'A far island in the fog', line: 'Nobody knows what is out there... yet.' };
+// Once the fog has lifted it is the Isle of X, and Bridgeon is the way there. Its names
+// are here, in one place.
+export const ISLE = {
+  name: 'Isle of X', label: 'Isle of X. Ride Bridgeon there.', hint: 'Isle of X. Zoom out to see it.',
+  ride: 'Ride Bridgeon', rideLine: 'Bridgeon knows the secret way to the Isle of X.',
+  soon: 'The cave is still asleep. Come back soon!', // shown if the island's screen is not in this build
+};
+// The name with its X drawn as a letter (italic, serif, its own color), so it can never be
+// read as a times sign.
+export const isleNameHTML = () => ISLE.name.replace(/X$/, '<i class="wm-x">X</i>');
+// The ride there, in world units: Bridgeon comes up at the bridge, swims up the water
+// between the lands and out to the island. ms: how long it takes.
+export const RIDE_MS = 1500;
+export function ridePath(L) {
+  const b = bridgeLine(L), [x, y, w] = L.mystery, top = Math.min(L.top.mul, L.top.div);
+  return [[b.mid[0], f1(b.mid[1] + L.r)], [f1(L.land + L.gap / 2), f1(top - L.isle.ride * 0.12)], [f1(x + w / 2 - L.isle.w * 0.5), f1(y + w * 0.35 + L.isle.w * 0.2)]];
+}
+// One ride: done() is called once, when it ends or when a touch skips it, never twice.
+export function oneRide(done) {
+  let over = false;
+  const end = () => { if (over) return false; over = true; done(); return true; };
+  return { end, skip: end, isOver: () => over };
+}
 
 // The fare for a trip on the S.S. Equals: one answer. The captain shows a fact this trainer
 // has practiced and asks for its twin in the land they are sailing to: a times fact and its
@@ -268,11 +293,25 @@ export function fareFor(p, to, rnd = Math.random) {
 export function fareWords(card) {
   const land = LANDS.find((l) => l.id === card.to).name, full = factTextFull(card.ask);
   return {
-    title: 'All aboard!', line: `The fare to ${land} is one answer.`, skip: 'Just sail', go: 'Set sail',
+    title: 'All aboard!', ticket: `Ticket to ${land}`, fare: 'The fare is one answer.', prize: 'Fair winds', bonus: `+${FARE.xp} XP`,
+    skip: 'Skip the fare', go: 'Set sail',
     say: `${tellWords(cardFor(card.show))}, so ${askWords(cardFor(card.ask)).replace(/^W/, 'w')}`,
-    right: 'Toot toot! That is the fare.', wrong: `Good try! ${full}. Hop on anyway.`,
+    right: `Fair winds! +${FARE.xp} XP.`, wrong: `Good try! ${full}. Hop on anyway.`,
   };
 }
+// Why pay the fare: a right answer earns fair winds, a little more XP for that answer. It is
+// the same bonus a Fair Share pack gives, and it rides on the answer itself (opts.xp of
+// answer() in actions.js), so nothing new is saved or sent. Skipping earns nothing.
+export const FARE = { xp: 20 };
+export const fareBonus = (ok) => (ok ? FARE.xp : 0);
+// The captain asks once a day each way: the first crossing to a land each day. After that
+// the ship just sails. log is what this device remembers for one trainer: { day, mul, div }.
+export const fareDue = (log, to, day) => !(log && log.day === day && log[to]);
+export const fareUsed = (log, to, day) => ({ ...(log && log.day === day ? log : {}), day, [to]: 1 });
+// One fare card at a time: a second tap while one is open does nothing.
+let fareBusy = false;
+export const fareBegin = () => (fareBusy ? false : (fareBusy = true));
+export const fareEnd = () => { fareBusy = false; };
 
 // What a screen reader says for a spot.
 export function spotLabel(p, key, here = false) {
@@ -455,12 +494,27 @@ function globeHTML(p, L, id, face) {
     <span class="wm-post${here ? ' here' : ''}">${crest(l)}<span class="wm-post-text"><strong>${l.name}</strong><small>${SHIELD}${c.won} of ${c.total} badges</small></span>${face ? `<span class="wm-you" aria-hidden="true">${face}</span>` : ''}</span></button>`;
 }
 
-// The far island in the fog, for the world view only. The painting's flag is blank: the
-// game draws its question mark. With no painting there is no island.
-function mysteryHTML(L) {
-  const pic = art('mystery', 'wm-mystery-pic'), [x, y, w] = L.mystery;
-  return pic ? `<button class="wm-mystery" data-mystery inert style="${box(x + w / 2, y + w * 0.35, w)}" aria-label="${MYSTERY.label}"><span class="wm-mystery-in">${pic}<b aria-hidden="true">?</b></span></button>` : '';
+// The far island, for the world view only. In the fog it is a secret (the painting's flag is
+// blank: the game draws its question mark). When isle is true the fog has lifted: the Isle
+// of X, with its name and a small flag with the letter x. lift: the fog is lifting right now
+// (the one time it is shown), so the fog is drawn over the island to blow away.
+// With no painting there is no island.
+const X_FLAG = `<svg class="wm-xflag" viewBox="0 0 30 34" aria-hidden="true"><path d="M5 3V32" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M6.5 4.5H25l-4.5 6 4.5 6H6.5Z" fill="#E63946" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><text x="13.5" y="14.2" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="10.5" fill="#fff">x</text></svg>`;
+function farHTML(L, { isle = false, lift = false } = {}) {
+  const [x, y, w] = L.mystery, cx = x + w / 2, cy = y + w * 0.35;
+  const here = art('isle', 'wm-isle-pic');
+  if (isle && here) {
+    return `<button class="wm-isle${L.isle.side ? ' to-side' : ''}" data-isle inert style="${box(cx, cy, L.isle.w)}" aria-label="${ISLE.label}"><span class="wm-isle-in">${here}${X_FLAG}${art('glint', 'wm-isle-glint')}${lift ? art('mystery', 'wm-fog') : ''}</span><span class="wm-name wm-isle-name">${isleNameHTML()}</span></button>`;
+  }
+  const pic = art('mystery', 'wm-mystery-pic');
+  return pic ? `<button class="wm-mystery" data-mystery inert style="${box(cx, cy, w)}" aria-label="${MYSTERY.label}"><span class="wm-mystery-in">${pic}<b aria-hidden="true">?</b></span></button>` : '';
 }
+// Bridgeon with a rider, for the ride to the island. It waits out of sight at the bridge.
+function riderHTML(L) {
+  const [a, b, c] = ridePath(L), w = L.isle.ride;
+  return `<img class="wm-rider" src="${fxSrc('bridgeon-ride')}" alt="" draggable="false" decoding="async" aria-hidden="true" style="${box(-w / 2, -w * 0.3, w)};--r0x:${a[0]};--r0y:${a[1]};--r1x:${b[0]};--r1y:${b[1]};--r2x:${c[0]};--r2y:${c[1]}">`;
+}
+const UP_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9.5 7H17V14.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // The camera as CSS, one transform for each layer. The sea moves a little less than the
 // land and the sky a little more, which is all the depth there is.
@@ -472,7 +526,9 @@ export function cameraCSS(L, cam) {
 }
 
 // face: the trainer's face for the "you are here" pin. glow: a ready gym glows.
-export function mapHTML(p, L, { face = '', glow = false, now = Date.now() } = {}) {
+// isle: the fog has lifted and the Isle of X shows (Home decides: Papa's Gym won in both
+// lands). lift: this is the time the fog lifts, so the map plays that moment.
+export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle = false, lift = false } = {}) {
   const land = currentLand(p), b = bridgeLine(L), css = cameraCSS(L, camera(L, 'land', land));
   const spots = (id) => {
     const here = hereOf(nextUp({ ...p, land: id }));
@@ -485,7 +541,7 @@ export function mapHTML(p, L, { face = '', glow = false, now = Date.now() } = {}
       ${list.map((s) => spotHTML(p, s, s.key === here, glow)).join('')}
       ${q ? `<span class="wm-pin to-${pin.side}" style="${xy(pin)};--s:${pin.size}" aria-hidden="true"><span class="wm-tear"><span>${face}</span></span></span>` : ''}</div>`;
   };
-  return `<div class="wm-stage wm-${L.id}" data-at="${land}" style="--view:${L.view};--h:${L.H};--r:${L.r};--fs:${L.mark.div.fs};--zw:${+(L.view / worldW(L)).toFixed(4)}">
+  return `<div class="wm-stage wm-${L.id}${isle && lift ? ' lift' : ''}" data-at="${land}" style="--view:${L.view};--h:${L.H};--r:${L.r};--fs:${L.mark.div.fs};--zw:${+(L.view / worldW(L)).toFixed(4)}">
     <div class="wm-sea" aria-hidden="true" style="transform:${css.sea}">${art('sea', 'wm-sea-pic')}</div>
     <div class="wm-world" style="transform:${css.world}">
       <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${logos(L)}${dressing(L)}${bridgeArt(L)}</div>
@@ -495,10 +551,11 @@ export function mapHTML(p, L, { face = '', glow = false, now = Date.now() } = {}
       ${ferryHTML(L, land)}
       ${spots('div')}
       ${globeHTML(p, L, 'mul', face)}${globeHTML(p, L, 'div', face)}
-      ${mysteryHTML(L)}
-      <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div', clockHTML(L, now))}</div>
+      ${farHTML(L, { isle, lift })}
+      <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div', clockHTML(L, now))}${isle ? riderHTML(L) : ''}</div>
     </div>
     <div class="wm-sky" aria-hidden="true" style="transform:${css.sky}">${sky(p)}</div>
+    ${isle && mapPic('land', 'isle') ? `<button class="wm-hint" data-isle-hint aria-label="${ISLE.hint}"><span>${isleNameHTML()}${UP_ARROW}</span></button>` : ''}
   </div>`;
 }
 
@@ -542,57 +599,67 @@ export function openSpot(p, key, act) {
 }
 
 // The Missing Number Bridge's sheet: what it is, and one button to play. play() starts it.
-export function openBridge(play) {
+// ride: given once the Isle of X is open. It adds "Ride Bridgeon", the way to the island.
+export function openBridge(play, { ride = null } = {}) {
   const src = sceneSrc('bridge', true);
-  const sh = sheet(`<div class="wms wms-bridge" style="${colors('legend')}"><div class="wms-top"><img class="wms-art" src="${src}" alt="" draggable="false"><span class="wm-sign wms-sign" aria-hidden="true">6 × <i>?</i> = 42</span></div>
+  const sh = sheet(`<div class="wms wms-bridge${ride ? ' has-ride' : ''}" style="${colors('legend')}"><div class="wms-top"><img class="wms-art" src="${src}" alt="" draggable="false"><span class="wm-sign wms-sign" aria-hidden="true">6 × <i>?</i> = 42</span></div>
     <h2>${BRIDGE.name}</h2><p class="wms-what">${BRIDGE.what}</p><p>${BRIDGE.line}</p>
     <button class="btn-chunky btn-primary wms-go" data-do="play">${BRIDGE.btn}</button>
+    ${ride ? `<div class="wms-ride"><img src="${fxSrc('bridgeon-ride')}" alt="" draggable="false"><div><strong>${isleNameHTML()}</strong><p>${ISLE.rideLine}</p></div><button class="btn-chunky" data-do="ride">${ISLE.ride}</button></div>` : ''}
     <p class="wms-note">${art('ferry', 'wms-ferry')}<span>${BRIDGE.ferry}</span></p></div>`, { cls: 'wms-sheet', x: true });
-  on(sh.el, 'click', '[data-do]', () => { sh.close(); play(); });
+  on(sh.el, 'click', '[data-do]', (e, b) => { sh.close(); if (b.dataset.do === 'ride') ride(); else play(); });
 }
 
 // ---------- the fare card ----------
 const SAILOR = `<svg class="wf-hat" viewBox="0 0 64 44" aria-hidden="true"><g stroke="${INK}" stroke-width="4" stroke-linejoin="round"><path d="M10 26C10 12 20 4 32 4s22 8 22 22Z" fill="#fff"/><rect x="4" y="24" width="56" height="14" rx="7" fill="#2D7FE0"/></g><path d="M32 10l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6Z" fill="#FFD23F" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
 const DEL_KEY = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
 const GO_KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-// The card: the captain's hat on the ship, the fact the trainer knows, its twin to answer,
-// a number pad, and "Just sail" (travel is never held up).
+// The card: the captain's hat on the ship, a ticket that says what the fare is and what
+// paying it earns (a right answer stamps the ticket and fills the sail; both are painted
+// icons), the fact the trainer knows, its twin to answer, a number pad, and a
+// quiet way to skip (travel is never held up).
 export function fareHTML(card) {
   const w = fareWords(card);
   return `<div class="wms wf" style="${colors('water')}"><div class="wms-top wf-top"><img class="wms-art" src="${mapPic('land', 'sea') || sceneSrc('ferry', true)}" alt="" draggable="false"><span class="wf-ship" aria-hidden="true">${art('ferry', 'wf-boat')}${SAILOR}</span></div>
-    <h2>${w.title}</h2><p class="wms-what">${w.line}</p>
+    <h2>${w.title}</h2>
+    <div class="wf-ticket"><span class="wf-tk-pic" aria-hidden="true">${uiImg('icons/ticket', 'wf-tk-plain')}${uiImg('icons/ticket-stamped', 'wf-tk-paid')}</span><span class="wf-tk"><strong>${w.ticket}</strong><small>${w.fare}</small></span><span class="wf-prize"><span class="wf-sail" aria-hidden="true"><i class="wf-gust"></i>${uiImg('icons/sail')}</span><span><strong>${w.prize}</strong><small>${w.bonus}</small></span></span></div>
     <div class="wf-q" role="group" aria-label="${esc(w.say)}"><p class="wf-know" aria-hidden="true">${eqHTML(cardFor(card.show), { done: true })}<span class="wf-so">so</span></p>
       <p class="wf-eq" aria-live="polite">${eqHTML(cardFor(card.ask))}</p></div>
     <p class="wf-say" role="status"></p>
     <div class="wf-pad" role="group" aria-label="Number pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button class="key" data-k="${d}">${d}</button>`).join('')}<button class="key key-del" data-k="del" aria-label="Delete">${DEL_KEY}</button><button class="key" data-k="0">0</button><button class="key key-go" data-k="go" aria-label="Check answer">${GO_KEY}</button></div>
-    <button class="btn-chunky wf-skip" data-do="sail">${w.skip}</button></div>`;
+    <button class="btn-chunky btn-primary wf-go" data-do="sail" hidden>${w.go}</button>
+    <button class="wf-skip" data-do="sail">${w.skip}</button></div>`;
 }
-// Opens the card. record(factId, ok, ms) saves the answer the way every card does (the
-// caller owns that); sail() starts the trip. One answer at most, right or wrong the ship
-// sails, and closing the card with its x stays ashore.
+// Opens the card. record(factId, ok, ms, xp) saves the answer the way every card does
+// (the caller owns that; xp is the fair winds bonus, 0 for a wrong answer). sail(paid)
+// starts the trip: paid is true when the fare was answered, right or wrong. One answer
+// at most, and closing the card with its x stays ashore.
+// Only one card can be open: a second call while one is open does nothing and returns null.
 export function openFare(card, { record, sail }) {
+  if (!fareBegin()) return null;
   const c = cardFor(card.ask), w = fareWords(card);
-  const sh = sheet(fareHTML(card), { cls: 'wms-sheet wf-sheet', x: true, onClose: () => { clearTimeout(timer); document.removeEventListener('keydown', key); } });
+  const sh = sheet(fareHTML(card), { cls: 'wms-sheet wf-sheet', x: true, onClose: () => { clearTimeout(timer); document.removeEventListener('keydown', key); fareEnd(); } });
   const el = sh.el, val = el.querySelector('.wf-eq .answer-val'), t0 = performance.now();
-  let typed = '', done = false, timer = 0;
-  const go = () => { sh.close(); sail(); };
+  let typed = '', done = false, gone = false, timer = 0;
+  const go = () => { if (gone) return; gone = true; sh.close(); sail(done); };
   const show = () => { val.textContent = typed; val.classList.toggle('empty', !typed); };
   const check = () => {
-    if (done || !typed) return;
+    if (done || gone || !typed) return;
     done = true;
     const ok = +typed === c.answer;
-    record(card.ask, ok, performance.now() - t0);
+    record(card.ask, ok, performance.now() - t0, fareBonus(ok));
     el.querySelector('.wf').classList.add(ok ? 'right' : 'wrong');
     el.querySelector('.wf-eq').innerHTML = eqHTML(c, { done: true });
     el.querySelector('.wf-say').innerHTML = withSigns(esc(ok ? w.right : w.wrong));
     el.querySelector('.wf-pad').hidden = true;
-    const btn = el.querySelector('.wf-skip');
-    btn.textContent = w.go; btn.classList.add('btn-primary');
-    if (ok) { sfx.correct(); timer = setTimeout(go, reducedMotion() ? 500 : 950); } // a wrong answer waits for the trainer to read it
+    el.querySelector('.wf-skip').hidden = true;
+    const btn = el.querySelector('.wf-go');
+    btn.hidden = false;
+    if (ok) { sfx.correct(); timer = setTimeout(go, reducedMotion() ? 700 : 1500); } // time to see the stamp; a wrong answer waits for the trainer to read it
     else { sfx.wrong(); btn.focus({ preventScroll: true }); }
   };
   const press = (k) => {
-    if (done) return;
+    if (done || gone) return;
     if (k === 'go') return check();
     if (k === 'del') { typed = typed.slice(0, -1); sfx.keyDel?.(); } else if (typed.length < 3) { typed += k; sfx['key' + k]?.(); }
     show();
@@ -604,6 +671,7 @@ export function openFare(card, { record, sail }) {
     if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); else if (e.key === 'Enter' && !done && typed) { e.preventDefault(); press('go'); }
   };
   document.addEventListener('keydown', key);
+  return sh;
 }
 
 // Things that cover Home while they are open: sheets, stories, the welcome, battle cards.
@@ -618,8 +686,11 @@ const COVERS = '.sheet-wrap, .overlay, .sup-scene, .story, .w2, .tt-intro, dialo
 //   intro    open on the world view for a moment, then glide into the land. It waits
 //            while the map can't be seen, and any touch ends it.
 //   onIntro  () the opening look was seen (or skipped), so it need not play again
-// Returns { slideTo(land), sail(land), world(), mode(), destroy() }.
-export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, intro = false, onIntro = () => {} } = {}) {
+//   lift     the fog is lifting off the Isle of X (mapHTML's lift): open on the world view
+//            too, and stay a little longer so it can be watched
+// Returns { slideTo(land), sail(land), ride(done), world(), mode(), destroy() }.
+export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, intro = false, onIntro = () => {}, lift = false } = {}) {
+  intro = intro || lift; // the fog lifting is watched from the world view, like the opening look
   const stage = el.querySelector('.wm-stage'), layer = { world: stage.querySelector('.wm-world'), sea: stage.querySelector('.wm-sea'), sky: stage.querySelector('.wm-sky') };
   const max = panFor(L, 'div');
   let mode = 'land', at = land, cur = camera(L, 'land', land), press = null, pinch = null, dragged = false, dead = false, timer = 0;
@@ -640,7 +711,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
     stage.classList.toggle('world', m === 'world');
     stage.dataset.at = id;
     stage.querySelectorAll('[data-land-spots]').forEach((n) => { n.inert = m === 'world' || n.dataset.landSpots !== id; });
-    stage.querySelectorAll('[data-mystery]').forEach((n) => { n.inert = m !== 'world'; });
+    stage.querySelectorAll('[data-mystery], [data-isle]').forEach((n) => { n.inert = m !== 'world'; });
     stage.querySelectorAll('[data-zoom]').forEach((n) => {
       n.inert = m !== 'world';
       const here = n.dataset.zoom === id;
@@ -675,6 +746,22 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   };
   layer.world.addEventListener('animationend', (e) => { if (e.target === layer.world && e.animationName === 'wmTrip') endTrip(); });
 
+  // The ride to the Isle of X. Bridgeon comes up at the bridge and swims out to the island
+  // while the camera pulls back to the whole world (wmRide in map.css). done() is called
+  // once, when the ride ends or as soon as a touch or a key skips it. With reduced motion
+  // there is no ride to watch: done() at once.
+  let trip = null;
+  const ride = (done) => {
+    if (dead || trip) return;
+    const rider = stage.querySelector('.wm-rider');
+    trip = oneRide(() => { clearTimeout(rideTimer); stage.classList.remove('ride'); trip = null; if (el.isConnected) done(); });
+    if (!rider || reducedMotion()) return trip.end();
+    show('world');
+    stage.classList.add('ride');
+    rideTimer = setTimeout(() => trip?.end(), RIDE_MS + 80); // the animation's own end, even if the tab was hidden
+  };
+  let rideTimer = 0;
+
   // Where a point of the screen is in the world.
   const worldPoint = (e) => {
     const b = stage.getBoundingClientRect(), u = b.width / L.view;
@@ -684,6 +771,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   const down = (e) => {
     introDone(); // any touch ends the opening look
     endTrip(); // and a ferry trip
+    if (trip) { e.preventDefault(); trip.skip(); return; } // and the ride to the island
     touches.set(e.pointerId, e);
     if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); press = null; dragged = true; return; }
     dragged = false;
@@ -735,12 +823,12 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   const EV = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
   for (const [k, fn] of Object.entries(EV)) stage.addEventListener(k, fn);
   stage.addEventListener('click', click, true);
-  stage.addEventListener('keydown', () => { introDone(); endTrip(); });
+  stage.addEventListener('keydown', () => { introDone(); endTrip(); trip?.skip(); });
 
   // Nothing moves by itself while the map can't be seen: off screen, a hidden tab, or
   // under a sheet or another screen.
   let seen = true, painted = !intro;
-  if (intro) Promise.all([...stage.querySelectorAll('img.wm-plate')].map((n) => (n.decode ? n.decode() : Promise.resolve()).catch(() => {}))).then(() => { painted = true; calm(); });
+  if (intro) Promise.all([...stage.querySelectorAll('img.wm-plate, img.wm-isle-pic, img.wm-fog')].map((n) => (n.decode ? n.decode() : Promise.resolve()).catch(() => {}))).then(() => { painted = true; calm(); });
   const calm = () => {
     if (dead) return;
     const was = stage.classList.contains('calm');
@@ -748,7 +836,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
     if (was && !still) setClock();
     // The opening look counts its moment only while the painted map is in view.
     if (intro && (still || !painted)) { clearTimeout(timer); timer = 0; }
-    else if (intro && !timer) timer = setTimeout(() => { if (el.isConnected) show('land', at); }, 1400);
+    else if (intro && !timer) { if (lift) stage.classList.add('go'); timer = setTimeout(() => { if (el.isConnected) show('land', at); }, lift ? 3000 : 1400); } // go: the fog starts to lift now, while it can be seen
   };
   const io = globalThis.IntersectionObserver ? new IntersectionObserver(([x]) => { seen = x.isIntersecting; calm(); }) : null;
   io?.observe(stage);
@@ -759,6 +847,6 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   show(intro ? 'world' : 'land', land, { cut: true, opening: true });
   calm();
 
-  function destroy() { dead = true; clearTimeout(timer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
-  return { slideTo: (id) => show('land', id), sail, world: () => show('world'), mode: () => mode, destroy };
+  function destroy() { dead = true; clearTimeout(timer); clearTimeout(rideTimer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
+  return { slideTo: (id) => show('land', id), sail, ride, world: () => show('world'), mode: () => mode, destroy };
 }

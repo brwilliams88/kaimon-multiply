@@ -9,8 +9,9 @@
 .sv-top.wait { background: #FFE9B8; }
 .sv-top > div { min-width: 0; }
 .sv-kaizo { width: 78px; height: 78px; flex: none; object-fit: contain; }
-.sv-tag { display: inline-grid; margin: 0 0 7px; padding: 3px 12px 4px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.2; }
-.sv-tag span { font-size: 13.5px; font-weight: 500; }
+.sv-tag { display: inline-grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 6px; margin: 0 0 7px; padding: 3px 12px 4px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.sv-tag img { width: 28px; height: 28px; margin-left: -4px; }
+.sv-tag span { grid-column: 1 / -1; font-size: 13.5px; font-weight: 500; }
 .panel .sv-top h2 { font-size: 27px; font-weight: 700; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
 .sv-top > div > p:last-child:not(.sv-tag) { margin: 6px 0 0; font-size: 17px; font-weight: 500; line-height: 1.32; }
 .sv-mail { overflow-wrap: anywhere; }
@@ -18,9 +19,8 @@
 
 /* The three reasons. */
 .sv-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; text-align: left; }
+.sv-ic { width: 50px; height: 50px; flex: none; object-fit: contain; }
 .sv-why li, .sv-with, .sv-tip { display: flex; align-items: center; gap: 12px; margin: 0; }
-.sv-ic { width: 50px; height: 50px; flex: none; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 16px; }
-.sv-ic svg { width: 34px; height: 34px; display: block; }
 .sv-why b, .sv-with b, .sv-tip b { font-weight: 700; }
 .sv-why b { display: block; font-size: 19px; line-height: 1.15; }
 .sv-why small, .sv-with small, .sv-tip small { display: block; font-size: 16px; line-height: 1.3; color: var(--ink-2); }
@@ -82,6 +82,8 @@
 .sv-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 12px 3px 8px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--grass); color: #fff; font-size: 16px; font-weight: 700; }
 .sv-badge svg { width: 18px; height: 18px; }
 .sv-badge.wait { padding-left: 12px; background: #FFE9B8; color: var(--ink); }
+.sv-name .sv-only { display: flex; align-items: center; gap: 5px; }
+.sv-only img { width: 28px; height: 28px; flex: none; }
 .sv-out { border-style: dashed; border-color: #8793AB; background: #F5F8FC; }
 .sv-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; }
 .sv-row b { display: block; font-size: 17px; font-weight: 600; }
@@ -126,8 +128,10 @@
 /* ---------- the card in the 2.0 welcome ---------- */
 .w2-save { display: grid; justify-items: center; gap: 16px; width: min(100%, 520px); max-height: 100%; padding: 18px; border: 3px solid var(--ink); border-radius: 28px; background: #fff; box-shadow: 0 6px 0 var(--ink); overflow-y: auto; }
 .w2-save .in2-tag { margin: 0; }
-.w2-save-line { margin: 0; font-size: 17px; line-height: 1.3; text-align: center; }
+.w2-save-head { display: flex; align-items: center; gap: 10px; }
+.w2-save-head img { width: 56px; height: 56px; flex: none; }
+.w2-save-line { margin: 0; font-size: 17px; line-height: 1.3; }
 .w2-save .btn-chunky { width: 100%; }
-@media (min-width: 700px) { .w2-save { padding: 26px; gap: 22px; } .w2-save .sv-why { gap: 18px; } .w2-save .sv-why b { font-size: 23px; } .w2-save .sv-why small { font-size: 19px; } .w2-save .sv-ic { width: 62px; height: 62px; } .w2-save .sv-ic svg { width: 42px; height: 42px; } }
-@media (max-height: 700px) { .w2-save-line { font-size: 15px; } .w2-save { gap: 10px; padding: 12px 14px; } .w2-save .sv-why { gap: 8px; } .w2-save .sv-ic { width: 40px; height: 40px; border-radius: 13px; } .w2-save .sv-ic svg { width: 27px; height: 27px; } .w2-save .sv-why small { font-size: 14.5px; line-height: 1.2; } }
+@media (min-width: 700px) { .w2-save { padding: 26px; gap: 22px; } .w2-save .sv-why { gap: 18px; } .w2-save .sv-why b { font-size: 23px; } .w2-save .sv-why small { font-size: 19px; } .w2-save .sv-ic { width: 62px; height: 62px; } }
+@media (max-height: 700px) { .w2-save-line { font-size: 15px; } .w2-save { gap: 10px; padding: 12px 14px; } .w2-save .sv-why { gap: 8px; } .w2-save .sv-ic { width: 40px; height: 40px; } .w2-save-head img { width: 44px; height: 44px; } .w2-save .sv-why small { font-size: 14.5px; line-height: 1.2; } }
 @media (max-height: 620px) { .w2-save .sv-why small { display: none; } .w2-save .sv-why li { min-height: 0; } }

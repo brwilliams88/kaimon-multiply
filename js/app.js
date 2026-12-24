@@ -12,7 +12,7 @@ import { renderTower } from './ui/tower.js'; // Hundred Tower hook
 import { renderLightning } from './ui/lightning.js'; // [systems] Lightning Round
 import { coopName } from './core/coop.js'; import { renderCoop } from './ui/coop.js'; import { renderCoopCatch } from './ui/coopCatch.js'; import { renderCoopRush } from './ui/coopRush.js'; // Times Two
 import { renderDuo, joinPage, inRoom } from './ui/duo.js'; import { takeJoin, duoOn } from './core/duo.js'; // two-device play
-import { renderIsle } from './ui/isle.js'; import { renderIsleRun } from './ui/isleRun.js'; import { ISLE, isleOpen } from './core/isle.js'; // the Isle of X
+import { renderIsle } from './ui/isle.js'; import { renderIsleRun } from './ui/isleRun.js'; import { ISLE } from './core/isle.js'; // the Isle of X
 import { VERSION, CHANGELOG } from './data/changelog.js';
 import { startAutoSync, completeLinkSignIn, syncNow } from './core/sync.js';
 import { autoSendReports } from './core/mailer.js';
@@ -34,7 +34,6 @@ import { maybeAskRating } from './ui/feedback.js';
 import { noteClassVisit } from './core/classBeta.js';
 import { NAMES } from './core/welcome2.js';
 import { SAVE_NAME } from './core/names.js';
-import { IS_PREVIEW } from './core/env.js'; // for ?isle below
 
 const SCREENS = {
   welcome: renderWelcome,
@@ -182,9 +181,6 @@ startOfflineUI();
 const firstUp = () => go(!active() || allProfiles().length > 1 ? 'welcome' : (active().starter ? 'home' : 'meetPartner'));
 if (joinCode && !allProfiles().length) joinPage(document.getElementById('app'), joinCode, firstUp); // no trainers in this browser
 else firstUp();
-// TEMPORARY, test copies only: ?isle opens the Isle of X for a trainer who has unlocked it.
-// The world map's own way there replaces this.
-if (IS_PREVIEW && new URLSearchParams(location.search).has('isle') && isleOpen(active())) go('isle');
 completeLinkSignIn().then((email) => { if (email) { toast(`Signed in. ${SAVE_NAME} is on.`); if (!active() || allProfiles().length > 1) go('welcome'); } }).catch((e) => toast(kindError(e)));
 startAutoSync();
 

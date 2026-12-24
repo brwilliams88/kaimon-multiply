@@ -11,6 +11,7 @@
 
 /* A private test copy says so (js/core/env.js). */
 .preview-banner { margin: 0; padding: 3px 12px; text-align: center; font-size: 13px; font-weight: 600; color: #14213D; background: #FFD23F; border: 2.5px solid #14213D; border-radius: 99px; justify-self: center; align-self: center; }
+.preview-banner button { font: inherit; margin-left: 8px; padding: 0 4px; color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; }
 
 /* A long equation gets just small enough for its card. --eq is how wide this one is, in
    ems (eqFit in equation.js); --fs is the size it has when there is room. The other
@@ -62,11 +63,10 @@
 /* What is getting stronger, what to work on next, and the weeks in rows. */
 .wr-sec { display: flex; flex-direction: column; gap: 5px; padding: 11px 13px; border: 2.5px solid var(--ink); border-radius: 16px; background: var(--paper); }
 .wr-sec h4 { margin: 0 0 2px; display: flex; align-items: center; gap: 7px; font-size: 18px; font-weight: 700; line-height: 1.15; }
-.wr-sec h4 svg { width: 22px; height: 22px; flex: none; }
+.wr-sec h4 img { width: 28px; height: 28px; flex: none; }
 .wr-sec p { margin: 0; font-size: 15.5px; line-height: 1.36; color: var(--ink-2); }
 .wr-sec .wr-lead { color: var(--ink); font-size: 16.5px; font-weight: 700; }
-.wr-up { background: #F1FBF0; } .wr-up h4 svg { color: var(--grass); }
-.wr-next h4 svg { color: var(--coral); }
+.wr-up { background: #F1FBF0; }
 .wr-heart { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .wr-heart b { color: var(--ink); } .wr-heart .wr-chg { margin: 0; padding: 1px 8px; }
 .wr-sec .nw, .wr-chip .nw { white-space: nowrap; }
