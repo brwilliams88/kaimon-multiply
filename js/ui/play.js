@@ -87,8 +87,8 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
         <div class="streak" data-tier="0" aria-live="polite" title="Streak: right answers in a row"><span class="streak-flame" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fl-out" d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" stroke="#14213D" stroke-width="1.5" stroke-linejoin="round"/><path class="fl-in" d="M12.1 10.6c.4 1.7-.6 2.6-1.3 3.5-.5.6-.9 1.3-.9 2.1a2.2 2.2 0 0 0 4.4 0c0-1.3-.7-2.1-1.2-2.8-.2.7-.5 1-1 1.2.2-1.4 0-2.7 0-4z"/></svg></span><span class="streak-num">0</span><span class="sr-only streak-sr"></span></div>
       </header>
       <div class="play-body">
+        <div class="fly-lane" aria-hidden="true"><div class="mythic-fly">${creatureArt(byId(MYTHIC_ID), { mode: 'seen' })}</div></div>
         <div class="stage">
-          <div class="mythic-fly" aria-hidden="true">${creatureArt(byId(MYTHIC_ID), { mode: 'seen' })}</div>
           <div class="deck" aria-hidden="true"><i></i><i></i></div>
           <div class="done-pile" aria-hidden="true" data-n="0"><i></i><i></i><i></i></div>
           <div class="card3d"><div class="card-inner">

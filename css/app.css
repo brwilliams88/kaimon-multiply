@@ -236,7 +236,10 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .catch-zone.escaped .catch-art { transform: scale(1) translateY(-10px); opacity: 1; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
 .catch-zone.escaped .throw-ball { opacity: 0; transition: opacity .2s; }
 
-.mythic-fly { position: absolute; top: 2%; left: 0; width: 110px; height: 110px; opacity: 0; pointer-events: none; z-index: 0; filter: drop-shadow(0 0 18px #FF6B9A); }
+/* The sky a fly-by crosses: the whole width of the screen, behind the card, starting where the
+   card does. It is fixed, so a Kaimon that has flown off the edge never makes the page wider. */
+.fly-lane { position: fixed; left: 0; right: 0; z-index: 0; height: 0; pointer-events: none; }
+.mythic-fly { position: absolute; top: 8px; left: 0; width: 110px; height: 110px; opacity: 0; pointer-events: none; z-index: 0; filter: drop-shadow(0 0 18px #FF6B9A); }
 .mythic-fly.go { animation: fly 2.8s ease-in-out forwards; }
 @keyframes fly {
   0% { transform: translate(-140px, 60px) scale(.7); opacity: 0; }
