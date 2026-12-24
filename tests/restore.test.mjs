@@ -132,3 +132,16 @@ test('a guest’s code: the first time on sends the whole trainer once', async (
   await newDevice(); store.importBackup(code); signIn(); sync.joinFamily(me()); await sync2(); await sync2();
   assert.equal(me().stats.answers, 25); assert.equal(me().back, undefined);
 });
+
+test('20,000 waiting cards in a code: counted once, and quickly', async () => {
+  await start();
+  const p = me(), t = Date.now(), dev = store.deviceId();
+  for (let i = 0; i < 20000; i++) { p.outbox.push({ id: `${dev}-big-${i}`, t, k: 'sess', d: { ms: 1 }, dev }); p.stats.sessions++; }
+  const code = store.exportBackup(), want = p.stats.sessions;
+  for (const e of p.outbox) db.events.push({ id: e.id, seq: db.events.length + 1, profile_id: 'pKai', device: dev, t, k: e.k, d: e.d });
+  await newDevice(); store.importBackup(code); signIn();
+  assert.ok(Array.isArray(me().back)); me().outbox = []; // all of it went up already
+  const from = performance.now(); await sync2();
+  assert.ok(performance.now() - from < 3000, `${Math.round(performance.now() - from)} ms`);
+  assert.equal(me().stats.sessions, want); assert.deepEqual(total(), WANT);
+});

@@ -413,7 +413,7 @@ export function syncNow() {
             headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
             body: batch.map((ev) => ({ id: ev.id, profile_id: p.id, device: ev.dev || me, t: ev.t, k: ev.k, d: ev.d })),
           });
-          p.back = [...(p.back || []), ...batch.map((ev) => ev.id)]; // for a backup code made before they are read back
+          (p.back ||= []).push(...batch.map((ev) => ev.id)); // for a backup code made before they are read back
           p.outbox.splice(0, batch.length);
           save();
           check();
@@ -434,11 +434,12 @@ export function syncNow() {
       let lastSeq = Math.min(syncState().lastSeq || 0, ...mineNow().filter((p) => p.readTo >= 0).map((p) => p.readTo));
       for (;;) {
         const rows = await call(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&seq=gt.${lastSeq}&order=seq.asc&limit=1000`, { token: t });
+        const held = new Map(mineNow().filter((p) => p.back).map((p) => [p, new Set(p.back)])); // a list this long is slow to search
         for (const r of rows) {
           lastSeq = r.seq;
           if (r.device === me) continue;
           const p = profileById(r.profile_id);
-          if (p && p.family && p.readTo >= 0 && r.seq > p.readTo && !p.back?.includes(r.id)) tryRemote(p, r);
+          if (p && p.family && p.readTo >= 0 && r.seq > p.readTo && !held.get(p)?.has(r.id)) tryRemote(p, r);
         }
         for (const p of mineNow()) if (p.readTo >= 0) p.readTo = Math.max(p.readTo, lastSeq);
         setSyncState({ ...syncState(), lastSeq });
