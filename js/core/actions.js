@@ -131,11 +131,14 @@ export function apply(p, ev) {
   }
 }
 
+const OFF_MAX = 3000;
 // Record something that happened on this device.
 export function emit(p, k, d) {
   const ev = { id: newId(), t: Date.now(), k, d, dev: deviceId() };
   apply(p, ev);
-  if (p.family) p.outbox.push(ev);
+  // Switched off in family sync after being in it: play waits here, and goes up if the
+  // trainer is switched on again. Past OFF_MAX it stays on this device only.
+  if (p.family || (p.joined && p.outbox.length < OFF_MAX)) p.outbox.push(ev);
   return ev;
 }
 

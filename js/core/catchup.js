@@ -28,14 +28,14 @@ const OLD_SPECIES = new Set('kaimo kaizen kaizenith kaiko kaiflare kaiblaze kipb
 const OLD_MEGAS = new Set(['kaizenith', 'kaiblaze', 'kipstar', 'elderoak', 'triblaze', 'blizzardfang', 'octomech', 'supernovasaur']);
 const OLD_FLOORS = new Set(['1', '2', '3']);
 
-export const stamp = (p) => { p.caughtUp = { v: SCHEMA, k: [...KINDS] }; return p; };
+export const stamp = (p) => { p.caughtUp = { v: SCHEMA, k: [...KINDS] }; delete p.cut; return p; };
 export const needsCatchUp = (p) => !!p.family && (p.caughtUp?.v || 0) < SCHEMA;
 
 const newOnly = (o, old) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !old.has(k)));
 
 // rows: this trainer's whole family log, oldest first, up to where this device has read.
-// cut: how far the older version had read (seq). me: this device's id. applyOne(p, ev).
-export function catchUp(p, rows, { cut = 0, me = null, applyOne }) {
+// p.cut: how far the older version had read (seq). me: this device's id. applyOne(p, ev).
+export function catchUp(p, rows, { cut = p.cut || 0, me = null, applyOne }) {
   const from = p.caughtUp?.v || 0;
   const could = new Set(p.caughtUp?.k || OLD_KINDS);
   const can = new Set(KINDS);
