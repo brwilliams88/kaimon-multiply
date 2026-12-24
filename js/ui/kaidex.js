@@ -40,12 +40,18 @@ const RARITY = {
   legendary: ['Legendary', 'Very hard to catch', 4],
   mythic: ['Mythic', 'Only one trainer will ever catch it', 5],
 };
+const LEGEND_FOUND = {
+  dividix: 'Flies over Dividia for trainers who beat Papa’s second gym',
+  xybuddy: 'Flies over Highfive Volcano and Cloud Nine. It lets you near once your Buddy is Lv 41',
+  bridgeon: 'Lives at the Missing Number Bridge. Get 60 cards right there to meet it',
+};
 function foundIn(s) {
   if (s.region === 0) return 'Your partner from the start';
   if (s.minBuddy && regionByKey(s.region)) return `Shows up while practicing the ${regionTag(s.region)}, once your Buddy is Lv ${s.minBuddy}`;
   if (regionByKey(s.region)) return `Shows up while practicing the ${regionTag(s.region)}`;
-  if (s.region === 'legend') return s.land === 'div' ? 'Somewhere in Dividia' : 'Guards a floor of the Hundred Tower';
-  if (s.region === 'papa') return 'Boss Papa’s own Kaimon';
+  if (s.region === 'legend') return s.land === 'div' ? LEGEND_FOUND[s.id] : 'Guards a floor of the Hundred Tower';
+  if (s.region === 'gift') return s.stage === 1 ? 'Teacher K gave it to you in Dividia' : 'Splitten grows into it';
+  if (s.region === 'papa') return s.land === 'div' ? 'Boss Papa’s Kaimon at his second gym' : 'Boss Papa’s own Kaimon';
   if (s.id === FUTURE_ID) return 'Kairo grows into it, a year after it’s caught';
   if (s.id === MYTHIC_ID) return 'Lands for the trainer who beats Boss Papa';
   return 'Nobody knows';
@@ -54,6 +60,7 @@ function foundIn(s) {
 function regionLabel(s) {
   if (s.region === 0) return 'Starter';
   if (s.region === 'legend') return s.land === 'div' ? 'Dividia' : 'The Hundred Tower';
+  if (s.region === 'gift') return 'Dividia';
   if (s.region === 'papa') return 'Papa\u2019s Gym';
   if (s.region === 'mythic') return 'Unknown';
   return regionByKey(s.region)?.name || 'Unknown';
@@ -70,7 +77,6 @@ export function binderLayout(w = innerWidth, h = innerHeight) {
 const FILTERS = [
   { f: 'all', label: 'All', title: 'All Kaimon', test: () => true },
   { f: 'starters', label: 'Starters', title: 'Starters', test: (s) => s.region === 0 },
-  // Dividia's regions join in once they have Kaimon of their own.
   ...[...regionsOf('mul'), ...regionsOf('div')].filter((r) => SPECIES.some((s) => s.region === r.table)).map((r) => ({ f: String(r.table), label: regionTag(r.table), title: r.name, rc: TYPES[r.type].color, test: (s) => s.region === r.table })),
   { f: 'special', label: 'Special', title: 'Special Kaimon', test: (s) => s.region !== 0 && !regionByKey(s.region) },
 ];
