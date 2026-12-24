@@ -14,7 +14,7 @@ import { SAVE_BTN, SAVE_LINE, SAVE_NAME, SIGN_IN_LINE } from '../core/names.js';
 import { SHORT_TEXT } from '../core/urls.js';
 import { isOnline, onOfflineChange } from '../core/offline.js';
 import { dexCounts } from '../core/game.js';
-import { uiImg } from '../core/assets.js';
+import { uiImg, iconImg } from '../core/assets.js';
 import { avatarSVG, trainerLook } from './avatars.js';
 import { pendingNote } from './offline.js';
 import { sfx } from '../core/sound.js';
@@ -34,18 +34,13 @@ export const saveLeads = () => (status().signedIn ? toSave().some(realProgress) 
 export function freshSaveVisit() { S.result = null; S.pick = false; S.ticks = {}; S.only = null; }
 
 // ---------- pictures ----------
-const ic = (d, bg) => `<span class="sv-ic" style="background:${bg}" aria-hidden="true"><svg viewBox="0 0 32 32">${d}</svg></span>`;
-const INK = 'stroke="#14213D" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
-const SAFE = ic(`<path d="M16 3.5 26.5 7.5V15c0 6.6-4.3 11-10.5 13.5C9.8 26 5.5 21.6 5.5 15V7.5z" fill="#fff" ${INK}/><path d="m11 15.5 3.6 3.7 6.6-7.2" fill="none" stroke="#3FA34D" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`, '#D6F2D9');
-const ANY = ic(`<rect x="3.5" y="6" width="19" height="15" rx="2.5" fill="#fff" ${INK}/><path d="M10 26h7" ${INK}/><rect x="18" y="12" width="10.5" height="16.5" rx="2.5" fill="#FFD23F" ${INK}/><path d="M22 24.8h2.5" ${INK}/>`, '#DCEBFF');
-const MAIL = ic(`<rect x="3.5" y="7" width="25" height="18.5" rx="3" fill="#fff" ${INK}/><path d="m4.5 9 11.5 8.5L27.5 9" fill="none" ${INK}/><circle cx="26" cy="8" r="4.5" fill="#FF6B4A" ${INK}/>`, '#FFE9B8');
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // The three reasons. Also on the card in the 2.0 welcome.
 export const reasonsHTML = () => `<ul class="sv-why">
-  <li>${SAFE}<span><b>Never lost</b><small>New phone, cleared browser or lost tablet? Restore it from the cloud.</small></span></li>
-  <li>${ANY}<span><b>Play anywhere</b><small>Pick up on any phone, tablet or computer.</small></span></li>
-  <li>${MAIL}<span><b>A weekly report for you</b><small>What they practiced, what’s getting stronger and what to work on next, in multiplying and dividing.</small></span></li>
+  <li>${iconImg('shield', 50, 'sv-ic')}<span><b>Never lost</b><small>New phone, cleared browser or lost tablet? Restore it from the cloud.</small></span></li>
+  <li>${iconImg('devices', 50, 'sv-ic')}<span><b>Play anywhere</b><small>Pick up on any phone, tablet or computer.</small></span></li>
+  <li>${iconImg('report-mail', 50, 'sv-ic')}<span><b>A weekly report for you</b><small>What they practiced, what’s getting stronger and what to work on next, in multiplying and dividing.</small></span></li>
 </ul>`;
 
 const has = (p) => { const n = dexCounts(p).caught, a = p.stats.answers; return `${n} Kaimon · ${a.toLocaleString('en-US')} card${a === 1 ? '' : 's'} answered`; };
@@ -53,7 +48,7 @@ const face = (p) => `<span class="sv-face" aria-hidden="true">${avatarSVG(traine
 const box = (key, on, label) => `<label class="sv-box"><input type="checkbox" data-sv-want="${key}" ${on ? 'checked' : ''}><i aria-hidden="true">${CHECK}</i><span>${label}</span></label>`;
 const reportBox = () => box('report', S.report, 'Email me a weekly report for each trainer<small>A 30-second read, only for weeks with play</small>');
 const steps = (n) => `<p class="sv-steps" aria-label="Step ${n} of 2">${['Your email', 'The code'].map((t, i) => `<span class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}"><i>${i + 1 < n ? CHECK : i + 1}</i>${t}</span>`).join('')}</p>`;
-const top = (img, tone, title, line) => `<header class="sv-top ${tone}">${uiImg(img, 'sv-kaizo')}<div><p class="sv-tag">${SAVE_NAME}<span>${SAVE_LINE}</span></p><h2>${title}</h2>${line ? `<p>${line}</p>` : ''}</div></header>`;
+const top = (img, tone, title, line) => `<header class="sv-top ${tone}">${uiImg(img, 'sv-kaizo')}<div><p class="sv-tag">${iconImg('save-cloud', 28)}${SAVE_NAME}<span>${SAVE_LINE}</span></p><h2>${title}</h2>${line ? `<p>${line}</p>` : ''}</div></header>`;
 
 const picks = () => allProfiles().filter((p) => !p.family);
 // Nothing in a trainer says it belongs to a visiting friend, so the panel asks (see the line above the list).
@@ -121,14 +116,14 @@ function savedHTML() {
     : top('kaizo-cheer', 'ok', fresh ? `Backed up! ${safe}` : `${SAVE_NAME} on`, fresh ? 'From now on it backs up by itself.' : safe);
   return `${head}
     <div class="sv-body">
-      <p class="sv-with">${MAIL}<span>Backed up with <b class="sv-mail">${esc(st.email)}</b><small>${st.busy ? 'Looking for changes...' : at ? `Last backup ${at}` : 'No backup yet'}</small></span>${waits.length && !st.busy ? `<button class="btn-chunky btn-sm" data-syncnow ${isOnline() ? '' : 'disabled'}>Try again</button>` : ''}</p>
+      <p class="sv-with">${iconImg(fam.length && !waits.length ? 'cloud-check' : 'cloud-warning', 50, 'sv-ic')}<span>Backed up with <b class="sv-mail">${esc(st.email)}</b><small>${st.busy ? 'Looking for changes...' : at ? `Last backup ${at}` : 'No backup yet'}</small></span>${waits.length && !st.busy ? `<button class="btn-chunky btn-sm" data-syncnow ${isOnline() ? '' : 'disabled'}>Try again</button>` : ''}</p>
       ${pendingNote() ? `<p class="sync-wait" data-syncwait>${esc(pendingNote())}</p>` : st.error && isOnline() ? `<p class="sync-wait">${esc(kindError(st.error))}</p>` : ''}
       <div class="sv-list">
         ${fam.map((p) => `<div class="sv-who sv-in"><div class="sv-line">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small>${has(p)}</small>${note(p)}</span><span class="sv-badge${wentUp(p, st) ? '' : ' wait'}">${wentUp(p, st) ? CHECK + 'Backed up' : 'Sending'}</span></div>${senderReady() ? reportRow(p, st.email) : ''}</div>`).join('')}
-        ${rest.map((p) => `<div class="sv-who sv-out"><div class="sv-line">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small>On this device only</small></span><button class="btn-chunky btn-sm" data-sv-add="${esc(p.id)}" aria-label="Back up ${esc(p.name)}">Back up</button></div></div>`).join('')}
+        ${rest.map((p) => `<div class="sv-who sv-out"><div class="sv-line">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small class="sv-only">${iconImg('cloud-warning', 28, '', true)}On this device only</small></span><button class="btn-chunky btn-sm" data-sv-add="${esc(p.id)}" aria-label="Back up ${esc(p.name)}">Back up</button></div></div>`).join('')}
       </div>
       <label class="sv-row sv-news"><span><b>News emails</b><small>What’s new in Kaimon, now and then</small></span><input type="checkbox" class="switch" data-newsrow ${S.newsOn ? 'checked' : ''} aria-label="News emails"></label>
-      <p class="sv-tip">${ANY}<span><b>On another phone or computer</b><small>Open ${SHORT_TEXT}, tap <b>${SIGN_IN_LINE}</b> and use this same email.</small></span></p>
+      <p class="sv-tip">${iconImg('devices', 50, 'sv-ic', true)}<span><b>On another phone or computer</b><small>Open ${SHORT_TEXT}, tap <b>${SIGN_IN_LINE}</b> and use this same email.</small></span></p>
       <details class="sv-more"><summary>More choices</summary>
         ${fam.map((p) => `<div class="row"><span>${esc(p.name)}</span><button class="btn-chunky btn-sm" data-sv-leave="${esc(p.id)}">Stop backing up</button></div>`).join('')}
         <div class="btn-row"><button class="btn-chunky btn-sm" data-syncnow ${isOnline() ? '' : 'disabled'}>Back up now</button><button class="btn-chunky btn-sm" data-signout>Sign out on this device</button></div>

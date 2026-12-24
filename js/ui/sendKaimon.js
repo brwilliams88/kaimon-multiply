@@ -8,7 +8,7 @@ import { signHTML } from './equation.js';
 import { kidMark, sketchSrc, typeChips } from './holo.js';
 import { cleanDrawing, drawingMail, firstName, missing, DRAW_TYPES, HONEST_TEXT, KID_MAX, LINE_MAX, NAME_MAX, PER_DAY, PIC, YES_TEXT } from '../core/drawing.js';
 import { creatureArt } from '../core/art.js';
-import { trainerBody, typeIcon } from '../core/assets.js';
+import { trainerBody, typeIcon, iconImg } from '../core/assets.js';
 import { deviceKind } from '../core/analytics.js';
 import { IS_PREVIEW } from '../core/env.js';
 import { registerOutbox, outboxChanged } from '../core/outbox.js';
@@ -91,25 +91,23 @@ export async function submitDrawing(form, { now = Date.now(), wait = 45000 } = {
 // ---------- the card in Grown-ups ----------
 const SAMPLE = 'slipocroc'; // a kid's drawing that is in the game
 const becameHTML = () => `<div class="sk-became" aria-hidden="true"><img src="${sketchSrc(SAMPLE)}" alt=""><svg viewBox="0 0 40 24"><path d="M3 12 H33 M24 3 L34 12 L24 21" fill="none" stroke="#14213D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${creatureArt(byId(SAMPLE))}</span></div>`;
-const printLink = () => '<a class="sk-print" href="my-kaimon.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8 V3.5 H17 V8 M7 17 H5 A1.5 1.5 0 0 1 3.5 15.5 V9.5 A1.5 1.5 0 0 1 5 8 H19 A1.5 1.5 0 0 1 20.5 9.5 V15.5 A1.5 1.5 0 0 1 19 17 H17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="7" y="13" width="10" height="7.5" rx="1" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Print a drawing sheet</span></a>';
+const printLink = (lazy) => `<a class="sk-print" href="my-kaimon.html" target="_blank" rel="noopener">${iconImg('printer', 32, '', lazy)}<span>Print a drawing sheet</span></a>`;
 
 export function sendKaimonPanel() {
   const n = queuedDrawings();
   return `<div class="panel sk-panel">
     <div class="sk-hero">${becameHTML()}</div>
     <div class="sk-panel-body">
-      <h2>${kidMark()}Send your Kaimon</h2>
+      <h2>${iconImg('pencil-star', 44, '', true)}Send your Kaimon</h2>
       <p>Did your kid draw a Kaimon? Send it in! Kids drew some of the Kaimon in this game, and yours may join them.</p>
       <button class="btn-chunky btn-primary" data-sendkaimon>Send your Kaimon</button>
-      ${printLink()}
+      ${printLink(true)}
       ${n ? `<p class="note" data-sk-wait>${n === 1 ? 'One drawing is' : `${n} drawings are`} waiting to send. ${n === 1 ? 'It goes' : 'They go'} by ${n === 1 ? 'itself' : 'themselves'}.</p>` : ''}
     </div>
   </div>`;
 }
 
 // ---------- the form ----------
-const CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5 A2 2 0 0 1 6 6.5 H8 L9.5 4.5 H14.5 L16 6.5 H18 A2 2 0 0 1 20 8.5 V17 A2 2 0 0 1 18 19 H6 A2 2 0 0 1 4 17 Z" fill="#fff" stroke="#14213D" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12.6" r="3.4" fill="#FFD23F" stroke="#14213D" stroke-width="2.2"/></svg>';
-const PHOTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="#fff" stroke="#14213D" stroke-width="2.2"/><path d="m4.5 17 5-6 3.5 4 2.5-2.5 4 4.5" fill="none" stroke="#14213D" stroke-width="2.2" stroke-linejoin="round"/><circle cx="15.5" cy="9" r="1.6" fill="#FFD23F" stroke="#14213D" stroke-width="1.6"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const teacher = (pose, h2, line) => `<header class="sk-top"><span class="sk-bust">${trainerBody('teacher-k', pose, 'sk-teacher')}</span><div class="sk-say"><h2>${h2}</h2><p>${line}</p></div></header>`;
 const radio = (name, value, on, inner, cls = '', style = '') => `<label class="sk-pick ${cls}"${style ? ` style="${style}"` : ''}><input type="radio" name="sk-${name}" value="${value}" data-sk="${name}" ${on ? 'checked' : ''}><span>${inner}</span></label>`;
@@ -121,11 +119,11 @@ const formHTML = (f) => `${teacher('point', 'Send your Kaimon', 'Did your kid dr
     ${part(1, 'The drawing', `<div class="sk-field" data-f="pic">
       <div class="sk-paper${f.pic ? ' has' : ''}" data-paper>
         <img alt="The drawing you picked" ${f.pic ? `src="data:image/jpeg;base64,${f.pic}"` : 'hidden'}>
-        <p class="sk-empty">${kidMark()}<span>Your drawing goes here</span></p>
+        <p class="sk-empty">${iconImg('pencil-star', 56)}<span>Your drawing goes here</span></p>
       </div>
       <div class="sk-adds">
-        <label class="sk-add sk-cam"><input type="file" accept="image/*" capture="environment" data-file>${CAMERA}<span>Take a photo</span></label>
-        <label class="sk-add"><input type="file" accept="image/*" data-file>${PHOTO}<span>Pick a picture</span></label>
+        <label class="sk-add sk-cam"><input type="file" accept="image/*" capture="environment" data-file>${iconImg('camera', 36)}<span>Take a photo</span></label>
+        <label class="sk-add"><input type="file" accept="image/*" data-file>${iconImg('picture', 36)}<span>Pick a picture</span></label>
       </div>
       <p class="sk-fine">Only the drawing, please. No faces in the photo.</p>
       ${printLink()}
@@ -169,7 +167,7 @@ export function drawingCard(form) {
 const thanksHTML = (form, state) => `${teacher(state === 'sent' ? 'cheer' : 'talking', state === 'sent' ? 'Your drawing is on its way!' : 'Your drawing is ready to go!',
     state === 'sent' ? `Thank you, ${esc(form.kid)}! What a Kaimon.` : `Thank you, ${esc(form.kid)}! It is safe on this device and goes by itself${offline() ? ' when you are back online' : ' soon'}.`)}
   <div class="sk-form sk-thanks" role="status">
-    <div class="sk-stage">${drawingCard(form)}</div>
+    <div class="sk-stage">${iconImg('plane', 56, 'sk-plane')}${drawingCard(form)}</div>
     <p class="sk-honest">${IS_PREVIEW ? 'This is a private test copy, so nothing was really sent.' : HONEST_TEXT}</p>
     <button class="btn-chunky btn-primary btn-xl sk-go" data-close>Done</button>
     ${drawingsLeft() ? '<button class="link-btn sk-again" data-again>Send another one</button>' : ''}
