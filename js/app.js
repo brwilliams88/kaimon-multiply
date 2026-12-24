@@ -59,6 +59,7 @@ landWatch.push(() => storySoon(1650)); // after the S.S. Equals has crossed on t
 // before Home moves the trainer.
 let ferryTap = 0;
 document.addEventListener('click', (e) => { ferryTap = e.target.closest?.('[data-ferry]') ? performance.now() : 0; }, true);
+window.addEventListener('kaimon:ferry', () => { ferryTap = performance.now(); }); // the ship really leaves (after the fare card, or straight away)
 landWatch.push((land) => {
   const ferry = ferryTap > 0 && performance.now() - ferryTap < 500;
   if (ferry) sfx.ferry();

@@ -211,6 +211,8 @@ const RECIPES = {
   ferry: [0.17, [bl('E6', 0, 0.5, 0.55), bl('E6', 0.17, 0.6, 0.55),
     ...[['G3', 0.8], ['C4', 0.7], ['E4', 0.35]].flatMap(([n, v]) => [br(n, 0.42, 0.16, v, { env: 'hold', a: 0.03, r: 0.07 }), br(n, 0.64, 0.6, v, { env: 'hold', a: 0.05, r: 0.28, vib: 0.004, vr: 5 })]),
     nz(0.42, 0.8, 0.06, 'bp', 900, 600, { env: 'hold', a: 0.05, r: 0.3 })], { time: 0.16, fb: 0.3, mix: 0.25 }],
+  // The S.S. Equals sounds its horn: two happy toots, the second one longer.
+  toot: [0.36, [br('C4', 0, 0.15, 1, { env: 'hold', r: 0.06 }), br('G4', 0, 0.15, 0.55, { env: 'hold', r: 0.06 }), br('C4', 0.22, 0.4, 1, { env: 'hold', r: 0.2, vib: 0.004, vr: 5 }), br('G4', 0.22, 0.4, 0.55, { env: 'hold', r: 0.2 }), nz(0.2, 0.42, 0.18, 'hp', 4200)]],
   mythic: [0.3, [...['E6', 'G6', 'A6', 'C7', 'A6'].map((n, i) => bl(n, i * 0.12, 0.7, 0.7)), sn('C5', 0, 1.1, 0.3, { env: 'hold', a: 0.3, r: 0.4, vib: 0.006, vr: 5 }), sn('G5', 0, 1.1, 0.25, { env: 'hold', a: 0.3, r: 0.4 }),
     nz(0, 1.0, 0.12, 'bp', 3000, 3000, { q: 2, env: 'hold', a: 0.3, r: 0.4 })], { time: 0.16, fb: 0.45, mix: 0.4 }],
 };
