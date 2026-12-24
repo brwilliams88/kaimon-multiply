@@ -92,13 +92,15 @@ test('a table a grown-up turned off has no buttons', () => {
   assert.deepEqual(M.landCount(p, 'mul'), { won: 0, total: 2 });
 });
 
-test('Papa\'s Gym opens on Multara badges only, and the second one stays shut', () => {
+test('each Papa\'s Gym opens on its own land\'s badges', () => {
   const p = fresh();
+  assert.equal(M.placeState(p, 'papa2').btn, null);
+  assert.match(M.placeState(p, 'papa2').line, /win every badge in Dividia/);
   badges(p, 'div');
   assert.equal(M.placeState(p, 'papa').open, false);
+  assert.equal(M.placeState(p, 'papa2').btn, 'Battle Boss Papa');
   badges(p, 'mul');
   assert.equal(M.placeState(p, 'papa').btn, 'Battle Boss Papa');
-  assert.equal(M.placeState(p, 'papa2').btn, null);
 });
 
 test('the bridge always plays a multiply table the trainer knows, in either land', () => {

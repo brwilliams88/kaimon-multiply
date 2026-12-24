@@ -11,7 +11,7 @@ import { LANDS, currentLand, regionsOf, regionByKey, regionKey, regionTag, table
 import { DIV_SIGN_SMALL, signHTML, withSigns } from './equation.js';
 import { LEVEL_LABEL, tableOfFact } from '../core/facts.js';
 import { medalProgress, nextUp, turnOf } from '../core/nextup.js';
-import { bossUnlocked, gymOpen } from '../core/battle.js';
+import { bossUnlocked, gymOpen, papa2Open, papa2Won } from '../core/battle.js';
 import { towerState } from '../core/tower.js';
 import { hasArt, sceneSrc, gymSrc, mapSrc, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
 import { esc, on, sheet, reducedMotion } from './dom.js';
@@ -104,7 +104,11 @@ export function placeState(p, key) {
     return { key, name: "Papa's Gym", open, won: p.battles.boss > 0, btn: open ? 'Battle Boss Papa' : null,
       line: !open ? `To open it, win every badge in Multara. You have ${won} of ${total}.` : p.battles.boss > 0 ? 'Boss Papa wants a rematch.' : 'You won every badge. Boss Papa is waiting!' };
   }
-  if (key === 'papa2') return { key, name: "Papa's Gym 2", open: false, won: false, btn: null, line: 'The second location. Boss Papa is still moving in!' };
+  if (key === 'papa2') {
+    const d = landCount(p, 'div'), open = papa2Open(p), beat = papa2Won(p);
+    return { key, name: "Papa's Gym 2", open, won: beat, btn: open ? 'Battle Boss Papa' : null,
+      line: !open ? `To open it, win every badge in Dividia. You have ${d.won} of ${d.total}.` : beat ? 'Boss Papa and Halfzilla want a rematch.' : 'You won every badge. Boss Papa is waiting at the second location!' };
+  }
   const st = towerState(p);
   return { key, name: 'Hundred Tower', open: st.open, won: st.open && st.caught === st.floors.length, btn: st.open ? 'Go to the tower' : null,
     line: !st.open ? 'To open it, beat Boss Papa and catch the Kaimon that comes after.' : `${st.caught} of ${st.floors.length} legendaries caught.` };
@@ -306,7 +310,7 @@ export function openSpot(p, key, act) {
     d = placeState(p, key);
     html = `<div class="wms" style="${colors(key === 'tower' ? 'legend' : 'papa')}"><div class="wms-top${d.open ? '' : ' shut'}">${art}${key === 'papa' || key === 'papa2' ? `<span class="wms-face" aria-hidden="true">${trainerFace('boss-papa')}</span>` : ''}</div>
       <h2>${esc(d.name)}</h2><p class="wms-what">${esc(d.line)}</p>
-      <button class="btn-chunky btn-primary wms-go" ${d.btn ? `data-do="${key === 'tower' ? 'tower' : 'boss'}"` : 'data-close'}>${d.btn || 'Okay'}</button></div>`;
+      <button class="btn-chunky btn-primary wms-go" ${d.btn ? `data-do="${key === 'tower' ? 'tower' : key === 'papa2' ? 'boss2' : 'boss'}"` : 'data-close'}>${d.btn || 'Okay'}</button></div>`;
   }
   const sh = sheet(html, { cls: 'wms-sheet', x: true });
   on(sh.el, 'click', '[data-do]', (e, el) => { sh.close(); act[el.dataset.do](r?.table); });

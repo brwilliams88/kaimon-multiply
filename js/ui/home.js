@@ -292,13 +292,16 @@ export function renderHome(root, go, params = {}) {
       practice: (table) => { sfx.tap(); if (!timesUp()) go('play', { table }); },
       gym: (table) => { sfx.tap(); leave('battle', { kind: 'champ', table }); },
       boss: () => { sfx.tap(); leave('battle', { kind: 'boss' }); },
+      boss2: () => { sfx.tap(); leave('battle', { kind: 'dboss' }); },
       tower: () => { sfx.tap(); keepPlace(); go('tower'); }, // Hundred Tower hook
     });
   });
   // The Missing Number Bridge. A trainer's very first game is always the guided one.
   on(root, 'click', '[data-bridge]', () => {
     unlock(); sfx.tap();
-    if (!timesUp()) go('play', { table: bridgeTable(p), ask: wantsFirstGame(p) ? null : MISS });
+    if (timesUp()) return;
+    if (wantsFirstGame(p)) go('play', { table: bridgeTable(p) });
+    else go('play', { ask: MISS }); // a mix of the trainer's multiply facts with a number hidden
   });
   on(root, 'click', '[data-menu]', () => { unlock(); sfx.tap(); homeMenu(p, go); });
   on(root, 'click', '[data-balls]', () => { unlock(); sfx.tap(); ballsHelp(p); });
