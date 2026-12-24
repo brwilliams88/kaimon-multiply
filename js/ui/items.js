@@ -13,7 +13,8 @@ import { ballImg, itemImg, trainerFace, trainerSrc } from '../core/assets.js';
 import { SPECIES } from '../data/creatures.js';
 import { sfx } from '../core/sound.js';
 import { sheet, esc, toast } from './dom.js';
-import { trickHTML } from './trickArt.js';
+import { hintHTML } from './trickArt.js';
+import { cardFor } from '../core/facts.js';
 
 // Item art. The Mega Crystal is the crystal art with a gold tint.
 const MEGA = new Set(['megaCrystal', 'mega']);
@@ -165,12 +166,7 @@ export function openScroll(p, S, front) {
   save();
   sfx.tap();
   front.querySelector('[data-scroll]')?.remove();
-  // The trick, with its last "= answer" turned into "= ?": the kid still finds it.
-  const [a, b] = S.fact.split('x').map(Number);
-  const re = new RegExp(`= ${a * b}(?!\\d)`, 'g');
-  let html = trickHTML(p, S.fact);
-  const hits = [...html.matchAll(re)];
-  if (hits.length) { const h = hits[hits.length - 1]; html = html.slice(0, h.index) + '= ?' + html.slice(h.index + h[0].length); }
+  const html = hintHTML(p, S.card || cardFor(S.fact));
   front.querySelector('.card-wild')?.insertAdjacentHTML('beforeend', `<div class="scroll-hint k-says" role="status"><span class="kh-face" aria-hidden="true">${trainerFace('teacher-k')}</span><div class="kh-text">${html}</div></div>`);
   return true;
 }

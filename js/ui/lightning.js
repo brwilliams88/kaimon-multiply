@@ -9,7 +9,9 @@
 // Only your own best runs, never other people's (no leaderboards).
 import { active, save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
-import { pickNext, answerOf, parseFact } from '../core/facts.js';
+import { pickNext, cardFor } from '../core/facts.js';
+import { currentLand, landById } from '../core/lands.js';
+import { eqHTML } from './equation.js';
 import { answer, session } from '../core/actions.js';
 import { partnerOf } from '../core/game.js';
 import { claimRewards } from '../core/quests.js';
@@ -110,7 +112,7 @@ export function renderLightning(root, go) {
           <div class="bolt-cardwrap">
             <div class="bolt-trainer" aria-hidden="true">${trainerImg(look, 'base', 'bt-pose bt-base')}${trainerImg(look, 'won', 'bt-pose bt-won')}</div>
             <div class="bolt-card" aria-live="polite">
-              <div class="bolt-q"><span class="bq-a">?</span><span class="times">×</span><span class="bq-b">?</span><span class="eq">=</span><span class="answer-val empty" data-ph="?"></span></div>
+              <div class="bolt-q">${eqHTML({ left: '?', sym: landById(currentLand(p)).sym, right: '?' })}</div>
               <p class="bolt-fb" aria-live="assertive"></p>
               <div class="bolt-combo" aria-hidden="true"><span class="bc-lbl">Combo</span>${Array.from({ length: BOLT_COMBO }, () => `<img class="bc-pip" src="${ballSrc('capture')}" alt="" draggable="false">`).join('')}</div>
             </div>
@@ -140,7 +142,7 @@ export function renderLightning(root, go) {
   const scr = $('.bolt', root);
   const el = {
     secs: $('.bolt-secs', root), ring: $('.bt-left', root), timer: $('.bolt-timer', root), score: $('.bs-n', root),
-    card: $('.bolt-card', root), a: $('.bq-a', root), b: $('.bq-b', root), val: $('.bolt-q .answer-val', root),
+    card: $('.bolt-card', root), q: $('.bolt-q', root), val: $('.bolt-q .answer-val', root),
     fb: $('.bolt-fb', root), plus: $('.bolt-plus', root), over: $('[data-over]', root),
     say: $('.bolt-say', root), buddy: $('.bolt-buddy', root), trainer: $('.bolt-trainer', root), pips: $$('.bc-pip', root), combo: $('.bolt-combo', root),
   };
@@ -176,8 +178,9 @@ export function renderLightning(root, go) {
     const id = pickNext(p, pool, S.recent, [], S.n++);
     S.recent.push(id); if (S.recent.length > 4) S.recent.shift();
     S.fact = id;
-    const [a, b] = parseFact(id);
-    el.a.textContent = a; el.b.textContent = b;
+    S.card = cardFor(id);
+    el.q.innerHTML = eqHTML(S.card);
+    el.val = $('.answer-val', el.q);
     el.card.classList.remove('miss', 'hit');
     el.fb.textContent = '';
     setInput('');
@@ -227,7 +230,7 @@ export function renderLightning(root, go) {
   function submit() {
     if (S.phase !== 'ask' || !S.input) return;
     const ms = performance.now() - S.shownAt;
-    const ans = answerOf(S.fact);
+    const ans = S.card.answer;
     const ok = parseInt(S.input, 10) === ans;
     const res = answer(p, S.fact, ok, ms, 'bolt');
     S.xp += res.xp || 0;
@@ -373,7 +376,7 @@ export function renderLightning(root, go) {
     if (v === 'del') return setInput(S.input.slice(0, -1));
     if (S.input.length >= 3) return;
     setInput(S.input + v);
-    if (S.input.length >= String(answerOf(S.fact)).length) submit();
+    if (S.input.length >= String(S.card.answer).length) submit();
   }
   wirePad(root, (v) => key(v)); // finger down, one press per tap (dom.js)
   on(root, 'click', '[data-start]', () => { unlock(); if (limitReached(p)) { toast('That’s today’s Kaimon time!'); return go('home'); } countdown(); });

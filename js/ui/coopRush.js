@@ -6,7 +6,9 @@
 import { active, save } from '../core/store.js';
 import { TYPES, byId } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
-import { pickNext, onAnswer, answerOf, parseFact, hintLadder, factsForTables } from '../core/facts.js';
+import { pickNext, onAnswer, cardFor, askWords, tellWords, factsForTables } from '../core/facts.js';
+import { eqHTML } from './equation.js';
+import { lessonInline } from './trickArt.js';
 import { answer, session, emit, ball as giveBall, item as giveItem } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
 import { attack, powerFor, powerLabel, moveName } from '../core/battle.js';
@@ -284,8 +286,8 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     const id = pickNext(pl.prof, pool, pl.sc.recent, pl.sc.requeue, pl.sc.n);
     pl.sc.recent.push(id); if (pl.sc.recent.length > 3) pl.sc.recent.shift();
     S.fact = id;
-    const [a, b] = parseFact(id);
-    el.q.innerHTML = `<span>${a}</span><span class="times">×</span><span>${b}</span><span class="eq">=</span><span class="answer-val empty" data-ph="?"></span>`;
+    S.card = cardFor(id);
+    el.q.innerHTML = eqHTML(S.card);
     el.qcard.className = 'q-card';
     // Leaving a "type the answer" moment: clear Teacher K's note so it never sits
     // under the next card.
@@ -294,7 +296,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     setInput('');
     S.phase = 'ask'; S.skip = false; S.mustType = null; guideKeys(root, null);
     S.shownAt = performance.now();
-    say(`${pl.n}. What is ${a} times ${b}?`);
+    say(`${pl.n}. ${askWords(S.card)}`);
     drawAll();
     startPower();
   }
@@ -329,16 +331,15 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     const pl = cur();
     const ms = performance.now() - S.shownAt;
     const pw = powerFor(ms);
-    const ans = answerOf(S.fact);
+    const ans = S.card.answer;
     const ok = parseInt(S.input, 10) === ans;
-    const [a, b] = parseFact(S.fact);
     const support = inSupport();
     record(pl, ok, ms);
     onAnswer(pl.sc, S.fact, ok);
     save();
     cancelAnimationFrame(S.raf);
     el.powerFill.style.transform = `scaleX(${pw})`; el.power.classList.add('locked');
-    el.q.innerHTML = `<span>${a}</span><span class="times">×</span><span>${b}</span><span class="eq">=</span><span class="ans">${ans}</span>`;
+    el.q.innerHTML = eqHTML(S.card, { done: true });
     const q = quick(host);
     if (ok) {
       pl.right++; pl.run++; pl.best = Math.max(pl.best, pl.run);
@@ -395,7 +396,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     S.streak = 0;
     sfx.wrong();
     el.qcard.classList.add('wrong');
-    say(`Not quite. ${a} times ${b} is ${ans}.`);
+    say(`Not quite. ${tellWords(S.card)}.`);
     if (!support) {
       const me = myMon(), f = foe[S.foe];
       el.msg.textContent = `${f.species.name} hits back!`;
@@ -422,7 +423,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
         drawAll();
       }
     }
-    el.msg.innerHTML = `<span class="retype-k">${trainerFace('teacher-k')}</span><span class="retype-body"><span class="ladder-inline">${hintLadder(S.fact).map((v, i, arr) => `<span class="${i === arr.length - 1 ? 'last' : ''}">${v}</span>`).join('')}</span><span class="retype">Type <span class="answer-val empty" data-ph="${ans}"></span> to keep going</span></span>`;
+    el.msg.innerHTML = `<span class="retype-k">${trainerFace('teacher-k')}</span><span class="retype-body"><span class="ladder-inline">${lessonInline(S.card)}</span><span class="retype">Type <span class="answer-val empty" data-ph="${ans}"></span> to keep going</span></span>`;
       el.msg.classList.add('learn');
     S.phase = 'learn';
     S.mustType = ans;

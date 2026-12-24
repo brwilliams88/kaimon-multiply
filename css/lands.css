@@ -1,0 +1,10 @@
+/* Lands: Dividia's cards and the fact family triangle. */
+.trick-row.fam { align-items: center; }
+.tri { flex: none; width: clamp(74px, 24cqh, 150px); height: auto; aspect-ratio: 132 / 108; }
+.tri-bg { fill: #fff; stroke: #14213D; stroke-width: 4; stroke-linejoin: round; }
+.tri circle { fill: #fff; stroke: #14213D; stroke-width: 3.5; }
+.tri .tri-new circle { fill: var(--sun, #FFD23F); }
+.tri text { font-family: Fredoka, system-ui, sans-serif; font-weight: 700; font-size: 23px; fill: #14213D; text-anchor: middle; dominant-baseline: central; }
+.tri .tri-op { font-size: 24px; fill: var(--rc, #2D7FF9); }
+.scroll-hint .trick-row.fam { margin: 0; gap: 8px; }
+.scroll-hint .tri { width: 78px; }
