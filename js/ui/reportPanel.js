@@ -2,7 +2,7 @@
 // plus the email settings (on/off, up to 5 grown-ups, test send or copy).
 import { setSetting, save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
-import { weeklyReport, reportText, briefWords, thisWeek, weekLabel, dayKey } from '../core/report.js';
+import { weeklyReport, reportText, briefWords, isleText, thisWeek, weekLabel, dayKey } from '../core/report.js';
 import { headLine } from '../core/insights.js';
 import { senderReady, invite, recipientStatus, sendReport, errorText, cleanEmail, validEmail, MAX_RECIPIENTS, queuedInvites } from '../core/mailer.js';
 import { landById } from '../core/lands.js';
@@ -46,9 +46,9 @@ export function landsHTML(w) {
   }).join('')}</div>`;
 }
 const words = (s) => withSigns(esc(s).replace(/\d+ [\u00d7\u00f7] \d+( = \d+)?/g, '<span class="nw">$&</span>')); // a fact never breaks over two lines
-export const strongerHTML = (w, head = '') => `<section class="wr-sec wr-up"><h4>${iconImg('arrow-up', 28, '', true)}Getting stronger</h4>
+export const strongerHTML = (w, head = '', isle = '') => `<section class="wr-sec wr-up"><h4>${iconImg('arrow-up', 28, '', true)}Getting stronger</h4>
     ${head ? `<p class="wr-lead">${words(head)}</p>` : ''}${w.stronger.map((s) => `<p>${words(s)}</p>`).join('')}
-    ${w.heart.map((h) => `<p class="wr-heart"><span><b>${h.n} of 100</b> ${h.land === 'div' ? 'division' : 'times table'} facts by heart</span>${h.more > 0 ? `<em class="wr-chg up">+${h.more} this week</em>` : ''}</p>`).join('')}</section>`;
+    ${w.heart.map((h) => `<p class="wr-heart"><span><b>${h.n} of 100</b> ${h.land === 'div' ? 'division' : 'times table'} facts by heart</span>${h.more > 0 ? `<em class="wr-chg up">+${h.more} this week</em>` : ''}</p>`).join('')}${isle ? `<p>${esc(isle).replace('of X', 'of&nbsp;X')}</p>` : ''}</section>`;
 const say = (x) => `<p class="wr-lead">${words(x.title)}</p><p>${words(x.why)} <span class="wr-act">${words(x.act)}</span></p>`;
 export const nextHTML = (w, keep = false) => `<section class="wr-sec wr-next"><h4>${iconImg('target', 28, '', true)}Work on next</h4>
     ${w.twin ? `<div class="wr-twin">${say(w.twin)}</div>` : ''}${w.tip && !(w.twin && keep) ? say(w.tip) : ''}
@@ -89,7 +89,7 @@ export function reportCardHTML(p, r) {
       <div class="wr-days" role="img" aria-label="Minutes each day: ${r.daily.map((d) => `${d.name} ${d.minutes}`).join(', ')}">
         ${r.daily.map((d, i) => `<div class="wr-day${i > todayIdx ? ' later' : ''}${i === todayIdx && r.partial ? ' wr-today' : ''}"><span class="wr-dmin">${d.minutes || ''}</span><span class="wr-dbar"><i style="height:${d.minutes ? Math.max(8, Math.round((d.minutes / maxMin) * 100)) : 0}%"></i></span><b>${d.name[0]}</b></div>`).join('')}
       </div>
-      ${w ? `${landsHTML(w)}${strongerHTML(w, headLine(r.insights.head, r.insights.period))}${nextHTML(w, r.brief.tip.k === 'keep')}${trendHTML(w)}` : ''}
+      ${w ? `${landsHTML(w)}${strongerHTML(w, headLine(r.insights.head, r.insights.period), isleText(r.isle))}${nextHTML(w, r.brief.tip.k === 'keep')}${trendHTML(w)}` : ''}
       ${wins.length ? `<div class="wr-wins">${wins.join('')}</div>` : ''}
       `}
       <p class="wr-foot">Kaidex: <b>${r.dex.caught}</b> of ${r.dex.total}${r.prev.cards || r.prev.minutes ? ` · Last week: ${r.prev.minutes} min, ${r.prev.cards} cards` : ''}</p>

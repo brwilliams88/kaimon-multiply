@@ -7,6 +7,7 @@ import { regionByKey, numberOf, regionTag, landOfFact } from './lands.js';
 import { parseFactId, factText, factTextFull, trickFor, LEVEL_LABEL } from './facts.js';
 import { insights, tipText, headLine, talkText, TALK_TIP, PRACTICE, twinGaps, twinText } from './insights.js';
 import { NAMES } from './welcome2.js';
+import { isleWeek } from './isle.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -161,6 +162,13 @@ export function briefWords(b, period = 'week') {
   };
 }
 
+// One line about the Cave of X, under "Getting stronger". '' for a week without it. Same
+// words as isleText_ in Code.gs.
+export function isleText(x) {
+  const did = [x?.doors && `opened ${x.doors} door${x.doors === 1 ? '' : 's'}`, x?.runs && `played ${x.runs} round${x.runs === 1 ? '' : 's'}`].filter(Boolean);
+  return did.length ? `Tried algebra: ${did.join(' and ')} in the Cave of X.` : '';
+}
+
 export function weeklyReport(p, weekStart, now = Date.now()) {
   const start = mondayOf(weekStart ?? now);
   const days = weekDays(start);
@@ -286,6 +294,8 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
     dex: { caught: dexN.caught, total: dexN.total },
     battles,
     bestStreak,
+    // The Cave of X this week: { doors, runs }. An email script from before 2.0 skips it.
+    isle: isleWeek(p, keys),
     // null until the trainer divides this week.
     division: divTables.length ? {
       tables: divTables,
@@ -315,7 +325,7 @@ export function reportText(r) {
   if (r.brief) {
     const w = briefWords(r.brief);
     if (w.lands.length) L.push('', ...w.lands.map((x) => `${x.label}: ${x.text}`));
-    L.push('', 'Getting stronger', ...[...w.stronger, ...w.heart.map((h) => h.text + '.')].map((x) => '  ' + x));
+    L.push('', 'Getting stronger', ...[...w.stronger, ...w.heart.map((h) => h.text + '.'), isleText(r.isle)].filter(Boolean).map((x) => '  ' + x));
     L.push('', 'Work on next');
     if (w.twin) L.push(`  ${w.twin.title}. ${w.twin.why} ${w.twin.act}`);
     if (w.tip && !(w.twin && r.brief.tip.k === 'keep')) L.push(`  ${w.tip.title}. ${w.tip.why} ${w.tip.act}`);

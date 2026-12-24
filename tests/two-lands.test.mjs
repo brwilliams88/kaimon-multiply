@@ -10,13 +10,16 @@ globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => {
 const { newProfile } = await import('../js/core/store.js');
 const { apply } = await import('../js/core/actions.js');
 const { insights, tipText, headLine } = await import('../js/core/insights.js');
-const { weeklyReport, reportText, briefWords, playedWeek, trendWeeks, weekStartOf } = await import('../js/core/report.js');
+const { weeklyReport, reportText, briefWords, isleText, playedWeek, trendWeeks, weekStartOf } = await import('../js/core/report.js');
 const { gymBadges, tableMedals } = await import('../js/core/extras.js');
 const { factsForLand, trickFor } = await import('../js/core/facts.js');
 const T = await import('../js/ui/twoLands.js');
+globalThis.addEventListener ??= () => {}; globalThis.window ??= globalThis; globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
+globalThis.document ??= { addEventListener() {}, querySelector: () => null, documentElement: { classList: { contains: () => false } } };
+const { reportCardHTML } = await import('../js/ui/reportPanel.js');
 
 const gs = vm.createContext({ console });
-vm.runInContext(readFileSync(new URL('../tools/apps-script/Code.gs', import.meta.url), 'utf8') + '\n;globalThis.__t = { renderReportEmail_, cleanReport_, reportText_, trickOf_, fact_, tipText_, briefWords_, report_ };', gs);
+vm.runInContext(readFileSync(new URL('../tools/apps-script/Code.gs', import.meta.url), 'utf8') + '\n;globalThis.__t = { renderReportEmail_, cleanReport_, reportText_, trickOf_, fact_, tipText_, briefWords_, report_, isleText_ };', gs);
 const E = gs.__t;
 
 const NOW = new Date(2026, 11, 23, 12).getTime(), WEEK = '2026-12-20';
@@ -170,6 +173,18 @@ test('the email script says the brief in the same words as the game', () => {
     for (const k of ['lands', 'heart']) assert.deepEqual(its[k].map((x) => x.text), mine[k].map((x) => x.text), k);
     assert.deepEqual(its.trend.map((x) => [x.label, x.now]), mine.trend.map((x) => [x.label, x.now]));
   }
+});
+test('the Cave of X gets one line, in the game and in the email, and none in a week without it', () => {
+  const p = both(), plain = weeklyReport(p, WEEK, NOW);
+  assert.deepEqual(plain.isle, { doors: 0, runs: 0 });
+  for (const s of [reportText(plain), reportCardHTML(p, plain), E.renderReportEmail_(clean(plain), {}), E.reportText_(clean(plain))]) assert.doesNotMatch(s, /algebra/);
+  p.got = { 'x:ch:1:2026-12-18': 1, 'x:ch:2:2026-12-21': 1, 'x:ch:3:2026-12-22': 1 };
+  const r = weeklyReport(p, WEEK, NOW), line = /Tried algebra: opened 2 doors in the Cave of( |&nbsp;)X\./;
+  for (const s of [reportText(r), reportCardHTML(p, r), E.renderReportEmail_(clean(r), {}), E.reportText_(clean(r))]) assert.match(s, line);
+  for (const [x, words] of [[{ doors: 1, runs: 0 }, 'opened 1 door'], [{ doors: 1, runs: 1 }, 'opened 1 door and played 1 round'], [{ doors: 0, runs: 3 }, 'played 3 rounds']]) {
+    assert.equal(isleText(x), `Tried algebra: ${words} in the Cave of X.`); assert.equal(E.isleText_(x), isleText(x));
+  }
+  assert.equal(isleText(undefined), ''); assert.equal(E.isleText_(clean({ week: WEEK, isle: '<b>' }).isle), '');
 });
 test('the email script takes no odd brief, and does without one', () => {
   const r = weeklyReport(twin(), WEEK, NOW), bad = JSON.parse(JSON.stringify(r));
