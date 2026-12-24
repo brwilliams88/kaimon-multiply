@@ -39,6 +39,11 @@ function badgeSrc(table) {
 }
 export const badgeImg = (table, cls = '') => img(badgeSrc(table), `badge-img ${cls}`);
 
+// 3D spin strips (js/ui/spin.js): 24 frames side by side, in one or both sizes. A name
+// with no strip yet has no sizes, and the flat picture is shown instead.
+export const spinSizes = (name) => [192, 384].filter((n) => hasArt('spin', `${name}-${n}`));
+export const spinSrc = (name, size) => `assets/spin/${name}-${size}.webp`;
+
 export const uiSrc = (name) => `assets/ui/${name}.webp`;
 export const uiImg = (name, cls = '') => img(uiSrc(name), `ui-img ${cls}`);
 export const fxSrc = (name) => `assets/fx/${name}.webp`;

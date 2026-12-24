@@ -14,6 +14,7 @@ import { medalProgress, nextUp, turnOf } from '../core/nextup.js';
 import { bossUnlocked, gymOpen, papa2Open, papa2Won } from '../core/battle.js';
 import { towerState } from '../core/tower.js';
 import { hasArt, sceneSrc, gymSrc, mapSrc, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
+import { spinHTML, bindSpin } from './spin.js';
 import { esc, on, sheet, reducedMotion } from './dom.js';
 
 const INK = '#14213D';
@@ -303,7 +304,7 @@ export function openSpot(p, key, act) {
       <h2>${esc(d.title)}</h2><p class="wms-what">${esc(d.what)}</p>
       <div class="wms-prog">${itemImg('medal-' + (d.top ? 'star' : d.next), d.top ? '' : 'wms-next')}<div><p>${esc(d.progress)}</p><span class="bar"><span style="width:${Math.round(d.frac * 100)}%"></span></span></div></div>
       ${d.practice ? `<button class="btn-chunky btn-primary wms-go" data-do="practice">${esc(d.practice)}</button>` : ''}
-      <div class="wms-gym ${d.on ? d.gym : 'locked'}"><span class="wms-gympic" aria-hidden="true">${gymImg(r.table)}${d.won ? badgeImg(r.table, 'wms-badge') : d.gymBtn ? '' : LOCK}</span>
+      <div class="wms-gym ${d.on ? d.gym : 'locked'}"><span class="wms-gympic"${d.won ? '' : ' aria-hidden="true"'}>${gymImg(r.table)}${d.won ? spinHTML(`badge-${r.table}`, { label: r.badge, cls: 'wms-badge' }) : d.gymBtn ? '' : LOCK}</span>
         <div><strong>${esc(r.champion)}'s gym</strong><p>${esc(d.gymLine)}</p></div>
         ${d.gymBtn ? `<button class="btn-chunky" data-do="gym">${d.gymBtn}</button>` : ''}</div></div>`;
   } else {
@@ -312,7 +313,8 @@ export function openSpot(p, key, act) {
       <h2>${esc(d.name)}</h2><p class="wms-what">${esc(d.line)}</p>
       <button class="btn-chunky btn-primary wms-go" ${d.btn ? `data-do="${key === 'tower' ? 'tower' : key === 'papa2' ? 'boss2' : 'boss'}"` : 'data-close'}>${d.btn || 'Okay'}</button></div>`;
   }
-  const sh = sheet(html, { cls: 'wms-sheet', x: true });
+  const sh = sheet(html, { cls: 'wms-sheet', x: true, onClose: () => spin.destroy() });
+  const spin = bindSpin(sh.el.querySelector('.wms-badge.sp3'), { hello: true });
   on(sh.el, 'click', '[data-do]', (e, el) => { sh.close(); act[el.dataset.do](r?.table); });
 }
 
