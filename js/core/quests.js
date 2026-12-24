@@ -2,7 +2,9 @@
 //
 // Three small quests a day, all done by answering. The same trainer gets the same
 // quests all day on every device: they come from the trainer id, the local day,
-// the tables being practiced and how much the trainer had played before today.
+// the tables being practiced and how much the trainer had played before today. The
+// "cards in the 7s" quest asks about the land the trainer is in; its claim key is the
+// same in every land, so changing lands can't earn a day's quest twice.
 // Progress is read from the day's play record (built from synced events), so it
 // counts on every family device. No streak penalties and nothing to lose: a
 // quest left undone just goes away at midnight.
@@ -13,8 +15,8 @@
 import { today } from './store.js';
 import { tableTier, levelRank, levelOf, factsForTables } from './facts.js';
 import { grant, claimed } from './items.js';
+import { tablesFor, regionsOf, regionTag, dayTally } from './lands.js';
 
-const ALL_TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 export const VETERAN_ANSWERS = 100; // battle quests show up after this
 // The Lightning Round is never a quest: it stays optional (see lightning.js).
 
@@ -48,7 +50,7 @@ export const QUEST_KINDS = {
   answer: { text: (q) => `Answer ${q.goal} cards`, prog: (r) => r.a || 0, icon: 'card' },
   right:  { text: (q) => `Get ${q.goal} right`, prog: (r) => r.c || 0, icon: 'star' },
   streak: { text: (q) => `Get ${q.goal} right in a row`, prog: (r) => r.s || 0, icon: 'flame' },
-  table:  { text: (q) => `Answer ${q.goal} cards in the ${q.t}s`, prog: (r, q) => (r.t && r.t[q.t] && r.t[q.t][0]) || 0, icon: 'table' },
+  table:  { text: (q) => `Answer ${q.goal} cards in the ${regionTag(q.t)}`, prog: (r, q) => dayTally(r, q.t)[0], icon: 'table' },
   catch:  { text: (q) => `Catch ${q.goal} Kaimon`, prog: (r) => r.k || 0, icon: 'ball' },
   battle: { text: () => 'Win a battle', prog: (r) => r.w || 0, icon: 'battle' },
 };
@@ -57,7 +59,7 @@ export const QUEST_KINDS = {
 // Slot 1 is quick, slot 2 a bit more, slot 3 the special one with an item.
 export function questsFor(p, day = today()) {
   const rng = seeded(hashStr((p.id || '') + '|' + day));
-  const tables = p.settings?.tables?.length ? p.settings.tables : ALL_TABLES;
+  const tables = tablesFor(p);
   const veteran = answersBefore(p, day) >= VETERAN_ANSWERS;
   const make = (slot, kind) => {
     const q = { slot, kind, key: `q:${day}:${slot}` };
@@ -113,11 +115,12 @@ export function milestones(p) {
   const correct = p.stats?.correct || 0, best = p.stats?.bestStreak || 0;
   for (const [n, i] of RIGHT_STEPS) out.push({ key: `m:right:${n}`, ok: correct >= n, gives: [['i', i, 1]], text: `${n} right answers!` });
   for (const [n, i] of STREAK_STEPS) out.push({ key: `m:streak:${n}`, ok: best >= n, gives: [['i', i, 1]], text: `A streak of ${n}!` });
-  for (const t of ALL_TABLES) {
-    out.push({ key: `m:gym:${t}`, ok: !!p.battles?.champs?.[t], gives: [['i', 'snack', 1]], text: `You beat the ${t}s Gym Leader!` });
+  for (const { land, n, table: t } of [...regionsOf('mul'), ...regionsOf('div')]) {
+    const k = land === 'div' ? 'd' : 'm', tag = regionTag(t); // 'm:gym:7' in Multara, 'd:gym:7' in Dividia
+    out.push({ key: `${k}:gym:${n}`, ok: !!p.battles?.champs?.[t], gives: [['i', 'snack', 1]], text: `You beat the ${tag} Gym Leader!` });
     const tier = levelRank(tableTier(p, t) || 'learning');
-    out.push({ key: `m:silver:${t}`, ok: tier >= 3, gives: [['i', 'lantern', 1]], text: `Silver medal for the ${t}s!` });
-    out.push({ key: `m:gold:${t}`, ok: tier >= 4, gives: [['i', 'charm', 1]], text: `Gold medal for the ${t}s!` });
+    out.push({ key: `${k}:silver:${n}`, ok: tier >= 3, gives: [['i', 'lantern', 1]], text: `Silver medal for the ${tag}!` });
+    out.push({ key: `${k}:gold:${n}`, ok: tier >= 4, gives: [['i', 'charm', 1]], text: `Gold medal for the ${tag}!` });
   }
   return out;
 }

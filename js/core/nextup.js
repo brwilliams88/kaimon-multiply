@@ -1,24 +1,25 @@
 // Next up: the one thing a trainer should do now, picked from game state.
 // Screens turn the answer into words and art; this file only decides.
 // Pure: it reads the profile (and the date) and never changes it.
-import { tableTier, levelOf, levelRank, LEVELS, RULES, factsForTables, trickyFacts, parseFact } from './facts.js';
+import { tableTier, levelOf, levelRank, LEVELS, RULES, factsForTables, trickyFacts, tableOfFact, twinGold } from './facts.js';
+import { tablesFor, sortTables, numberOf, currentLand, landOfFact } from './lands.js';
 import { champReady, bossUnlocked, quizReady, quizFacts } from './battle.js';
 import { limitReached } from './playtime.js';
 import { today } from './store.js';
 
 const DAY = 86400000;
-const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const tablesOf = (p) => (p.settings.tables.length ? [...p.settings.tables].sort((a, b) => a - b) : ALL);
+// Everything here is about the land the trainer is in. `table` is a save key (7 or 'd7').
+const tablesOf = (p) => sortTables(tablesFor(p));
 
 // Facts tried at least once. The Pop Quiz waits until there is something to quiz.
-const triedCount = (p) => Object.values(p.facts || {}).filter((r) => r?.a).length;
+const triedCount = (p, land = currentLand(p)) => Object.entries(p.facts || {}).filter(([id, r]) => r?.a && landOfFact(id) === land).length;
 export const QUIZ_AFTER = 20;
 export const TRICKY_MIN = 3;
 // The Pop Quiz has something to quiz once enough facts have been tried.
 export const quizUseful = (p) => triedCount(p) >= QUIZ_AFTER;
 
 // A tricky round counts for the day once it is done, so Next up moves on.
-const trickyKey = (p) => 'kaimon.trickyDone.' + p.id;
+const trickyKey = (p) => 'kaimon.trickyDone.' + p.id + (currentLand(p) === 'mul' ? '' : '.' + currentLand(p));
 export function markTrickyDone(p) { try { localStorage.setItem(trickyKey(p), today()); } catch {} }
 const trickyDoneToday = (p) => { try { return localStorage.getItem(trickyKey(p)) === today(); } catch { return false; } };
 
@@ -68,6 +69,13 @@ export function tableWeakness(p, table, now = Date.now()) {
   return { table, weak: !!why, why, weakness: score, acc, slow: slowFrac, facts, answers: a };
 }
 
+// The region to start next: the lowest one. In Dividia, the one with the most facts a
+// trainer already has at Gold in Multara, so dividing starts with what they know.
+function firstNew(p, tables) {
+  const ahead = (t) => factsForTables([t]).filter((id) => twinGold(p, id)).length;
+  return tables.map((t) => ({ t, n: ahead(t) })).sort((x, y) => y.n - x.n)[0]?.t;
+}
+
 // Every good thing to do now, best first. Each has a score; higher is better.
 //   boss    95       every badge won, Boss Papa never beaten
 //   gym     90       lowest table at Bronze whose Gym Leader is not beaten yet
@@ -95,11 +103,11 @@ export function suggestions(p, now = Date.now()) {
   };
   const gym = tables.find((t) => champReady(p, t) && !p.battles.champs[t]);
   const weak = tables.map((t) => tableWeakness(p, t, now)).filter((w) => w.weak && w.table !== gym);
-  if (bossUnlocked(p) && !p.battles.boss) add({ kind: 'boss', score: 95 });
+  if (currentLand(p) === 'mul' && bossUnlocked(p) && !p.battles.boss) add({ kind: 'boss', score: 95 });
   if (gym) add({ kind: 'gym', table: gym, score: 90 });
   // Tricky facts that all sit in one weak table are that table's Power up round instead.
   const tricky = trickyFacts(p, tables, now);
-  const covered = tricky.every((id) => weak.some((w) => w.table === parseFact(id)[0]));
+  const covered = tricky.every((id) => weak.some((w) => w.table === tableOfFact(id)));
   if (tricky.length >= TRICKY_MIN && !covered && !trickyDoneToday(p)) add({ kind: 'tricky', facts: tricky, score: 75 + Math.min(10, tricky.length) });
   if (quizReady(p) && triedCount(p) >= QUIZ_AFTER && !gym) add({ kind: 'quiz', score: 58 });
 
@@ -107,16 +115,16 @@ export function suggestions(p, now = Date.now()) {
   const open = tables.filter((t) => !tableTier(p, t));
   const going = open.filter(started);
   going.forEach((t, i) => add({ kind: 'region', table: t, score: 66 - i * 2, ...medalProgress(p, t) }));
-  const fresh = open.find((t) => !started(t));
+  const fresh = firstNew(p, open.filter((t) => !started(t)));
   if (fresh) add({ kind: 'region', table: fresh, fresh: true, score: going.length ? 62 : 66, ...medalProgress(p, fresh) });
 
   const shine = tables.map((t) => ({ table: t, ...medalProgress(p, t) })).filter((m) => m.tier && !m.top)
-    .sort((x, y) => levelRank(x.tier) - levelRank(y.tier) || x.frac - y.frac || x.table - y.table).slice(0, 2);
+    .sort((x, y) => levelRank(x.tier) - levelRank(y.tier) || x.frac - y.frac || numberOf(x.table) - numberOf(y.table)).slice(0, 2);
   shine.forEach((m, i) => add({ kind: 'shine', score: 50 - i * 2, ...m }));
 
   for (const w of weak) add({ ...w, ...medalProgress(p, w.table), kind: 'weak', score: 70 + Math.round(w.weakness * 18) });
   if (!out.length) add({ kind: 'master', score: 10 });
-  return out.sort((x, y) => y.score - x.score || (x.table || 0) - (y.table || 0));
+  return out.sort((x, y) => y.score - x.score || numberOf(x.table) - numberOf(y.table));
 }
 
 // The turn moves on with each new day (by 3) and each finished round or battle (by 1), so
@@ -132,7 +140,7 @@ export const ROTATION = [0, 1, 0, 2];
 export function nextUp(p, { turn, now = Date.now() } = {}) {
   if (limitReached(p)) return { kind: 'rest' };
   if (triedCount(p) === 0) {
-    const t = tablesOf(p)[0];
+    const t = firstNew(p, tablesOf(p));
     return { kind: 'region', table: t, first: true, score: 100, ...medalProgress(p, t) };
   }
   const all = suggestions(p, now);

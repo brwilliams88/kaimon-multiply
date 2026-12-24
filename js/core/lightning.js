@@ -16,7 +16,8 @@
 import { emit } from './actions.js';
 import { grant, keepTop, BOLT_TOP } from './items.js';
 export { keepTop, BOLT_TOP };
-import { factsForTables, levelOf, levelRank, parseFact } from './facts.js';
+import { factsForTables, levelOf, levelRank, parseFactId } from './facts.js';
+import { tablesFor } from './lands.js';
 
 export const BOLT_MS = 60000;
 export const BOLT_UNLOCK = 15;    // answers before it opens: one warm-up practice round
@@ -36,13 +37,12 @@ export function boltReady(rec, now = Date.now()) {
   return levelRank(levelOf(rec)) >= levelRank('bronze') || (rec.a >= 5 && rec.c / rec.a >= 0.8);
 }
 // An anchor fact (1, 2, 5 or 10 in it) that hasn't been missed lately.
-const anchorOk = (id, rec, now) => !missedLately(rec, now) && parseFact(id).some((n) => ANCHORS.includes(n));
+const anchorOk = (id, rec, now) => !missedLately(rec, now) && parseFactId(id).family.slice(0, 2).some((n) => ANCHORS.includes(n));
 
 // The round's facts: known ones, topped up with anchors while there are fewer
 // than BOLT_MIN_FACTS. Known facts always lead, so the pool grows with the trainer.
 export function boltPool(p, now = Date.now()) {
-  const tables = p.settings?.tables?.length ? p.settings.tables : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const all = factsForTables(tables);
+  const all = factsForTables(tablesFor(p)); // the land the trainer is in
   const known = all.filter((id) => boltReady(p.facts[id], now));
   if (known.length >= BOLT_MIN_FACTS) return known;
   const fill = all.filter((id) => !known.includes(id) && anchorOk(id, p.facts[id], now));

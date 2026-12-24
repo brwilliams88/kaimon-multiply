@@ -145,6 +145,10 @@ export function setSetting(p, key, value) {
   touch(p);
 }
 
+// Which land this trainer plays in now ('mul' or 'div'; lands.js reads it). It stays on
+// this device and never syncs, so two devices can be in different lands.
+export function setLand(p, landId) { p.land = landId; save(); }
+
 export function switchProfile(id) {
   if (state.profiles[id]) { state.activeId = id; save(); }
 }

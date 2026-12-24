@@ -2,6 +2,8 @@
 // local time. Pure functions of the trainer's saved progress, so every family
 // device builds the same report. Used by the Grown-ups panel and the email.
 import { SPECIES, byId } from '../data/creatures.js';
+import { regionByKey, numberOf, regionTag, landOfFact } from './lands.js';
+import { parseFactId, factText, factTextFull } from './facts.js';
 import { insights, tipText, headLine, talkText, heartText, TALK_TIP } from './insights.js';
 
 const DAY_MS = 86400000;
@@ -71,7 +73,7 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   const prevStart = new Date(start); prevStart.setDate(prevStart.getDate() - 7);
   const recs = days.map((d) => (p.play || {})[dayKey(d)]).filter(Boolean);
   // Days recorded since the report tallies existed carry r.t when cards were answered.
-  const tallied = recs.some((r) => r.t);
+  const tallied = recs.some((r) => r.t || r.td);
 
   const cur = basics(p, days);
   const prev = basics(p, weekDays(prevStart));
@@ -83,16 +85,28 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   }
   const tables = Object.entries(tb).map(([t, [a, c]]) => ({ table: +t, answers: a, right: c, accuracy: pct(c, a) }))
     .filter((x) => x.answers > 0).sort((a, b) => a.table - b.table);
+  // Dividia. The older fields (tables, strongest, trickiest, medals.facts) stay Multara
+  // only, because the email script and older versions read them as times tables.
+  const td = {};
+  for (const r of recs) for (const [t, x] of Object.entries(r.td || {})) {
+    const o = td[t] || (td[t] = [0, 0]); o[0] += x[0] || 0; o[1] += x[1] || 0;
+  }
+  const divTables = Object.entries(td).filter(([t, [a]]) => a > 0 && regionByKey(t)).map(([t, [a, c]]) => ({ table: t, name: regionByKey(t).name, answers: a, right: c, accuracy: pct(c, a) }))
+    .sort((a, b) => numberOf(a.table) - numberOf(b.table));
   const topTables = tables.slice().sort((a, b) => b.answers - a.answers || a.table - b.table).slice(0, 3).map((x) => x.table);
 
   // Misses per fact this week.
   const misses = {};
   for (const r of recs) for (const [f, n] of Object.entries(r.m || {})) misses[f] = (misses[f] || 0) + n;
-  const facts = p.facts || {};
-  const split = (f) => { const [a, b] = f.split('x').map(Number); return { f, a, b }; };
+  const inLand = (land) => ([f]) => landOfFact(f) === land;
+  const isMul = inLand('mul'), isDiv = inLand('div');
+  const allFacts = Object.entries(p.facts || {});
+  const facts = Object.fromEntries(allFacts.filter(isMul));
+  const split = (f) => { const { a, b } = parseFactId(f); return { f, a, b }; };
+  const worst = (x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'en', { numeric: true });
   let trickiest;
   if (tallied) {
-    trickiest = Object.entries(misses).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'en', { numeric: true }))
+    trickiest = Object.entries(misses).filter(isMul).sort(worst)
       .slice(0, 5).map(([f, n]) => ({ ...split(f), misses: n }));
   } else {
     // Older saves: facts last missed this week, by how often they are missed overall.
@@ -103,11 +117,12 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   const missedThisWeek = (f) => (tallied ? !!misses[f] : !!(facts[f]?.lastMiss && inWeek(facts[f].lastMiss)));
 
   // Strongest: right and fast on the most days this week, never missed this week.
-  const strongest = Object.entries(facts)
+  const best = (list) => list
     .map(([f, r]) => ({ f, r, n: (r.fastDays || []).filter((d) => keys.has(d)).length }))
     .filter((x) => x.n > 0 && !missedThisWeek(x.f))
     .sort((x, y) => y.n - x.n || (x.r.ms / (x.r.c || 1)) - (y.r.ms / (y.r.c || 1)) || x.f.localeCompare(y.f, 'en', { numeric: true }))
     .slice(0, 5).map((x) => ({ ...split(x.f), fastDays: x.n, avgSec: x.r.c ? Math.round(x.r.ms / x.r.c / 100) / 10 : null }));
+  const strongest = best(Object.entries(facts));
 
   // Medals reached this week (highest new medal per fact).
   const reached = {};
@@ -123,7 +138,7 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   }
   const medals = { bronze: 0, silver: 0, gold: 0, star: 0, facts: [] };
   for (const [f, lv] of Object.entries(reached)) medals[LEVEL_NAMES[lv]]++;
-  medals.facts = Object.entries(reached).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'en', { numeric: true }))
+  medals.facts = Object.entries(reached).filter(isMul).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'en', { numeric: true }))
     .slice(0, 8).map(([f, lv]) => ({ ...split(f), level: LEVEL_NAMES[lv] }));
   medals.total = medals.bronze + medals.silver + medals.gold + medals.star;
 
@@ -170,6 +185,13 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
     dex: { caught: dexCaught, total: SPECIES.length },
     battles,
     bestStreak,
+    // null until the trainer divides this week.
+    division: divTables.length ? {
+      tables: divTables,
+      strongest: best(allFacts.filter(isDiv)),
+      trickiest: Object.entries(misses).filter(isDiv).sort(worst).slice(0, 5).map(([f, n]) => ({ ...split(f), misses: n })),
+      insights: insights(p, { start, period: 'week', now, land: 'div' }),
+    } : null,
     prev: { minutes: prev.minutes, cards: prev.cards, accuracy: prev.accuracy },
     change: { minutes: cur.minutes - prev.minutes, cards: cur.cards - prev.cards, accuracy: diff(cur.accuracy, prev.accuracy) },
     // What to practice next: plain data (kind keys, tables, fact ids, numbers).
@@ -194,6 +216,13 @@ export function reportText(r) {
   }
   if (r.strongest.length) L.push('', 'Strongest facts: ' + r.strongest.map((x) => `${x.a} x ${x.b}`).join(', '));
   if (r.trickiest.length) L.push('', 'Tricky facts to practice: ' + r.trickiest.map((x) => `${x.a} x ${x.b} = ${x.a * x.b}`).join(', '));
+  if (r.division) {
+    const d = r.division;
+    L.push('', 'Division practiced:');
+    for (const t of d.tables) L.push(`  ${regionTag(t.table)}: ${t.answers} cards, ${t.accuracy}% right`);
+    if (d.strongest.length) L.push('', 'Strongest division facts: ' + d.strongest.map((x) => factText(x.f)).join(', '));
+    if (d.trickiest.length) L.push('', 'Tricky division facts to practice: ' + d.trickiest.map((x) => factTextFull(x.f)).join(', '));
+  }
   if (r.medals.total) L.push('', `New medals: ${['star', 'gold', 'silver', 'bronze'].filter((k) => r.medals[k]).map((k) => `${r.medals[k]} ${k[0].toUpperCase() + k.slice(1)}`).join(', ')}`);
   if (r.insights?.tips?.length) {
     const h = headLine(r.insights.head, r.insights.period);

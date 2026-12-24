@@ -1,8 +1,10 @@
 import { active } from '../core/store.js';
-import { SPECIES, REGIONS, TYPES } from '../data/creatures.js';
+import { TYPES } from '../data/creatures.js';
+import { LANDS, landById, currentLand, regionsOf, regionByKey, saveKeyOf, regionTag, tablesFor } from '../core/lands.js';
+import { previewBanner } from '../core/env.js';
 import { creatureArt } from '../core/art.js';
-import { tableTier, tableProgress, LEVEL_LABEL, parseFact } from '../core/facts.js';
-import { dexCounts, trainerTitle } from '../core/game.js';
+import { tableTier, tableProgress, LEVEL_LABEL, factText } from '../core/facts.js';
+import { dexCounts, trainerTitle, regionSpecies } from '../core/game.js';
 import { roster, buddyOf, parseKey } from '../core/levels.js';
 import { teamSheet } from './teamPicker.js';
 import { bossUnlocked, quizReady, quizNextIn, champReady, gymOpen } from '../core/battle.js';
@@ -15,7 +17,7 @@ import { byId as wearItem } from '../core/wardrobe.js';
 import { ballImg, itemImg, sceneSrc, gymSrc, gymImg, badgeImg, cssUrl, uiImg, trainerFace, trainerBody, trainerKey, CARD_BACK, LOGO } from '../core/assets.js';
 import { evolveReady, boostLeft, ball as giveBall, caught as catchIt } from '../core/actions.js';
 import { BOOST } from '../core/levels.js';
-import { save, touch, setSetting } from '../core/store.js';
+import { save, touch, setSetting, setLand } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
 import { byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { avatarSVG, trainerLook } from './avatars.js';
@@ -59,19 +61,19 @@ const ARROW = '<svg class="nu-arrow" viewBox="0 0 24 24" aria-hidden="true"><pat
 // A region's star Kaimon for the Next up card: the most evolved one this trainer
 // has caught there. None caught yet: Kaizo gets out the map.
 function regionStar(p, table) {
-  const caught = SPECIES.filter((s) => s.region === table && p.dex[s.id]?.caught).sort((a, b) => b.stage - a.stage);
+  const caught = regionSpecies(table).filter((s) => p.dex[s.id]?.caught).sort((a, b) => b.stage - a.stage);
   return caught.length ? `<span class="nu-mon">${creatureArt(caught[0])}</span>` : uiImg('kaizo-map', 'nu-kaizo');
 }
 
 // Up to four facts as little chips, then "+3" for the rest.
 function factChips(facts) {
   const show = facts.slice(0, 4);
-  return `<span class="nu-facts">${show.map((id) => { const [a, b] = parseFact(id); return `<span>${a} × ${b}</span>`; }).join('')}${facts.length > show.length ? `<span class="more">+${facts.length - show.length}</span>` : ''}</span>`;
+  return `<span class="nu-facts">${show.map((id) => `<span>${factText(id)}</span>`).join('')}${facts.length > show.length ? `<span class="more">+${facts.length - show.length}</span>` : ''}</span>`;
 }
 
 // Next up: one big card that says exactly what to do now. One tap starts it.
 function nextCard(p, nu) {
-  const R = nu.table ? REGIONS.find((r) => r.table === nu.table) : null;
+  const R = nu.table ? regionByKey(nu.table) : null, tag = regionTag(nu.table);
   const T = R ? TYPES[R.type] : null;
   const prog = (n, lvl, frac) => `<span class="nu-prog"><span class="nu-prog-top">${medal(lvl)}<span><b>${n} of 10</b> facts at ${LEVEL_LABEL[lvl]}</span></span><span class="bar"><span style="width:${Math.round(frac * 100)}%"></span></span></span>`;
   let c;
@@ -80,7 +82,7 @@ function nextCard(p, nu) {
       c = { kicker: 'All done today', title: 'Kaimon nap time', sub: 'Your Kaimon are napping so they get stronger. Come back tomorrow!', cta: 'See you tomorrow', bg: sceneSrc('training'), who: uiImg('kaizo-sleep', 'nu-kaizo') };
       break;
     case 'gym':
-      c = { kicker: 'Gym ready!', title: `Battle ${esc(R.champion)}`, sub: `Your ${R.table}s have a medal. Win the ${esc(R.badge)}!`, cta: 'Battle!', bg: gymSrc(R.table), who: trainerBody(trainerKey({ kind: 'champ', table: R.table }), 'talking', 'nu-trainer'),
+      c = { kicker: 'Gym ready!', title: `Battle ${esc(R.champion)}`, sub: `Your ${tag} have a medal. Win the ${esc(R.badge)}!`, cta: 'Battle!', bg: gymSrc(R.table), who: trainerBody(trainerKey({ kind: 'champ', table: R.table }), 'talking', 'nu-trainer'),
         extra: `<span class="nu-prize">${badgeImg(R.table)}<span>${esc(R.badge)}</span></span>` };
       break;
     case 'boss':
@@ -97,20 +99,20 @@ function nextCard(p, nu) {
     case 'region':
       c = nu.first || nu.fresh
         ? { kicker: nu.first ? 'Start here' : 'New region', title: `Explore ${esc(R.name)}`,
-          sub: nu.first ? `Your first region is the ${R.table}s. Answer cards to catch the Kaimon that live here.` : `A new region! Answer ${R.table}s cards to meet the Kaimon that live here.`,
-          cta: `Play the ${R.table}s`, bg: sceneSrc(String(R.table)), who: trainerBody('teacher-k', 'point', 'nu-trainer') }
-        : { kicker: 'Keep exploring', title: `Explore ${esc(R.name)}`, sub: `Practice the ${R.table}s. Get every fact to Bronze to open the gym.`,
-          cta: `Play the ${R.table}s`, bg: sceneSrc(String(R.table)), who: regionStar(p, R.table), extra: prog(nu.count, nu.next, nu.frac) };
+          sub: nu.first ? `Your first region is the ${tag}. Answer cards to catch the Kaimon that live here.` : `A new region! Answer ${tag} cards to meet the Kaimon that live here.`,
+          cta: `Play the ${tag}`, bg: sceneSrc(String(R.table)), who: trainerBody('teacher-k', 'point', 'nu-trainer') }
+        : { kicker: 'Keep exploring', title: `Explore ${esc(R.name)}`, sub: `Practice the ${tag}. Get every fact to Bronze to open the gym.`,
+          cta: `Play the ${tag}`, bg: sceneSrc(String(R.table)), who: regionStar(p, R.table), extra: prog(nu.count, nu.next, nu.frac) };
       break;
     case 'weak':
-      c = { kicker: 'Power up', title: `Power up the ${R.table}s`,
-        sub: nu.why === 'slow' ? `You know the ${R.table}s. Now make them fast!` : `Some ${R.table}s keep getting away. One round makes them stronger.`,
-        cta: `Play the ${R.table}s`, bg: sceneSrc(String(R.table)), who: regionStar(p, R.table),
+      c = { kicker: 'Power up', title: `Power up the ${tag}`,
+        sub: nu.why === 'slow' ? `You know the ${tag}. Now make them fast!` : `Some ${tag} keep getting away. One round makes them stronger.`,
+        cta: `Play the ${tag}`, bg: sceneSrc(String(R.table)), who: regionStar(p, R.table),
         extra: nu.facts.length ? factChips(nu.facts) : prog(nu.count, nu.next, nu.frac) };
       break;
     case 'shine':
-      c = { kicker: `Next medal: ${LEVEL_LABEL[nu.next]}`, title: `Make the ${R.table}s shine`, sub: `Fast right answers on different days earn ${LEVEL_LABEL[nu.next]}.`,
-        cta: `Play the ${R.table}s`, bg: sceneSrc(String(R.table)), who: regionStar(p, R.table), extra: prog(nu.count, nu.next, nu.frac) };
+      c = { kicker: `Next medal: ${LEVEL_LABEL[nu.next]}`, title: `Make the ${tag} shine`, sub: `Fast right answers on different days earn ${LEVEL_LABEL[nu.next]}.`,
+        cta: `Play the ${tag}`, bg: sceneSrc(String(R.table)), who: regionStar(p, R.table), extra: prog(nu.count, nu.next, nu.frac) };
       break;
     default:
       c = { kicker: 'Hundred Hero', title: 'Every fact is a Star!', sub: 'Keep them shining with a mixed round.', cta: 'Mixed practice', bg: sceneSrc('tower'), who: uiImg('kaizo-badge', 'nu-kaizo') };
@@ -145,20 +147,25 @@ function todayRing(p) {
   </div>`;
 }
 
+// TEMP: two buttons to change lands until the world map is Home. Remove this function,
+// its use in renderHome, the [data-land-temp] handler and .land-temp in css/lands.css.
+const landSwitchTEMP = (p) => `<div class="land-temp" role="group" aria-label="Pick a land">${LANDS.map((l) => `<button class="btn-chunky btn-sm${currentLand(p) === l.id ? ' btn-primary' : ''}" data-land-temp="${l.id}" aria-pressed="${currentLand(p) === l.id}">${l.sym} ${l.name}</button>`).join('')}</div>`;
+
 function regionRow(p, r, nu, glow = false) {
   const t = TYPES[r.type];
   const tier = tableTier(p, r.table);
   const prog = tableProgress(p, r.table);
-  const enabled = p.settings.tables.includes(r.table);
+  const enabled = tablesFor(p, r.land).includes(r.table);
+  const tag = regionTag(r.table);
   const won = p.battles.champs[r.table];
   const now = nu.table === r.table && ['region', 'shine', 'gym', 'weak'].includes(nu.kind);
   const gymState = !gymOpen(p, r.table) ? 'locked' : won ? 'won' : 'ready';
   const rule = gymNeedsBronze(p); // a surprise's rule: every gym battle needs Bronze
-  const gymLabel = gymState === 'locked' ? (rule ? `${r.champion}'s gym is locked. Get a Bronze medal in the ${r.table}s to battle this gym.` : `${r.champion}'s gym is locked. Get a Bronze medal on the ${r.table}s to open it.`) : `Battle ${r.champion} at the ${r.table}s gym${won ? '. Badge earned' : '. Ready!'}`;
+  const gymLabel = gymState === 'locked' ? (rule ? `${r.champion}'s gym is locked. Get a Bronze medal in the ${tag} to battle this gym.` : `${r.champion}'s gym is locked. Get a Bronze medal on the ${tag} to open it.`) : `Battle ${r.champion} at the ${tag} gym${won ? '. Badge earned' : '. Ready!'}`;
   const lock = rule ? `<span class="rg-lock rg-bronze" aria-hidden="true">${itemImg('medal-bronze')}</span>` : LOCK;
   return `<div class="rg-row${enabled ? '' : ' off'}${now ? ' now' : ''}" style="--rc:${t.color};--rl:${t.light};--ri:${t.ink}">
-    <button class="rg" data-play="${r.table}" ${enabled ? '' : 'aria-disabled="true"'} aria-label="${esc(r.name)}, the ${r.table}s${tier ? `, ${LEVEL_LABEL[tier]} medal` : ''}">
-      <span class="rg-thumb" style="--scene:${esc(cssUrl(sceneSrc(String(r.table), true)))}" aria-hidden="true"><b>${r.table}<small>s</small></b></span>
+    <button class="rg" data-play="${r.table}" ${enabled ? '' : 'aria-disabled="true"'} aria-label="${esc(r.name)}, the ${tag}${tier ? `, ${LEVEL_LABEL[tier]} medal` : ''}">
+      <span class="rg-thumb" style="--scene:${esc(cssUrl(sceneSrc(String(r.table), true)))}" aria-hidden="true"><b>${tag.slice(0, -1)}<small>s</small></b></span>
       <span class="rg-text"><strong>${esc(r.name)}</strong><span class="rg-prog"><span class="bar mini"><span style="width:${Math.round(prog * 100)}%"></span></span>${medal(tier)}</span></span>
     </button>
     ${enabled ? `<button class="rg-gym ${gymState}${glow && gymState === 'ready' ? ' sup-glow' : ''}" data-champ="${r.table}" aria-label="${esc(gymLabel)}">${gymImg(r.table)}${gymState === 'won' ? badgeImg(r.table, 'rg-badge') : gymState === 'ready' ? '<span class="rg-ready">Battle!</span>' : `${lock}<span class="rg-gym-tag">Get Bronze</span>`}</button>` : ''}
@@ -173,8 +180,10 @@ export function renderHome(root, go, params = {}) {
   const partner = buddyOf(p);
   const dex = dexCounts(p);
   const nu = nextUp(p);
-  const total = p.settings.tables.length || 10;
-  const beaten = p.settings.tables.filter((t) => p.battles.champs[t]).length;
+  const land = landById(currentLand(p)), mul = land.id === 'mul';
+  const tables = tablesFor(p);
+  const total = tables.length;
+  const beaten = tables.filter((t) => p.battles.champs[t]).length;
   const open = bossUnlocked(p);
   const qReady = quizReady(p) && quizUseful(p), qNext = quizNextIn(p);
   const wn = params.guide ? { items: [], fresh: [] } : wardrobeNews(p);
@@ -187,6 +196,8 @@ export function renderHome(root, go, params = {}) {
         </button>
         <button class="icon-btn menu-btn" data-menu aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 H19 M5 12 H19 M5 17 H19" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </header>
+      ${previewBanner()}
+      ${landSwitchTEMP(p)}
 
       <div class="home-main">
         <div class="home-side">
@@ -194,9 +205,9 @@ export function renderHome(root, go, params = {}) {
           ${wn.items.length ? unlockCardHTML(p, wn.items, { close: true, cls: 'home-wd' }) : ''}
 
           <div class="actions">
-          <button class="quick" data-play="mix" aria-label="Quick practice. Mixed times tables.">
+          <button class="quick" data-play="mix" aria-label="Quick practice. ${mul ? 'Mixed times tables' : 'Mixed division'}.">
             <span class="quick-cards" aria-hidden="true"><img src="${CARD_BACK}" alt="" draggable="false"><img src="${CARD_BACK}" alt="" draggable="false"><img src="${CARD_BACK}" alt="" draggable="false"></span>
-            <span class="quick-text"><strong>Quick practice</strong><small>Mixed times tables</small></span>
+            <span class="quick-text"><strong>Quick practice</strong><small>${mul ? 'Mixed times tables' : 'Mixed division'}</small></span>
             <span class="quick-go" aria-hidden="true">${ARROW}</span>
           </button>
 
@@ -227,10 +238,10 @@ export function renderHome(root, go, params = {}) {
           ${questsCard(p) /* [systems] daily quests */}
 
           <div class="rg-head"><h2 class="section-title">Pick a region</h2><span class="rg-count">${ribbon()}${beaten} of ${total} badges</span></div>
-          <p class="section-sub">Tap a region to practice its times table. Tap a gym to battle.</p>
+          <p class="section-sub">${mul ? 'Tap a region to practice its times table.' : 'Tap a region to practice dividing.'} Tap a gym to battle.</p>
           <div class="rg-list">
-            ${REGIONS.map((r) => regionRow(p, r, nu, !!params.glow)).join('')}
-            <button class="rg-boss${open ? ' open' : ''}" data-boss ${open ? '' : 'aria-disabled="true"'}>
+            ${regionsOf(land.id).map((r) => regionRow(p, r, nu, !!params.glow)).join('')}
+            ${mul ? `<button class="rg-boss${open ? ' open' : ''}" data-boss ${open ? '' : 'aria-disabled="true"'}>
               <span class="rg-thumb rg-thumb-gym" aria-hidden="true">${gymImg('papa')}</span>
               <span class="rg-text"><strong>Papa's Gym</strong>
                 <small>${open ? (p.battles.boss ? 'Boss Papa wants a rematch.' : 'Boss Papa is waiting!') : `The final gym. Win all ${total} badges to get in.`}</small>
@@ -238,7 +249,7 @@ export function renderHome(root, go, params = {}) {
               </span>
               <span class="rg-boss-face" aria-hidden="true">${trainerFace('boss-papa')}</span>
             </button>
-            ${towerTile(p)}<!-- Hundred Tower hook -->
+            ${towerTile(p)}` : ''}<!-- Hundred Tower hook; Papa's Gym and the Tower are in Multara -->
           </div>
         </div>
         <p class="ver-foot">© 2026 Kaimon Games · Kaimon Multiply v${VERSION}</p>
@@ -272,9 +283,9 @@ export function renderHome(root, go, params = {}) {
   on(root, 'click', '[data-play]', (e, el) => {
     unlock(); sfx.tap();
     if (timesUp()) return;
-    const v = el.dataset.play;
-    if (v !== 'mix' && !p.settings.tables.includes(+v)) return;
-    go('play', { table: v === 'mix' ? null : +v });
+    const t = saveKeyOf(el.dataset.play); // 'mix' has none
+    if (t && !tablesFor(p).includes(t)) return;
+    go('play', { table: t });
   });
   // Remember where the player was, so coming back from a battle (or backing out of
   // a Gym Leader's intro) lands in the same spot instead of the top of the page.
@@ -283,7 +294,7 @@ export function renderHome(root, go, params = {}) {
   on(root, 'click', '[data-next]', (e, el) => {
     unlock(); sfx.tap();
     if (timesUp()) return;
-    const t = +el.dataset.table || null;
+    const t = saveKeyOf(el.dataset.table);
     switch (el.dataset.next) {
       case 'gym': keepPlace(); return go('battle', { kind: 'champ', table: t });
       case 'boss': keepPlace(); return go('battle', { kind: 'boss' });
@@ -296,7 +307,7 @@ export function renderHome(root, go, params = {}) {
   });
   on(root, 'click', '[data-champ]', (e, el) => {
     unlock(); sfx.tap();
-    const t = +el.dataset.champ;
+    const t = saveKeyOf(el.dataset.champ);
     if (!gymOpen(p, t)) return gymLocked(p, t, go, timesUp);
     if (timesUp()) return;
     keepPlace(); go('battle', { kind: 'champ', table: t });
@@ -307,6 +318,7 @@ export function renderHome(root, go, params = {}) {
     if (bossUnlocked(p)) { keepPlace(); go('battle', { kind: 'boss' }); }
     else sheet(`<h2>Papa's Gym</h2><p>The final gym, and a CrossFit gym. Boss Papa only battles trainers who have every Gym Leader badge. Come back when you have them all.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-close>Okay</button></div>`);
   });
+  on(root, 'click', '[data-land-temp]', (e, el) => { sfx.tap(); setLand(p, el.dataset.landTemp); go('home'); }); // TEMP
   on(root, 'click', '[data-menu]', () => { unlock(); sfx.tap(); homeMenu(p, go); });
   on(root, 'click', '[data-balls]', () => { unlock(); sfx.tap(); ballsHelp(p); });
   // Evolution moments: each evolution is shown once on this device, for any Kaimon.
@@ -378,13 +390,13 @@ function wardrobeNews(p) {
 
 // A locked gym: say how to open it, with one tap to practice that table.
 function gymLocked(p, table, go, timesUp) {
-  const R = REGIONS.find((r) => r.table === table), T = TYPES[R.type];
+  const R = regionByKey(table), T = TYPES[R.type], tag = regionTag(table);
   const sh = sheet(`<div class="gym-locked" style="--rc:${T.color};--rl:${T.light};--ri:${T.ink}">
     <div class="gym-locked-art" aria-hidden="true">${gymImg(table)}${LOCK}</div>
     <h2>${esc(R.champion)}'s gym is locked</h2>
-    ${gymNeedsBronze(p) ? `<p>Get a Bronze medal in the ${table}s to battle this gym.</p><p class="note">The Gym Leaders got stronger. Now every gym battle needs that table's Bronze medal, even a rematch.</p>` : `<p>Get a Bronze medal on the ${table}s to open this gym.</p>`}
-    <p class="note">${medal('bronze')}Bronze: every ${table}s fact right on 2 different days.</p>
-    <div class="sheet-actions"><button class="btn-chunky" data-close>Okay</button><button class="btn-chunky btn-primary" data-practice>Practice the ${table}s</button></div>
+    ${gymNeedsBronze(p) ? `<p>Get a Bronze medal in the ${tag} to battle this gym.</p><p class="note">The Gym Leaders got stronger. Now every gym battle needs that table's Bronze medal, even a rematch.</p>` : `<p>Get a Bronze medal on the ${tag} to open this gym.</p>`}
+    <p class="note">${medal('bronze')}Bronze: every ${tag} fact right on 2 different days.</p>
+    <div class="sheet-actions"><button class="btn-chunky" data-close>Okay</button><button class="btn-chunky btn-primary" data-practice>Practice the ${tag}</button></div>
   </div>`);
   sh.el.querySelector('[data-practice]').addEventListener('click', () => {
     sfx.tap(); sh.close();

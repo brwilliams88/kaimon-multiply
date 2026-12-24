@@ -20,6 +20,7 @@ import { esc, sheet, toast } from './dom.js';
 import { uiImg } from '../core/assets.js';
 import { sfx } from '../core/sound.js';
 import { active, deviceId } from '../core/store.js';
+import { badgeCount } from '../core/game.js';
 import { REPORT_ENDPOINT, cleanEmail, validEmail } from '../core/mailer.js';
 import { VERSION } from '../data/changelog.js';
 import { IS_PREVIEW } from '../core/env.js';
@@ -460,7 +461,7 @@ export const openFeedback = (opts = {}) => open('feedback', opts);
 // A happy moment: 3 or more badges, or 7 or more days of play.
 export function happyMoment(p) {
   if (!p) return false;
-  const badges = Object.keys(p.battles?.champs || {}).filter((k) => p.battles.champs[k] > 0).length;
+  const badges = badgeCount(p);
   const days = Object.values(p.play || {}).filter((r) => (r.a || 0) > 0 || (r.ms || 0) > 0).length;
   return badges >= 3 || days >= 7;
 }

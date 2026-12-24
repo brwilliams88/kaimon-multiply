@@ -18,6 +18,7 @@
 // Everything else (level, stage, who you own) is worked out from these when asked.
 import { SPECIES, byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { tableTier, countAtLeast } from './facts.js';
+import { numberOf } from './lands.js';
 
 export const CAP = 50;          // top level
 export const CURVE = 3;       // XP for a level: CURVE * 50 * L * (L - 1)
@@ -61,8 +62,8 @@ export function arrivalLevel(p, s, r = Math.random) {
   if (s.id === MYTHIC_ID) return 40;
   if (s.id === FUTURE_ID) return 45;
   if (s.region === 'papa') return 45;
-  const t = typeof s.region === 'number' ? s.region : 0;
-  const m = (t && MEDAL[tableTier(p, t)]) || 0;
+  const t = numberOf(s.region); // 0 for starters
+  const m = (t && MEDAL[tableTier(p, s.region)]) || 0;
   const roll = (n) => Math.floor(r() * n);
   let lv;
   if (s.arrive) lv = s.arrive + roll(4);

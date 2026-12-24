@@ -6,13 +6,14 @@
 // and whole numbers. The weekly report email carries it like that, and the
 // Apps Script (tools/apps-script/Code.gs, tipText_) builds its own words from
 // the same templates as tipText() here. It never takes words from a device.
-import { factsForTables, levelOf, levelRank, RULES, trickFor } from './facts.js';
+import { factsForTables, factsForLand, levelOf, levelRank, RULES, trickFor, parseFactId, tableOfFact, factText, factTextFull } from './facts.js';
+import { regionsOf, regionByKey, numberOf, regionTag, tablesFor, landOfFact } from './lands.js';
 
 const DAY = 86400000;
 const FACT_ID = /^(10|[1-9])x(10|[1-9])$/;
 export const TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 // A friendly order to meet new tables in (easy patterns first).
-const ORDER = [2, 5, 10, 1, 3, 4, 9, 6, 8, 7];
+const FRIENDLY = [2, 5, 10, 1, 3, 4, 9, 6, 8, 7];
 export const MAX_TIPS = 2;
 // Practice tips nudge what to work on. Cheers are good news.
 export const PRACTICE = ['misses', 'tricky', 'dip', 'rest', 'slow', 'almost', 'explore', 'comeback', 'start', 'keep'];
@@ -23,31 +24,38 @@ const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const pct = (c, a) => (a ? Math.round((c / a) * 100) : null);
-const tableOf = (f) => +String(f).split('x')[0];
+const tableOf = tableOfFact;
+const byTable = (a, b) => numberOf(a) - numberOf(b);
+const FACTS = { mul: new Set(factsForLand('mul')), div: new Set(factsForLand('div')) };
 const byFact = (x, y) => x.localeCompare(y, 'en', { numeric: true });
 
 function midnight(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 
 // Totals for `n` days from `start` (local midnight).
-function tally(p, start, n, facts) {
+// Multara's cards and accuracy count everything answered (the report's totals);
+// Dividia's count only its own cards.
+function tally(p, start, n, facts, land) {
   const t0 = start.getTime(), t1 = addDays(start, n).getTime();
+  const mine = FACTS[land];
   let cards = 0, right = 0, ms = 0, days = 0, tallied = false;
   const tb = {}, miss = {}, up = {};
   for (let i = 0; i < n; i++) {
     const r = (p.play || {})[dayKey(addDays(start, i))];
     if (!r) continue;
     const m = Math.max(r.open || 0, r.ms || 0);
-    ms += m; cards += r.a || 0; right += r.c || 0;
-    if (m > 0 || r.a) days++;
-    if (r.t) tallied = true;
-    for (const [t, x] of Object.entries(r.t || {})) { const o = tb[t] || (tb[t] = [0, 0]); o[0] += x[0] || 0; o[1] += x[1] || 0; }
-    for (const [f, k] of Object.entries(r.m || {})) if (FACT_ID.test(f) && k > 0) miss[f] = (miss[f] || 0) + Math.round(k);
+    const own = Object.values(r.td || {}).reduce((t, x) => [t[0] + (x[0] || 0), t[1] + (x[1] || 0)], [0, 0]);
+    const a = land === 'mul' ? r.a || 0 : own[0];
+    ms += m; cards += a; right += land === 'mul' ? r.c || 0 : own[1];
+    if (land === 'mul' ? m > 0 || r.a : a) days++;
+    if (r.t || r.td) tallied = true;
+    for (const [t, x] of Object.entries((land === 'mul' ? r.t : r.td) || {})) { const o = tb[t] || (tb[t] = [0, 0]); o[0] += x[0] || 0; o[1] += x[1] || 0; }
+    for (const [f, k] of Object.entries(r.m || {})) if (mine.has(f) && k > 0) miss[f] = (miss[f] || 0) + Math.round(k);
     for (const f of Object.keys(r.up || {})) up[f] = 1;
   }
   // Older saves have no per-fact tallies: count each fact last missed in the window once.
-  if (!tallied) for (const [f, r] of Object.entries(facts)) if (FACT_ID.test(f) && r?.lastMiss >= t0 && r.lastMiss < t1) miss[f] = 1;
-  return { cards, right, acc: pct(right, cards), minutes: Math.round(ms / 60000), days, tallied, tb, miss, medals: Object.keys(up).length, up: Object.keys(up).filter((f) => FACT_ID.test(f)) };
+  if (!tallied) for (const [f, r] of Object.entries(facts)) if (mine.has(f) && r?.lastMiss >= t0 && r.lastMiss < t1) miss[f] = 1;
+  return { cards, right, acc: pct(right, cards), minutes: Math.round(ms / 60000), days, tallied, tb, miss, medals: Object.keys(up).length, up: Object.keys(up).filter((f) => mine.has(f)) };
 }
 
 // Lifetime numbers for one table, from the fact records.
@@ -71,15 +79,19 @@ function tableFacts(p, t, now) {
 
 // insights(p, { start, days, now, period })
 //   start: first day of the window (Date, ms or "YYYY-MM-DD"). Default: the last 7 days up to today.
+//   land: 'mul' (the default, and what the email knows) or 'div'. Tips about Dividia
+//   carry its save keys (t: 'd7') and facts ('42/6'), and there is no talk question.
 //   period: 'week' (a Sunday to Saturday report week) or 'last7' (a rolling 7 days). Only changes the words.
-export function insights(p, { start, days = 7, now = Date.now(), period } = {}) {
-  const facts = p.facts || {};
+export function insights(p, { start, days = 7, now = Date.now(), period, land = 'mul' } = {}) {
+  const facts = Object.fromEntries(Object.entries(p.facts || {}).filter(([f]) => landOfFact(f) === land));
+  const TABLES = regionsOf(land).map((r) => r.table);
+  const ORDER = FRIENDLY.map((n) => TABLES[n - 1]);
   const s0 = start == null ? addDays(midnight(now), -(days - 1)) : typeof start === 'string' ? fromKey(start) : midnight(start);
   const per = period || (start == null ? 'last7' : 'week');
-  const cur = tally(p, s0, days, facts);
-  const prev = tally(p, addDays(s0, -days), days, facts);
+  const cur = tally(p, s0, days, facts, land);
+  const prev = tally(p, addDays(s0, -days), days, facts, land);
   const fastMs = p.settings?.fastMs || 5000;
-  const on = p.settings?.tables?.length ? p.settings.tables : TABLES;
+  const on = tablesFor(p, land);
   const T = Object.fromEntries(TABLES.map((t) => [t, tableFacts(p, t, now)]));
   const ever = Object.values(facts).some((r) => r && r.a > 0);
   const before = Object.values(facts).some((r) => r && r.a > 0 && Math.min(...(r.days || []).map((k) => fromKey(k).getTime()), r.lastMiss || Infinity) < s0.getTime());
@@ -94,16 +106,16 @@ export function insights(p, { start, days = 7, now = Date.now(), period } = {}) 
   }
   const trend = {
     acc: [cur.acc, prev.acc], min: [cur.minutes, prev.minutes], cards: [cur.cards, prev.cards],
-    up: moves.filter((m) => m.ch > 0).sort((a, b) => b.ch - a.ch || a.t - b.t).map((m) => m.t),
-    down: moves.filter((m) => m.ch < 0).sort((a, b) => a.ch - b.ch || a.t - b.t).map((m) => m.t),
+    up: moves.filter((m) => m.ch > 0).sort((a, b) => b.ch - a.ch || byTable(a.t, b.t)).map((m) => m.t),
+    down: moves.filter((m) => m.ch < 0).sort((a, b) => a.ch - b.ch || byTable(a.t, b.t)).map((m) => m.t),
   };
-  const heart = { n: fluencyCounts(p, addDays(s0, days).getTime()).heart, prev: fluencyCounts(p, s0.getTime()).heart };
-  const base = { v: 1, period: per, week: dayKey(s0), trend, heart };
+  const heart = { n: fluencyCounts(p, addDays(s0, days).getTime(), land).heart, prev: fluencyCounts(p, s0.getTime(), land).heart };
+  const base = { v: 1, ...(land === 'mul' ? {} : { land }), period: per, week: dayKey(s0), trend, heart };
 
   // A brand new trainer.
   if (!ever) {
-    const t = ORDER.find((x) => on.includes(x)) || on[0] || 2;
-    return { ...base, head: { k: 'new' }, tips: [{ k: 'start', t }], talk: { k: 'story', f: '2x3', src: 'start' } };
+    const t = ORDER.find((x) => on.includes(x)) || on[0];
+    return { ...base, head: { k: 'new' }, tips: [{ k: 'start', t }], talk: land !== 'mul' ? null : { k: 'story', f: '2x3', src: 'start' } };
   }
 
   const practice = [], cheers = [];
@@ -112,13 +124,13 @@ export function insights(p, { start, days = 7, now = Date.now(), period } = {}) 
 
   if (!cur.cards) {
     // Nothing this window: one gentle nudge, plus a table that needs a visit.
-    const t = TABLES.filter((x) => T[x].tried).sort((a, b) => T[a].min - T[b].min || (T[b].idle || 0) - (T[a].idle || 0) || a - b)[0];
+    const t = TABLES.filter((x) => T[x].tried).sort((a, b) => T[a].min - T[b].min || (T[b].idle || 0) - (T[a].idle || 0) || byTable(a, b))[0];
     add(practice, t ? { k: 'comeback', t } : { k: 'comeback' }, 200);
   } else {
     // Misses: the table with the most, and its most missed fact.
     const mt = {};
     for (const [f, n] of Object.entries(cur.miss)) mt[tableOf(f)] = (mt[tableOf(f)] || 0) + n;
-    const worst = Object.entries(mt).map(([t, n]) => ({ t: +t, n })).sort((a, b) => b.n - a.n || a.t - b.t)[0];
+    const worst = Object.entries(mt).map(([t, n]) => ({ t: regionByKey(t).table, n })).sort((a, b) => b.n - a.n || byTable(a.t, b.t))[0];
     let missTable = null;
     if (worst && worst.n >= 3 && (worst.n / totalMiss >= 0.3 || totalMiss <= 4)) {
       const top = Object.entries(cur.miss).filter(([f]) => tableOf(f) === worst.t).sort((x, y) => y[1] - x[1] || byFact(x[0], y[0]))[0];
@@ -135,7 +147,7 @@ export function insights(p, { start, days = 7, now = Date.now(), period } = {}) 
     // Good news.
     if (cur.cards >= 20 && prev.cards >= 20 && cur.acc - prev.acc >= 5) add(cheers, { k: 'acc-up', pct: cur.acc, prev: prev.acc }, 40 + cur.acc - prev.acc);
     for (const m of moves) if (m.ch >= 10) add(cheers, { k: 'table-up', t: m.t, pct: m.pct, prev: m.prev }, 30 + m.ch);
-    if (cur.cards >= 20 && !totalMiss) add(cheers, { k: 'clean', n: cur.cards }, 45);
+    if (cur.cards >= 20 && !totalMiss && cur.right >= cur.cards) add(cheers, { k: 'clean', n: cur.cards }, 45);
     if (cur.days >= 5) add(cheers, { k: 'days', n: cur.days }, 30 + cur.days);
     if (cur.medals >= 3) add(cheers, { k: 'medals', n: cur.medals }, 28);
     if (prev.minutes > 0 && cur.minutes - prev.minutes >= 10) add(cheers, { k: 'more', n: cur.minutes, prev: prev.minutes }, 25);
@@ -166,8 +178,8 @@ export function insights(p, { start, days = 7, now = Date.now(), period } = {}) 
   if (ready && fresh && cur.cards) add(practice, { k: 'explore', t: fresh, n: 0, ...(on.includes(fresh) ? {} : { off: 1 }) }, 45);
 
   // Pick: the best practice tip and the best piece of good news. That's all.
-  practice.sort((a, b) => b.score - a.score || (a.tip.t || 0) - (b.tip.t || 0));
-  cheers.sort((a, b) => b.score - a.score || (a.tip.t || 0) - (b.tip.t || 0));
+  practice.sort((a, b) => b.score - a.score || byTable(a.tip.t, b.tip.t));
+  cheers.sort((a, b) => b.score - a.score || byTable(a.tip.t, b.tip.t));
   const picked = [];
   if (practice.length) picked.push(practice[0].tip);
   else if (cur.cards) picked.push({ k: 'keep' });
@@ -182,7 +194,7 @@ export function insights(p, { start, days = 7, now = Date.now(), period } = {}) 
   else if (cur.acc >= 90 && cur.cards >= 20) head = { k: 'strong', pct: cur.acc, n: cur.cards };
   else if (prev.cards > 0 && cur.cards > prev.cards) head = { k: 'busy', n: cur.cards, more: cur.cards - prev.cards };
   else head = { k: 'steady', n: cur.cards, pct: cur.acc };
-  return { ...base, head, tips: picked, talk: pickTalk(s0, cur, picked, days) };
+  return { ...base, head, tips: picked, talk: land === 'mul' ? pickTalk(s0, cur, picked, days) : null };
 }
 
 // ---------------------------------------------------------------- talk about it
@@ -259,8 +271,8 @@ export function talkText(talk, name = 'your child') {
 // ---------------------------------------------------------------- words
 // Keep these in step with tipText_ and headText_ in tools/apps-script/Code.gs.
 
-const fx = (f) => { const [a, b] = String(f).split('x').map(Number); return `${a} × ${b}`; };
-const fxa = (f) => { const [a, b] = String(f).split('x').map(Number); return `${a} × ${b} = ${a * b}`; };
+const fx = factText;
+const fxa = factTextFull;
 const span = (d) => (d < 14 ? `${d} days` : `${Math.floor(d / 7)} weeks`);
 const LV = ['', '', 'Bronze', 'Silver', 'Gold', 'Star'];
 const WORDS = {
@@ -274,7 +286,7 @@ export const isCheer = (tip) => CHEERS.includes(tip.k);
 // { title, why, act } for one tip. Plain text.
 export function tipText(tip, period = 'week') {
   const W = WORDS[period] || WORDS.week;
-  const t = tip.t ? `${tip.t}s` : '';
+  const t = regionTag(tip.t);
   switch (tip.k) {
     case 'misses': return { title: `Practice the ${t}`, why: `${tip.n === tip.of ? `All ${tip.n}` : `${tip.n} of the ${tip.of}`} misses ${W.in} were ${t}${tip.f ? ` (${fx(tip.f)} most often)` : ''}.`, act: `Play a few short rounds of just the ${t}.` };
     case 'tricky': return { title: `Learn ${fxa(tip.f)}`, why: `Missed ${tip.n} times ${W.in}.`, act: `Teacher K's trick: ${trickFor(tip.f)}` };
@@ -326,7 +338,7 @@ export function headLine(head, period = 'week') {
 export function factInfo(p, f, now = Date.now()) {
   const r = (p.facts || {})[f];
   const fastMs = p.settings?.fastMs || 5000;
-  const [a, b] = String(f).split('x').map(Number);
+  const { a, b, answer } = parseFactId(String(f));
   const level = levelOf(r);
   const days = r?.days?.length || 0, fast = r?.fastDays?.length || 0;
   const lastMiss = r?.lastMiss || 0;
@@ -340,7 +352,7 @@ export function factInfo(p, f, now = Date.now()) {
     ? { lv: 'star', have: fast, need: RULES.starDays, what: 'fast' }
     : { lv: 'star', have: sinceMiss ?? RULES.starCleanDays, need: RULES.starCleanDays, what: 'clean' };
   return {
-    f, a, b, answer: a * b, level,
+    f, a, b, answer, level,
     tries: r?.a || 0, right: r?.c || 0, misses: Math.max(0, (r?.a || 0) - (r?.c || 0)),
     avgMs: r?.c ? Math.round(r.ms / r.c) : null, fastMs, days, fast,
     lastMiss, sinceMiss, missedLately: sinceMiss != null && sinceMiss < 7,
@@ -370,10 +382,10 @@ export function fluencyAt(rec, end = Date.now()) {
   return fast.length >= 2 && fast.includes(last) ? 'heart' : 'figuring';
 }
 // Counts for all 100 facts and per table, as of `end` (default: through today).
-export function fluencyCounts(p, end) {
+export function fluencyCounts(p, end, land = 'mul') {
   const e = end ?? addDays(midnight(Date.now()), 1).getTime();
   const out = { heart: 0, figuring: 0, learning: 0, tables: {} };
-  for (const t of TABLES) {
+  for (const { table: t } of regionsOf(land)) {
     const row = { heart: 0, figuring: 0, learning: 0 };
     for (const f of factsForTables([t])) row[fluencyAt((p.facts || {})[f], e)]++;
     out.tables[t] = row;

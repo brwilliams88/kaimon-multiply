@@ -1,6 +1,7 @@
 // Pick your battle team: your Buddy leads, and you choose two more Kaimon you own.
 // Switch makes another Kaimon your Buddy (it then leads every battle and gets the most XP).
-import { TYPES, regionOf } from '../data/creatures.js';
+import { TYPES } from '../data/creatures.js';
+import { regionByKey } from '../core/lands.js';
 import { edgeVs } from '../data/types.js'; // [types]
 import { arrowSVG, typeChip, typesGuide } from './typesGuide.js'; // [types]
 import { creatureArt } from '../core/art.js';
@@ -43,7 +44,7 @@ export function setBuddy(p, m) {
 function versus(p, vs) {
   if (vs) return vs.types?.length ? vs : null;
   const t = nextGym(p);
-  return t ? { types: [regionOf(t).type], label: 'Next gym' } : null;
+  return t ? { types: [regionByKey(t).type], label: 'Next gym' } : null;
 }
 const edgeTag = (vs, s) => {
   const e = vs && edgeVs(s, vs.types);

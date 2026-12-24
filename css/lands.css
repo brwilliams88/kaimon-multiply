@@ -11,3 +11,6 @@
 
 /* A private test copy says so (js/core/env.js). */
 .preview-banner { margin: 0; padding: 3px 12px; text-align: center; font-size: 13px; font-weight: 600; color: #14213D; background: #FFD23F; border: 2.5px solid #14213D; border-radius: 99px; justify-self: center; align-self: center; }
+
+/* TEMP: the land buttons on Home, until the world map. */
+.land-temp { display: flex; gap: 10px; justify-content: center; margin: 8px 0; }

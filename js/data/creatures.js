@@ -178,6 +178,7 @@ for (const s of SPECIES) s.evolveAt = s.stage < s.stages ? EVOLVE[s.line]?.[s.st
 
 export const byNum = (n) => SPECIES.find((s) => s.num === n);
 export const byId = (id) => SPECIES.find((s) => s.id === id);
+// Multara only. For any land, use regionByKey in js/core/lands.js.
 export const regionOf = (table) => REGIONS.find((r) => r.table === table);
 export const lineOf = (s) => SPECIES.filter((x) => x.line === s.line).sort((a, b) => a.stage - b.stage);
 export const MYTHIC_ID = 'mythic';
