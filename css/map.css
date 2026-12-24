@@ -210,7 +210,7 @@ i.wa { height: calc(var(--s) * var(--u)); }
 .wm-cloud.c3 { left: 78%; top: 87%; width: 30%; animation: wmCloud 52s ease-in-out -8s infinite alternate; }
 .wm-cloud.c4 { left: -4%; top: 90%; width: 16%; animation: wmCloud 40s ease-in-out -14s infinite alternate-reverse; }
 .wm-wide .wm-cloud.c1 { width: 22%; top: 12%; left: -6%; } .wm-wide .wm-cloud.c2 { width: 17%; } .wm-wide .wm-cloud.c3 { width: 21%; top: 84%; } .wm-wide .wm-cloud.c4 { width: 12%; top: 88%; }
-.wm-bird { position: absolute; left: 0; top: 15%; width: calc(46 * var(--u)); height: calc(46 * var(--u)); object-fit: contain; opacity: 0; animation: wmBird 48s linear 6s infinite; }
+.wm-bird { position: absolute; left: 0; top: 31%; width: calc(30 * var(--u)); height: calc(30 * var(--u)); object-fit: contain; opacity: 0; animation: wmBird 48s linear 6s infinite; }
 .wm-low { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; opacity: .94; animation: wmCloud 38s ease-in-out infinite alternate; animation-delay: var(--d); }
 .wm-pin { animation: wmPinBob 2.8s ease-in-out infinite; }
 .wm-peek { animation: wmPeek 5.2s ease-in-out infinite; }
