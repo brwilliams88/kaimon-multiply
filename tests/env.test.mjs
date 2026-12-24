@@ -100,3 +100,13 @@ test('usage counts and emails are off', async () => {
   await assert.rejects(Ma.invite(p, 'papa@example.com'));
   assert.equal(calls.length, before);
 });
+
+test('every file that talks to a server is on this list, and the feedback sheet checks for a test copy first', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const read = (f) => readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
+  const files = ['core', 'ui', 'data'].flatMap((d) => readdirSync(new URL(`../js/${d}/`, import.meta.url)).filter((f) => f !== 'changelog.js').map((f) => `${d}/${f}`));
+  // update.js only asks this site for version.json. The others are covered above or below.
+  assert.deepEqual(files.filter((f) => /\bfetch\(|sendBeacon|XMLHttpRequest|WebSocket/.test(read(f))).sort(), ['core/analytics.js', 'core/mailer.js', 'core/sync.js', 'core/update.js', 'ui/feedback.js']);
+  const fb = read('ui/feedback.js');
+  for (const fn of ['sendRows', 'sendMail']) { const body = fb.slice(fb.indexOf(`async function ${fn}(`)); assert.ok(body.indexOf('IS_PREVIEW') > 0 && body.indexOf('IS_PREVIEW') < body.indexOf('fetch('), fn); }
+});
