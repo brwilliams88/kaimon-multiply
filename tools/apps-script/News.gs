@@ -419,7 +419,7 @@ function renderNewsEmail_(entries, opt) {
   rows.push('<tr><td align="center" style="padding:24px 0 6px 0;">' + newsBtn_(play, 'Play Kaimon Math', N_CORAL, '#FFFFFF') + '</td></tr>');
 
   rows.push('<tr><td align="center" class="np" style="padding:22px 20px 6px 20px;font-family:' + N_FONT + ';font-size:14px;line-height:21px;color:' + N_INK2 + ';">'
-    + 'You get this because you turned on family sync in Kaimon Math and kept news emails on.</td></tr>');
+    + 'You get this because you turned on ' + SAVE_NAME + ' in Kaimon Math and kept news emails on.</td></tr>');
   rows.push('<tr><td align="center" style="padding:10px 0 4px 0;">'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:separate;margin:0 auto;"><tr><td align="center" style="background:#FFFFFF;border:2px solid ' + N_INK + ';border-radius:14px;">'
     + '<a href="' + newsEsc_(unsub) + '" style="display:inline-block;padding:9px 20px;font-family:' + N_FONT + ';font-size:15px;font-weight:700;color:' + N_INK + ';text-decoration:none;">Unsubscribe</a></td></tr></table></td></tr>');
@@ -709,7 +709,7 @@ function renderSigninEmail_(code, opt) {
   var rows = '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background:#FFFFFF;border:3px solid ' + N_INK + ';border-radius:24px;">'
     + '<tr><td style="padding:0;line-height:0;font-size:0;"><img src="' + img + 'header-signin.jpg" width="594" alt="Kaimon Math" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></td></tr>'
     + '<tr><td class="np" align="center" style="padding:22px 24px 26px 24px;border-top:3px solid ' + N_INK + ';font-family:' + N_FONT + ';color:' + N_INK + ';">'
-    + '<div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:' + N_BLUE + ';">' + (opt.test ? 'Test &middot; ' : '') + 'Family sync</div>'
+    + '<div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:' + N_BLUE + ';">' + (opt.test ? 'Test &middot; ' : '') + SAVE_NAME + '</div>'
     + '<div style="font-size:28px;font-weight:700;line-height:34px;padding:4px 0 10px 0;">Your sign-in code</div>'
     + '<div style="font-size:17px;line-height:25px;color:' + N_INK2 + ';">Type this code in Kaimon Math to sign in on this device.</div>'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:separate;margin:18px auto 6px auto;"><tr><td align="center" style="background:#FFF8DC;border:3px solid ' + N_INK + ';border-radius:18px;box-shadow:0 4px 0 ' + N_INK + ';padding:12px 26px;font-family:' + N_FONT + ';font-size:40px;font-weight:700;letter-spacing:10px;color:' + N_INK + ';">' + code + '</td></tr></table>'

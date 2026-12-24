@@ -28,7 +28,7 @@ button:focus-visible, a.btn:focus-visible { outline: 3px solid #2E6BFF; outline-
 <main class="card" id="box">
   <img src="assets/ui/kaizo-wave.webp" alt="">
   <h1>Stop Kaimon news emails?</h1>
-  <p>We'll take your email off the news list for good. Family sync and sign-in keep working.</p>
+  <p>We'll take your email off the news list for good. <span data-savename>Family Save</span> and weekly reports keep working.</p>
   <button id="go">Remove me from the list</button>
 </main>
 <script>
@@ -53,5 +53,6 @@ if (!/^[0-9a-f-]{36}$/i.test(t)) {
   });
 }
 </script>
+<script type="module">import { fillNames } from './js/core/names.js'; fillNames(document);</script>
 </body>
 </html>

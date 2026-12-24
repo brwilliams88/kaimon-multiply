@@ -1,6 +1,6 @@
 # Weekly report emails (Google Apps Script)
 
-Kaimon Math can email grown-ups a short report each Monday. The game sends
+Kaimon Math can email grown-ups a short report each Sunday. The game sends
 the week's numbers here, and this script builds the email and sends it from the
 Kaimon Gmail account. It costs nothing to run.
 
@@ -11,7 +11,12 @@ and offers **Copy report** instead.
 
 - **Say yes first.** When a grown-up adds an email in the game, that person gets one
   "Say yes" email. Reports only go to people who tapped **Yes, send me reports**.
-  Every report has a **Stop these emails** link.
+  Every report has a link that stops it, by trainer name ("Stop Kai's weekly report").
+- **The grown-up who saved the trainer skips the "say yes" email.** They typed a 6-digit
+  code from that inbox moments before. The game sends `{ type: 'owner' }` with its
+  short-lived Supabase sign-in pass, and `passEmail_` asks Supabase (`/auth/v1/user`)
+  whose it is. Only the same, confirmed email passes. The pass is never saved, logged or
+  sent back. Someone who tapped Stop stays stopped. Up to 30 checks a day per device.
 - **Builds the email itself.** The game sends numbers only (minutes, cards, facts,
   Kaimon). The script checks every value and makes the HTML here. It never accepts
   HTML or text to send, so it can't be used to send someone else's message.
@@ -55,6 +60,22 @@ After changing `Code.gs`, paste it in again, then **Deploy > Manage deployments*
 click the pencil on the existing deployment, pick **Version: New version** and
 **Deploy**. This keeps the same URL, so the game needs no change. (A brand new
 deployment would get a new URL.)
+
+### Deploying the 2.0 version (Family Save)
+
+The game works before and after this step, in any order. Until the new script is live the
+old one answers `bad-request` to `owner`, and the game sends the usual "say yes" email.
+
+1. Paste in the new `Code.gs`, then the new `News.gs` (it uses `SAVE_NAME` from `Code.gs`, so
+   paste both before deploying). **Save**.
+2. Run `setup` once. If Google asks for permission to "connect to an external service",
+   allow it: that is the question to Supabase.
+3. **Deploy > Manage deployments**, pencil, **Version: New version**, **Deploy**. Same URL.
+4. Check: on the live game, save a trainer with your own email. Under Weekly report it says
+   **Said yes** right away and no "say yes" email arrives. Then **Send a test report** and
+   look at the stop link at the bottom.
+5. Paste `supabase/templates/sign-in.html` into Supabase again (see the end of this file).
+   Only the name in it changed.
 
 ## Preview the email
 
