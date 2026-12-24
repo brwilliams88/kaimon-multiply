@@ -154,7 +154,6 @@ const RAW = [
   ['Buzzlet', 'spark', 'd6', 'buzzlet', 1, 'A fuzzy bee that hums with static. It carries one drop of honey at a time.'],
   ['Hexabee', 'spark', 'd6', 'buzzlet', 2, 'It builds six-sided rooms and shares them out, six bees to a comb.'],
   ['Queenvolt', 'spark', 'd6', 'buzzlet', 3, 'The queen of the hollow. Her crown crackles and every bee gets an equal share.', ['Mega Queenvolt', 'Her hive floats behind her like six glowing shields.']],
-  ['Honey Voltfoal', 'spark', 'd6', 'voltfoal-d', 1, 'A Voltfoal with a honey-gold mane in six neat stripes.', null, { id: 'voltfoal-d', variantOf: 'voltfoal' }],
 
   // d7 Rainbow Falls (frost)
   ['Huedrop', 'frost', 'd7', 'huedrop', 1, 'A frozen water drop with seven tiny colors inside.'],
@@ -164,7 +163,6 @@ const RAW = [
   // d8 Octo Docks (metal)
   ['Rivlet', 'metal', 'd8', 'rivlet', 1, 'A hermit crab that lives in a shiny rivet. It keeps the docks bolted tight.'],
   ['Clampion', 'metal', 'd8', 'rivlet', 2, 'Its big clamp claws can lift a crate and split the load between eight piers.'],
-  ['Dock Bolty', ['metal', 'water'], 'd8', 'bolty-d', 1, 'A Bolty painted like a little tugboat, with a life ring around its middle.', null, { id: 'bolty-d', variantOf: 'bolty' }],
 
   // d9 Cloud Nine (wind)
   ['Puffinch', 'wind', 'd9', 'puffinch', 1, 'A puffy little finch that looks like a bit of cloud with a beak.'],
@@ -183,6 +181,10 @@ const RAW = [
     { land: 'div', sketch: 'xybuddy', drawnBy: 'Maxwell' }],
   ['Dividix', 'legend', 'legend', 'dividix', 1, 'The twin of Multiplix. It shared one island into ten fair pieces so every Kaimon had a home.', null, { land: 'div' }],
   ['Bridgeon', 'legend', 'legend', 'bridgeon', 1, 'A long, calm serpent that became the first bridge. It holds the islands together.', null, { land: 'div' }],
+  // The two Kai drew for 2.0. Mossyshark is met at sea (js/core/mossy.js), Glitcher in
+  // practice, in either land (js/core/glitcher.js).
+  ['Mossyshark', ['water', 'leaf'], 'legend', 'mossyshark', 1, 'A shark so old that an island grew on its back. A whole tiny village rides along.', null, { land: 'div', sketch: 'mossyshark', drawnBy: 'Kai' }],
+  ['Glitcher', ['shadow', 'spark'], 'legend', 'glitcher', 1, 'Is he here? Is he there? One arm is a question mark, and he never tells you the answer. You have to work it out.', null, { land: 'div', sketch: 'glitcher', drawnBy: 'Kai', move: 'Glitch Blast', rareTag: 'Very rare' }],
 
   // Team Papa in Dividia
   ['Halfzilla', 'papa', 'papa', 'halfzilla', 1, 'Papazilla\u2019s cousin from the second gym. Beat it and it splits into two half-size Halfzillas, then four. It hates sharing snacks.', null, { land: 'div' }],
@@ -221,6 +223,8 @@ const KEEP_ART = { Kairo: '059', Kairos: '060' };
 //              picture and name (drawnName and drawnArt in js/ui/holo.js)
 //   minBuddy   can only be caught once your Buddy is this level (it may be seen before)
 //   arrive     about the level it arrives at
+//   move       the name of its own special move (battle.js moveName)
+//   rareTag    what its card says for rarity, in place of the usual word
 //   wildOnly   met in the wild; only on another trainer's team when that team is written by hand
 export const SPECIES = RAW.map(([name, type, region, line, stage, desc, mega, extra = {}], i) => {
   const types = [].concat(type);

@@ -25,6 +25,7 @@ const { applySystems, systemsSnap } = await import('../js/core/items.js');
 const { OLD_KINDS } = await import('../js/core/catchup.js');
 const { nextUp, suggestions } = await import('../js/core/nextup.js');
 const { nozomiPin, nozomiRow } = await import('../js/ui/nozomi.js');
+const { trophyCaseHTML } = await import('../js/ui/trophy.js');
 const { charLook, paintKey } = await import('../js/ui/avatars.js');
 const { trainerSrc, sceneSrc, sceneKey } = await import('../js/core/assets.js');
 
@@ -81,21 +82,21 @@ test('one lesson a day, in order, by the trainer’s own midnight; the finale th
 
 test('devices that swim offline end up the same, in any order, with nothing lost', () => {
   const evs = [], on = (list) => { const p = trainer(); p.family = true; p.outbox = []; for (const [t, fn] of list) clock(t, () => fn(p)); evs.push(...p.outbox); };
-  on([[at(1, 9), (p) => N.passLesson(p, 1)], [at(2, 9), (p) => N.passLesson(p, 2)], [at(3, 9), (p) => N.passLesson(p, 3)], [at(3, 10), (p) => { N.winFinale(p); N.claimNozomiPrize(p); }]]);
+  on([[at(1, 9), (p) => N.passLesson(p, 1)], [at(2, 9), (p) => N.passLesson(p, 2)], [at(3, 9), (p) => N.passLesson(p, 3)], [at(3, 10), (p) => { N.winFinale(p); }]]);
   on([[at(1, 18), (p) => N.passLesson(p, 1)]]);
-  on([[at(2, 8), (p) => N.passLesson(p, 1)], [at(3, 8), (p) => N.passLesson(p, 2)], [at(4, 8), (p) => N.passLesson(p, 3)], [at(4, 9), (p) => { N.winFinale(p); N.claimNozomiPrize(p); }], [at(5), (p) => N.finishLap(p)]]);
-  assert.equal(evs.length, 12);
+  on([[at(2, 8), (p) => N.passLesson(p, 1)], [at(3, 8), (p) => N.passLesson(p, 2)], [at(4, 8), (p) => N.passLesson(p, 3)], [at(4, 9), (p) => { N.winFinale(p); }], [at(5), (p) => N.finishLap(p)]]);
+  assert.equal(evs.length, 10);
   const states = new Set();
   for (let k = 0; k < 200; k++) {
     const p = trainer(), order = evs.map((e, i) => [Math.sin((i + 1) * (k + 1) * 12.9898) * 43758.5453 % 1, e]).sort((a, b) => a[0] - b[0]).map(([, e]) => e);
-    for (const e of [...order, order[k % 12]]) A.apply(p, copy(e));
+    for (const e of [...order, order[k % 10]]) A.apply(p, copy(e));
     states.add(JSON.stringify([Object.keys(p.got).sort(), shape(p, at(5)), shape(p, at(6)), p.items]));
   }
   assert.equal(states.size, 1);
   const [keys, now, , items] = JSON.parse([...states][0]);
   assert.deepEqual(now.days, { 1: '2026-12-01', 2: '2026-12-02', 3: '2026-12-03' }, 'each from its first day');
-  assert.equal(items.megaCrystal, 1, 'two devices won, one crystal');
-  assert.ok(keys.includes('nz:win') && keys.includes('nz:mega'));
+  assert.equal(items.megaCrystal || 0, 0, 'she never touches the Mega Crystals');
+  assert.equal(keys.filter((k) => k === 'nz:win').length, 1, 'two devices won, one claim, so one bell'); assert.ok(!keys.includes('nz:mega'));
 });
 
 test('a snapshot carries it, and an older version just keeps the claims', () => {
@@ -112,25 +113,22 @@ test('a snapshot carries it, and an older version just keeps the claims', () => 
   assert.equal(Object.keys(got).length, 5);
 });
 
-test('the prizes: one Mega Crystal and the goggles, once ever', () => {
-  const p = trainer();
-  assert.equal(N.claimNozomiPrize(p), false);
-  assert.equal(W.owns(p, 'goggles'), false);
-  swimTo(p, 3); assert.equal(N.claimNozomiPrize(p), false, 'not before the battle is won');
-  N.winFinale(p, at(3));
-  assert.equal(N.claimNozomiPrize(p), true);
-  assert.equal(N.claimNozomiPrize(p), false);
-  assert.equal(M.crystals(p), 1);
+test('the prizes: the Harbor Bell and the goggles, always, and once ever', () => {
+  const p = trainer(), bells = () => (trophyCaseHTML(p).match(/data-keepsake="harbor-bell"/g) || []).length;
+  p.items.megaCrystal = M.MEGA_IDS.length; // a bag full of crystals changes nothing
+  assert.equal(W.owns(p, 'goggles'), false); assert.equal(bells(), 0);
+  assert.ok(!trophyCaseHTML(p).includes('Keepsakes'), 'no empty shelf that gives it away');
+  swimTo(p, 3); assert.equal(bells(), 0, 'not before the battle is won');
+  N.winFinale(p, at(3)); N.winFinale(p, at(4));
+  assert.equal(bells(), 1);
+  assert.match(trophyCaseHTML(p), /assets\/ui\/icons\/bell\.webp/);
+  assert.equal(p.items.megaCrystal, M.MEGA_IDS.length);
   assert.equal(W.owns(p, 'goggles'), true);
   const it = UNLOCKS.find((u) => u.id === 'goggles');
   assert.deepEqual(W.fresh(p).filter((x) => x.id === 'goggles'), [it]);
   W.markSeen(p, [it]); assert.ok(!W.fresh(p).includes(it), 'celebrated once');
   assert.equal(B.rewardFor(p, 'nozomi'), null, 'no ball on top');
-  // Never more crystals than Mega forms: with no room it waits, and comes later.
-  const q = trainer(); swimTo(q, 3); N.winFinale(q, at(3));
-  q.items.megaCrystal = M.MEGA_IDS.length;
-  assert.equal(N.claimNozomiPrize(q), false);
-  q.items.megaCrystal = 0; assert.equal(N.claimNozomiPrize(q), true);
+  p.battles.champs = {}; assert.equal(bells(), 1, 'it stays, whatever a surprise takes back');
 });
 
 test('the goggles go on every trainer, over the hatless art', () => {

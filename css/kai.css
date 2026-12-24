@@ -1,0 +1,87 @@
+/* Kai's two Kaimon of 2.0: Mossyshark (js/ui/mossy.js) and Glitcher (js/ui/glitch.js). */
+
+/* ---------- Mossyshark ---------- */
+/* The quiet line on the fare card. */
+.ms-tease { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; padding: 5px 12px 5px 8px; border-radius: 14px; background: #DDF3FF; color: var(--ink); font-weight: 600; font-size: 15px; line-height: 1.2; text-align: left; }
+.ms-tease img { width: 46px; height: auto; flex: none; }
+.ms-tease span { flex: 1; min-width: 0; }
+.ms-tease b { white-space: nowrap; font-weight: 700; }
+/* Far out at sea, while the camera follows the ship. */
+.ms-far { position: absolute; z-index: 6; bottom: 13%; right: 12%; width: clamp(78px, 21%, 150px); pointer-events: none; animation: msFar 1.45s ease-in-out both; }
+.ms-far img { display: block; width: 100%; filter: saturate(.8) brightness(1.06); }
+@keyframes msFar { 0%, 12% { opacity: 0; transform: translate(26px, 8px); } 32%, 78% { opacity: 1; } 55% { transform: translate(-4px, 0); } 100% { opacity: 0; transform: translate(-24px, 8px); } }
+.ms-far.calm { animation: none; padding: 14px; border-radius: 50%; background: #8FD8F7; border: 3px solid var(--ink); }
+/* Something big is under the ship. */
+.wm-stage.ms-rumble::after { content: ''; position: absolute; z-index: 5; left: 50%; bottom: 20%; width: 48%; aspect-ratio: 2.8; border-radius: 50%; background: radial-gradient(closest-side, rgba(10, 44, 84, .75) 55%, rgba(10, 44, 84, 0)); transform: translateX(-50%); animation: msShadow 1.65s ease-in both; pointer-events: none; }
+@keyframes msShadow { 0% { opacity: 0; transform: translateX(-50%) scale(.3); } 100% { opacity: 1; transform: translateX(-50%) scale(1.15); } }
+
+.ms-screen { position: relative; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(#8FD6FA, #DFF5FF 40%); }
+.ms-deep { position: absolute; left: 0; right: 0; top: 40%; bottom: 0; background: linear-gradient(rgba(150, 224, 250, .55), rgba(20, 103, 168, 0) 30%, rgba(14, 84, 146, .72)), var(--sea, linear-gradient(#2FA6E0, #2FA6E0)) center top / 720px auto, #2FA6E0; border-top: 3px solid #E9FAFF; }
+.ms-cloud { position: absolute; width: min(40vw, 260px); opacity: .95; } .ms-cloud.c1 { left: 4%; top: 7%; } .ms-cloud.c2 { right: -6%; top: 13%; width: min(34vw, 220px); }
+.ms-sea { position: absolute; inset: 0; --m: min(84vw, 52dvh, 560px); }
+.ms-ship { position: absolute; left: 5%; top: calc(40dvh - min(30vw, 190px) * .78); width: min(30vw, 190px); animation: msBob 3.2s ease-in-out infinite; }
+@keyframes msBob { 50% { transform: translateY(6px) rotate(-1.5deg); } }
+.ms-isle { position: absolute; left: 50%; top: calc(43dvh - var(--m) * .24); width: calc(var(--m) * .5); margin-left: calc(var(--m) * -.12); animation: msShake .5s ease-in-out 3 .2s; }
+.ms-isle img { display: block; width: 100%; }
+@keyframes msShake { 25% { transform: translate(-3px, 2px); } 75% { transform: translate(3px, -2px); } }
+.ms-up { position: absolute; z-index: 1; left: 50%; top: calc(48dvh - var(--m) * .72); width: var(--m); height: var(--m); margin-left: calc(var(--m) / -2); transform: translateY(70%); opacity: 0; }
+.ms-up .kart, .ms-up img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ms-screen.up .ms-isle { opacity: 0; transition: opacity .2s; }
+.ms-screen.up .ms-up { opacity: 1; transform: none; transition: transform .8s cubic-bezier(.2, 1.35, .4, 1), opacity .15s; }
+.ms-water { position: absolute; z-index: 2; left: -5%; right: -5%; top: calc(48dvh + var(--m) * .06); bottom: 0; background: linear-gradient(rgba(54, 168, 224, .62), #1467A8 46%); border-top: 5px solid #E9FAFF; border-radius: 50% 50% 0 0 / 34px 34px 0 0; }
+.ms-foam { position: absolute; z-index: 3; top: calc(48dvh + var(--m) * .03); height: 26px; width: calc(var(--m) * .3); border-radius: 50%; background: #F2FCFF; opacity: 0; }
+.ms-foam.f1 { left: calc(50% - var(--m) * .46); } .ms-foam.f2 { left: calc(50% + var(--m) * .16); }
+.ms-screen.up .ms-foam { animation: msFoam .9s ease-out both .15s; }
+@keyframes msFoam { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; transform: translateY(-34px) scale(1.15, 1.7); } 100% { opacity: .9; transform: none; } }
+.ms-words { position: relative; z-index: 2; padding: 0 18px calc(26px + var(--safe-b, 0px)); display: grid; justify-items: center; text-align: center; }
+.ms-words > * { grid-area: 1 / 1; align-self: end; transition: opacity .25s, transform .35s; }
+.ms-hush { margin: 0 0 40px; font-size: clamp(20px, 5.4vw, 28px); font-weight: 700; color: #fff; text-shadow: 0 2px 0 rgba(20, 33, 61, .55); }
+.ms-hi { opacity: 0; transform: translateY(24px); visibility: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 460px); background: var(--paper, #fff); border: 3px solid var(--ink); border-radius: 24px; box-shadow: 0 6px 0 var(--ink); padding: 14px 18px 12px; }
+.ms-hi h1 { margin: 0; font-size: clamp(28px, 8vw, 40px); line-height: 1.05; }
+.ms-hi p { margin: 0; font-size: 17px; line-height: 1.3; }
+.ms-screen.up .ms-hush { opacity: 0; }
+.ms-screen.up .ms-hi { opacity: 1; transform: none; visibility: visible; transition-delay: .45s; }
+
+/* ---------- Glitcher ---------- */
+.rare-tag { display: inline-flex; align-items: center; gap: .3em; font-weight: 700; color: #4A1FA8; white-space: nowrap; }
+.rare-tag img { width: 1.5em; height: 1.5em; object-fit: contain; }
+
+/* A tear: three strips of the picture slide apart and back, with a cyan and a pink edge.
+   Two moves in half a second, and nothing gets brighter or darker. */
+.gl-tear .kart { position: relative; }
+.gl-tear .kart > img { opacity: 0; }
+.gl-strips { position: absolute; inset: 0; pointer-events: none; }
+.gl-strips img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(-4px 0 0 rgba(53, 230, 255, .8)) drop-shadow(4px 0 0 rgba(255, 63, 208, .8)); animation: glStrip .46s steps(1) both; }
+.gl-s0 { clip-path: inset(0 -20% 66% -20%); --a: -11px; --b: 7px; }
+.gl-s1 { clip-path: inset(34% -20% 40% -20%); --a: 14px; --b: -8px; }
+.gl-s2 { clip-path: inset(60% -20% 0 -20%); --a: -6px; --b: 10px; }
+@keyframes glStrip { 0% { transform: translateX(var(--a)); } 45% { transform: translateX(var(--b)); } 85% { transform: none; } }
+/* The card only shivers: the words on it stay whole. */
+.q-card.gl-tear { animation: glCard .46s steps(1) both; }
+@keyframes glCard { 0% { transform: translateX(-4px); box-shadow: -5px 0 0 #35E6FF, 5px 0 0 #FF3FD0; } 45% { transform: translateX(4px); box-shadow: 5px 0 0 #35E6FF, -5px 0 0 #FF3FD0; } 85% { transform: none; } }
+/* Squares that flake off. */
+.gl-bits { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.gl-bits i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); background: var(--c); border: 1.5px solid var(--ink); opacity: 0; animation: glBit .8s cubic-bezier(.2, .6, .4, 1) var(--d) both; }
+@keyframes glBit { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(40deg) scale(.4); } }
+.battle .mon.gl-leave .kart { animation: glLeave .85s steps(6) both; }
+@keyframes glLeave { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+/* In his battle he never quite holds still. It stops once he is worn out. */
+.bw-glitcher .foe-mon:not(.gl-tear):not(.gl-leave):not(.calm-glitch) .kart { animation: glIdle 3.4s steps(1) infinite; }
+@keyframes glIdle { 0%, 100% { transform: none; filter: none; } 88% { transform: translateX(5px); filter: drop-shadow(-5px 0 0 rgba(53, 230, 255, .7)); } 94% { transform: translateX(-4px); filter: drop-shadow(5px 0 0 rgba(255, 63, 208, .7)); } }
+/* On a practice card: who was going to be there, until the tear. */
+.wild-art .gl-before { position: absolute; inset: 0; z-index: 1; }
+.play.v2 .face.front .card-wild .wild-art .gl-before .kart { position: absolute; inset: 0; width: 100%; height: 100%; animation: none !important; }
+.gl-wait .wild-art > .kart, .gl-wait .wild-lv, .gl-wait .wild-strong { visibility: hidden; }
+.gl-before.out { opacity: 0; transition: opacity .12s; }
+/* The flicker at the edge of a screen: there, and gone. */
+.gl-flicker { position: fixed; z-index: 25; right: 0; top: 24%; height: min(33dvh, 330px); aspect-ratio: 396 / 512; pointer-events: none; animation: glFlick .62s steps(1) both; }
+.gl-flicker.left { right: auto; left: 0; scale: -1 1; }
+.gl-flicker img { display: block; width: 100%; height: 100%; object-fit: contain; }
+@keyframes glFlick { 0% { opacity: .55; transform: translateX(58%); } 18% { opacity: .95; transform: translateX(30%); } 62% { opacity: .95; transform: translate(36%, -6px); } 88% { opacity: .4; transform: translateX(62%); } 100% { opacity: 0; } }
+.gl-flicker.calm { animation: none; opacity: .85; transform: translateX(32%); } /* Reduce Motion: there for a moment, then not */
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-ship, .ms-isle, .ms-screen.up .ms-foam, .bw-glitcher .foe-mon .kart, .wm-stage.ms-rumble::after { animation: none !important; }
+  .ms-screen.up .ms-up, .ms-words > * { transition: opacity .2s; }
+  .battle .mon.gl-leave .kart { animation: none; opacity: 0; transition: opacity .3s; }
+}

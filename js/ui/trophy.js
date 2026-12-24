@@ -10,8 +10,9 @@ import { tableTier, LEVEL_LABEL, RULES } from '../core/facts.js';
 import { papaWon, patchName, bagRows, bagEmpty } from '../core/extras.js';
 import { papa2Won, PAPA2_KEY } from '../core/battle.js';
 import { towerState, towerRelevant, towerLockedLine } from '../core/tower.js';
+import { nozomiWon, HARBOR_BELL } from '../core/nozomi.js';
 import { creatureArt } from '../core/art.js';
-import { badgeImg, itemImg, ballImg, uiImg, ITEMS } from '../core/assets.js';
+import { badgeImg, itemImg, ballImg, uiImg, iconImg, ITEMS } from '../core/assets.js';
 import { JACKETS } from './avatars.js';
 import { lookOf } from './wardrobe.js';
 import { patchSVG } from './patchArt.js';
@@ -76,6 +77,9 @@ function towerBtns(p) {
   return towerState(p).floors.map((f) => `<button class="trc-tower${f.caught ? ' won' : ''}" data-towercup="${f.n}" aria-label="Tower floor ${f.n}, ${f.caught ? `${esc(f.species.name)} caught` : 'not yet'}">
     <span class="trc-twart">${f.caught ? creatureArt(f.species, { mode: 'full' }) : CUP}</span><span class="trc-tag" aria-hidden="true">Floor ${f.n}</span></button>`).join('');
 }
+// Keepsakes: one-of-a-kind things from the game's stories. The shelf shows once there is one.
+const keepsakes = (p) => [nozomiWon(p) && HARBOR_BELL].filter(Boolean);
+const keepBtn = (k) => `<button class="trc-tower won" data-keepsake="${k.id}" aria-label="${esc(k.name)}"><span class="trc-twart trc-keep">${iconImg(k.icon, 40)}</span><span class="trc-tag" aria-hidden="true">${esc(k.tag)}</span></button>`;
 // The drawer: the Item Bag, with a peek at the best few things inside.
 function drawerBtn(p) {
   const rows = bagRows(p).filter((r) => r.key !== 'capture' && r.count > 0);
@@ -97,6 +101,7 @@ export function trophyCaseHTML(p) {
   const won = all.filter((b) => b.won).length + (papaWon(p) ? 1 : 0) + (two && papa2Won(p) ? 1 : 0);
   const shelf = (title, inner) => `<div class="trc-row" role="group" aria-label="${title}"><span class="trc-label" aria-hidden="true">${title}</span>
         ${inner}</div>`;
+  const kept = keepsakes(p);
   const RAIL = '<div class="trc-rail" aria-hidden="true"></div>';
   const part = (land, inner, line = '') => {
     if (!two) return line + inner;
@@ -114,6 +119,7 @@ export function trophyCaseHTML(p) {
       <div class="trc-row trc-last">
         <div role="group" aria-label="Patches"><span class="trc-label" aria-hidden="true">Patches</span><div class="trc-patches">${all.map(patchBtn).join('')}</div></div>
         <div role="group" aria-label="Tower"><span class="trc-label" aria-hidden="true">Tower</span><div class="trc-towers">${towerBtns(p)}</div></div>
+        ${kept.length ? `<div role="group" aria-label="Keepsakes"><span class="trc-label" aria-hidden="true">Keepsakes</span><div class="trc-towers">${kept.map(keepBtn).join('')}</div></div>` : ''}
       </div>
       <i class="trc-glint" aria-hidden="true"></i>
     </div>
@@ -163,6 +169,12 @@ function medalSheet(p, t) {
     <h2>${withSigns(tag)} medal</h2><p class="bd-where">${tier ? LEVEL_LABEL[tier] : 'Not yet'}</p>
     <p>${withSigns(medalLine(tag, tier))}</p>
     <button class="btn-chunky btn-primary" data-close>Got it</button></div>`, { x: true });
+}
+function keepSheet(p, id) {
+  const k = keepsakes(p).find((x) => x.id === id);
+  if (k) sheet(`<div class="badge-detail won"><span class="bd-art">${iconImg(k.icon, 120)}</span><h2>${esc(k.name)}</h2><p class="bd-where">A keepsake from Halfmoon Harbor</p>
+    <p>${esc(k.about)}</p>
+    <button class="btn-chunky btn-primary" data-close>Ding!</button></div>`, { x: true });
 }
 function towerSheet(p, n, go) {
   if (towerRelevant(p)) { go('tower'); return; }
@@ -242,5 +254,6 @@ export function wireTrophyCase(root, p, { go, draw }) {
   on(root, 'click', '.trc [data-badge]', (e, el) => { sfx.tap(); badgeSheet(p, el.dataset.badge); });
   on(root, 'click', '.trc [data-medal]', (e, el) => { sfx.tap(); medalSheet(p, el.dataset.medal); });
   on(root, 'click', '.trc [data-towercup]', (e, el) => { sfx.tap(); towerSheet(p, +el.dataset.towercup, go); });
+  on(root, 'click', '.trc [data-keepsake]', (e, el) => { sfx.tap(); keepSheet(p, el.dataset.keepsake); });
   on(root, 'click', '.trc [data-bagopen]', () => { sfx.tap(); bagSheet(p, { go, draw }); });
 }

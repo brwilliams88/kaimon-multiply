@@ -22,6 +22,7 @@ import { heroHTML, holdSpin, warmSpin } from './heroSpin.js';
 import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
 import { wantsBattle, WILD } from '../core/wild.js'; // [wild] wild levels and wild battles
 import { renderBattle } from './battle.js';
+import { GLITCHER, glitchesIn, metGlitcher, glitcherBattle } from '../core/glitcher.js'; import { glitchIn } from './glitch.js'; // Glitcher
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
 import { sfx, setSound } from '../core/sound.js';
@@ -201,6 +202,11 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (!lingering && !legend && !guide && S.wildCount >= WILD.perRound) {
       for (let i = 0; i < 8 && wantsBattle(species, lvl, buddyLv); i++) { species = pickEncounter(p, at); lvl = arrivalLevel(p, species); }
     }
+    // Very rarely the picture tears, and Glitcher is there instead (core/glitcher.js). A miss
+    // doesn't scare him off: he is on the next card too.
+    const instead = !guide && !bridge && !lingering && !legend && S.n > 0 && (S.glitch === 'again' || (!S.glitch && glitchesIn(p))) ? species : null;
+    const comes = instead && S.glitch !== 'again';
+    if (instead) { species = byId(GLITCHER); lvl = arrivalLevel(p, species); S.glitch = 'here'; }
     S.wildLv = lvl;
     S.wildBattle = !guide && !lingering && wantsBattle(species, lvl, buddyLv);
     S.species = species;
@@ -220,6 +226,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       <div class="qplate" style="${eqFit(S.card)}">${eqHTML(S.card)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
       ${S.pack ? packHTML(species, S.card) : `<div class="card-wild${lingering ? ' stay' : ''}${S.wildBattle ? ' strong' : ''}"><div class="wild-art">${creatureArt(species)}<span class="wild-lv" aria-label="Level ${S.wildLv}">Lv ${S.wildLv}</span></div>${S.wildBattle ? '<span class="wild-strong"><span>Strong one!</span> <span>Battle it first</span></span>' : ''}</div>
       ${beltHTML(species)}`}`;
+    if (comes) glitchIn(el.front, creatureArt(instead), instead.name);
     el.front.classList.toggle('has-pack', !!S.pack);
     el.front.classList.toggle('has-belt', !!el.front.querySelector('.belt'));
     say(`${lingering ? `${species.name} is still here.` : `${S.pack ? 'A pack of' : 'Wild'} ${species.name}.`} ${S.pack ? shareWords(S.card) : askWords(S.card)}`);
@@ -417,7 +424,8 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
         wild.classList.add('flee');
         wild.querySelector('.wild-art')?.insertAdjacentHTML('beforeend', '<span class="flee-bang" aria-hidden="true">!</span><span class="flee-dust" aria-hidden="true"><i></i><i></i><i></i></span>');
         const line = el.front.querySelector('.wild-chip');
-        if (line) line.innerHTML = `Oh no! <strong>${esc(S.species.name)}</strong> ran away!`;
+        if (S.glitch === 'here' && S.species.id === GLITCHER) S.glitch = 'again';
+        if (line) line.innerHTML = S.glitch === 'again' ? '<strong>Glitcher</strong> flickered. Still close!' : `Oh no! <strong>${esc(S.species.name)}</strong> ran away!`;
         setTimeout(() => sfx.escape(), 380);
         await nap(reducedMotion() ? 150 : 1150); // a tap skips ahead to the lesson
         S.wake = null;
@@ -465,8 +473,10 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     host.className = 'wild-host';
     document.body.appendChild(host);
     document.documentElement.classList.add('wild-open');
+    const him = sp.id === GLITCHER ? glitcherBattle(p) : null;
+    if (him) { S.glitch = 'met'; metGlitcher(p); save(); }
     const out = await new Promise((resolve) => {
-      renderBattle(host, (name, params) => resolve(params || {}), { kind: 'wild', wild: { species: sp, lv: wildLv, table: S.card.table, pool, streak: S.streak, ask: bridge ? ask : null } });
+      renderBattle(host, (name, params) => resolve(params || {}), { kind: 'wild', wild: { species: sp, lv: wildLv, table: S.card.table, pool, streak: S.streak, ask: bridge ? ask : null, ...him } });
       host.firstElementChild?.classList.add('screen-in');
     });
     S.xp = (S.xp || 0) + ((p.xp || 0) - xp0);
@@ -485,7 +495,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       if (r.evolved?.length) setTimeout(() => toast(`${byId(r.evolved[0].from.split('.')[0]).name} is evolving! Check the home screen.`, 2600), 600);
     } else {
       zone?.classList.add('ran');
-      if (msg) msg.innerHTML = out.left ? `You let <strong>${esc(sp.name)}</strong> go.` : `<strong>${esc(sp.name)}</strong> ran off. Good battle!`;
+      if (msg) msg.innerHTML = out.left ? `You let <strong>${esc(sp.name)}</strong> go.` : `<strong>${esc(sp.name)}</strong> ${him ? 'glitched away' : 'ran off'}. Good battle!`;
     }
     S.phase = 'done';
     await wait(quick(p) ? 500 : 900);

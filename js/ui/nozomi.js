@@ -4,10 +4,9 @@
 // battle: battle.js, kind 'nozomi'.
 import { active, save } from '../core/store.js';
 import { sceneSrc, cssUrl, trainerBody, trainerFace, iconImg, fxSrc, uiImg } from '../core/assets.js';
-import { SWIM, LESSONS, PASS, ROUND, PRIZE_KEY, nozomiQuest, canSwim, lessonOf, passLesson, finishLap, claimNozomiPrize, swimPool, swimNext, dayLine, GRUNT_JOKES } from '../core/nozomi.js';
+import { SWIM, LESSONS, PASS, ROUND, nozomiQuest, canSwim, lessonOf, passLesson, finishLap, HARBOR_BELL, swimPool, swimNext, dayLine, GRUNT_JOKES } from '../core/nozomi.js';
 import { askWords, tellWords, onAnswer, cardFor, factText, levelRank, LEVEL_LABEL } from '../core/facts.js';
 import { answer, session, tipDone } from '../core/actions.js';
-import { claimed } from '../core/items.js';
 import { byId as wearItem, owns } from '../core/wardrobe.js';
 import { syncNow } from '../core/sync.js';
 import { partnerOf } from '../core/game.js';
@@ -20,7 +19,6 @@ import { stage, ask } from './story.js';
 import { eqHTML, eqFit } from './equation.js';
 import { lessonHTML } from './trickArt.js';
 import { afterRound } from './quests.js';
-import { heroHTML, turnOnce } from './heroSpin.js';
 import { unlockCardHTML, wireUnlockCard } from './moments.js';
 import { $, on, esc, sheet, toast, say, wait, soundButton, reducedMotion, wirePad, guideKeys } from './dom.js';
 
@@ -88,7 +86,6 @@ export function renderNozomi(root, go) {
   let q = nozomiQuest(p);
   if (!q.show) { queueMicrotask(() => go('home')); return; }
   let busy = false;
-  if (claimNozomiPrize(p)) { save(); syncNow(); } // right after the win, or later if it had to wait for room
 
   const lead = () => ({
     new: 'Coach! Will you help me swim to the buoy?', lesson: ['I’m ready, Coach! Floaties on!', 'One floatie today. I’m getting brave!', 'No floaties, Coach. Today I ring that bell!'][q.n - 1],
@@ -123,15 +120,14 @@ export function renderNozomi(root, go) {
   unlock();
   // The prizes, once, after the tag team battle.
   const prizes = async () => {
-    const goggles = wearItem('goggles'), news = owns(p, 'goggles') && !p.wardrobe?.goggles, crystal = claimed(p, PRIZE_KEY);
+    const goggles = wearItem('goggles'), news = owns(p, 'goggles') && !p.wardrobe?.goggles;
     const s = stage('Your prizes'), line = 'We did it, Coach! These are for you.';
-    say(`${line} ${crystal ? 'A Mega Crystal. ' : ''}Swim Goggles, just like mine.`);
+    say(`${line} ${HARBOR_BELL.name}, for your trophy case. And Swim Goggles, just like mine.`);
     const shown = ask(s.el, `<div class="story-card nz-prize"><div class="nz-pic">${cove(`<img class="story-burst" src="${fxSrc('badge-burst')}" alt="" aria-hidden="true">${stand('won')}`)}</div>
       <div class="story-say"><small>${SWIM.who}</small><p>${line}</p></div>
-      ${crystal ? `<p class="nz-crystal">${heroHTML('crystal-mega')}<span>You got a <strong>Mega Crystal</strong>!</span></p>` : ''}
+      <p class="nz-bell">${iconImg(HARBOR_BELL.icon, 50)}<span><strong>${HARBOR_BELL.name}</strong><small>It’s in your trophy case now.</small></span></p>
       ${news ? unlockCardHTML(p, [goggles], { cls: 'nz-goggles' }) : ''}${foot('Thank you, Nozomi!')}</div>`, 'go');
     if (news) wireUnlockCard(s.el.querySelector('.nz-goggles'), p, [goggles]);
-    if (crystal) turnOnce(s.el.querySelector('.nz-crystal .sp3'), { wait: 600 });
     sfx.newCatch();
     await shown;
     tipDone(p, 'nz-prize');

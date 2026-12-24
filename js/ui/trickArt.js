@@ -122,6 +122,7 @@ export function lessonHTML(profile, card) {
 // The same lesson in one short row, for the message under a battle card.
 export function lessonInline(card) {
   if (card.x) { const [ask, so] = xSteps(card); return `<span>${xText(ask)}</span><span class="last">${xText(so)}</span>`; }
+  if (card.op === 'div' && card.ask) { const [a, b, total] = card.family; return `<span>${b} × ? = ${total}</span><span class="last">${b} × ${a} = ${total}</span>`; } // 42 ÷ ? = 7
   if (usesFamily(card)) return `<span>${missingLine(card.id)}</span><span class="last">${missingLine(card.id).replace('?', card.family[1])}</span>`;
   return hintLadder(card.id).map((v, i, arr) => `<span class="${i === arr.length - 1 ? 'last' : ''}">${v}</span>`).join('');
 }

@@ -2,6 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+// Papa's second gym picks its first two Kaimon at random. Each test starts from the same
+// seed, so it meets the same ones every time (as its own luck already is, further down).
+const real = Math.random, seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+test.beforeEach(() => { Math.random = seeded(1224); });
+test.after(() => { Math.random = real; });
 const { newProfile } = await import('../js/core/store.js');
 const B = await import('../js/core/battle.js');
 const C = await import('../js/core/coop.js');

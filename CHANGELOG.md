@@ -8,6 +8,7 @@ All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` 
 - New land: Dividia! Ten islands of dividing, with ten new gyms and ten new badges. Starkeeper Solo waits at the first one. Pick your land, and switch any time.
 - The world map is your new Home. Pick a spot and play, or tap Next up and jump right into your cards.
 - Sail between the lands on the S.S. Equals. Once a day each way, answer one card for the captain and win fair winds: bonus XP!
+- Two new Kaimon drawn by Kai! Something big is following the S.S. Equals: keep paying the fare to find out what. And if the picture flickers while you practice, look twice. You may have met Glitcher.
 - 50 new Kaimon to find, in both lands. Now there are 110! Some are legendary.
 - The Missing Number Bridge joins the lands. Find the number that is hiding.
 - Split Strike splits your Kaimon into copies that attack together. Fair Share catches bring a whole pack at once.
