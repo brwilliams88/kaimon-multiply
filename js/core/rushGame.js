@@ -95,7 +95,7 @@ export function rushGame({ host, A, B, len, land, saved = null, team2 = null, du
     if (S.ph !== 'card' || (d.c != null && d.c !== S.q.n) || S.a[side]) return null;
     const turn = side === run.cur;
     if (!turn && !S.duo) return null;
-    const pl = players[side], ms = Math.max(0, +d.ms || 0), ok = parseInt(d.v, 10) === cardFor(S.q.f).answer;
+    const pl = players[side], ms = Math.min(600000, Math.max(0, +d.ms || 0)), ok = parseInt(d.v, 10) === cardFor(S.q.f).answer;
     if (turn) pl.answered++;
     record(pl, ok, ms);
     if (turn && pl.k !== 'far') onAnswer(pl.sc, S.q.f, ok);

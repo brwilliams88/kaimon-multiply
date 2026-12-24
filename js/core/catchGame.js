@@ -108,7 +108,7 @@ export function catchGame({ host, A, B, len, land, duo = false }) {
 
   function onAns(d, side) {
     if (S.ph !== 'card' || (d.c != null && d.c !== S.q.n) || S.a[side]) return null;
-    const pl = players[side], ms = Math.max(0, +d.ms || 0), ok = parseInt(d.v, 10) === cardFor(S.q.f).answer;
+    const pl = players[side], ms = Math.min(600000, Math.max(0, +d.ms || 0)), ok = parseInt(d.v, 10) === cardFor(S.q.f).answer;
     const turn = side === S.cur;
     if (!turn && !S.duo) return null;
     if (turn) pl.answered++;
