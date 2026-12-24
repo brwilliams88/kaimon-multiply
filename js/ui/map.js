@@ -23,6 +23,8 @@ import { regionSpecies } from '../core/game.js';
 import { hasArt, sceneSrc, gymSrc, mapSrc, fxSrc, uiImg, iconImg, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
 import { kaimonSrc, REAL_ART } from '../core/art.js';
 import { spinHTML, bindSpin } from './spin.js';
+import { rideFx } from './rideFx.js'; // foam, spray and mist on the ride to the Isle of X
+import { xStone } from './isleFx.js'; // the x stone, in 3D where the device can
 import { esc, signText, on, sheet, reducedMotion, say } from './dom.js';
 import { sfx } from '../core/sound.js';
 
@@ -210,7 +212,7 @@ export function regionSheet(p, key) {
   const s = regionState(p, key), { r, tag } = s;
   return {
     ...s, title: r.name, what: theFacts(r),
-    progress: s.top ? 'Every fact is a Star!' : `${s.count} of 10 facts at ${LEVEL_LABEL[s.next]}`,
+    progress: s.top ? 'Every fact is a Star!' : s.count || !s.frac ? `${s.count} of 10 facts at ${LEVEL_LABEL[s.next]}` : `On the way to ${LEVEL_LABEL[s.next]}`, // some facts are part of the way there: not "0 of 10"
     practice: s.on ? `Practice the ${tag}` : null,
     gymBtn: s.on && s.gym !== 'locked' ? (s.won ? 'Battle again' : 'Battle!') : null,
     gymLine: !s.on ? `The ${tag} are turned off. A grown-up can turn them on.`
@@ -582,7 +584,7 @@ function landHTML(p, L, id, { face = '', glow = false, markers = [] } = {}) {
   // A quest's bubble comes right after its region's button, so that is the keyboard order too.
   const quest = (key) => markers.filter((k) => regionKey(k.region) === key).map((k) => {
     const at = questSpot(L, id, key, [key === here ? pin : null]);
-    return `<button class="wm-quest" data-quest="${key}" style="${xy(at)};--s:${at.size}" aria-label="${esc(k.label)}"><span class="wm-quest-face">${k.face || ''}</span>${iconImg('quest', 40, 'wm-quest-ic')}</button>`;
+    return `<button class="wm-quest" data-quest="${key}" style="${xy(at)};--s:${at.size}" aria-label="${esc(k.label)}"><span class="wm-quest-face">${k.face || ''}</span>${k.quiet ? '' : iconImg('quest', 40, 'wm-quest-ic')}</button>`;
   }).join('');
   return `<div class="wm-land${m.row ? ' wm-rows' : ''}" data-land-spots="${id}" style="--hw:${m.w};--hh:${m.h};--drop:${m.drop};--fs:${m.fs}" role="group" aria-label="${LANDS.find((l) => l.id === id).name}"${id === land ? '' : ' inert'}>
       <span class="wm-peeks" aria-hidden="true">${peek}</span>
@@ -610,6 +612,7 @@ export const landsHTML = (p, L, opts = {}) => landHTML(p, L, 'mul', opts) + land
 //   region  a region key or save key ('d2')      face   a trainer's face, as HTML
 //   label   what a screen reader says, and the words on the region's sheet
 //   onTap   () what a tap does (Home calls it: for the bubble, and for the sheet's row)
+//   quiet   true: nothing to do there right now, so the face shows without the "!" bubble
 // Each is a little bubble with the face on that region's landmark, in its land's view.
 export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle = false, lift = false, markers = [] } = {}) {
   const land = currentLand(p), b = bridgeLine(L), css = cameraCSS(L, camera(L, 'land', land));
@@ -651,7 +654,7 @@ export function tabsHTML(p, { world = false } = {}) {
 // do: { practice(table), gym(table), boss(), tower() }
 // A quest's row at the top of its region's sheet (the same markers the map draws).
 export const questRowsHTML = (key, quests = []) => quests.map((k, i) => (regionKey(k.region) && regionKey(k.region) === regionKey(key)
-  ? `<button class="wms-quest" data-quest-row="${i}"><span class="wms-quest-face" aria-hidden="true">${k.face || ''}${iconImg('quest', 32, 'wms-quest-ic')}</span><strong>${esc(k.label)}</strong>${GO_ARROW}</button>` : '')).join('');
+  ? `<button class="wms-quest${k.quiet ? ' quiet' : ''}" data-quest-row="${i}"><span class="wms-quest-face" aria-hidden="true">${k.face || ''}${k.quiet ? '' : iconImg('quest', 32, 'wms-quest-ic')}</span><strong>${esc(k.label)}</strong>${GO_ARROW}</button>` : '')).join('');
 // quests: the markers from Home; the ones on this region get a row at the top.
 export function openSpot(p, key, act, { quests = [] } = {}) {
   const r = regionByKey(key), src = mapPic('spot', key);
@@ -685,8 +688,9 @@ export function openBridge(play, { ride = null } = {}) {
   const sh = sheet(`<div class="wms wms-bridge${ride ? ' has-ride' : ''}" style="${colors('legend')}"><div class="wms-top"><img class="wms-art" src="${src}" alt="" draggable="false"><span class="wm-sign wms-sign" aria-hidden="true">6 × <i>?</i> = 42</span></div>
     <h2>${BRIDGE.name}</h2><p class="wms-what">${BRIDGE.what}</p><p>${BRIDGE.line}</p>
     <button class="btn-chunky btn-primary wms-go" data-do="play">${BRIDGE.btn}</button>
-    ${ride ? `<div class="wms-ride"><img src="${fxSrc('bridgeon-ride')}" alt="" draggable="false"><div><strong>${isleNameHTML()}</strong><p>${ISLE.rideLine}</p></div><button class="btn-chunky" data-do="ride">${ISLE.ride}</button></div>` : ''}
-    <p class="wms-note">${art('ferry', 'wms-ferry')}<span>${BRIDGE.ferry}</span></p></div>`, { cls: 'wms-sheet', x: true });
+    ${ride ? `<div class="wms-ride"><span class="wms-ride-pic" aria-hidden="true"><img src="${fxSrc('bridgeon-ride')}" alt="" draggable="false">${xStone('wms-xstone')}</span><div><strong>${isleNameHTML()}</strong><p>${ISLE.rideLine}</p></div><button class="btn-chunky" data-do="ride">${ISLE.ride}</button></div>` : ''}
+    <p class="wms-note">${art('ferry', 'wms-ferry')}<span>${BRIDGE.ferry}</span></p></div>`, { cls: 'wms-sheet', x: true, onClose: () => spin.destroy() });
+  const spin = bindSpin(sh.el.querySelector('.wms-xstone .sp3'), { hello: true, tap: false }); // the x stone turns once to say hello
   on(sh.el, 'click', '[data-do]', (e, b) => { sh.close(); if (b.dataset.do === 'ride') ride(); else play(); });
 }
 
@@ -875,13 +879,14 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   const ride = (done) => {
     if (dead || trip || rowing) return;
     const rider = stage.querySelector('.wm-rider');
-    trip = oneRide(() => { clearTimeout(rideTimer); stage.classList.remove('ride'); trip = null; if (el.isConnected) done(); });
+    trip = oneRide(() => { clearTimeout(rideTimer); rideAir?.end(); rideAir = null; stage.classList.remove('ride'); trip = null; if (el.isConnected) done(); });
     if (!rider || reducedMotion()) return trip.end();
     show('world');
     stage.classList.add('ride');
+    rideAir = rideFx(stage, rider, RIDE_MS);
     rideTimer = setTimeout(() => trip?.end(), RIDE_MS + 80); // the animation's own end, even if the tab was hidden
   };
-  let rideTimer = 0;
+  let rideTimer = 0, rideAir = null;
 
   // Where a point of the screen is in the world.
   const worldPoint = (e) => {
@@ -970,6 +975,6 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   show(intro ? 'world' : 'land', land, { cut: true, opening: true });
   calm();
 
-  function destroy() { dead = true; clearTimeout(timer); clearTimeout(rideTimer); clearTimeout(rowTimer); clearTimeout(sayTimer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
+  function destroy() { dead = true; clearTimeout(timer); clearTimeout(rideTimer); rideAir?.end(); clearTimeout(rowTimer); clearTimeout(sayTimer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
   return { slideTo: (id) => { if (!rowing) show('land', id); }, sail, row, rowing: () => rowing, ride, refresh, world: () => { if (!rowing) show('world'); }, mode: () => mode, destroy };
 }

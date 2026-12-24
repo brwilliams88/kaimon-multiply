@@ -24,7 +24,8 @@ const { applySnapshot } = await import('../js/core/sync.js');
 const { applySystems, systemsSnap } = await import('../js/core/items.js');
 const { OLD_KINDS } = await import('../js/core/catchup.js');
 const { nextUp, suggestions } = await import('../js/core/nextup.js');
-const { nozomiPin, nozomiRow } = await import('../js/ui/nozomi.js');
+const { nozomiMarker } = await import('../js/ui/nozomi.js');
+const WM = await import('../js/ui/map.js');
 const { trophyCaseHTML } = await import('../js/ui/trophy.js');
 const { charLook, paintKey } = await import('../js/ui/avatars.js');
 const { trainerSrc, sceneSrc, sceneKey } = await import('../js/core/assets.js');
@@ -50,16 +51,54 @@ test('she sails over at 2 Dividia badges, and stays once she has been met', () =
   const p = trainer(1); p.tips = {};
   assert.equal(N.nozomiQuest(p).state, 'hidden');
   assert.equal(N.nozomiQuest(p).todo, false);
-  assert.equal(nozomiPin(p) + nozomiRow(p, 'd2'), '');
+  assert.equal(nozomiMarker(p), null);
   p.battles.champs[7] = 1; assert.equal(N.nozomiQuest(p).show, false, 'Multara badges are not Dividia badges');
   p.battles.champs.d9 = 1; assert.equal(N.nozomiQuest(p).state, 'new', 'any two will do');
-  assert.match(nozomiPin(p, '--x:1'), /data-nozomi style="--x:1".*nz-bang/);
-  assert.match(nozomiRow(p, 'd2'), /data-do="nozomi"/);
-  assert.equal(nozomiRow(p, 'd3'), '', 'only at her own harbor');
+  assert.deepEqual([nozomiMarker(p).region, nozomiMarker(p).label, nozomiMarker(p).quiet], ['d2', 'Nozomi needs a coach!', false]);
   A.tipDone(p, 'nz-hello'); assert.equal(N.nozomiQuest(p).state, 'lesson');
   p.battles.champs = {}; // a grown-up's surprise took the badges back
   assert.equal(N.nozomiQuest(p).state, 'lesson');
   assert.equal(N.nozomiQuest(null).state, 'hidden');
+});
+
+test('on the map she is one quest marker at Halfmoon Harbor, with words for every state', () => {
+  const p = trainer(), mark = (now) => { const m = nozomiMarker(p, now); return m && [m.region, m.label, m.quiet]; };
+  p.tips = {};
+  assert.deepEqual(mark(at(1)), ['d2', 'Nozomi needs a coach!', false]);
+  assert.match(nozomiMarker(p, at(1)).face, /assets\/trainers\/nozomi-swim\/face\.webp/); // her swim face
+  p.tips = { 'nz-hello': 1 };
+  assert.deepEqual(mark(at(1)), ['d2', 'Swim lesson 1 is ready', false]);
+  clock(at(1), () => N.passLesson(p, 1));
+  assert.deepEqual(mark(at(1, 13)), ['d2', 'Nozomi is resting', true]); // she can be visited, and there is no "!"
+  assert.deepEqual(mark(at(2)), ['d2', 'Swim lesson 2 is ready', false]);
+  clock(at(2), () => N.passLesson(p, 2)); clock(at(3), () => N.passLesson(p, 3));
+  assert.deepEqual(mark(at(3)), ['d2', 'Tag team with Nozomi!', false]);
+  clock(at(3), () => N.winFinale(p));
+  assert.deepEqual(mark(at(3)), ['d2', 'One more lap with Nozomi?', false]);
+  clock(at(3), () => N.finishLap(p));
+  assert.deepEqual(mark(at(3, 13)), ['d2', 'Say hi to Nozomi', true]);
+  assert.deepEqual(mark(at(4)), ['d2', 'One more lap with Nozomi?', false]);
+  assert.equal(nozomiMarker(null), null);
+  assert.equal(nozomiMarker(trainer(1) && Object.assign(trainer(1), { tips: {} })), null); // one Dividia badge: not here yet
+  // The map draws it through its quest hook: a bubble on the harbor and a row on the harbor's sheet.
+  const todo = { ...nozomiMarker(p, at(4)), onTap() {} }, quiet = { ...nozomiMarker(p, at(3, 13)), onTap() {} };
+  for (const L of Object.values(WM.LAYOUTS)) {
+    const html = WM.mapHTML({ ...p, land: 'div' }, L, { markers: [todo] });
+    assert.match(html, /<button class="wm-quest" data-quest="d2"[^>]*aria-label="One more lap with Nozomi\?"><span class="wm-quest-face"><img[^>]*nozomi-swim\/face\.webp[^>]*><\/span><img[^>]*icons\/quest\.webp/);
+    const calm = WM.mapHTML({ ...p, land: 'div' }, L, { markers: [quiet] });
+    assert.match(calm, /data-quest="d2"[^>]*aria-label="Say hi to Nozomi"/);
+    assert.doesNotMatch(calm, /icons\/quest\.webp/); // nothing to do: her face, no "!"
+  }
+  assert.match(WM.questRowsHTML('d2', [todo]), /class="wms-quest" data-quest-row="0".*quest\.webp.*<strong>One more lap with Nozomi\?<\/strong>/);
+  assert.match(WM.questRowsHTML('d2', [quiet]), /class="wms-quest quiet"/);
+  assert.doesNotMatch(WM.questRowsHTML('d2', [quiet]), /quest\.webp/);
+  assert.equal(WM.questRowsHTML('d3', [todo]), ''); // only at her own harbor
+  // Home's Next up never points at her: she is an extra for a trainer who looks around.
+  for (const t of [at(1), at(2), at(3), at(4)]) for (let turn = 0; turn < 4; turn++) {
+    const nu = clock(t, () => nextUp({ ...p, land: 'div' }, { turn, now: t }));
+    assert.doesNotMatch(JSON.stringify(nu), /nozomi|swim|nz:/i);
+  }
+  assert.ok(suggestions({ ...p, land: 'div' }).every((s) => !/nozomi|quest/.test(s.kind)));
 });
 
 test('one lesson a day, in order, by the trainer’s own midnight; the finale the same day as lesson 3', () => {

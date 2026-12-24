@@ -438,6 +438,49 @@ test('no ticket means you row: slow, a little funny, and nothing won or lost', a
   assert.match(css, /\.wm-stage\.row\.trip :is\(\.wm-sea, \.wm-world, \.wm-sky\) \{ animation-duration: 4s; \}/); // the same camera trip, at ROW.ms
 });
 
+test('Mossyshark follows the ferry: only an answered fare is a paid fare, and a row never counts', async () => {
+  const Mo = await import('../js/core/mossy.js'), { mossyCrossing } = await import('../js/ui/mossy.js');
+  const home = (await import('node:fs')).readFileSync(new URL('../js/ui/home.js', import.meta.url), 'utf8');
+  // The fare card's answer (right or wrong) pays the fare; that is the only place it is paid.
+  assert.equal((home.match(/payFare\(/g) || []).length, 1);
+  assert.match(home, /record: \(factId, ok, ms, xp\) => \{ used\(\); payFare\(p, to\); recordAnswer\(/);
+  // Skipping rows: no paid fare, no ferry, so nothing of Mossyshark's runs.
+  const sail = home.match(/\n\s*sail: \(paid\) => \{[^\n]*\n/)[0], row = sail.slice(0, sail.indexOf('else'));
+  assert.match(row, /=== 'row'\) map\.row\(/);
+  assert.doesNotMatch(row, /payFare|sailNow|mossy/i);
+  assert.match(sail, /else \{ used\(\); sailNow\(true\); \}/); // an answered fare sails as a paid crossing
+  assert.match(home, /const sailNow = \(paid = false\) => \{[^\n]*pickLand\(to, \{ sail: true \}\); mossyCrossing\(p, root\.querySelector\('\.wm-stage'\), \{ paid, up: \(\) => \{ keepPlace\(\); go\('mossy'\); \} \}\);/);
+  assert.match(home, /return sailNow\(\);/); // a later crossing the same day (no card) is not a paid one
+  assert.match(home, /teaseFare\(p, card\?\.el\);/);
+  // One paid fare a day each way, however often it is asked.
+  const p = fresh();
+  assert.equal(Mo.paidFares(p), 0);
+  Mo.payFare(p, 'div'); Mo.payFare(p, 'div');
+  assert.equal(Mo.paidFares(p), 1);
+  Mo.payFare(p, 'mul');
+  assert.equal(Mo.paidFares(p), 2);
+  // Ten paid fares: it is near. It comes up on a paid crossing only, never on a free one.
+  const q = fresh();
+  for (let d = 0; d < 5; d++) for (const to of ['mul', 'div']) Mo.payFare(q, to, Date.UTC(2026, 10, 2 + d, 20));
+  assert.equal(Mo.paidFares(q), Mo.FARES);
+  assert.equal(Mo.mossyNear(q), true);
+  const stage = { classList: { add() {}, remove() {} }, isConnected: false };
+  assert.equal(mossyCrossing(q, stage, { paid: false }), null);
+  assert.equal(mossyCrossing(q, stage, { paid: true }), 'up');
+  assert.equal(mossyCrossing(q, null, { paid: true }), null); // no map, nothing happens
+});
+
+test('a region part of the way to its medal says so, not 0 of 10', async () => {
+  const p = fresh();
+  assert.equal(M.regionSheet(p, 'm3').progress, '0 of 10 facts at Bronze'); // nothing tried yet
+  learn(p, 'm3', 1, 4); // four facts right on one day: none at Bronze yet (that takes two days)
+  assert.equal(M.regionSheet(p, 'm3').progress, 'On the way to Bronze');
+  learn(p, 'm3', 2, 4);
+  assert.equal(M.regionSheet(p, 'm3').progress, '4 of 10 facts at Bronze');
+  const home = (await import('node:fs')).readFileSync(new URL('../js/ui/home.js', import.meta.url), 'utf8');
+  assert.match(home, /<b>On the way<\/b> to \$\{LEVEL_LABEL\[lvl\]\}/); // Home's card says the same
+});
+
 test('a quest can stand on a place: a bubble on the map and a row in that place\'s sheet', () => {
   let taps = 0;
   const p = fresh(), marker = { region: 'd2', face: '<img src="face.webp" alt="">', label: 'Help Nozomi swim', onTap: () => taps++ };

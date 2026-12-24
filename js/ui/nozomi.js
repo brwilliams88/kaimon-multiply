@@ -38,19 +38,16 @@ const swimmer = (L) => `<img class="nz-swimmer" src="${fxSrc(`nozomi-swim-${L.n 
 const cove = (inside = '', cls = '') => `<div class="nz-cove ${cls}" style="${sceneAttr()}">${inside}</div>`;
 
 // ---------- the map ----------
-// For the map of Dividia (map.js): Nozomi's face at Halfmoon Harbor, and a "!" while there
-// is something to do. style: where it goes. '' while she is not there.
-export function nozomiPin(p, style = '') {
-  const q = nozomiQuest(p);
-  if (!q.show) return '';
-  return `<button class="nz-pin${q.todo ? ' todo' : ''}" data-nozomi style="${style}" aria-label="${SWIM.who} is at ${SWIM.place}.${q.todo ? ' She has something for you.' : ''}"><span>${faceOf()}</span>${q.todo ? iconImg('quest', 30, 'nz-bang') : ''}</button>`;
-}
-// For the region's sheet: a row with her face, a line and a button.
-export function nozomiRow(p, regionKey) {
-  const q = nozomiQuest(p);
-  if (!q.show || regionKey !== SWIM.region) return '';
-  const line = { new: 'She needs your help with something!', lesson: `Swim lesson ${q.n} is ready, Coach.`, rest: 'She is resting. Next lesson tomorrow!', finale: 'Trouble at the cove! Tag in!', done: q.lap ? 'One more lap?' : 'She swam today. See you tomorrow!' }[q.state];
-  return `<div class="nz-row"><span class="nz-row-face" aria-hidden="true">${faceOf()}</span><div><strong>${SWIM.who}</strong><p>${line}</p></div><button class="btn-chunky" data-do="nozomi">${q.todo ? 'Go see her' : 'Say hi'}</button></div>`;
+// For the map of Dividia: Nozomi at Halfmoon Harbor, as one quest marker (map.js draws it:
+// her face on the harbor, and a row at the top of the harbor's sheet). null while she is
+// not there. quiet: nothing to do right now, so her face shows without the "!" bubble.
+// Home adds what a tap does.
+export const MARKER_WORDS = { new: 'Nozomi needs a coach!', lesson: (n) => `Swim lesson ${n} is ready`, rest: 'Nozomi is resting', finale: 'Tag team with Nozomi!', lap: 'One more lap with Nozomi?', done: 'Say hi to Nozomi' };
+export function nozomiMarker(p, now = Date.now()) {
+  const q = nozomiQuest(p, now);
+  if (!q.show) return null;
+  const w = MARKER_WORDS, label = q.state === 'lesson' ? w.lesson(q.n) : q.state === 'done' ? (q.lap ? w.lap : w.done) : w[q.state];
+  return { region: SWIM.region, face: faceOf(), label, quiet: !q.todo };
 }
 
 // ---------- story beats ----------
