@@ -38,7 +38,7 @@ function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); retu
 function tally(p, start, n, facts, land) {
   const t0 = start.getTime(), t1 = addDays(start, n).getTime();
   const mine = FACTS[land];
-  let cards = 0, right = 0, ms = 0, days = 0, tallied = false;
+  let cards = 0, right = 0, ms = 0, days = 0, tallied = false, other = 0;
   const tb = {}, miss = {}, up = {};
   for (let i = 0; i < n; i++) {
     const r = (p.play || {})[dayKey(addDays(start, i))];
@@ -49,13 +49,14 @@ function tally(p, start, n, facts, land) {
     ms += m; cards += a; right += land === 'mul' ? r.c || 0 : own[1];
     if (land === 'mul' ? m > 0 || r.a : a) days++;
     if (r.t || r.td) tallied = true;
-    for (const [t, x] of Object.entries((land === 'mul' ? r.t : r.td) || {})) { const o = tb[t] || (tb[t] = [0, 0]); o[0] += x[0] || 0; o[1] += x[1] || 0; }
+    for (const [t, x] of Object.entries((land === 'mul' ? r.t : r.td) || {})) if (numberOf(t)) { const o = tb[t] || (tb[t] = [0, 0]); o[0] += x[0] || 0; o[1] += x[1] || 0; }
     for (const [f, k] of Object.entries(r.m || {})) if (mine.has(f) && k > 0) miss[f] = (miss[f] || 0) + Math.round(k);
+    if (land === 'mul') for (const f of Object.keys(r.m || {})) if (!mine.has(f)) other++; // misses in another land, which the card count includes
     for (const f of Object.keys(r.up || {})) up[f] = 1;
   }
   // Older saves have no per-fact tallies: count each fact last missed in the window once.
   if (!tallied) for (const [f, r] of Object.entries(facts)) if (mine.has(f) && r?.lastMiss >= t0 && r.lastMiss < t1) miss[f] = 1;
-  return { cards, right, acc: pct(right, cards), minutes: Math.round(ms / 60000), days, tallied, tb, miss, medals: Object.keys(up).length, up: Object.keys(up).filter((f) => mine.has(f)) };
+  return { cards, right, acc: pct(right, cards), minutes: Math.round(ms / 60000), days, tallied, tb, miss, other, medals: Object.keys(up).length, up: Object.keys(up).filter((f) => mine.has(f)) };
 }
 
 // Lifetime numbers for one table, from the fact records.
@@ -147,7 +148,7 @@ export function insights(p, { start, days = 7, now = Date.now(), period, land = 
     // Good news.
     if (cur.cards >= 20 && prev.cards >= 20 && cur.acc - prev.acc >= 5) add(cheers, { k: 'acc-up', pct: cur.acc, prev: prev.acc }, 40 + cur.acc - prev.acc);
     for (const m of moves) if (m.ch >= 10) add(cheers, { k: 'table-up', t: m.t, pct: m.pct, prev: m.prev }, 30 + m.ch);
-    if (cur.cards >= 20 && !totalMiss && cur.right >= cur.cards) add(cheers, { k: 'clean', n: cur.cards }, 45);
+    if (cur.cards >= 20 && !totalMiss && !cur.other) add(cheers, { k: 'clean', n: cur.cards }, 45);
     if (cur.days >= 5) add(cheers, { k: 'days', n: cur.days }, 30 + cur.days);
     if (cur.medals >= 3) add(cheers, { k: 'medals', n: cur.medals }, 28);
     if (prev.minutes > 0 && cur.minutes - prev.minutes >= 10) add(cheers, { k: 'more', n: cur.minutes, prev: prev.minutes }, 25);

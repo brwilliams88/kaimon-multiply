@@ -47,6 +47,9 @@ export function weekLabel(key) {
     : `${MONTHS[a.getMonth()]} ${a.getDate()} to ${MONTHS[b.getMonth()]} ${b.getDate()}`;
 }
 
+// The main lists are times tables only. Dividia has its own part (division), and anything
+// from a newer version stays out.
+const isFact = ([f]) => /^(10|[1-9])x(10|[1-9])$/.test(f);
 const pct = (right, all) => (all ? Math.round((right / all) * 100) : null);
 const species = (id) => { const s = byId(id); return s ? { id, num: s.num, art: s.art, name: s.name, type: s.type } : null; };
 
@@ -83,7 +86,7 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   for (const r of recs) for (const [t, x] of Object.entries(r.t || {})) {
     const o = tb[t] || (tb[t] = [0, 0]); o[0] += x[0] || 0; o[1] += x[1] || 0;
   }
-  const tables = Object.entries(tb).map(([t, [a, c]]) => ({ table: +t, answers: a, right: c, accuracy: pct(c, a) }))
+  const tables = Object.entries(tb).filter(([t]) => +t > 0).map(([t, [a, c]]) => ({ table: +t, answers: a, right: c, accuracy: pct(c, a) }))
     .filter((x) => x.answers > 0).sort((a, b) => a.table - b.table);
   // Dividia. The older fields (tables, strongest, trickiest, medals.facts) stay Multara
   // only, because the email script and older versions read them as times tables.
@@ -98,19 +101,18 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   // Misses per fact this week.
   const misses = {};
   for (const r of recs) for (const [f, n] of Object.entries(r.m || {})) misses[f] = (misses[f] || 0) + n;
-  const inLand = (land) => ([f]) => landOfFact(f) === land;
-  const isMul = inLand('mul'), isDiv = inLand('div');
+  const isDiv = ([f]) => landOfFact(f) === 'div';
   const allFacts = Object.entries(p.facts || {});
-  const facts = Object.fromEntries(allFacts.filter(isMul));
+  const facts = Object.fromEntries(allFacts.filter(isFact));
   const split = (f) => { const { a, b } = parseFactId(f); return { f, a, b }; };
   const worst = (x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'en', { numeric: true });
   let trickiest;
   if (tallied) {
-    trickiest = Object.entries(misses).filter(isMul).sort(worst)
+    trickiest = Object.entries(misses).filter(isFact).sort(worst)
       .slice(0, 5).map(([f, n]) => ({ ...split(f), misses: n }));
   } else {
     // Older saves: facts last missed this week, by how often they are missed overall.
-    trickiest = Object.entries(facts).filter(([, r]) => r.lastMiss && inWeek(r.lastMiss))
+    trickiest = Object.entries(facts).filter(isFact).filter(([, r]) => r.lastMiss && inWeek(r.lastMiss))
       .sort((x, y) => (y[1].a - y[1].c) / (y[1].a || 1) - (x[1].a - x[1].c) / (x[1].a || 1))
       .slice(0, 5).map(([f]) => ({ ...split(f), misses: null }));
   }
@@ -138,7 +140,7 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   }
   const medals = { bronze: 0, silver: 0, gold: 0, star: 0, facts: [] };
   for (const [f, lv] of Object.entries(reached)) medals[LEVEL_NAMES[lv]]++;
-  medals.facts = Object.entries(reached).filter(isMul).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'en', { numeric: true }))
+  medals.facts = Object.entries(reached).filter(isFact).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'en', { numeric: true }))
     .slice(0, 8).map(([f, lv]) => ({ ...split(f), level: LEVEL_NAMES[lv] }));
   medals.total = medals.bronze + medals.silver + medals.gold + medals.star;
 

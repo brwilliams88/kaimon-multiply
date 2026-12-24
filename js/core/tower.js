@@ -121,8 +121,8 @@ export function towerOpponent(p, n) {
 // for a floor's first win is not given here: towerCrystal() claims it with a keyed
 // 'got' event ('tower-N'), so it can only ever be given once, on any device.
 export function applyTowerBattle(p, d, t) {
-  const n = +d.tb;
-  if (!floorOf(n)) return;
+  if (d.tb == null) return;
+  const n = floorOf(d.tb) ? +d.tb : d.tb; // a floor from a newer version is saved too
   const T = p.tower || (p.tower = { floors: {} });
   const f = T.floors[n] || (T.floors[n] = { p: 0, w: 0 });
   f.p++;

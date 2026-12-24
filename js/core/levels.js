@@ -91,7 +91,8 @@ function rec(p, key) {
   return byG[g] || (byG[g] = { a: 0, e: 0, c: 0 });
 }
 // Not rounded: old answers count LEGACY times, and the sum must match a migrated save.
-const addXP = (p, key, x) => { if (key && x > 0 && byId(parseKey(key).id)) rec(p, key).e += x; };
+// A Kaimon from a newer version is saved too (roster() leaves it out until this version knows it).
+const addXP = (p, key, x) => { if (key && x > 0) rec(p, key).e += x; };
 
 // XP from one answer or one battle win. d.b: the Buddy, d.s: the rest of the battle team.
 // Events from before levels have no d.b: they count for the starter, at the old rate.
@@ -106,7 +107,7 @@ export function giveXP(p, d, x) {
 // Catches from before levels have no d.lv and start at the migration level.
 export function applyCatch(p, d) {
   const s = byId(d.n);
-  if (!s) return;
+  if (!s && (!d.n || d.lv == null)) return; // a Kaimon from a newer version always has its level
   const r = rec(p, keyOf(d.n, d.g | 0));
   r.c++;
   // The starter's old level lives in its old XP (legacyMons), so an old catch of it adds no start.
@@ -176,7 +177,7 @@ export function roster(p) {
   if (p.starter && byId(p.starter) && !own.has(starterKey(p))) own.set(starterKey(p), { a: 0, e: 0, c: 0 });
   // Evolutions only count from a Kaimon that exists.
   const into = new Map();
-  const edge = (k) => (own.has(k) || into.has(k)) && E[k] ? E[k] : null;
+  const edge = (k) => (own.has(k) || into.has(k)) && E[k] && byId(parseKey(E[k].to).id) ? E[k] : null;
   // Build edges in stage order so a chain (Kaizo > Kaizen > Kaizenith) resolves.
   const keys = new Set(own.keys());
   for (let pass = 0; pass < 4; pass++) {
@@ -247,7 +248,7 @@ export function buddyOf(p, R = roster(p)) {
   const picked = p.bud?.k ? resolve(R, p.bud.k) : null;
   const m = picked || resolve(R, starterKey(p)) || R.owned[0];
   if (m) return m;
-  const species = byId(p.starter || 'kaimo');
+  const species = byId(p.starter || 'kaimo') || byId('kaimo');
   return { key: starterKey(p), id: species.id, g: 0, species, ...levelInfo(0), stage: species.stage, evolveAt: species.evolveAt, retired: false, to: null, from: [] };
 }
 

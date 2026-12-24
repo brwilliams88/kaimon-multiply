@@ -4,6 +4,7 @@ import { coopSnap, mergeCoopSnap } from './coop.js'; // Times Two
 import { allProfiles, profileById, putProfile, newProfile, save, deviceId, syncState, setSyncState, deleteProfile, hiddenProfiles, unhideProfile } from './store.js';
 import { apply, emit, evolveReady } from './actions.js';
 import { mergeMonsSnap, monsSnap } from './levels.js';
+import { catchUp, needsCatchUp, stamp } from './catchup.js'; // after an update: what an older version read past
 import { mergeTowerSnap } from './tower.js'; import { mergeMegaSnap } from './megas.js'; // Hundred Tower and Mega hooks
 import { IS_PREVIEW, readOnlyCall } from './env.js'; // a test copy may read, never write
 import { systemsSnap, mergeSystems } from './items.js'; // [systems] items, quests, Lightning Round
@@ -12,7 +13,10 @@ import { SUP, surpriseSnap, mergeSurprises, mergeWins, gotCounts } from './surpr
 const URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
 const KEY = 'sb_publishable_6VwJkmR4SMSCs7WXQKjbnA_R0hK8OUW';
 
-let syncing = null;
+let syncing = null, syncingFor = 0;
+// Counts sign-ins and sign-outs, so work that started before one never writes after it.
+let session = 0;
+const startSession = (s) => { session++; setSyncState(s); };
 const listeners = new Set();
 export const onSyncChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const notify = () => listeners.forEach((fn) => { try { fn(status()); } catch {} });
@@ -60,7 +64,7 @@ export async function verifyCode(email, code, { existingOnly = false } = {}) {
   }
   const family = await familyOf(r.access_token);
   if (!family) throw new Error('Couldn\u2019t set up family sync for that email. Try again.');
-  setSyncState({ email: e, access: r.access_token, refresh: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
+  startSession({ email: e, access: r.access_token, refresh: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
   notify();
 }
 
@@ -75,7 +79,7 @@ export async function completeLinkSignIn() {
   try { email = JSON.parse(atob(access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch {}
   const family = await familyOf(access);
   if (!family) throw new Error('Couldn\u2019t set up family sync for that email. Try again.');
-  setSyncState({ email, access, refresh, exp: Date.now() + (+q.get('expires_in') || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
+  startSession({ email, access, refresh, exp: Date.now() + (+q.get('expires_in') || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
   notify();
   syncNow();
   return email;
@@ -105,7 +109,7 @@ export async function makerPass() { const access = await token(); const st = syn
 
 export function signOut() {
   adminCache = null;
-  setSyncState(null);
+  startSession(null);
   notify();
 }
 
@@ -113,7 +117,9 @@ async function token() {
   const s = syncState();
   if (!s) throw new Error('Not signed in');
   if (Date.now() < s.exp - 60000) return s.access;
+  const mine = session;
   const r = await api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh } });
+  if (mine !== session) throw new Error('Signed out');
   setSyncState({ ...s, access: r.access_token, refresh: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000 });
   return r.access_token;
 }
@@ -127,6 +133,9 @@ const profileRow = (p) => ({
 // Team and look each carry the time they were last changed, so the newest pick wins
 // on every device, even if another device saved some other setting later.
 const NOT_SETTINGS = new Set(['starter', 'look', 'team', 'lookAt', 'teamAt', 'setAt']);
+// Settings this version can change. Any other one belongs to a newer version: this device
+// never changes it, so the family's copy always wins and goes back up as it was.
+const MY_SETTINGS = new Set(['tables', 'sessionLength', 'fastMs', 'sound', 'voice', 'music', 'dailyLimit', 'quick', 'micMode', 'calm', 'reportOn', 'reportFrom', 'reportTo', 'reportSent']);
 function mergePicks(p, r, remoteNewer) {
   const st = r.settings || {};
   // Settings: the newest change to each one wins. Old rows without change times
@@ -134,9 +143,11 @@ function mergePicks(p, r, remoteNewer) {
   const rAt = st.setAt || {}, lAt = p.setAt || (p.setAt = {});
   for (const [k, v] of Object.entries(st)) {
     if (NOT_SETTINGS.has(k)) continue;
+    if (!MY_SETTINGS.has(k)) { p.settings[k] = v; continue; }
     const rt = rAt[k] || 0, lt = lAt[k] || 0;
     if (rt > lt || (!rt && !lt && remoteNewer)) { p.settings[k] = v; if (rt) lAt[k] = rt; }
   }
+  for (const [k, t] of Object.entries(rAt)) if (!MY_SETTINGS.has(k) && t > (lAt[k] || 0)) lAt[k] = t;
   for (const f of ['team', 'look']) {
     const rt = st[f + 'At'] || 0, lt = p[f + 'At'] || 0;
     if (rt > lt || (!rt && !lt && remoteNewer)) { if (st[f]) p[f] = st[f]; if (rt) p[f + 'At'] = rt; }
@@ -150,7 +161,7 @@ function profileFromRow(r) {
   p.updatedAt = r.updated_at;
   p.starter = (r.settings || {}).starter || 'kaimo';
   mergePicks(p, r, true);
-  return p;
+  return stamp(p); // its whole log is read by this version
 }
 
 // Delete a family trainer on every family device. Cannot be undone.
@@ -174,7 +185,7 @@ export async function addBackFromFamily(id) {
   let after = 0;
   for (;;) {
     const evs = await api(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&profile_id=eq.${encodeURIComponent(id)}&seq=gt.${after}&order=seq.asc&limit=1000`, { token: t });
-    for (const ev of evs) { after = ev.seq; applyRemote(p, ev); }
+    for (const ev of evs) { after = ev.seq; tryRemote(p, ev); }
     if (evs.length < 1000) break;
   }
   putProfile(p);
@@ -192,7 +203,7 @@ export async function copyFamilyHere() {
   const copies = new Map(rows.filter((r) => !r.deleted).map((r) => [r.id, profileFromRow(r)]));
   for (let after = 0; ;) {
     const evs = await api(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&seq=gt.${after}&order=seq.asc&limit=1000`, { token: t });
-    for (const ev of evs) { after = ev.seq; const p = copies.get(ev.profile_id); if (p) applyRemote(p, ev); }
+    for (const ev of evs) { after = ev.seq; const p = copies.get(ev.profile_id); if (p) tryRemote(p, ev); }
     if (evs.length < 1000) break;
   }
   for (const p of copies.values()) { p.family = false; p.outbox = []; putProfile(p); }
@@ -271,11 +282,55 @@ function applyRemote(p, ev) {
   else apply(p, ev);
 }
 
+// One event this version can't use must never stop the rest, or make the same page of
+// events count again on the next try. It stays in the family log.
+function tryRemote(p, ev) {
+  try { applyRemote(p, ev); } catch (e) { console.warn('Skipped an event', ev.id, e); }
+}
+
+// After an update: read each family trainer's whole log once and add what the older
+// version read past (catchup.js). Reads everything first, then applies in one go. If it
+// can't finish it waits before trying again (1 hour, then 2, 4, ... up to a day).
+// A trainer with nothing in this family's log (it belongs to another family) isn't marked
+// as caught up. It's asked about again only after new events have come in.
+const noLog = new Map();
+async function catchUpAll(call, t, me) {
+  const st = syncState(), mine = session;
+  const list = allProfiles().filter((p) => needsCatchUp(p) && noLog.get(p.id) !== session + ':' + st.lastSeq);
+  if (!list.length || Date.now() < (st.catchWait?.until || 0)) return;
+  try {
+    const logs = Object.fromEntries(list.map((p) => [p.id, []]));
+    const ids = list.map((p) => encodeURIComponent(p.id)).join(',');
+    for (let after = 0; ;) {
+      const rows = await call(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&profile_id=in.(${ids})&seq=gt.${after}&seq=lte.${st.lastSeq || 0}&order=seq.asc&limit=1000`, { token: t });
+      for (const r of rows) { after = r.seq; logs[r.profile_id]?.push(r); }
+      if (rows.length < 1000) break;
+    }
+    const opts = { cut: st.catchTo || 0, me, applyOne: applyRemote };
+    for (const p of list) if (!logs[p.id].length) noLog.set(p.id, session + ':' + st.lastSeq);
+    const now = list.filter((p) => logs[p.id].length && profileById(p.id) === p && p.family);
+    // Try it on copies first, so a slip can never leave a trainer half done.
+    for (const p of now) catchUp(JSON.parse(JSON.stringify(p)), logs[p.id], opts);
+    for (const p of now) catchUp(p, logs[p.id], opts);
+    setSyncState({ ...syncState(), catchTo: allProfiles().some(needsCatchUp) ? st.catchTo : undefined, catchWait: undefined });
+  } catch (e) {
+    if (mine !== session) throw e;
+    console.warn('Catch-up will try again later', e);
+    const n = (st.catchWait?.n || 0) + 1;
+    setSyncState({ ...syncState(), catchWait: { n, until: Date.now() + Math.min(24, 2 ** (n - 1)) * 3600000 } });
+  }
+}
+
 export function syncNow() {
   if (IS_PREVIEW) return Promise.resolve(false); // a test copy is its own: see copyFamilyHere
-  if (syncing) return syncing;
+  // A sync from before a sign-in stops by itself; then this one gets its turn.
+  if (syncing) return syncingFor === session ? syncing : syncing.then(() => syncNow());
   const s = syncState();
   if (!s || !navigator.onLine) return Promise.resolve(false);
+  const mine = syncingFor = session;
+  const check = () => { if (mine !== session) throw new Error('Signed out'); };
+  // Every answer from the server is dropped if someone signed out or in while it was coming.
+  const call = async (...a) => { const r = await api(...a); check(); return r; };
   syncing = (async () => {
     notify();
     try {
@@ -283,7 +338,7 @@ export function syncNow() {
       const me = deviceId();
 
       // 1. Profiles: newest edit wins.
-      const remote = await api('/rest/v1/profiles?select=*', { token: t });
+      const remote = await call('/rest/v1/profiles?select=*', { token: t });
       const remoteById = Object.fromEntries(remote.map((r) => [r.id, r]));
       // Trainers deleted everywhere disappear from this device too.
       for (const r of remote) if (r.deleted && profileById(r.id)?.family) deleteProfile(r.id);
@@ -294,7 +349,7 @@ export function syncNow() {
         if (!r || p.updatedAt > r.updated_at) toUpsert.push(profileRow(p));
       }
       if (toUpsert.length) {
-        await api('/rest/v1/profiles', { method: 'POST', body: toUpsert, token: t, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+        await call('/rest/v1/profiles', { method: 'POST', body: toUpsert, token: t, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
       }
       for (const r of remote) {
         if (r.deleted || hiddenProfiles()[r.id]) continue;
@@ -319,32 +374,40 @@ export function syncNow() {
           });
           p.outbox.splice(0, batch.length);
           save();
+          check();
         }
       }
 
-      // 3. Pull everyone else's events since last time.
+      // After an update, remember how far the older version had read (see step 5).
+      if (syncState().catchTo == null && allProfiles().some(needsCatchUp)) setSyncState({ ...syncState(), catchTo: syncState().lastSeq || 0 });
+
+      // 3. Pull everyone else's events since last time. The place is saved with each
+      // page, so a page is never counted twice if a later one doesn't arrive.
       let lastSeq = syncState().lastSeq || 0;
       for (;;) {
-        const rows = await api(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&seq=gt.${lastSeq}&order=seq.asc&limit=1000`, { token: t });
+        const rows = await call(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&seq=gt.${lastSeq}&order=seq.asc&limit=1000`, { token: t });
         for (const r of rows) {
           lastSeq = r.seq;
           if (r.device === me) continue;
           const p = profileById(r.profile_id);
-          if (p && p.family) applyRemote(p, r);
+          if (p && p.family) tryRemote(p, r);
         }
-        save();
+        setSyncState({ ...syncState(), lastSeq });
         if (rows.length < 1000) break;
       }
       // 4. Once per device: look again for surprises (k = 'sup'). A version of the game
       // from before surprises read past them without using them. Using one twice is safe.
       if (!syncState().supScan) {
-        const sups = await api('/rest/v1/events?select=id,seq,profile_id,device,t,k,d&k=eq.' + SUP + '&order=seq.asc&limit=200', { token: t });
-        for (const r of sups) { const p = profileById(r.profile_id); if (p && p.family) applyRemote(p, r); }
+        const sups = await call('/rest/v1/events?select=id,seq,profile_id,device,t,k,d&k=eq.' + SUP + '&order=seq.asc&limit=200', { token: t });
+        for (const r of sups) { const p = profileById(r.profile_id); if (p && p.family) tryRemote(p, r); }
         save();
       }
+      // 5. Once after an update.
+      await catchUpAll(call, t, me);
       setSyncState({ ...syncState(), lastSeq, lastSync: Date.now(), error: null, supScan: 1 });
       return true;
     } catch (e) {
+      if (mine !== session) return false; // signed out or in while this ran: leave the new session alone
       console.warn('Sync failed', e);
       const st = syncState();
       if (st) setSyncState({ ...st, error: e.message });
