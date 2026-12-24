@@ -6,6 +6,7 @@ import { allProfiles, setSetting, deviceId, syncState } from './store.js';
 import { weeklyReport, lastFullWeek, mondayOf } from './report.js';
 import { registerOutbox, outboxChanged } from './outbox.js';
 import { IS_PREVIEW } from './env.js';
+import { ownerPass } from './sync.js';
 
 // The web app URL from Deploy > Manage deployments in Apps Script. Empty means
 // the sender is not set up yet: Grown-ups then offers "Copy report" instead.
@@ -33,11 +34,41 @@ async function post(body, ms = 20000) {
   } finally { clearTimeout(timer); }
 }
 
+// The signed-in grown-up's own email. The 6-digit code already proved it is theirs, so the
+// mailer checks the short-lived sign-in pass with Supabase and needs no "say yes" email.
+// Returns null when that can't be done (someone else's email, signed out, a mailer from
+// before this): the usual "say yes" email goes out instead. The pass is never kept.
+async function askOwner(p, to) {
+  if (!syncState()?.refresh || cleanEmail(syncState().email) !== to) return null;
+  try {
+    const { email, access } = await ownerPass();
+    if (cleanEmail(email) !== to) return null;
+    const r = await post({ type: 'owner', to, trainer: p.name, pid: p.id, token: access });
+    return ['confirmed', 'stopped'].includes(r.state) ? r : null;
+  } catch { return null; }
+}
+// Emails from Family Save that got the "say yes" email because the mailer could not check
+// the pass. Tried again when a report is due. { trainer id: email }, this device only.
+const OWN = 'kaimon.ownerMail';
+const readOwn = () => { try { return JSON.parse(localStorage.getItem(OWN)) || {}; } catch { return {}; } };
+function setOwn(pid, to) { const o = readOwn(); if (to) o[pid] = to; else delete o[pid]; try { localStorage.setItem(OWN, JSON.stringify(o)); } catch { /* private mode */ } }
+async function retryOwner(p) {
+  const to = readOwn()[p.id];
+  if (!to) return;
+  if (!(p.settings.reportTo || []).includes(to) || await askOwner(p, to)) setOwn(p.id, null);
+}
+
 // A one-time "say yes" email to a new grown-up. Returns { state }.
 // With no internet the invite waits in a small outbox on this device and goes
 // out by itself when the device is back online: returns { state: 'queued' }.
-export async function invite(p, to, { resend = false } = {}) {
+// mine: the signed-in grown-up asked for the report, so their own email needs no "yes".
+export async function invite(p, to, { resend = false, mine = false } = {}) {
   const e = cleanEmail(to);
+  if (mine && senderReady()) {
+    const r = await askOwner(p, e);
+    if (r) return r;
+    setOwn(p.id, e);
+  }
   try {
     return await post({ type: 'invite', to: e, trainer: p.name, pid: p.id, ...(resend ? { resend: true } : {}) });
   } catch (err) {
@@ -69,7 +100,8 @@ export function flushMailOutbox() {
       // Trainer gone, or the email was taken off the list: nothing to send.
       if (!p || !(p.settings.reportTo || []).includes(x.to)) { writeOutbox(readOutbox().filter((y) => !(y.pid === x.pid && y.to === x.to))); continue; }
       try {
-        const r = await post({ type: 'invite', to: x.to, trainer: p.name, pid: p.id });
+        const r = (readOwn()[p.id] === x.to && await askOwner(p, x.to)) || await post({ type: 'invite', to: x.to, trainer: p.name, pid: p.id });
+        if (r.state === 'confirmed') setOwn(p.id, null);
         out.push({ pid: p.id, to: x.to, state: r.state || 'invited' });
       } catch (err) {
         if (err.message === 'offline' || err.message === 'timeout') break; // try again later
@@ -145,6 +177,7 @@ export async function autoSendReports({ imageFor, syncFirst } = {}) {
   const out = [];
   for (const p of due()) {
     const week = reportDue(p);
+    await retryOwner(p);
     tried.add(p.id + ':' + week);
     markTry(p.id);
     try {

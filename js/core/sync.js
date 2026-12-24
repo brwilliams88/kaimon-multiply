@@ -8,6 +8,7 @@ import { catchUp, needsCatchUp, stamp } from './catchup.js'; // after an update:
 import { mergeTowerSnap } from './tower.js'; import { mergeMegaSnap } from './megas.js'; // Hundred Tower and Mega hooks
 import { markOnlyHere } from './onlyHere.js'; import { IS_PREVIEW, readOnlyCall } from './env.js'; // a test copy may read, never write
 import { systemsSnap, mergeSystems } from './items.js'; // [systems] items, quests, Lightning Round
+import { SAVE_NAME } from './names.js';
 import { SUP, surpriseSnap, mergeSurprises, mergeWins, gotCounts } from './surprise.js'; // one-time surprises
 
 const URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
@@ -60,10 +61,10 @@ export async function verifyCode(email, code, { existingOnly = false } = {}) {
   const r = await api('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: e, token: code.trim() } });
   if (existingOnly || IS_PREVIEW) {
     const known = await api('/rest/v1/rpc/my_family', { method: 'POST', body: {}, token: r.access_token });
-    if (!known) throw new Error('That email isn\u2019t set up for family sync on this game. Use the email you sync with.');
+    if (!known) throw new Error(`Nothing is saved with that email yet. Use the email you picked for ${SAVE_NAME}.`);
   }
   const family = await familyOf(r.access_token);
-  if (!family) throw new Error('Couldn\u2019t set up family sync for that email. Try again.');
+  if (!family) throw new Error(`Couldn\u2019t set up ${SAVE_NAME} for that email. Try again.`);
   startSession({ email: e, access: r.access_token, refresh: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
   notify();
 }
@@ -78,7 +79,7 @@ export async function completeLinkSignIn() {
   let email = '';
   try { email = JSON.parse(atob(access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch {}
   const family = await familyOf(access);
-  if (!family) throw new Error('Couldn\u2019t set up family sync for that email. Try again.');
+  if (!family) throw new Error(`Couldn\u2019t set up ${SAVE_NAME} for that email. Try again.`);
   startSession({ email, access, refresh, exp: Date.now() + (+q.get('expires_in') || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
   notify();
   syncNow();
@@ -106,6 +107,10 @@ export async function makerSummary(days = 7) { return api('/rest/v1/rpc/usage_su
 // Hands the full dashboard (admin.html) a short-lived pass, so it opens without a second
 // sign-in. No refresh token goes along, so the two never trip over each other's sign-in.
 export async function makerPass() { const access = await token(); const st = syncState(); return { email: st.email, access, refresh: null, exp: st.exp }; }
+
+// For the report mailer: shows it that this grown-up's email is really theirs (mailer.js).
+// The pass is only read here, sent once and never saved anywhere else.
+export async function ownerPass() { const access = await token(); return { email: syncState()?.email || '', access }; }
 
 export function signOut() {
   adminCache = null;

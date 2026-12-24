@@ -2,6 +2,7 @@
 // (for example a parent's phone). Same two steps as Grown-ups: email, then code.
 import { requestCode, verifyCode, syncNow } from '../core/sync.js';
 import { sheet, toast, esc, kindError, busy, cleanCode, codeOk } from './dom.js';
+import { SAVE_BTN } from '../core/names.js';
 import { titleSrc, LOGO_MATH, uiImg, ballImg } from '../core/assets.js';
 
 export function familySignInSheet(onDone) {
@@ -11,7 +12,7 @@ export function familySignInSheet(onDone) {
   const box = sh.el.querySelector('[data-fs]');
   const draw = () => {
     box.innerHTML = !email ? `
-      <div class="fs-head">${uiImg('kaizo-wave', 'fs-kaizo')}<div><h2>Family sign-in</h2><p>Already using family sync on another device? Type the same grown-up's email and we'll send a code. New to family sync? A grown-up can turn it on in Grown-ups.</p></div></div>
+      <div class="fs-head">${uiImg('kaizo-wave', 'fs-kaizo')}<div><h2>Welcome back</h2><p>Type the grown-up's email you saved with, and we'll send a code. Not saved yet? On the device with the progress, open Grown-ups and tap <b>${SAVE_BTN}</b>.</p></div></div>
       <input class="field fs-field" type="email" autocomplete="email" placeholder="Grown-up's email" data-email>
       <div class="fs-actions"><button class="btn-chunky btn-primary btn-xl" data-send>${ballImg('capture', 'fs-ball')}Email me a code</button><button class="link-btn" data-close>Not now</button></div>`
     : `
@@ -39,7 +40,7 @@ export function familySignInSheet(onDone) {
       busy(t, 'Checking...', async () => { try {
         await verifyCode(email, code, { existingOnly: true });
         sh.close();
-        toast('Signed in. Looking for family trainers...');
+        toast('Signed in. Looking for your trainers...');
         await syncNow();
         onDone?.();
       } catch (err) { toast(/expired|invalid/i.test(err.message) ? 'That code didn\u2019t work. It may have expired. Send a new one.' : kindError(err)); } });

@@ -9,6 +9,7 @@
 // address itself is never kept or sent to us. Never emails, real names or
 // photos. Rows wait on the device and go out in small
 // batches when online. Off switch: setOn(false), saved as 'kaimon.analytics' = 'off'.
+import { SAVE_NAME } from './names.js';
 import { active, allProfiles } from './store.js';
 import { VERSION } from '../data/changelog.js';
 import { SHORT_TAG, SHORT_TEXT, dropTags } from './urls.js';
@@ -50,7 +51,7 @@ export function setOn(on) {
 
 // What Grown-ups can show under the switch.
 export const COLLECTED = [
-  'A random number for this device (not linked to your email or family sync)',
+  `A random number for this device (not linked to your email or ${SAVE_NAME})`,
   'Trainer names',
   'Kind of device and browser, and whether the game is installed',
   'Rough place: city, region and country (looked up once a day; the internet address is never kept)',

@@ -191,7 +191,7 @@ export function bindOfflinePanel(panel) {
   storageInfo().then((x) => { info = x; drawStore(); });
 }
 
-// One line for the family sync panel. Empty when there is nothing to say.
+// One line for the Save panel. Empty when there is nothing to say.
 export function pendingNote() {
   const n = pendingChanges();
   if (isOnline()) return '';

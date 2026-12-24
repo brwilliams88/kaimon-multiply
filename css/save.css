@@ -1,0 +1,118 @@
+/* Saving progress with an email: the panel in Grown-ups (js/ui/savePanel.js), the chip on
+   Home and Teacher K's card (js/ui/saveNudge.js), and the card in the 2.0 welcome. */
+
+/* ---------- the panel ---------- */
+.panel.sv:has(.sv-top) { padding: 0; gap: 0; overflow: hidden; box-shadow: 0 6px 0 var(--ink); }
+.sv.sv-first { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 860px; scroll-margin-top: calc(78px + var(--safe-t)); }
+.sv-top { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-bottom: 3px solid var(--ink); background: var(--sun); }
+.sv-top.ok { background: #BFEBC5; }
+.sv-top.wait { background: #FFE9B8; }
+.sv-top > div { min-width: 0; }
+.sv-kaizo { width: 92px; height: 92px; flex: none; object-fit: contain; }
+.sv-tag { display: inline-block; margin: 0 0 6px; padding: 1px 12px 2px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; }
+.panel .sv-top h2 { font-size: 27px; font-weight: 700; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+.sv-top > div > p:last-child:not(.sv-tag) { margin: 6px 0 0; font-size: 17px; font-weight: 500; line-height: 1.32; }
+.sv-mail { overflow-wrap: anywhere; }
+.sv-body { display: flex; flex-direction: column; gap: 16px; padding: 18px; }
+
+/* The three reasons. */
+.sv-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; text-align: left; }
+.sv-why li, .sv-with, .sv-tip { display: flex; align-items: center; gap: 12px; margin: 0; }
+.sv-ic { width: 50px; height: 50px; flex: none; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 16px; }
+.sv-ic svg { width: 34px; height: 34px; display: block; }
+.sv-why b, .sv-with b, .sv-tip b { font-weight: 700; }
+.sv-why b { display: block; font-size: 19px; line-height: 1.15; }
+.sv-why small, .sv-with small, .sv-tip small { display: block; font-size: 16px; line-height: 1.3; color: var(--ink-2); }
+
+/* Email, then the code. */
+.sv-form { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.sv-why + .sv-form { padding: 16px; border: 3px solid var(--ink); border-radius: 22px; background: #EAF5FF; }
+.sv-steps { display: flex; align-items: center; gap: 18px; margin: 0; }
+.sv-steps span { display: inline-flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 600; color: var(--ink-2); }
+.sv-steps span + span { position: relative; }
+.sv-steps span + span::before { content: ''; width: 16px; height: 3px; margin-left: -10px; border-radius: 3px; background: var(--ink); opacity: .35; }
+.sv-steps i { width: 30px; height: 30px; display: grid; place-items: center; border: 2.5px solid var(--ink); border-radius: 50%; background: #fff; color: var(--ink); font-style: normal; font-weight: 700; }
+.sv-steps .on { color: var(--ink); font-weight: 700; }
+.sv-steps .on i { background: var(--sun); }
+.sv-steps .done i { background: var(--grass); color: #fff; }
+.sv-steps svg { width: 18px; height: 18px; }
+.sv-label { font-size: 19px; font-weight: 700; margin-bottom: -6px; }
+.sv-form .field { font-size: 21px; min-height: 58px; }
+.sv-form .sv-code { font-size: 38px; max-width: none; letter-spacing: .24em; text-indent: .24em; }
+.sv-fine { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+.sv-fine a { color: #1E6FD9; font-weight: 600; white-space: nowrap; }
+.sv-center { text-align: center; text-wrap: balance; }
+.sv-go { width: 100%; font-size: 22px; line-height: 1.15; }
+.sv-go:disabled { opacity: .55; }
+.sv-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 14px; }
+.sv-quiet { align-self: center; min-height: 44px; }
+
+/* Chunky check boxes. The real box covers the picture of it. */
+.sv-box { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 17px; font-weight: 600; line-height: 1.25; cursor: pointer; }
+.sv-box input, .sv-pick input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.sv-box i, .sv-pick > i { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 10px; background: #fff; color: transparent; }
+.sv-box i svg, .sv-pick > i svg { width: 22px; height: 22px; }
+.sv-box input:checked + i, .sv-pick input:checked + i { background: var(--grass); color: #fff; }
+.sv-box input:focus-visible + i, .sv-pick:has(input:focus-visible) { outline: 4px solid #1E6FD9; outline-offset: 2px; }
+
+/* Trainers. */
+.sv-list { display: flex; flex-direction: column; gap: 10px; }
+.sv-who { border: 3px solid var(--ink); border-radius: 20px; background: #fff; }
+.sv-pick { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+.sv-pick:has(input:checked) { background: #E3F6E6; }
+.sv-line { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 10px; }
+.sv-face { width: 54px; height: 54px; flex: none; border: 3px solid var(--ink); border-radius: 50%; background: var(--sky); overflow: hidden; }
+.sv-face svg, .sv-face img { width: 100%; height: 100%; display: block; }
+.sv-name { flex: 1; min-width: 0; }
+.sv-name b { display: block; font-size: 20px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.sv-name small { display: block; font-size: 15px; line-height: 1.3; color: var(--ink-2); }
+.sv-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 12px 3px 8px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--grass); color: #fff; font-size: 16px; font-weight: 700; }
+.sv-badge svg { width: 18px; height: 18px; }
+.sv-badge.wait { padding-left: 12px; background: #FFE9B8; color: var(--ink); }
+.sv-out { border-style: dashed; border-color: #8793AB; background: #F5F8FC; }
+.sv-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; }
+.sv-row b { display: block; font-size: 17px; font-weight: 600; }
+.sv-row small { display: block; font-size: 15px; line-height: 1.3; color: var(--ink-2); overflow-wrap: anywhere; }
+.sv-in .sv-row { padding: 9px 14px 10px; border-top: 2px solid #DCE4EF; background: #F5FAFF; border-radius: 0 0 17px 17px; }
+.sv .sv-todo { color: var(--coral-ink); font-weight: 600; }
+.sv-news { padding: 0 14px; }
+.sv-with { flex-wrap: wrap; }
+.sv-with > span:nth-child(2) { flex: 1 1 200px; min-width: 0; font-size: 17px; line-height: 1.25; }
+.sv-tip { padding: 12px 14px; border-radius: 20px; background: #EAF5FF; }
+.sv-tip b { font-size: 17px; } .sv-tip small b { font-size: inherit; font-weight: 600; color: var(--ink); }
+.sv-more summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #123F8C; cursor: pointer; }
+.sv-more .btn-row { margin-top: 10px; }
+@media (min-width: 700px) {
+  .sv-top { padding: 20px 26px; gap: 20px; } .sv-kaizo { width: 116px; height: 116px; }
+  .panel .sv-top h2 { font-size: 32px; } .sv-top > div > p:last-child:not(.sv-tag) { font-size: 19px; }
+  .sv-body { padding: 24px 26px; gap: 20px; }
+  .sv-first .sv-why { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .sv-first .sv-why li { flex-direction: column; text-align: center; gap: 8px; }
+  .sv-why + .sv-form { padding: 22px; }
+}
+
+/* ---------- Home: "Not saved yet" by the name ---------- */
+.home-who { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.home-who .trainer-chip { flex: 0 1 auto; max-width: 100%; }
+.save-chip { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px 3px 6px; border: 2px solid var(--ink); border-radius: 99px; background: #FFF3C4; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.save-chip::after { content: ''; position: absolute; inset: -10px -6px; } /* a finger-size target */
+.save-chip svg { width: 20px; height: 20px; flex: none; }
+.save-chip:active { transform: translateY(2px); }
+
+/* ---------- a round's results: Teacher K asks ---------- */
+.save-ask { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 0 14px 0 0; background: #FFF8DC; overflow: hidden; }
+.save-ask-k { position: relative; min-height: 150px; background: #DDF1FF; border-right: 3px solid var(--ink); overflow: hidden; }
+.save-ask-k img { position: absolute; left: 50%; top: 8px; width: 270px; max-width: none; aspect-ratio: 1; object-fit: contain; translate: -50% 0; } /* head and shoulders, the rest below the card's edge */
+.save-ask > div { padding: 14px 0 16px; }
+.save-ask p { margin: 0 0 10px; font-size: 18px; line-height: 1.28; }
+.save-ask p b { display: block; font-size: 21px; font-weight: 700; }
+.save-ask-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.save-ask-btns .btn-chunky { min-height: 44px; padding: 6px 11px; }
+.save-ask-yes { background: var(--sun); }
+
+/* ---------- the card in the 2.0 welcome ---------- */
+.w2-save { display: grid; justify-items: center; gap: 16px; width: min(100%, 520px); max-height: 100%; padding: 18px; border: 3px solid var(--ink); border-radius: 28px; background: #fff; box-shadow: 0 6px 0 var(--ink); overflow-y: auto; }
+.w2-save .in2-tag { margin: 0; }
+.w2-save .btn-chunky { width: 100%; }
+@media (min-width: 700px) { .w2-save { padding: 26px; gap: 22px; } .w2-save .sv-why { gap: 18px; } .w2-save .sv-why b { font-size: 23px; } .w2-save .sv-why small { font-size: 19px; } .w2-save .sv-ic { width: 62px; height: 62px; } .w2-save .sv-ic svg { width: 42px; height: 42px; } }
+@media (max-height: 700px) { .w2-save { gap: 10px; padding: 12px 14px; } .w2-save .sv-why { gap: 8px; } .w2-save .sv-ic { width: 40px; height: 40px; border-radius: 13px; } .w2-save .sv-ic svg { width: 27px; height: 27px; } .w2-save .sv-why small { font-size: 14.5px; line-height: 1.2; } }

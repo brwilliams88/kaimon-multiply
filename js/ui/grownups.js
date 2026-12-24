@@ -3,6 +3,9 @@ import { touch, setSetting, setLand, switchProfile, hideProfile, hiddenProfiles 
 import { renameSheet } from './renameSheet.js';
 import { IS_PREVIEW } from '../core/env.js';
 import { previewPanel } from './previewPanel.js';
+import { bindSavePanel, saveLeads, freshSaveVisit } from './savePanel.js';
+import { noteCopied } from '../core/familySave.js';
+import { SAVE_NAME } from '../core/names.js';
 import { deleteEverywhere, addBackFromFamily } from '../core/sync.js';
 import { avatarSVG, trainerLook } from './avatars.js';
 import { dexCounts } from '../core/game.js';
@@ -18,7 +21,7 @@ import { COLLECTED, isOn as analyticsOn, setOn as setAnalytics, startAnalytics }
 import { lastDays, partsOfDay, usedToday } from '../core/playtime.js';
 import { bonusTime } from '../core/actions.js';
 import { active, save, exportBackup, deleteProfile, allProfiles, hasPin, setPin, checkPin, clearPin } from '../core/store.js';
-import { restoreBackup, status as syncStatus, requestCode, verifyCode, signOut, syncNow, joinFamily, leaveFamily, onSyncChange, ensureUpdates, setUpdates, amAdmin, amAdminCached, makerSummary, makerPass } from '../core/sync.js';
+import { restoreBackup, status as syncStatus, requestCode, verifyCode, syncNow, amAdmin, amAdminCached, makerSummary, makerPass } from '../core/sync.js';
 import { goodWorkStamp } from '../core/actions.js';
 import { factId, divId, factText, parseFactId, LEVEL_LABEL, trickFor } from '../core/facts.js';
 import { LANDS, currentLand, regionByKey, regionTag, regionsOf, saveKeyOf, tablesFor } from '../core/lands.js';
@@ -30,8 +33,7 @@ import { voiceSupported } from '../core/voice.js';
 import { CHANGELOG, VERSION } from '../data/changelog.js';
 import { esc, signText, on, sheet, toast, kindError, codeError, $, busy, cleanCode, codeOk, keyOf } from './dom.js';
 import { reportPanelHTML, bindReportPanel } from './reportPanel.js';
-import { offlineChipHTML, offlinePanelHTML, bindOfflinePanel, pendingNote, outboxPillHTML } from './offline.js';
-import { isOnline, onOfflineChange } from '../core/offline.js';
+import { offlineChipHTML, offlinePanelHTML, bindOfflinePanel, outboxPillHTML } from './offline.js';
 import { calmModeRow } from './lightning.js'; // [systems] Calm mode
 import { SHORT_TEXT } from '../core/urls.js';
 import { NAMES } from '../core/welcome2.js';
@@ -72,31 +74,33 @@ function runPinPad(root, go, title, sub, onDone, extra) {
 export function renderGrownups(root, go, params = {}) {
   // Opening Grown-ups starts on Progress (or the tab asked for).
   guTab = guTabs().some(([id]) => id === params.tab) ? params.tab : 'progress';
+  saveFirst = !!params.save || saveLeads();
+  freshSaveVisit();
   if (!hasPin()) {
     let first = null;
     const ask = (sub) => runPinPad(root, go, 'Set a parent PIN', sub, async (v) => {
       if (!first) { first = v; ask('Type the same 4 digits again.'); return; }
       if (v !== first) { first = null; toast('Those didn\u2019t match. Try again.'); ask('Choose 4 digits only grown-ups know.'); return; }
-      await setPin(v); unlockedUntil = Date.now() + 10 * 60 * 1000; toast('Parent PIN set'); renderGrownups(root, go, { tab: guTab });
+      await setPin(v); unlockedUntil = Date.now() + 10 * 60 * 1000; toast('Parent PIN set'); renderGrownups(root, go, { ...params, tab: guTab });
     });
-    ask('Choose 4 digits only grown-ups know. It guards settings and the Good Work Stamp.');
+    ask(params.save ? 'First, choose 4 digits only grown-ups know. Then save your progress.' : 'Choose 4 digits only grown-ups know. It guards settings and the Good Work Stamp.');
     return;
   }
   if (Date.now() > unlockedUntil) {
-    runPinPad(root, go, 'Grown-ups only', 'Enter the parent PIN.', async (v) => {
-      if (await checkPin(v)) { unlockedUntil = Date.now() + 10 * 60 * 1000; renderGrownups(root, go, { tab: guTab }); }
+    runPinPad(root, go, 'Grown-ups only', params.save ? 'Enter the parent PIN, then save your progress.' : 'Enter the parent PIN.', async (v) => {
+      if (await checkPin(v)) { unlockedUntil = Date.now() + 10 * 60 * 1000; renderGrownups(root, go, { ...params, tab: guTab }); }
       else { toast('That PIN isn\u2019t right.'); }
     }, '<button class="link-btn" data-forgot>Forgot the PIN?</button>');
-    on(root, 'click', '[data-forgot]', () => forgotPin(root, go));
+    on(root, 'click', '[data-forgot]', () => forgotPin(root, go, params));
     return;
   }
   renderMain(root, go);
 }
 
-function forgotPin(root, go) {
+function forgotPin(root, go, params) {
   const st = syncStatus();
   const sh = sheet(`<h2>Reset the parent PIN</h2>
-    <p>${st.signedIn ? `We'll email a sign-in code to ${esc(st.email)}.` : 'Type the email you use for family sync and we\u2019ll send a code. No family sync? Clearing this site\u2019s data in the browser settings also resets the PIN, but erases progress on this device.'}</p>
+    <p>${st.signedIn ? `We'll email a sign-in code to ${esc(st.email)}.` : `Type the email you use for ${SAVE_NAME} and we\u2019ll send a code. No ${SAVE_NAME}? Clearing this site\u2019s data in the browser settings also resets the PIN, but erases progress on this device.`}</p>
     <input class="field" type="email" placeholder="Grown-up's email" value="${esc(st.email || '')}" ${st.signedIn ? 'readonly' : ''} data-email>
     <button class="btn-chunky" data-send>Send code</button>
     <input class="field code-field" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Code" data-code>
@@ -108,7 +112,7 @@ function forgotPin(root, go) {
   sh.el.querySelector('[data-verify]').addEventListener('click', (e) => busy(e.currentTarget, 'Checking...', async () => {
     const code = cleanCode(sh.el.querySelector('[data-code]').value);
     if (!codeOk(code)) return toast('Type the code from the email.');
-    try { await verifyCode(email(), code, { existingOnly: true }); clearPin(); sh.close(); toast('PIN cleared. Choose a new one.'); renderGrownups(root, go, { tab: guTab }); }
+    try { await verifyCode(email(), code, { existingOnly: true }); clearPin(); sh.close(); toast('PIN cleared. Choose a new one.'); renderGrownups(root, go, { ...params, tab: guTab }); }
     catch (err) { toast(kindError(err)); }
   }));
 }
@@ -359,19 +363,20 @@ const GU_TABS = [['progress', 'Progress'], ['settings', 'Settings'], ['family', 
 const MAKER_IC = '<svg class="gu-maker-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="8" rx="1.2" fill="currentColor"/><rect x="10" y="7" width="4" height="13" rx="1.2" fill="currentColor"/><rect x="17" y="3" width="4" height="17" rx="1.2" fill="currentColor"/></svg>';
 const guTabs = () => (amAdminCached() ? [...GU_TABS, ['maker', 'Maker']] : GU_TABS);
 let guTab = 'progress'; // the open tab, kept while the app is open
+let saveFirst = false;  // the Save panel leads on this visit, and stays there to say "Saved"
 
 // Redraws (after a rename, a new daily limit, a sync change...) keep the grown-up's
 // place: the scroll spot, open sections, the fact picked in the grid, typed text and focus.
 function renderMain(root, go) {
   if (!root.querySelector('.grownups')) return drawMain(root, go);
   const y = window.scrollY;
-  const open = [...root.querySelectorAll('details')].map((d) => d.open);
+  const open = [...root.querySelectorAll('details:not(.sv-more)')].map((d) => d.open);
   const fact = root.querySelector('.tg-grid [data-fact].sel')?.dataset.fact;
   const typed = [...root.querySelectorAll('input[type=text], input[type=email], input:not([type]), textarea')]
     .filter((i) => i.value !== i.defaultValue).map((i) => [keyOf(i), i.value]).filter(([k]) => k);
   const f = document.activeElement && root.contains(document.activeElement) ? keyOf(document.activeElement) : null;
   root = drawMain(root, go);
-  root.querySelectorAll('details').forEach((d, i) => { if (open[i] !== undefined && d.open !== open[i]) d.open = open[i]; });
+  root.querySelectorAll('details:not(.sv-more)').forEach((d, i) => { if (open[i] !== undefined && d.open !== open[i]) d.open = open[i]; });
   if (fact) root.querySelector(`.tg-grid [data-fact="${fact}"]`)?.click();
   typed.forEach(([k, v]) => { const i = root.querySelector(k); if (i && i.value === i.defaultValue) i.value = v; });
   if (f) root.querySelector(f)?.focus({ preventScroll: true });
@@ -485,7 +490,7 @@ function drawMain(root, go) {
             <div class="tm${x.id === p.id ? ' on' : ''}">
               <button class="tm-main" data-tm-switch="${x.id}" aria-label="Show ${esc(x.name)}">
                 <span class="tm-av">${avatarSVG(trainerLook(x))}</span>
-                <span class="tm-text"><strong>${esc(x.name)}</strong><small><span class="trow-tag ${x.family ? 'fam' : ''}">${x.family ? 'Synced with family' : 'This device only'}</span> ${dexCounts(x).caught} caught · ${x.stats.answers} answers</small></span>
+                <span class="tm-text"><strong>${esc(x.name)}</strong><small><span class="trow-tag ${x.family ? 'fam' : ''}">${x.family ? SAVE_NAME : 'This device only'}</span> ${dexCounts(x).caught} caught · ${x.stats.answers} answers</small></span>
                 ${x.id === p.id ? '<span class="tm-viewing">Viewing</span>' : ''}
               </button>
               <div class="tm-actions">
@@ -495,7 +500,7 @@ function drawMain(root, go) {
             </div>`).join('')}
           </div>
           ${Object.keys(hiddenProfiles()).length && syncStatus().signedIn ? `<div class="tm-hidden"><p class="step-title">Family trainers removed from this device</p>${Object.entries(hiddenProfiles()).map(([id, name]) => `<div class="row"><span>${esc(name)}</span><button class="btn-chunky btn-sm" data-tm-addback="${id}">Add back</button></div>`).join('')}</div>` : ''}
-          <p class="note">Friends play as guests. Their progress stays on this device and is never uploaded. A backup code is a safety net for a guest trainer.</p>
+          <p class="note">A trainer you don't save stays on this device and is never uploaded. That's right for a friend who plays as a guest. A backup code is another way to keep a copy.</p>
           <div class="btn-row">
             <button class="btn-chunky" data-backup>Copy ${esc(p.name)}'s backup code</button>
             <button class="btn-chunky" data-restore>Restore from code</button>
@@ -510,7 +515,7 @@ function drawMain(root, go) {
           </div>
         </div>` : ''}
 
-        <div class="panel" data-syncpanel></div>
+        <div class="panel sv" data-syncpanel></div>
 
         <div class="panel wr-panel" data-wrpanel>${reportPanelHTML(p)}</div>
       </div>
@@ -547,7 +552,7 @@ function drawMain(root, go) {
           <p class="step-title">Mic</p>
           <p class="note">Mic mode only listens while a card is waiting for an answer, and stops as soon as it hears a number. It turns off by itself after 2 minutes without a spoken answer, when the app is closed or hidden, and when your child leaves practice or a battle. Speech goes to the device's own speech service (Apple on iPhone and iPad, Google in Chrome) to turn it into a number. Kaimon never records or saves audio.</p>
           <p class="step-title">Progress</p>
-          <p class="note">Guest trainers stay on this device. Family trainers sync only within your family. Weekly reports are built on the device and the summary is not kept on a server.</p>
+          <p class="note">Guest trainers stay on this device. Trainers in ${SAVE_NAME} are kept only for your family. Weekly reports are built on the device and the summary is not kept on a server.</p>
           <label class="row"><span>Usage counts<small class="row-note">Helps the maker see how many kids play and what to fix. No emails, real names or photos. Off stops it on this device and forgets the random number.</small></span><input type="checkbox" class="switch" data-analytics ${analyticsOn() ? 'checked' : ''} aria-label="Usage counts"></label>
           <details class="gu-collect"><summary>What we collect</summary><ul>${COLLECTED.map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="note">Usage counts are totals, like rounds and minutes played. Fact levels, the Kaidex and backup codes are never sent this way. <a href="privacy.html" target="_blank" rel="noopener">Full privacy page</a></p></details>
         </div>
@@ -562,11 +567,13 @@ function drawMain(root, go) {
       </div>
     </section>`;
 
+  let placeSave = null;
   on(root, 'click', '[data-back]', () => go('home'));
   const showTab = (id, focus) => {
     guTab = id;
     root.querySelectorAll('[data-gu-tab]').forEach((t) => { const sel = t.dataset.guTab === id; t.setAttribute('aria-selected', sel); t.tabIndex = sel ? 0 : -1; if (sel && focus) t.focus(); });
     root.querySelectorAll('[data-gu-pane]').forEach((pane) => { pane.hidden = pane.dataset.guPane !== id; });
+    placeSave?.();
     const bar = root.querySelector('.gu-tabs');
     if (bar && bar.getBoundingClientRect().top < 0) window.scrollTo(0, window.scrollY + bar.getBoundingClientRect().top - 8);
   };
@@ -616,97 +623,17 @@ function drawMain(root, go) {
   bindReportPanel(root.querySelector('[data-wrpanel]'), p);
   bindOfflinePanel(root.querySelector('[data-offpanel]'));
 
-  const syncPanel = root.querySelector('[data-syncpanel]');
-  let pendingEmail = '';
-  let wantNews = false;
-  let newsOn = true;
-  const drawSync = () => {
-    if (IS_PREVIEW) return; // a test copy has its own panel (previewPanel.js)
-    const st = syncStatus();
-    const check = (done) => `<span class="step-check ${done ? 'done' : ''}" aria-hidden="true">${done ? '✓' : ''}</span>`;
-    const step1 = st.signedIn ? `
-      <div class="step done">${check(true)}<div class="step-body">
-        <p class="step-title">1. This device is signed in</p>
-        <p class="note">As <strong>${esc(st.email)}</strong>. ${st.busy ? 'Syncing now...' : st.lastSync ? 'Last synced ' + new Date(st.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : 'Not synced yet.'}${st.error && isOnline() ? ' Last problem: ' + esc(kindError(st.error)) : ''}</p>
-        ${pendingNote() ? `<p class="sync-wait" data-syncwait>${esc(pendingNote())}</p>` : ''}
-        <div class="btn-row"><button class="btn-chunky btn-sm" data-syncnow ${isOnline() ? '' : 'disabled'}>Sync now</button><button class="btn-chunky btn-sm" data-signout>Sign out on this device</button></div>
-        <label class="trow news-row"><span class="sync-who"><span class="trow-name">News emails</span><small>News about Kaimon games: weekly for the first few weeks after launch, then about once a month. On unless you turn it off.</small></span><input type="checkbox" class="switch" data-newsrow ${newsOn ? 'checked' : ''} aria-label="News emails"></label>
-      </div></div>`
-    : pendingEmail ? `
-      <div class="step">${check(false)}<div class="step-body">
-        <p class="step-title">1. Type the code from the email</p>
-        <p class="note sent-ok">Code sent to <strong>${esc(pendingEmail)}</strong>. It can take a minute. Not there? Check Spam.</p>
-        <input class="field code-field" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Code" data-code>
-        <div class="btn-row"><button class="btn-chunky btn-primary" data-verify>Sign in</button><button class="btn-chunky btn-sm" data-resend>Send a new code</button><button class="link-btn" data-change>Use a different email</button></div>
-      </div></div>`
-    : `
-      <div class="step">${check(false)}<div class="step-body">
-        <p class="step-title">1. Sign in this device</p>
-        <p class="note">Use a grown-up's email, and the same one on every device you want to sync: phones, tablets, Chromebooks. We'll email a code to type here. Your email is only used to sign in.</p>
-        <input class="field" type="email" autocomplete="email" placeholder="Grown-up's email" data-email>
-        <label class="news-opt"><input type="checkbox" data-news checked> <span>Email me news about Kaimon games: weekly for the first few weeks after launch, then about once a month. Uncheck to skip. Every news email has an unsubscribe button.</span></label>
-        <button class="btn-chunky btn-primary" data-send>Email me a code</button>
-      </div></div>`;
-    const people = allProfiles();
-    const step2 = `
-      <div class="step ${st.signedIn ? '' : 'off'}">${check(st.signedIn && people.some((x) => x.family))}<div class="step-body">
-        <p class="step-title">2. Choose who syncs</p>
-        <p class="note">${st.signedIn ? 'Synced trainers show up on every signed-in family device, with the same progress.' : 'After signing in, pick the family trainers to sync.'}</p>
-        ${st.signedIn ? `<div class="trainer-rows">${people.map((x) => `<label class="trow sync-row"><span class="sync-who"><span class="trow-name">${esc(x.name)}</span><span class="trow-tag ${x.family ? 'fam' : ''}">${x.family ? 'Synced' : 'This device only'}</span></span><input type="checkbox" class="switch" data-fam="${x.id}" ${x.family ? 'checked' : ''} aria-label="Sync ${esc(x.name)} with family"></label>`).join('')}</div>` : ''}
-      </div></div>`;
-    // Keep what the grown-up already typed when the panel redraws (sync status, going online).
-    const typed = {};
-    syncPanel.querySelectorAll('[data-email], [data-code]').forEach((i) => { typed[i.hasAttribute('data-email') ? 'email' : 'code'] = i.value; });
-    const news = syncPanel.querySelector('[data-news]');
-    syncPanel.innerHTML = `<h2>Family sync</h2>${step1}${step2}`;
-    const em = syncPanel.querySelector('[data-email]'), cd = syncPanel.querySelector('[data-code]'), nw = syncPanel.querySelector('[data-news]');
-    if (em && typed.email) em.value = typed.email;
-    if (cd && typed.code) cd.value = typed.code;
-    if (nw && news) nw.checked = news.checked;
+  // Saving with an email comes first while someone here is not saved (savePanel.js). It moves
+  // along between Progress and Family, so it is the first thing on both.
+  const savePanel = root.querySelector('[data-syncpanel]'), saveHome = document.createComment('save');
+  savePanel.before(saveHome);
+  placeSave = () => {
+    const first = saveFirst && (guTab === 'family' || (guTab === 'progress' && !IS_PREVIEW));
+    savePanel.classList.toggle('sv-first', first);
+    if (first) { const pane = root.querySelector(`[data-gu-pane="${guTab}"]`); if (pane.firstElementChild !== savePanel) pane.prepend(savePanel); } else saveHome.after(savePanel);
   };
-  if (IS_PREVIEW) previewPanel(syncPanel, () => renderMain(root, go)); else drawSync();
-  if (!IS_PREVIEW && syncStatus().signedIn && isOnline()) ensureUpdates().then((v) => { if (v !== newsOn) { newsOn = v; if (!syncPanel.contains(document.activeElement)) drawSync(); } }).catch(() => {});
-  on(root, 'change', '[data-newsrow]', async (e, el) => {
-    const want = el.checked;
-    try { await setUpdates(want); newsOn = want; toast(want ? 'News emails on. Thanks!' : 'News emails off. Your email is off the list.'); }
-    catch { el.checked = !want; toast('Couldn\u2019t reach the server. Check the internet and try again.'); }
-  });
-  const off = onSyncChange(() => { if (document.body.contains(syncPanel)) { if (!syncPanel.contains(document.activeElement)) drawSync(); } else off(); });
-  const offNet = onOfflineChange((kind) => { if (kind !== 'net') return; if (document.body.contains(syncPanel)) { if (!syncPanel.contains(document.activeElement)) drawSync(); } else offNet(); });
-  const send = (email, btn) => busy(btn, 'Sending...', async () => {
-    if (!isOnline()) { toast('No internet right now. Connect to sign in.'); return; }
-    try { await requestCode(email); pendingEmail = email.trim().toLowerCase(); drawSync(); syncPanel.querySelector('[data-code]')?.focus(); toast('Code sent. Check your email.'); }
-    catch (e) { toast(/rate|seconds/i.test(e.message) ? 'Please wait a minute before asking for another code.' : kindError(e)); }
-  });
-  on(root, 'click', '[data-send]', (e, btn) => {
-    const email = root.querySelector('[data-email]').value;
-    if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Type a grown-up\u2019s email first.'); return; }
-    wantNews = !!root.querySelector('[data-news]')?.checked;
-    send(email, btn);
-  });
-  on(root, 'click', '[data-resend]', (e, btn) => send(pendingEmail, btn));
-  on(root, 'click', '[data-change]', () => { const was = pendingEmail; pendingEmail = ''; drawSync(); const e = syncPanel.querySelector('[data-email]'); if (e) e.value = was; });
-  on(root, 'click', '[data-verify]', (e, btn) => busy(btn, 'Checking...', async () => {
-    const code = cleanCode(root.querySelector('[data-code]').value);
-    if (!codeOk(code)) { toast('Type the code from the email.'); return; }
-    try {
-      await verifyCode(pendingEmail, code);
-      pendingEmail = '';
-      try { await setUpdates(wantNews); newsOn = wantNews; } catch {}
-      toast('Signed in. Looking for family trainers...');
-      await syncNow();
-      renderMain(root, go);
-    } catch (err) { toast(/expired|invalid/i.test(err.message) ? 'That code didn\u2019t work. It may have expired. Send a new one.' : kindError(err)); }
-  }));
-  on(root, 'click', '[data-syncnow]', (e, btn) => busy(btn, 'Syncing...', async () => { const ok = await syncNow(); toast(ok ? 'Synced' : 'Couldn\u2019t sync right now. Check the internet.'); }));
-  on(root, 'click', '[data-signout]', () => { signOut(); renderMain(root, go); });
-  on(root, 'change', '[data-fam]', (e, el) => {
-    const x = allProfiles().find((y) => y.id === el.dataset.fam);
-    if (!x) return;
-    if (el.checked && !x.family) { joinFamily(x); toast(`${x.name} now syncs with the family.`); }
-    else if (!el.checked && x.family) { leaveFamily(x); toast(`${x.name} now stays on this device only.`); }
-    renderMain(root, go);
-  });
+  placeSave();
+  if (IS_PREVIEW) previewPanel(savePanel, () => renderMain(root, go)); else bindSavePanel(savePanel, { redraw: () => renderMain(document.getElementById('app'), go) });
   on(root, 'click', '[data-stamp]', () => {
     const sh = sheet(`<h2>Good Work Stamp for ${esc(p.name)}</h2>
       <p>What was it for?</p>
@@ -742,6 +669,7 @@ function drawMain(root, go) {
   bindProgress(root.querySelector('[data-progress]'), p, go);
   on(root, 'click', '[data-backup]', async () => {
     const code = exportBackup();
+    noteCopied(active());
     try { await navigator.clipboard.writeText(code); toast('Backup code copied. Paste it somewhere safe.'); }
     catch { sheet(`<h2>Backup code</h2><textarea class="field code" readonly>${code}</textarea><div class="sheet-actions"><button class="btn-chunky" data-close>Done</button></div>`); }
   });
@@ -778,7 +706,7 @@ function drawMain(root, go) {
       sh.el.querySelector('[data-do]').addEventListener('click', () => { deleteProfile(x.id); sh.close(); toast(`${x.name} deleted`); after(); });
       return;
     }
-    const sh = sheet(`<h2>${esc(x.name)} syncs with your family</h2>
+    const sh = sheet(`<h2>${esc(x.name)} is in ${SAVE_NAME}</h2>
       <div class="del-choice"><button class="btn-chunky" data-hide><strong>Remove from this device</strong><small>${esc(x.name)} stays on your other family devices. You can add them back here later.</small></button>
       <button class="btn-chunky btn-danger-soft" data-everywhere><strong>Delete everywhere</strong><small>Removes ${esc(x.name)} and all their progress from every family device. Can't be undone.</small></button></div>
       <div class="sheet-actions"><button class="btn-chunky" data-close>Cancel</button></div>`);

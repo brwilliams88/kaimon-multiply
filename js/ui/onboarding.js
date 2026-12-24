@@ -15,17 +15,18 @@ import { wantsFirstGame } from './firstGame.js';
 import { openFeedback } from './feedback.js';
 import { betaNoteDue, betaNoteShown } from '../core/classBeta.js';
 import { NAMES } from '../core/welcome2.js';
+import { SAVE_BTN, SAVE_NAME, SIGN_IN_LINE } from '../core/names.js';
 
 export function renderWelcome(root, go) {
   const profiles = allProfiles();
   const st = syncStatus();
   const hasFamily = profiles.some((p) => p.family);
-  // Family sync: a small quiet line under Play (the email lives in Grown-ups). The
+  // Family Save: a small quiet line under Play (the email lives in Grown-ups). The
   // how-to note shows only while a signed-in family device has no family trainers yet.
   const famFoot = st.signedIn
-    ? `<div class="fam-foot${st.busy ? ' busy' : ''}" role="status"><p class="fam-status">${cloudIcon()}<span>Family sync on</span>${st.busy ? '<span class="fam-busy">Looking for trainers...</span>' : ''}</p>
-      ${!hasFamily && !st.busy ? '<p class="fam-help">No family trainers yet. On your child\'s device, open Grown-ups and turn on <strong>Sync with family</strong>.</p>' : ''}</div>`
-    : '<button class="link-btn fam-signin" data-famsignin>Family device? Sign in for family sync</button>';
+    ? `<div class="fam-foot${st.busy ? ' busy' : ''}" role="status"><p class="fam-status">${cloudIcon()}<span>${SAVE_NAME} on</span>${st.busy ? '<span class="fam-busy">Looking for trainers...</span>' : ''}</p>
+      ${!hasFamily && !st.busy ? `<p class="fam-help">No saved trainers yet. On your child's device, open Grown-ups and tap <strong>${SAVE_BTN}</strong>.</p>` : ''}</div>`
+    : `<button class="link-btn fam-signin" data-famsignin>${SIGN_IN_LINE}</button>`;
   // The last trainer used on this device starts selected (and centered), so one tap on Play goes in.
   const lastId = active()?.id;
   const start = Math.max(0, profiles.findIndex((p) => p.id === lastId));
@@ -49,7 +50,7 @@ export function renderWelcome(root, go) {
             ${profiles.map((p, i) => `<div class="who-card${i === start ? ' sel' : ''}" data-id="${p.id}" data-i="${i}" style="--i:${i}" role="radio" tabindex="${i === start ? 0 : -1}" aria-label="${esc(p.name)}. ${dexCounts(p).caught} Kaimon caught.${p.family ? ' Family trainer.' : ''}${p.id === lastId && profiles.length > 1 ? ' Last played.' : ''}" aria-checked="${i === start}">
               ${p.id === lastId && profiles.length > 1 ? '<span class="who-last" aria-hidden="true">Last played</span>' : ''}
               <span class="who-av">${avatarSVG(trainerLook(p))}</span>
-              <span class="who-text"><span class="who-name">${esc(p.name)}</span><span class="who-meta">${p.family ? `<span class="who-fam" title="Family sync">${cloudIcon()}</span>` : ''}${dexCounts(p).caught} caught</span></span>
+              <span class="who-text"><span class="who-name">${esc(p.name)}</span><span class="who-meta">${p.family ? `<span class="who-fam" title="${SAVE_NAME}">${cloudIcon()}</span>` : ''}${dexCounts(p).caught} caught</span></span>
             </div>`).join('')}
             <button class="who-card who-new" data-new data-i="${profiles.length}" style="--i:${profiles.length}" aria-label="New trainer">
               <span class="who-av who-plus">${plusIcon()}</span>

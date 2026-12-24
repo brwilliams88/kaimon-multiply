@@ -3,11 +3,13 @@
  *
  * A Google Apps Script web app, run by the Kaimon Gmail account. The game posts
  * JSON here. The email itself is always built here from numbers, never from
- * HTML sent by a device, and it only goes to grown-ups who said yes.
+ * HTML sent by a device, and it only goes to grown-ups who said yes, or who
+ * saved the trainer with that same email and proved it with a sign-in code.
  * See README.md in this folder for how to deploy it.
  *
  * Requests (POST, JSON in a text/plain body):
  *   { type: 'invite', to, trainer, pid, device }   one "say yes" email
+ *   { type: 'owner', to, trainer, pid, device, token }  the signed-in grown-up's own email: no "say yes" needed
  *   { type: 'status', to: [..], pid, device }       who said yes
  *   { type: 'report', to: [..], trainer, pid, device, week, test, report, image }
  *   { type: 'feedback', kind, text, stars, name, from, version, where, os, browser, place, device }  to the maker
@@ -18,6 +20,7 @@
  *   i:<email>          last yes email (time) t:<token>        a yes link waiting
  *   w:<pid>|<week>     weekly report sent    n:<day>:<device> emails today
  *   g:<day>            emails today, all     secret           signs stop links
+ *   o:<day>:<device>   owner checks today
  */
 
 var APP_URL = 'https://brwilliams88.github.io/kaimon-multiply/';
@@ -38,6 +41,12 @@ var IMAGE_MAX_BYTES = 140000; // trainer picture (PNG)
 var BODY_MAX = 400000;
 var FEEDBACK_DEVICE_DAILY = 5; // feedback notes a device can send per day
 var FEEDBACK_MAX = 2000;       // characters
+var OWNER_DEVICE_DAILY = 30;   // sign-in checks a device can ask for per day
+// What saving with an email is called (the same as SAVE_NAME in js/core/names.js). News.gs uses it too.
+var SAVE_NAME = 'Family Save';
+// The game's sign-in server. The key is public, the same one the game uses.
+var SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
+var SB_KEY = 'sb_publishable_6VwJkmR4SMSCs7WXQKjbnA_R0hK8OUW';
 
 // ---------------------------------------------------------------- web app
 
@@ -48,6 +57,7 @@ function doPost(e) {
     if (raw.length > BODY_MAX) throw new Error('too-big');
     var b = JSON.parse(raw || '{}');
     if (b.type === 'invite') out = invite_(b);
+    else if (b.type === 'owner') out = owner_(b);
     else if (b.type === 'status') out = status_(b);
     else if (b.type === 'report') out = report_(b);
     else if (b.type === 'feedback') out = feedback_(b);
@@ -74,7 +84,7 @@ function doGet(e) {
       : { title: 'This link has run out', body: 'Ask the grown-up who added you to tap Resend in Kaimon\u2019s Grown-ups area.' });
   }
   if (q.a === 'stop' && q.e && q.p && q.s) {
-    return page_({ title: 'Stop weekly reports?', body: 'You won\u2019t get Kaimon Math weekly reports for this trainer anymore.', button: 'Stop these emails', call: 'stopReports', arg: [q.e, q.p, q.s].join('\n'), done: 'Done. No more weekly reports will come for this trainer.' });
+    return page_({ title: 'Stop weekly reports?', body: 'You won\u2019t get Kaimon Math weekly reports for this trainer anymore. Saved progress stays saved.', button: 'Stop the weekly report', call: 'stopReports', arg: [q.e, q.p, q.s].join('\n'), done: 'Done. No more weekly reports will come for this trainer.' });
   }
   return page_({ title: 'Kaimon Math', body: 'Times tables and division practice with Kaimon. <a href="' + APP_URL + '">Open the game</a>.' });
 }
@@ -272,6 +282,38 @@ function invite_(b) {
   return { ok: true, state: send.state, sent: !!send.token, wait: send.wait || null };
 }
 
+// The grown-up who saved this trainer, asking for the report at their own email. The
+// app sends its short-lived sign-in pass. Supabase says whose pass it is, and it has to
+// be this same email. A person who tapped Stop stays stopped.
+// The pass is used for this one question. It is never saved, logged or sent back.
+function owner_(b) {
+  var to = cleanEmail_(b.to), pid = b.pid, device = b.device, pass = String(b.token || '');
+  if (!to || !validPid_(pid) || !validDevice_(device) || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(pass) || pass.length > 4000) return { ok: false, error: 'bad-request' };
+  var ok = locked_(function (P) {
+    tidy_(P);
+    var k = 'o:' + day_() + ':' + device, n = +P.getProperty(k) || 0;
+    if (n >= OWNER_DEVICE_DAILY) return false;
+    P.setProperty(k, String(n + 1));
+    return true;
+  });
+  if (!ok) return { ok: false, error: 'daily-limit' };
+  if (passEmail_(pass) !== to) return { ok: false, error: 'not-owner' };
+  return locked_(function (P) {
+    if (P.getProperty('x:' + to + '|' + pid)) return { ok: true, state: 'stopped' };
+    if (!P.getProperty('c:' + to + '|' + pid)) P.setProperty('c:' + to + '|' + pid, String(Date.now()));
+    return { ok: true, state: 'confirmed' };
+  });
+}
+// The confirmed email a sign-in pass belongs to, or '' for a bad or old one.
+function passEmail_(pass) {
+  try {
+    var r = UrlFetchApp.fetch(SB_URL + '/auth/v1/user', { method: 'get', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + pass }, muteHttpExceptions: true, followRedirects: false });
+    if (r.getResponseCode() !== 200) return '';
+    var u = JSON.parse(r.getContentText()) || {};
+    return u.email_confirmed_at || u.confirmed_at ? cleanEmail_(u.email) : '';
+  } catch (e) { return ''; } // no console.error here: nothing about the pass goes in a log
+}
+
 function status_(b) {
   var list = cleanList_(b.to), pid = b.pid;
   if (!validPid_(pid)) return { ok: false, error: 'bad-request' };
@@ -312,7 +354,7 @@ function report_(b) {
       to: email,
       subject: (test ? 'Test: ' : '') + possessive_(d.trainer) + ' weekly report: ' + d.label,
       htmlBody: html,
-      body: reportText_(d) + '\n\nStop these emails: ' + stop,
+      body: reportText_(d) + '\n\nStop ' + possessive_(d.trainer) + ' weekly report: ' + stop,
       name: 'Kaimon Math',
     };
     if (img) msg.inlineImages = { trainer: img };
@@ -352,7 +394,7 @@ function tidy_(P) {
   var all = P.getProperties();
   Object.keys(all).forEach(function (k) {
     var v = all[k];
-    if (/^(n|g|gi|f|ir):/.test(k) && k.indexOf(day) < 0) P.deleteProperty(k);
+    if (/^(n|g|gi|f|ir|o):/.test(k) && k.indexOf(day) < 0) P.deleteProperty(k);
     else if (k.indexOf('t:') === 0) { try { if (now - JSON.parse(v).at > TOKEN_DAYS * 86400000) P.deleteProperty(k); } catch (e) { P.deleteProperty(k); } }
     else if (/^(w|i):/.test(k) && now - (+v || 0) > 60 * 86400000) P.deleteProperty(k);
   });
@@ -862,8 +904,8 @@ function renderReportEmail_(d, opt) {
 
   // Footer
   rows.push('<tr><td align="center" style="padding:18px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';">'
-    + 'You get this because a grown-up added you in Kaimon Math\u2019s Grown-ups area, and you said yes.<br>'
-    + (opt.stopUrl ? '<a href="' + esc_(opt.stopUrl) + '" style="color:' + INK2 + ';">Stop these emails</a> &middot; ' : '')
+    + 'You get this because you saved ' + esc_(possessive_(d.trainer)) + ' progress with this email, or said yes when a grown-up added you.<br>'
+    + (opt.stopUrl ? '<a href="' + esc_(opt.stopUrl) + '" style="color:' + INK2 + ';">Stop ' + esc_(possessive_(d.trainer)) + ' weekly report</a> &middot; ' : '')
     + '<a href="' + app + '" style="color:' + INK2 + ';">brwilliams88.github.io/kaimon-multiply</a></td></tr>');
 
   return shell_(possessive_(d.trainer) + ' weekly report',

@@ -2,6 +2,8 @@
 // lost if the app were removed from this device. Tested in tests/welcome2.test.mjs.
 // Nothing here is sent or synced. What it remembers stays in localStorage on this device.
 
+import { SAVE_NAME } from './names.js';
+
 // The game's name, in one place: every screen reads it from here (static pages and the
 // email scripts spell it out). The welcome also says the old one.
 export const NAMES = { now: 'Kaimon Math', was: 'Kaimon Multiply', short: 'Kaimon' };
@@ -85,5 +87,5 @@ export const needsPin = ({ hasPin, unlocked }) => !!hasPin && !unlocked;
 export const listNames = (a) => (a.length < 2 ? a[0] || '' : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 export function lossText(t) {
   const also = t.friends.length ? ` Times Two friends too: ${listNames(t.friends)}.` : '';
-  return { bag: 'This device has more balls or items than your family sync.', marked: 'Some play may be saved only on this device. Family sync can’t bring it all back.', unproven: 'We couldn’t check that everything is in your family sync.', device: 'Saved only on this device.', signedout: 'A family trainer, but this device is signed out of family sync.', waiting: 'Some play is still waiting to go to your family.', stamps: 'Good Work Stamp notes and photos are saved only on this device.' }[t.why] + also;
+  return { bag: `This device has more balls or items than your ${SAVE_NAME}.`, marked: `Some play may be saved only on this device. ${SAVE_NAME} can’t bring it all back.`, unproven: `We couldn’t check that everything is in your ${SAVE_NAME}.`, device: 'Saved only on this device.', signedout: `In ${SAVE_NAME}, but this device is signed out of it.`, waiting: `Some play is still on its way to your ${SAVE_NAME}.`, stamps: 'Good Work Stamp notes and photos are saved only on this device.' }[t.why] + also;
 }
