@@ -201,6 +201,11 @@ export function importBackup(code) {
   const p = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
   if (!p || !p.id || !p.facts) throw new Error('That backup code is not valid.');
   state.profiles[p.id] = migrate(p);
+  // p.back: ids of events this trainer already holds that can still come down from the
+  // family log under another device's name (sync.js). In a code, that is all the play that
+  // was waiting to go up. Without this it would count twice after signing in. It is never
+  // sent. Codes from versions before 2.0 have no p.back, only the waiting play.
+  if (p.outbox.length) p.back = [...new Set([...(p.back || []), ...p.outbox.map((e) => e.id)])];
   state.activeId = p.id;
   save();
   return p;

@@ -11,11 +11,14 @@ import { backupSig } from './welcome2.js';
 const SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
 const KEY = 'sb_publishable_6VwJkmR4SMSCs7WXQKjbnA_R0hK8OUW';
 
-// Everything that only ever goes up, by name.
+// Everything to compare, by name. Balls, items and crystals go down too when they are used,
+// but a new device uses the same events, so it ends up with the same number.
 export function countsOf(p) {
   const out = {}, put = (k, n) => { if (n) out[k] = n; };
   for (const k of ['answers', 'correct', 'sessions', 'catches', 'stars']) put(k, p.stats?.[k]);
   put('battles', p.battles?.played);
+  for (const [k, n] of Object.entries(p.balls || {})) put(`ball ${k}`, n);
+  for (const [k, n] of Object.entries(p.items || {})) put(`item ${k}`, n);
   const part = (at, x) => {
     for (const [f, r] of Object.entries(x.facts || {})) put(`${at}fact ${f}`, r.a);
     for (const [n, e] of Object.entries(x.dex || {})) { put(`${at}caught ${n}`, e.caught); put(`${at}shiny ${n}`, e.shiny); }
@@ -25,26 +28,22 @@ export function countsOf(p) {
   return out;
 }
 
-// What a new device counts from the whole log. As in sync.js: the first snapshot is added,
-// and from a later one the bigger count wins.
-export function countsFromLog(events) {
-  let total = {}, first = true;
-  let part = newProfile('', 0, 'check');
-  const close = () => { for (const [k, n] of Object.entries(countsOf(part))) total[k] = k.startsWith('pal ') && !/ (fact|caught|shiny) /.test(k) ? 1 : (total[k] || 0) + n; part = newProfile('', 0, 'check'); };
+// What a new device counts from the whole log, built the same way (sync.js profileFromRow).
+export function countsFromLog(events, like = {}) {
+  const p = newProfile('', 0, 'check');
+  Object.assign(p, { starter: like.starter || 'kaimo', createdAt: like.createdAt || p.createdAt, settings: { ...p.settings, ...like.settings } });
   for (const ev of events) {
-    try {
-      if (ev.k !== 'snap') { apply(part, ev); continue; }
-      if (first) { first = false; applySnapshot(part, ev.d); continue; }
-      close();
-      const snap = newProfile('', 0, 'check');
-      applySnapshot(snap, ev.d);
-      for (const [k, n] of Object.entries(countsOf(snap))) total[k] = Math.max(total[k] || 0, n);
-    } catch { /* one odd event: a new device skips it too */ }
+    try { if (ev.k === 'snap') applySnapshot(p, ev.d); else apply(p, ev); } catch { /* one odd event: a new device skips it too */ }
   }
-  close();
-  return total;
+  return countsOf(p);
 }
-export const surplus = (p, events) => { const log = countsFromLog(events); return Object.entries(countsOf(p)).filter(([k, n]) => n > (log[k] || 0)).map(([k]) => k); };
+// More than one snapshot means an older version switched this trainer off and on. From a
+// second one a new device takes the bigger count of each thing and no balls or items, so
+// play that was only in it can hide behind play from another device. Counts can't prove
+// that, so such a log never proves anything.
+export const resent = (events) => events.filter((e) => e.k === 'snap').length > 1;
+// What this device holds more of than its log would bring back.
+export const surplus = (p, events) => { const log = countsFromLog(events, p); return Object.entries(countsOf(p)).filter(([k, n]) => n > (log[k] || 0)).map(([k]) => k); };
 
 // Checks these trainers. Returns { id: what the trainer held when it was proven }, for the
 // ones that are all in the log. One with more here than there is marked for good.
@@ -70,7 +69,7 @@ export async function proveInLog(ids) {
     }
     const p = profileById(id);
     if (!p?.family || p.outbox.length || backupSig(p) !== was) continue; // play went up or came in meanwhile: ask again
-    if (surplus(p, events).length) markOnlyHere(id, 'short'); else proven[id] = backupSig(p);
+    if (resent(events)) markOnlyHere(id, 'resent'); else if (surplus(p, events).length) markOnlyHere(id, 'short'); else proven[id] = backupSig(p);
   }
   return proven;
 }
