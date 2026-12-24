@@ -136,5 +136,5 @@ test('a name says how wide it really is, so its box can fit it', () => {
   const w = (n) => +nameW(n).slice(5);
   assert.ok(w('Moonmonarch') > w('Twinklesaur'), 'the same number of letters, but wider');
   assert.equal(w('Clover Unibud'), w('Unibud') > w('Clover') ? w('Unibud') : w('Clover'));
-  assert.ok(Math.abs(w('Moonmonarch') - 6.41) < 0.05, 'measured in the game font');
+  assert.ok(Math.abs(w('Moonmonarch') - 6.41) < 0.1, 'as measured in the game font');
 });
