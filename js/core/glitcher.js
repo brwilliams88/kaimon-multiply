@@ -33,14 +33,16 @@ export const lastMet = (p) => Object.keys(p?.got || {}).map((k) => KEY.exec(k)?.
 export const anyBadge = (p) => Object.values(p?.battles?.champs || {}).some(Boolean);
 export const glitcherCaught = (p) => !!p?.dex?.[GLITCHER]?.caught;
 // Right answers since the day he was last met (all of them if he never was).
-export function rightSince(p) {
-  const day = lastMet(p);
+// A meeting saved under a clock set far ahead must not hide him until that date: a day that
+// has not come yet counts as today.
+export function rightSince(p, now = Date.now()) {
+  const met = lastMet(p), t = today(now), day = met && met > t ? t : met;
   return day ? Object.entries(p.play || {}).reduce((n, [d, r]) => n + (d > day ? r.c || 0 : 0), 0) : p.stats?.correct || 0;
 }
 export function glitcherChance(p, now = Date.now()) {
   if (!p || !anyBadge(p) || claimed(p, metKey(today(now)))) return 0;
   if (IS_PREVIEW && String(p.id).startsWith('test-glitch-')) return 1; // the test trainer (testTrainers.js)
-  return Math.min(CHANCE.top, rightSince(p) / CHANCE.ramp) * (glitcherCaught(p) ? CHANCE.again : 1);
+  return Math.min(CHANCE.top, rightSince(p, now) / CHANCE.ramp) * (glitcherCaught(p) ? CHANCE.again : 1);
 }
 // Is he on this card? It never rolls when he can't be.
 export function glitchesIn(p, r = Math.random, now = Date.now()) {
