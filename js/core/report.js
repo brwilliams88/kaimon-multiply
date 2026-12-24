@@ -1,7 +1,8 @@
 // Weekly report for grown-ups: a plain summary of one Sunday to Saturday week in
 // local time. Pure functions of the trainer's saved progress, so every family
 // device builds the same report. Used by the Grown-ups panel and the email.
-import { SPECIES, byId, canJoin } from '../data/creatures.js';
+import { byId } from '../data/creatures.js';
+import { dexCounts } from './game.js';
 import { regionByKey, numberOf, regionTag, landOfFact } from './lands.js';
 import { parseFactId, factText, factTextFull } from './facts.js';
 import { insights, tipText, headLine, talkText, heartText, TALK_TIP } from './insights.js';
@@ -156,7 +157,7 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
     .sort((a, b) => b.n - a.n || a.num - b.num).slice(0, 8);
   const newEntries = Object.entries(dex).filter(([, e]) => e.caught && e.first && inWeek(e.first))
     .map(([id]) => species(id)).filter(Boolean).sort((a, b) => a.num - b.num);
-  const dexAll = SPECIES.filter(canJoin), dexCaught = dexAll.filter((s) => dex[s.id]?.caught).length;
+  const dexN = dexCounts(p);
 
   const battles = { played: 0, won: 0 };
   let bestStreak = 0;
@@ -185,7 +186,7 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
     caught,
     caughtList,
     newEntries,
-    dex: { caught: dexCaught, total: dexAll.length },
+    dex: { caught: dexN.caught, total: dexN.total },
     battles,
     bestStreak,
     // null until the trainer divides this week.

@@ -122,7 +122,7 @@ export function renderKaidex(root, go) {
   let R = roster(p), bk = buddyOf(p, R).key; // levels on the cards, and which one is the Buddy
   const shinyTotal = Object.values(p.dex).reduce((t, x) => t + (x.shiny || 0), 0);
   const listOf = (f) => SPECIES.filter((s) => dexVisible(p, s)).filter(FILTERS.find((x) => x.f === f).test);
-  const doneOf = (f) => { const l = listOf(f); return l.length && l.every((s) => dexState(p, s.id, R) === 'caught'); };
+  const doneOf = (f) => { const n = dexCounts(p, listOf(f)); return n.total > 0 && n.caught === n.total; };
   root.innerHTML = `
     <section class="screen kaidex binder-screen">
       <header class="topbar">
@@ -152,8 +152,8 @@ export function renderKaidex(root, go) {
     const list = listOf(filter);
     const fx = FILTERS.find((x) => x.f === filter);
     root.querySelector('.bh-title').textContent = fx.title;
-    const caughtHere = list.filter((s) => dexState(p, s.id, R) === 'caught').length;
-    root.querySelector('.bh-count').innerHTML = `<strong>${caughtHere}</strong> of ${list.length}`;
+    const here = dexCounts(p, list); // Boss Papa's own Kaimon have a page but can't be caught, so they don't count
+    root.querySelector('.bh-count').innerHTML = `<strong>${here.caught}</strong> of ${here.total}`;
     const pages = [];
     for (let i = 0; i < Math.max(1, list.length); i += per()) pages.push(list.slice(i, i + per()));
     while (pages.length % L.pages) pages.push([]);
