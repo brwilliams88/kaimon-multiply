@@ -51,13 +51,14 @@ const { myTeam } = await import('../js/core/battle.js');
 const { weeklyReport, reportText } = await import('../js/core/report.js');
 const { bagRows } = await import('../js/core/extras.js');
 const { byId } = await import('../js/data/creatures.js');
+const { levelOf } = await import('../js/core/facts.js');
 
 const T0 = Date.now() - 3600000;
 let n = 0;
 const other = (k, d, pid = 'pKai') => ({ id: 'dad-' + n++, profile_id: pid, device: 'dad', t: T0 + n, k, d });
 const push = (...evs) => evs.forEach((e) => db.events.push({ ...e, seq: db.events.length + 1 }));
 const copy = (x) => JSON.parse(JSON.stringify(x));
-const make = () => { const p = store.newProfile('Kai', 0, 'pKai'); p.starter = 'kaimo'; p.family = true; p.mons = {}; return p; };
+const make = () => { const p = store.newProfile('Kai', 0, 'pKai'); p.starter = 'kaimo'; p.family = true; p.readTo = 0; p.mons = {}; return p; };
 const row = (p, settings = {}, at = p.updatedAt) => ({ id: p.id, name: p.name, avatar: 0, settings: { ...p.settings, starter: p.starter, setAt: {}, ...settings }, created_at: p.createdAt, updated_at: at, deleted: false });
 // Starts a signed-in device with one family trainer.
 function device(st = {}) {
@@ -137,17 +138,17 @@ test('unknown settings on the family row are never dropped or rolled back', asyn
   const p = device();
   const r = db.profiles[0];
   // This device changed something later than the 2.0 device did, so it writes the row.
-  r.settings = { ...r.settings, divTables: [6, 7], land: 'd', newAt: 5, setAt: { divTables: 50, gone: 9 } }; r.updated_at = p.updatedAt - 1000;
+  r.settings = { ...r.settings, subTables: [6, 7], land: 'd', newAt: 5, setAt: { subTables: 50, gone: 9 } }; r.updated_at = p.updatedAt - 1000;
   await sync2();
   await new Promise((r) => setTimeout(r, 3));
   store.setSetting(p, 'sound', false); await sync2();
-  assert.deepEqual(db.profiles[0].settings.divTables, [6, 7]); assert.equal(db.profiles[0].settings.land, 'd');
-  assert.deepEqual([db.profiles[0].settings.setAt.divTables, db.profiles[0].settings.setAt.gone], [50, 9]);
+  assert.deepEqual(db.profiles[0].settings.subTables, [6, 7]); assert.equal(db.profiles[0].settings.land, 'd');
+  assert.deepEqual([db.profiles[0].settings.setAt.subTables, db.profiles[0].settings.setAt.gone], [50, 9]);
   // The 2.0 device changes it again; this one writes later still, with an older copy.
-  db.profiles[0].settings = { ...db.profiles[0].settings, divTables: [8], land: 'm' };
+  db.profiles[0].settings = { ...db.profiles[0].settings, subTables: [8], land: 'm' };
   await new Promise((r) => setTimeout(r, 3)); // a later moment than the last write
   store.setSetting(p, 'music', false); await sync2();
-  assert.deepEqual(db.profiles[0].settings.divTables, [8]); assert.equal(db.profiles[0].settings.land, 'm');
+  assert.deepEqual(db.profiles[0].settings.subTables, [8]); assert.equal(db.profiles[0].settings.land, 'm');
   assert.equal(db.profiles[0].settings.sound, false);
 });
 
@@ -244,18 +245,19 @@ test('a failed catch-up changes nothing, waits, and never fails the sync', async
   asOld(p); const old = copy(p);
   db.fail = (u) => /profile_id=in/.test(decodeURIComponent(u.search));
   await sync2();
-  assert.deepEqual(copy(p), old); assert.equal(sync.status().error, null);
+  const cut = 13; // it remembers how far the older version had read
+  assert.deepEqual(copy(p), { ...old, cut }); assert.equal(sync.status().error, null);
   db.fail = null; db.reads = []; await sync2();
   assert.equal(db.reads.length, 1, 'waits before reading the log again');
   store.setSyncState({ ...store.syncState(), catchWait: { n: 1, until: 0 } });
   // A step that breaks half way: the real trainer is never touched.
   C.LATER.push(() => { throw new Error('slip'); });
   await sync2(); C.LATER.pop();
-  assert.deepEqual(copy(p), old);
+  assert.deepEqual(copy(p), { ...old, cut });
   store.setSyncState({ ...store.syncState(), catchWait: { n: 1, until: 0 } });
   await sync2();
   assert.deepEqual(copy(p), want);
-  assert.equal(store.syncState().catchWait, undefined); assert.equal(store.syncState().catchTo, undefined);
+  assert.equal(store.syncState().catchWait, undefined);
 });
 
 test('a long log is read in pages; a page that fails is not counted twice; one bad event doesn’t stop the rest', async () => {
@@ -307,7 +309,7 @@ test('signing out while the catch-up runs leaves no session, and changes nothing
     during(re, () => sync.signOut());
     assert.equal(await sync.syncNow(), false);
     assert.equal(store.syncState(), null);
-    assert.deepEqual(copy({ ...p, readTo: 0 }), copy({ ...old, readTo: 0 }));
+    const { cut, ...now } = copy(p); assert.deepEqual(now, old); // cut: how far the older version had read
   }
 });
 
@@ -355,4 +357,167 @@ test('two tabs catching up at once end up the same as one', async () => {
     assert.equal(await sync2nd.syncNow(), true); assert.equal(await sync.syncNow(), true);
     assert.deepEqual(JSON.parse(mem.get('kaimon.save.v1')).profiles.pKai, want);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---- signing out and back in ----
+const PLAY = () => [
+  other('snap', { facts: { '2x2': { a: 5, c: 5, ms: 5000, days: ['2026-11-01'], fastDays: [], lastMiss: 0 } }, dex: { bolty: { seen: 2, caught: 1, shiny: 0 } }, balls: { super: 2 }, stats: { answers: 5, correct: 5 }, xp: 60, mons: { bolty: { 0: { a: 300, e: 0, c: 1 } } } }),
+  ...Array.from({ length: 40 }, (_, i) => other('a', { f: `6x${1 + (i % 10)}`, ok: i % 4 ? 1 : 0, ms: 1500, x: i % 4 ? 12 : 0, b: 'kaimo' })),
+  other('seen', { n: 'mossfawn' }), other('esc', { n: 'mossfawn' }), other('catch', { n: 'mossfawn', s: 1, g: 0, lv: 4 }), other('ball', { b: 'super', n: 3 }), other('item', { i: 'snack', n: 2 }),
+  other('sess', { ms: 60000, best: 9 }), other('open', { ms: 70000 }), other('prize', { r: 'q:1', g: [['x', 'xp', 20], ['i', 'charm', 1]], b: 'kaimo' }), other('battle', { o: 'champ', tb: 6, w: 1, x: 40, b: 'kaimo' }), other('battle', { o: 'tower', tb: 1, w: 1, x: 0, b: 'kaimo' }), ...NEW(),
+];
+const signIn = async (opts) => { const back = signedInto('f'); try { await sync.verifyCode('x', '1', opts); await sync2(); } finally { back(); } };
+const readOf = (p) => { const { readTo, ...rest } = copy(p); return rest; };
+
+test('signing out and in three times, and a PIN-reset code, change nothing', async () => {
+  const p = device(); push(...PLAY()); await sync2();
+  answer(p, '3x4', true, 1200); await sync2();
+  const want = copy(p);
+  for (let i = 0; i < 3; i++) { sync.signOut(); await signIn(); assert.deepEqual(copy(p), want); }
+  await signIn({ existingOnly: true }); // the PIN reset signs in without signing out
+  assert.deepEqual(copy(p), want);
+  // The email link signs in the same way.
+  globalThis.location = { hash: '#access_token=a.e30.c&refresh_token=r&expires_in=99999', pathname: '/', search: '' }; globalThis.history = { replaceState() {} };
+  const back = signedInto('f');
+  try { await sync.completeLinkSignIn(); await sync2(); } finally { back(); delete globalThis.location; delete globalThis.history; }
+  assert.deepEqual(copy(p), want);
+});
+
+test('what others play, and what is played here, while signed out counts once', async () => {
+  const p = device(); push(...PLAY()); await sync2();
+  sync.signOut();
+  answer(p, '3x4', true, 1200); push(other('a', { f: '6x7', ok: 1, ms: 900, x: 12, b: 'kaimo' }));
+  const a = p.stats.answers, f = p.facts['6x7'].a;
+  await signIn(); sync.signOut(); await signIn();
+  assert.equal(p.stats.answers, a + 1); assert.equal(p.facts['6x7'].a, f + 1); assert.equal(p.facts['3x4'].a, 1);
+});
+
+test('first-time joins still get the whole log: a new device, and a trainer never seen here', async () => {
+  const p = device(); push(...PLAY()); await sync2();
+  const want = readOf(p);
+  store.deleteProfile('pKai'); store.setSyncState(null);
+  const guest = store.newProfile('Guest', 0, 'pGuest'); guest.starter = 'kaiko'; store.putProfile(guest);
+  await signIn();
+  const got = readOf(store.profileById('pKai'));
+  for (const k of ['facts', 'dex', 'stats', 'play', 'xp', 'mons', 'balls', 'items', 'got', 'battles', 'tower', 'megas']) assert.deepEqual(got[k], want[k], k);
+  // Another trainer turns up later, while the first one is already read.
+  db.profiles.push({ ...row(p), id: 'pNoz', name: 'Nozomi' }); push(other('a', { f: '1x1', ok: 1, ms: 900, x: 1, b: 'kaimo' }, 'pNoz'));
+  sync.signOut(); await signIn();
+  assert.equal(store.profileById('pNoz').facts['1x1'].a, 1);
+  assert.deepEqual(readOf(store.profileById('pKai')).facts, want.facts);
+  store.deleteProfile('pNoz'); store.deleteProfile('pGuest');
+});
+
+test('a kind skipped before signing out is still picked up after signing in on a newer version', async () => {
+  const p = device(); push(...NEW()); await sync2();
+  sync.signOut();
+  p.caughtUp = { v: 0, k: C.OLD_KINDS.filter((k) => k !== 'stamp') }; // a version that didn't know 'stamp'
+  push(other('stamp', {})); db.events.at(-1).seq = p.readTo; // one it had read past
+  p.stats.stars = 0;
+  await signIn(); assert.equal(p.stats.stars, 1);
+  sync.signOut(); await signIn(); assert.equal(p.stats.stars, 1);
+});
+
+// ---- signed out before trainers kept their place in the log ----
+// Nothing on the device may go down or count twice.
+function signedOutOld(p, was) { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, copy(was)); for (const k of ['readTo', 'snapped', 'caughtUp']) delete p[k]; store.setSyncState(null); }
+const progress = (p) => { const { readTo, snapped, caughtUp, outbox, setAt, ...rest } = copy(p); return rest; };
+
+test('place unknown: a changed "Counts as fast" setting, or another time zone, lowers and raises nothing', async () => {
+  const p = device(); push(...PLAY());
+  for (let d = 1; d <= 10; d++) push({ ...other('a', { f: '7x8', ok: 1, ms: 4000, x: 1, b: 'kaimo' }), t: T0 - d * 86400000 });
+  await sync2();
+  assert.equal(levelOf(p.facts['7x8']), 'gold');
+  const tz = process.env.TZ;
+  try {
+    for (const zone of [tz, 'Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
+      const was = copy(p); was.settings.fastMs = 3000;
+      if (zone) process.env.TZ = zone; else delete process.env.TZ;
+      signedOutOld(p, was); await signIn();
+      assert.deepEqual(progress(p), progress(was)); assert.equal(levelOf(p.facts['7x8']), 'gold');
+      sync.signOut(); await signIn(); assert.deepEqual(progress(p), progress(was));
+    }
+  } finally { if (tz == null) delete process.env.TZ; else process.env.TZ = tz; }
+});
+
+test('place unknown: event kinds the older version could not use still arrive, once', async () => {
+  const p = device(); push(...PLAY()); await sync2();
+  const was = copy(p); signedOutOld(p, was); p.caughtUp = { v: 0, k: C.OLD_KINDS.filter((k) => k !== 'stamp') };
+  push(other('stamp', {}));
+  await signIn(); assert.equal(p.stats.stars, 1);
+  sync.signOut(); await signIn(); assert.equal(p.stats.stars, 1);
+});
+
+test('place unknown: nothing doubles, even if the first sign-in stops half way; what others play next arrives', async () => {
+  for (const extra of [0, 500]) { // 500: the device holds more than the log
+    const p = device(); push(...PLAY());
+    for (let i = 0; i < 1100; i++) push(other('a', { f: '9x9', ok: 1, ms: 900, x: 1, b: 'kaimo' }));
+    await sync2();
+    p.stats.answers += extra; const was = copy(p);
+    signedOutOld(p, was);
+    push(other('a', { f: '6x7', ok: 1, ms: 900, x: 12, b: 'kaimo' })); // the gap: stays in the log
+    const back = signedInto('f');
+    try { await sync.verifyCode('x', '1'); db.fail = (u) => /seq=gt\.1000/.test(u.search); assert.equal(await sync.syncNow(), false); db.fail = null; await sync2(); } finally { back(); }
+    assert.deepEqual(progress(p), progress(was));
+    push(other('a', { f: '6x7', ok: 1, ms: 900, x: 12, b: 'kaimo' })); await sync2();
+    assert.equal(p.facts['6x7'].a, was.facts['6x7'].a + 1); assert.equal(p.stats.answers, was.stats.answers + 1);
+    if (extra) continue;
+    store.hideProfile('pKai'); // removing and adding back gets the gap too
+    assert.equal((await sync.addBackFromFamily('pKai')).facts['6x7'].a, was.facts['6x7'].a + 2);
+  }
+});
+
+// ---- switching a trainer off and on again in family sync ----
+const counts = (p) => [p.stats.answers, p.stats.catches, p.facts['3x4']?.a, p.facts['6x7'].a, p.dex.bolty.caught, p.dex.mossfawn.caught, p.xp, p.balls.super, p.items.snack, p.battles.champs[6], p.play[store.today()].a];
+
+test('switching a trainer off and on twice counts everything once, here and on every other device', async () => {
+  const p = device(); push(...PLAY()); await sync2();
+  answer(p, '3x4', true, 1200); await sync2();
+  for (let i = 0; i < 2; i++) {
+    sync.leaveFamily(p);
+    answer(p, '3x4', true, 1200); // played here while off
+    push(other('a', { f: '6x7', ok: 1, ms: 900, x: 12, b: 'kaimo' })); // and by the others
+    await sync2(); const n = p.stats.answers;
+    sync.joinFamily(p); await sync2(); await sync2();
+    assert.equal(p.stats.answers, n + 1); assert.equal(p.facts['3x4'].a, i + 2);
+  }
+  assert.ok(!db.events.some((e) => e.k === 'snap' && e.device !== 'dad'));
+  const want = counts(p);
+  sync.signOut(); await signIn(); assert.deepEqual(counts(p), want);
+  store.hideProfile('pKai'); assert.deepEqual(counts(await sync.addBackFromFamily('pKai')), want);
+});
+
+test('a guest’s first time on sends the whole trainer; off and on before it went out still does', async () => {
+  device();
+  const g = store.newProfile('Guest', 0, 'pGuest'); g.starter = 'kaiko'; store.putProfile(g);
+  for (let i = 0; i < 5; i++) answer(g, '2x3', true, 900);
+  navigator.onLine = false;
+  sync.joinFamily(g); answer(g, '2x3', true, 900); sync.leaveFamily(g); answer(g, '2x3', true, 900); sync.joinFamily(g);
+  navigator.onLine = true;
+  await sync2(); await sync2();
+  assert.equal(g.facts['2x3'].a, 7);
+  store.hideProfile('pGuest'); assert.equal((await sync.addBackFromFamily('pGuest')).facts['2x3'].a, 7);
+  store.deleteProfile('pGuest');
+});
+
+test('switched off by an older version, then on: no second snapshot', async () => {
+  const p = device(); push(...PLAY()); await sync2();
+  const want = counts(p);
+  p.family = false; p.outbox = []; delete p.readTo; delete p.snapped;
+  sync.joinFamily(p); await sync2(); await sync2();
+  assert.deepEqual(counts(p), want); assert.equal(p.firstSnap, undefined);
+  assert.equal(db.events.filter((e) => e.k === 'snap').length, 1);
+});
+
+test('a second snapshot from an older version never doubles or lowers anything', async () => {
+  const p = device(); push(...PLAY()); await sync2();
+  const want = copy(p);
+  const { facts, dex, balls, items, stats, mythic, battles, play, xp, tips, tower, megas, got, mons, evos, bud } = copy(p);
+  push(other('snap', { facts, dex, balls, items, stats, mythic, battles, play, xp, tips, tower, megas, got, mons, evos, bud })); await sync2();
+  assert.deepEqual(counts(p), counts(want)); assert.deepEqual(p.battles, want.battles); assert.deepEqual(p.play, want.play); assert.deepEqual(p.tower, want.tower); assert.deepEqual(p.facts, want.facts); assert.deepEqual(p.mons, want.mons);
+  store.hideProfile('pKai'); assert.deepEqual(counts(await sync.addBackFromFamily('pKai')), counts(want));
+  // One with play in it that never went up any other way still counts.
+  facts['6x7'].a += 4; stats.answers += 4;
+  const q = store.profileById('pKai'), a = q.facts['6x7'].a; push(other('snap', { facts, stats })); await sync2();
+  assert.equal(q.facts['6x7'].a, a + 4);
 });

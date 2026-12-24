@@ -15,27 +15,51 @@ import { newProfile } from './store.js';
 import { mergeMonsSnap } from './levels.js';
 import { applyMega, mergeMegaSnap } from './megas.js';
 
-export const SCHEMA = 1;
+export const SCHEMA = 2; // 1: v1.2.3. 2: v2.0 (Dividia)
 export const OLD_KINDS = ['a', 'seen', 'esc', 'catch', 'ball', 'item', 'sight', 'sess', 'open', 'bonus', 'mega', 'evo', 'bud', 'tip', 'got', 'stamp', 'battle', 'sup', 'pal', 'pa', 'pc', 'team', 'rsv', 'use', 'prize', 'bolt', 'snap'];
 // Every event kind this version can apply (actions.js, items.js, coop.js, sync.js).
 export const KINDS = [...OLD_KINDS];
 // Extra steps: (p, { scratch, events, from }) => void. scratch: the same trainer rebuilt
 // from the whole log by this version. events: that log, oldest first. from: the SCHEMA
 // before (0: none). A step can run more than once, so it must not add the same thing twice.
-export const LATER = [];
+export const LATER = [
+  // 2.0: answers per Dividia region (play[day].td, see apply in actions.js). Older versions
+  // kept everything else about a division answer, but not this count. Every answer is in the
+  // day's total (a) and every times table answer in t, so what is left over is division: a
+  // day is only filled in when it is short, and never past its total. The bigger count wins.
+  function dividiaDays(p, { scratch, from }) {
+    if (from >= 2) return;
+    const sum = (o) => Object.values(o || {}).reduce((n, x) => n + (x[0] || 0), 0);
+    for (const [day, { td }] of Object.entries(scratch.play)) {
+      const r = p.play[day];
+      if (!td || !r) continue;
+      const division = (r.a || 0) - sum(r.t), next = { ...r.td };
+      if (sum(r.td) >= division) continue;
+      for (const [region, [a, c]] of Object.entries(td)) {
+        const was = next[region] || [0, 0];
+        next[region] = [Math.max(was[0], a), Math.max(was[1], c)];
+      }
+      if (sum(next) <= division) r.td = next;
+    }
+  },
+];
+// 2.0 also saves these, and none of them needs a step here:
+//   settings.divTables  comes with the family's trainer row, and 1.2.3 passes it on as it is
+//   land                which land this device is in: never sent, and Multara until picked
+//   d.q on an answer    only says how the card was asked; nothing is worked out from it
 
 const OLD_SPECIES = new Set('kaimo kaizen kaizenith kaiko kaiflare kaiblaze kipbun kiplume kipstar mossfawn fernbuck elderoak unibud puddlepup wavehound tsunamastiff twinfin duoshark kindlekid cinderam triblaze coalbit magmaw zippit gustwing quadrastorm nimbaa voltfoal thundermare stormstallion fivolt pentavolt gemmo quartzadillo hexaguard glimmole flurrypup rimewolf blizzardfang snoozle yetitan bolty gearpus octomech arachnut kittnyx duskprowl ninefang lumoth moonmonarch twinklesaur meteorex supernovasaur saturnail multiplix aurorix hundragon papazilla mythic kairos'.split(' '));
 const OLD_MEGAS = new Set(['kaizenith', 'kaiblaze', 'kipstar', 'elderoak', 'triblaze', 'blizzardfang', 'octomech', 'supernovasaur']);
 const OLD_FLOORS = new Set(['1', '2', '3']);
 
-export const stamp = (p) => { p.caughtUp = { v: SCHEMA, k: [...KINDS] }; return p; };
+export const stamp = (p) => { p.caughtUp = { v: SCHEMA, k: [...KINDS] }; delete p.cut; return p; };
 export const needsCatchUp = (p) => !!p.family && (p.caughtUp?.v || 0) < SCHEMA;
 
 const newOnly = (o, old) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !old.has(k)));
 
 // rows: this trainer's whole family log, oldest first, up to where this device has read.
-// cut: how far the older version had read (seq). me: this device's id. applyOne(p, ev).
-export function catchUp(p, rows, { cut = 0, me = null, applyOne }) {
+// p.cut: how far the older version had read (seq). me: this device's id. applyOne(p, ev).
+export function catchUp(p, rows, { cut = p.cut || 0, me = null, applyOne }) {
   const from = p.caughtUp?.v || 0;
   const could = new Set(p.caughtUp?.k || OLD_KINDS);
   const can = new Set(KINDS);
