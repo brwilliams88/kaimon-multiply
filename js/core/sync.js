@@ -6,7 +6,7 @@ import { apply, emit, evolveReady } from './actions.js';
 import { mergeMonsSnap, monsSnap } from './levels.js';
 import { catchUp, needsCatchUp, stamp } from './catchup.js'; // after an update: what an older version read past
 import { mergeTowerSnap } from './tower.js'; import { mergeMegaSnap } from './megas.js'; // Hundred Tower and Mega hooks
-import { IS_PREVIEW, readOnlyCall } from './env.js'; // a test copy may read, never write
+import { markOnlyHere } from './onlyHere.js'; import { IS_PREVIEW, readOnlyCall } from './env.js'; // a test copy may read, never write
 import { systemsSnap, mergeSystems } from './items.js'; // [systems] items, quests, Lightning Round
 import { SUP, surpriseSnap, mergeSurprises, mergeWins, gotCounts } from './surprise.js'; // one-time surprises
 
@@ -380,7 +380,7 @@ export function syncNow() {
       const toUpsert = [];
       // Already in the family log: its progress went up the first time it was switched on.
       for (const p of allProfiles().filter((x) => x.family && x.firstSnap)) {
-        if (remoteById[p.id]) p.outbox = p.outbox.filter((e) => e.id !== p.firstSnap);
+        if (remoteById[p.id]) { markOnlyHere(p.id, 'dropped'); p.outbox = p.outbox.filter((e) => e.id !== p.firstSnap); }
         delete p.firstSnap;
         save();
       }

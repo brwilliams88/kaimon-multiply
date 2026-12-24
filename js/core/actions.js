@@ -1,7 +1,7 @@
 // Every change to a trainer's progress is an event. Events are applied to the
 // local profile right away and queued for family sync. Events from other
 // devices are applied the same way when they arrive, so devices merge cleanly.
-import { save, deviceId } from './store.js';
+import { save, deviceId } from './store.js'; import { markOnlyHere } from './onlyHere.js';
 import { applyAnswer, levelOf, levelRank, tableOfFact, MISS } from './facts.js';
 import { dayRec } from './playtime.js';
 import { answerXP, XP } from './xp.js';
@@ -140,7 +140,7 @@ export function emit(p, k, d) {
   apply(p, ev);
   // Switched off in family sync after being in it: play waits here, and goes up if the
   // trainer is switched on again. Past OFF_MAX it stays on this device only.
-  if (p.family || (p.joined && p.outbox.length < OFF_MAX)) p.outbox.push(ev);
+  if (p.family || (p.joined && p.outbox.length < OFF_MAX)) p.outbox.push(ev); else if (p.joined) markOnlyHere(p.id, 'full');
   return ev;
 }
 

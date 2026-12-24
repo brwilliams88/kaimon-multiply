@@ -5,12 +5,14 @@
 // (the rules are in core/welcome2.js), the new one is added before the old one goes, and
 // it always says that the old icon keeps working.
 // Opened from the 2.0 welcome (once per device) and from Grown-ups, Help.
-import { active, allProfiles, checkPin, exportBackup, hasPin, switchProfile } from '../core/store.js';
+import { active, allProfiles, checkPin, exportBackup, hasPin, switchProfile, syncState } from '../core/store.js';
+import { markFromBefore, onlyHere } from '../core/onlyHere.js';
+import { proveInLog } from '../core/logCheck.js';
 import { onSyncChange, status as syncStatus } from '../core/sync.js';
 import { IS_PREVIEW } from '../core/env.js';
 import { SHORT_TEXT } from '../core/urls.js';
 import { ICON_MATH } from '../core/assets.js';
-import { NAMES, backupSig, iconPlan, listNames, lossText, needsPin } from '../core/welcome2.js';
+import { NAMES, addressToOpen, backupSig, iconPlan, listNames, lossText, needsPin, syncHelps } from '../core/welcome2.js';
 import { isInstalled, platform } from './install.js';
 import { sheet, esc, toast } from './dom.js';
 
@@ -20,6 +22,9 @@ const TOLD = KEY + '2';
 const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 const backups = () => { try { return JSON.parse(get(SAVED)) || {}; } catch { return {}; } };
+
+// Before the first sync of this start (app.js loads this first).
+markFromBefore(allProfiles(), syncState());
 
 // The welcome's icon card: only in the installed app, and only until it has been shown.
 export const iconCardDue = () => isInstalled() && get(TOLD) !== '1';
@@ -40,7 +45,7 @@ const autoHTML = (pf) => `${TAG}${ICON}<h2>Your icon will change by itself</h2>
   <button class="btn-chunky btn-primary" data-close>Got it</button>`;
 
 function stepsHTML(plan, pf) {
-  const st = syncStatus(), site = IS_PREVIEW ? location.host + location.pathname.replace(/(index\.html)?$/, '').replace(/\/$/, '') : SHORT_TEXT;
+  const st = syncStatus(), site = addressToOpen({ live: !IS_PREVIEW, host: location.host, path: location.pathname, easy: SHORT_TEXT });
   const codes = plan.trainers.filter((t) => t.by === 'code'), synced = plan.trainers.filter((t) => t.by === 'sync');
   const names = esc(listNames(plan.trainers.map((t) => t.name)));
   const back = [
@@ -60,7 +65,7 @@ function stepsHTML(plan, pf) {
 }
 
 function firstHTML(plan, copied) {
-  const fam = plan.lost.some((t) => t.why !== 'stamps');
+  const fam = plan.lost.some(syncHelps), allFam = plan.lost.every(syncHelps), again = plan.lost.some((t) => t.why === 'unproven');
   const row = (t) => `<li><div><b>${esc(t.name)}</b><small>${esc(lossText(t))}</small></div>${copied.has(t.id)
     ? `<button class="btn-chunky btn-sm" data-saved="${esc(t.id)}">I saved it</button>`
     : `<button class="btn-chunky btn-sm" data-code="${esc(t.id)}" aria-label="Copy ${esc(t.name)}’s backup code">Copy code</button>`}${copied.has(t.id) ? `<p class="in2-paste">Copied! Paste it into an email or a note, not just this ${platform() === 'ipad' ? 'iPad' : 'iPhone'}’s clipboard. Then tap <b>I saved it</b>.</p>` : ''}</li>`;
@@ -68,21 +73,34 @@ function firstHTML(plan, copied) {
     ${OLD_OK}
     <div class="in-warn"><p><b>Please don’t remove the app yet.</b> A new icon means adding the app again, and removing the old one would erase:</p>
     <ul class="in2-lost">${plan.lost.map(row).join('')}</ul></div>
-    <p>${fam ? `Want the new icon? First ${plan.lost.every((t) => t.why === 'waiting') ? 'let family sync finish' : 'turn on family sync'}, or save a backup code for each trainer above.` : 'Want the new icon? First save a backup code for each trainer above.'} The steps show up here once everyone is safe.</p>
-    ${fam ? '<button class="btn-chunky btn-primary" data-sync>Open family sync</button>' : ''}
+    <p>${allFam ? `Want the new icon? First ${plan.lost.every((t) => t.why === 'waiting') ? 'let family sync finish' : 'turn on family sync'}, or save a backup code for each trainer above.` : 'Want the new icon? First save a backup code for each trainer above.'} The steps show up here once everyone is safe.</p>
+    ${fam ? '<button class="btn-chunky btn-primary" data-sync>Open family sync</button>' : ''}${again ? '<button class="btn-chunky" data-again>Check again</button>' : ''}
     <button class="btn-chunky${fam ? '' : ' btn-primary'}" data-close>Keep the old icon</button>`;
 }
+
+const checkHTML = () => `${TAG}${ICON}<h2>The new icon</h2>${OLD_OK}<p role="status">Checking that every trainer is safe in your family sync...</p>
+  <button class="btn-chunky btn-primary" data-close>Keep the old icon</button>`;
 
 // go: the app's screen changer. unlocked: the grown-up already typed the PIN.
 // onLeave: runs before going to Grown-ups (the welcome closes itself).
 export function showIconNotice({ go, unlocked = false, onLeave } = {}) {
   let open = !needsPin({ hasPin: hasPin(), unlocked }), pin = '', shown = '', checking = false;
   const copied = new Set(), pf = platform();
-  const plan = () => iconPlan({ platform: pf, profiles: allProfiles(), sync: syncStatus(), backups: backups() });
+  let proofs = {}, check = ''; // check: '' | 'busy' | 'failed'
+  const plan = () => iconPlan({ platform: pf, profiles: allProfiles(), sync: syncStatus(), backups: backups(), marks: onlyHere(), proofs });
   const page = (pl) => (pl.kind === 'auto' ? autoHTML(pf) : pl.kind === 'steps' ? stepsHTML(pl, pf) : firstHTML(pl, copied));
   let off = () => {};
-  const html = () => (open ? page(plan()) : pinHTML());
-  shown = html();
+  // Family sync only counts once this device has been compared with the family log.
+  const html = () => {
+    if (!open) return pinHTML();
+    const pl = plan(), ask = pl.lost.filter((t) => t.why === 'unproven').map((t) => t.id);
+    if (ask.length && !check) {
+      check = 'busy';
+      proveInLog(ask).then((ok) => { proofs = { ...proofs, ...ok }; }, () => {}).then(() => { check = plan().lost.some((t) => t.why === 'unproven') ? 'failed' : ''; draw(); });
+    }
+    return check === 'busy' ? checkHTML() : page(pl);
+  };
+  shown = html(); // draw() waits for box below: a check always answers later
   const sh = sheet(`<div class="icon-notice in2">${shown}</div>`, { cls: 'icon-notice-sheet', onClose: () => { off(); document.removeEventListener('keydown', typed); } });
   const box = sh.el.querySelector('.in2');
   // Family sync can finish, or a trainer can play on, while this is open: always the latest.
@@ -95,7 +113,7 @@ export function showIconNotice({ go, unlocked = false, onLeave } = {}) {
     t.classList.add('sheet-title'); t.id = 'in2-title'; sh.el.setAttribute('aria-labelledby', t.id);
     if (had) (box.querySelector('[data-saved]') || sh.el).focus({ preventScroll: true });
   };
-  off = onSyncChange(() => { if (open) draw(); });
+  off = onSyncChange((st) => { if (check === 'failed' && !st.busy && !st.error) check = ''; if (open) draw(); });
   const press = async (k) => {
     if (open || checking) return;
     pin = k === 'del' ? pin.slice(0, -1) : (pin + k).slice(0, 4);
@@ -115,6 +133,7 @@ export function showIconNotice({ go, unlocked = false, onLeave } = {}) {
     if (!b) return;
     if (b.dataset.pk) return press(b.dataset.pk);
     if ('sync' in b.dataset) { sh.close(); onLeave?.(); go?.('grownups', { tab: 'family' }); return; }
+    if ('again' in b.dataset) { check = ''; draw(); return; }
     if (b.dataset.code) {
       const id = b.dataset.code, code = codeFor(id);
       if (!code) return;
