@@ -210,7 +210,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     const calm = reducedMotion();
     cut?.classList.add('vsx');
     setTimeout(() => sfx.vs?.(), calm ? 0 : 420);
-    if (host.settings.music !== false) startMusic(isPapaGym(g) && land === 'div' ? 'boss2' : undefined); // Papa's second gym has its own march
+    if (host.settings.music !== false) startMusic(isPapaGym(opp.g) && land === 'div' ? 'boss2' : undefined); // Papa's second gym has its own march
     drawAll();
     setTimeout(() => { if (S.phase === 'vs') { S.vsReady = true; cut?.classList.add('vs-ready'); } }, calm ? 300 : 1300);
   }
