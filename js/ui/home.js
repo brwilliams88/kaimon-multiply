@@ -293,8 +293,9 @@ export function renderHome(root, go, params = {}) {
     map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand, onMode: markTabs, intro, onIntro: lookDone });
   };
   // Going to a land: the map glides there, and the cards around it change to match.
-  const pickLand = (id) => {
-    map.slideTo(id);
+  // sail: the ferry was tapped, so the crossing is a boat trip instead of a quick slide.
+  const pickLand = (id, { sail = false } = {}) => {
+    if (sail) map.sail(id); else map.slideTo(id);
     if (id === currentLand(p)) return;
     setLand(p, id);
     const put = (slot, html) => { root.querySelector(`[data-slot="${slot}"]`).innerHTML = html; };
@@ -323,7 +324,7 @@ export function renderHome(root, go, params = {}) {
     });
   });
   // The S.S. Equals is how a trainer travels: one tap and it sails to the other land.
-  on(root, 'click', '[data-ferry]', () => { unlock(); sfx.throw?.(); pickLand(ferryWords(currentLand(p)).to); });
+  on(root, 'click', '[data-ferry]', () => { unlock(); sfx.throw?.(); pickLand(ferryWords(currentLand(p)).to, { sail: true }); });
   // The Missing Number Bridge is a place to play. The first tap on a device opens its sheet
   // (what it is, and that the ferry is the way across). After that one tap plays, and the
   // small i button brings the sheet back. A trainer's very first game is always the guided one.

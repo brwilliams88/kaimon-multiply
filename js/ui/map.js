@@ -13,7 +13,7 @@
 // keyframe on transform or opacity. No script runs while the map is still.
 import { TYPES, byId } from '../data/creatures.js';
 import { LANDS, currentLand, regionsOf, regionByKey, regionKey, regionTag, tablesFor } from '../core/lands.js';
-import { DIV_SIGN_SMALL, signHTML, withSigns } from './equation.js';
+import { DIV_SIGN, signHTML, withSigns } from './equation.js';
 import { LEVEL_LABEL, tableOfFact } from '../core/facts.js';
 import { medalProgress, nextUp, turnOf } from '../core/nextup.js';
 import { bossUnlocked, gymOpen, papa2Open, papa2Won } from '../core/battle.js';
@@ -34,16 +34,20 @@ const INK = '#14213D';
 //   gap       the sea between the plates     top           how far down each plate starts
 //   k         units for one pixel of a plate (places are written as plate pixels, read
 //             off the paintings, so a repainted plate only needs new numbers here)
-//   r         radius of a spot's coin        hit           the size of a spot's button
-// A spot's place is the middle of its caption (a coin and a name) at the foot of its
-// landmark. Its button reaches up over the landmark. The order is the path through the
-// land, and the keyboard order.
+//   r         radius of a spot's coin        mark          a land's markers (below)
+// A spot's place is the foot of its landmark, and its marker (a coin and a name plate)
+// sits there. The order is the path through the land, and the keyboard order.
+// mark, for each land: w, h the box a marker's button fills; drop how far its bottom is
+// under the spot's place; row: the name stands beside the coin (Multara, whose landmarks
+// are packed tight) instead of under it (Dividia, where there is water to hang over, and
+// the coin is wide because it holds the sign); fs the size of the name.
 const at = (list) => Object.fromEntries(list);
 const PHONE = {
-  id: 'phone', view: 390, H: 482, land: 321, landH: 481.5, gap: 70, k: 321 / 1024, r: 15, hit: [88, 58], bar: 60,
+  id: 'phone', view: 390, H: 482, land: 321, landH: 481.5, gap: 70, k: 321 / 1024, r: 14, bar: 60, sailZ: 2,
+  mark: { mul: { w: 90, h: 58, drop: 16, row: true, fs: 12.5 }, div: { w: 76, h: 60, drop: 38, fs: 13 } }, hit: [76, 58],
   top: { mul: 34, div: 26 },
   mul: at([['m1', [185, 1262]], ['m2', [480, 1292]], ['m3', [800, 1290]], ['m4', [815, 958]], ['m5', [500, 968]], ['m6', [200, 958]], ['m7', [190, 660]], ['m8', [505, 672]], ['m9', [800, 682]], ['m10', [815, 398]], ['papa', [510, 412]], ['tower', [200, 418]]]),
-  div: at([['d1', [195, 1290]], ['d2', [510, 1368]], ['d3', [850, 1358]], ['d4', [850, 1030]], ['d5', [520, 1030]], ['d6', [190, 890]], ['d7', [412, 700]], ['d8', [855, 752]], ['d9', [875, 440]], ['d10', [556, 440]], ['papa2', [190, 488]]]),
+  div: at([['d1', [250, 1290]], ['d2', [510, 1314]], ['d3', [850, 1312]], ['d4', [850, 1030]], ['d5', [520, 1030]], ['d6', [190, 890]], ['d7', [384, 698]], ['d8', [855, 752]], ['d9', [875, 440]], ['d10', [556, 422]], ['papa2', [190, 488]]]),
   ends: { mul: [958, 1046], div: [40, 1070] }, // where the bridge lands on each plate
   // What moves, by land: [kind, x, y, size in units, delay in seconds].
   amb: {
@@ -55,7 +59,8 @@ const PHONE = {
   // and how wide it is. dock: Multara's ferry dock (Dividia's is painted on Lonestar Dunes).
   // bridgeon: where Bridgeon's back comes up, under the bridge. clock: the face of Countdown
   // Castle's clock on the Dividia plate, and its radius. dress: far things for the world view.
-  ferry: { mul: [354, 436], div: [386, 432], w: 34, hit: 56 }, dock: [291, 404, 48], bridgeon: [358, 392, 28],
+  ferry: { mul: [354, 436], div: [398, 434], w: 34, hit: 56 }, dock: [291, 404, 48], bridgeon: [358, 392, 28],
+  logo: { mul: [510, 300, 8.5], div: [215, 306, 9] }, // the round emblem on each Papa's Gym: the game draws its P
   clock: { at: [583, 230], r: 10 }, peeks: 3,
   glints: [[344, 250], [150, 62], [410, 227], [607, 377], [438, 477]],
   dress: [['compass', 20, 548, 86], ['islet-1', 490, 560, 62], ['islet-2', 340, -82, 50], ['sandbar', 140, 590, 66], ['reef', 392, 596, 48], ['rocks', 640, 560, 46], ['buoy', 349, 520, 15], ['pod', 566, 618, 52]],
@@ -63,18 +68,20 @@ const PHONE = {
   clouds: [['cloud-3', 358, 150, 34], ['cloud-4', 684, 478, 52], ['cloud-3', 8, 474, 30]],
 };
 const WIDE = {
-  id: 'wide', view: 760, H: 510, land: 640, landH: 426.7, gap: 90, k: 640 / 1536, r: 19, hit: [124, 72], bar: 60,
+  id: 'wide', view: 760, H: 510, land: 640, landH: 426.7, gap: 90, k: 640 / 1536, r: 17, bar: 60, sailZ: 1.8,
+  mark: { mul: { w: 124, h: 70, drop: 19, row: true, fs: 15 }, div: { w: 100, h: 70, drop: 48, fs: 15 } }, hit: [100, 70],
   top: { mul: 80, div: 52 },
   mul: at([['m1', [225, 846]], ['m2', [590, 884]], ['m3', [930, 886]], ['m4', [1290, 888]], ['m5', [1280, 586]], ['m6', [930, 572]], ['m7', [590, 598]], ['m8', [235, 556]], ['m9', [240, 302]], ['m10', [600, 322]], ['papa', [935, 322]], ['tower', [1310, 336]]]),
-  div: at([['d1', [240, 934]], ['d2', [590, 958]], ['d3', [945, 950]], ['d4', [1310, 958]], ['d5', [1310, 644]], ['d6', [955, 632]], ['d7', [615, 642]], ['d8', [265, 588]], ['d9', [345, 284]], ['d10', [765, 330]], ['papa2', [1210, 332]]]),
-  ends: { mul: [1462, 655], div: [60, 755] },
+  div: at([['d1', [250, 852]], ['d2', [550, 921]], ['d3', [925, 742]], ['d4', [1225, 872]], ['d5', [1335, 571]], ['d6', [1035, 426]], ['d7', [678, 611]], ['d8', [240, 496]], ['d9', [140, 166]], ['d10', [515, 266]], ['papa2', [1045, 208]]]),
+  ends: { mul: [1462, 655], div: [62, 712] },
   amb: {
     mul: [['spark', 603, 150, 12, 0], ['spark', 520, 232, 8, 1.4], ['spark', 690, 250, 9, 2.3], ['comet', 500, 110, 18, 0], ['bolt', 1266, 444, 13, 0], ['gear', 322, 404, 15, 0], ['gear2', 268, 452, 9, 0], ['puff', 242, 380, 13, 0], ['puff', 242, 380, 13, 2.4], ['glow', 268, 198, 36, 0], ['flag', 958, 104, 14, 0], ['spark', 1316, 40, 9, 0.8],
       ['fall', 1302, 806, 10, 0.2], ['fall', 1320, 812, 10, 0.9], ['shine', 626, 780, 10, 0.6], ['shine', 984, 415, 10, 3.4]],
-    div: [['puff', 1318, 376, 16, 0], ['puff', 1318, 376, 16, 2.6], ['fall', 598, 456, 11, 0], ['fall', 622, 462, 11, 0.5], ['fall', 646, 456, 11, 1], ['mist', 622, 542, 32, 0], ['drone', 1225, 96, 14, 0], ['drone', 1225, 96, 11, -5.5], ['bee', 1000, 452, 5.4, 0], ['bee', 1000, 452, 5.4, -2.2], ['cloudlet', 350, 108, 30, 0], ['lamp', 522, 712, 18, 0], ['glow', 277, 772, 36, 0], ['spark', 280, 752, 9, 1], ['boat', 770, 978, 17, 0], ['shine', 1300, 800, 9, 1.6]],
+    div: [['puff', 1340, 366, 16, 0], ['puff', 1340, 366, 16, 2.6], ['fall', 664, 500, 11, 0], ['fall', 690, 506, 11, 0.5], ['fall', 716, 500, 11, 1], ['mist', 690, 574, 32, 0], ['drone', 1045, 62, 14, 0], ['drone', 1045, 62, 11, -5.5], ['bee', 1040, 322, 5.4, 0], ['bee', 1040, 322, 5.4, -2.2], ['cloudlet', 140, 96, 30, 0], ['lamp', 656, 738, 18, 0], ['glow', 256, 766, 36, 0], ['spark', 260, 746, 9, 1], ['boat', 860, 936, 17, 0], ['shine', 520, 870, 9, 1.6]],
   },
-  ferry: { mul: [694, 454], div: [724, 454], w: 46, hit: 70 }, dock: [606, 408, 66], bridgeon: [686, 394, 40],
-  clock: { at: [780, 133], r: 16.5 }, peeks: 4,
+  ferry: { mul: [694, 454], div: [732, 436], w: 46, hit: 70 }, dock: [606, 408, 66], bridgeon: [686, 392, 40],
+  logo: { mul: [922, 193, 11], div: [1061, 86, 10] },
+  clock: { at: [522, 127], r: 12.5 }, peeks: 4,
   glints: [[684, 150], [10, 70], [938, 164], [909, 302], [1197, 319]],
   dress: [['compass', 60, 578, 96], ['islet-1', 1130, 590, 88], ['islet-2', 710, -120, 70], ['sandbar', 280, 560, 112], ['reef', 850, 580, 78], ['rocks', 440, 618, 64], ['rocks', 1040, -92, 44], ['buoy', 676, 548, 22], ['pod', 990, 634, 84], ['cloud-wisp', 642, -98, 96]],
   swim: [['whale', 556, 572, 72]],
@@ -89,8 +96,31 @@ const f1 = (n) => +n.toFixed(1);
 export const onPlate = (L, land, [px, py]) => [f1(landX(L, land) + px * L.k), f1(L.top[land] + py * L.k)];
 // Every spot of a land in path order (also the keyboard order), in world units.
 export const spotsOf = (L, land) => Object.entries(L[land]).map(([key, pt]) => { const [x, y] = onPlate(L, land, pt); return { key, land, x, y }; });
-// The box a spot's button fills: its caption, and the lower part of the landmark above it.
-export const hitBox = (L, s) => ({ x0: s.x - L.hit[0] / 2, x1: s.x + L.hit[0] / 2, y0: s.y + L.r + 2 - L.hit[1], y1: s.y + L.r + 2 });
+// The box a spot's button fills: its marker, and for a row marker the lower part of the
+// landmark above it. Its bottom is `drop` under the spot's place.
+export const markOf = (L, land) => L.mark[land];
+export function hitBox(L, s) { const m = markOf(L, s.land); return { x0: s.x - m.w / 2, x1: s.x + m.w / 2, y0: s.y + m.drop - m.h, y1: s.y + m.drop }; }
+// The part of that box the coin and the name cover.
+export function labelBox(L, s) { const m = markOf(L, s.land), b = hitBox(L, s); return m.row ? { ...b, y0: b.y1 - L.r * 2 - 5 } : b; }
+// Where something small sits by a spot's marker without covering any other spot's: the
+// trainer's pin, or a peeking Kaimon. It is always on its own landmark, straight above its
+// marker (C), or touching the marker's left (A) or right (B) side.
+//   size   how big it is        lift   room to leave over the marker (a Gym flag)
+//   order  which places to try first
+// Returns its middle, its side, and how much of another marker it covers (0: clear).
+export function perch(L, land, key, { size = L.r * 1.8, lift = 0, order = 'CAB' } = {}) {
+  const spots = spotsOf(L, land), s = spots.find((q) => q.key === key), me = labelBox(L, s), m = markOf(L, land), pan = panFor(L, land);
+  const side = m.row ? m.w / 2 - 4 : L.r * (/^d\d/.test(key) ? TWO : 1) + 1, level = m.row ? (me.y0 + me.y1) / 2 - 2 : me.y0 + L.r;
+  const at = { C: [s.x + (m.row ? L.r * 0.7 : 0), me.y0 - (m.row ? 0 : lift) - size * 0.56], A: [s.x - side - size / 2, level], B: [s.x + side + size / 2, level] };
+  const clash = ([x, y]) => {
+    const b = { x0: x - size / 2, x1: x + size / 2, y0: y - size / 2, y1: y + size / 2 };
+    if (b.x0 < pan + 2 || b.x1 > pan + L.view - 2 || b.y0 < L.bar) return 1e6; // off the window, or under the land buttons
+    return spots.reduce((n, q) => { if (q.key === key) return n; const h = labelBox(L, q); return n + Math.max(0, Math.min(b.x1, h.x1) - Math.max(b.x0, h.x0)) * Math.max(0, Math.min(b.y1, h.y1) - Math.max(b.y0, h.y0)); }, 0);
+  };
+  const tries = [...order].map((k) => ({ x: f1(at[k][0]), y: f1(at[k][1]), size: f1(size), side: k, clash: clash(at[k]) }));
+  return tries.find((t) => !t.clash) || tries.sort((a, b) => a.clash - b.clash)[0];
+}
+const TWO = 103 / 60; // how much wider than tall Dividia's two-part coin is
 // The bridge: its two ends and its middle, in world units.
 export function bridgeLine(L) {
   const a = onPlate(L, 'mul', L.ends.mul), b = onPlate(L, 'div', L.ends.div);
@@ -100,8 +130,13 @@ export function bridgeLine(L) {
 // ---------- the camera ----------
 // Where the window looks: its top left corner in world units and how far it is zoomed.
 // 'land' shows one land at full size. 'world' pulls back until the whole strip fits, and
-// sits it in the middle of the space under the land buttons.
+// sits it in the middle of the space under the land buttons. 'sail' goes in close on the
+// S.S. Equals at a land's stop.
 export function camera(L, mode, land) {
+  if (mode === 'sail') { // close on the ferry at a land's stop, for a crossing
+    const z = L.sailZ, [fx, fy] = L.ferry[land];
+    return { x: f1(fx - L.view / 2 / z), y: f1(Math.max(0, Math.min(L.H - L.H / z + 30, fy - L.H * 0.6 / z))), z };
+  }
   if (mode !== 'world') return { x: panFor(L, land), y: 0, z: 1 };
   const z = +(L.view / worldW(L)).toFixed(4);
   const y0 = Math.min(L.top.mul, L.top.div), y1 = Math.max(L.top.mul, L.top.div) + L.landH;
@@ -113,8 +148,8 @@ export const landAt = (L, fx) => (fx * worldW(L) < L.land + L.gap / 2 ? 'mul' : 
 // stands above its coin, so the reach is measured from a little higher up. null when
 // the tap is far from all of them.
 export function nearestSpot(L, land, x, y) {
-  let best = null, far = L.hit[0] * 0.62;
-  for (const s of spotsOf(L, land)) { const d = Math.hypot(s.x - x, (s.y - L.r * 2.2 - y) * 0.85); if (d < far) { far = d; best = s.key; } }
+  let best = null, far = L.hit[0] * 0.7;
+  for (const s of spotsOf(L, land)) { const d = Math.hypot(s.x - x, (s.y - L.r * 1.6 - y) * 0.85); if (d < far) { far = d; best = s.key; } }
   return best;
 }
 
@@ -287,7 +322,7 @@ function seaLife(L) {
     ${L.clouds.map(([name, x, y, w], i) => art(name, 'wm-low', `${box(x - w / 2, y - w / 4, w)};--d:${-i * 9}s`)).join('')}
     ${L.swim.map(([name, x, y, w], i) => art(name, 'wm-swim', `${box(x, y, w)};--d:${-i * 2.3}s`)).join('')}
     ${back ? `<span class="wm-bridgeon" style="${box(bx - bs / 2, by - bs * 0.36, bs)}">${back}</span>` : ''}
-    <span class="wm-ferry-art" style="${ferryBox(L, f.w)}">${art('ferry', 'wm-bob') || FERRY_DRAWN}</span>`;
+    <span class="wm-ferry-art" style="${ferryBox(L, f.w)}"><i class="wm-wake"></i>${art('ferry', 'wm-bob') || FERRY_DRAWN}</span>`;
 }
 // The S.S. Equals sits at the trainer's land and crosses when the land changes (map.css
 // moves it by --dx, --dy). Its picture is in the moving layer; its button is below.
@@ -298,6 +333,8 @@ function ferryHTML(L, land) {
   return `<button class="wm-ferry" data-ferry style="${ferryBox(L, f.hit)};--fh:${f1(f.w * 0.88)}" aria-label="${w.label}"><span class="wm-sail"><b>${w.name}</b><span class="wm-go"><span data-sail>${w.go}</span>${GO_ARROW}</span></span></button>`;
 }
 const GO_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H18M13 6.5 18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Boss Papa's P on the round emblem of each of his gyms (the paintings leave it blank).
+const logos = (L) => ['mul', 'div'].map((land) => { const [px, py, d] = L.logo[land], [x, y] = onPlate(L, land, [px, py]); return `<b class="wm-logo" style="--x:${x};--y:${y};--s:${d}">P</b>`; }).join('');
 // Things that stay still in the sea: Multara's ferry dock, and far things that only show
 // in the world view (a compass, tiny islets, a sandbar, a reef, rocks, a buoy).
 const dressing = (L) => art('dock', 'wm-dress', box(...L.dock)) + L.dress.map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('');
@@ -326,6 +363,10 @@ export function peekers(p, land, here, max = 2) {
 const LOCK = '<span class="wm-lock"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="currentColor"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0V10.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>';
 // A coin: a white ring that fills toward the next medal, around the region's color.
 const coin = (frac) => `<svg class="wm-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#fff" stroke="${INK}" stroke-width="4"/>${frac > 0 ? `<circle class="wm-fill" cx="30" cy="30" r="23.4" pathLength="100" stroke-dasharray="${Math.max(4, Math.round(frac * 100))} 100" transform="rotate(-90 30 30)"/>` : ''}<circle class="wm-core" cx="30" cy="30" r="19.6"/><path class="wm-shine" d="M15.5 24.5a15.6 15.6 0 0 1 29 0c-5-3.2-24-3.2-29 0Z"/></svg>`;
+// Dividia's coin has two parts, so its sign can never be read as a minus or a plus: a
+// white half that holds the drawn ÷ in navy (fat dots, clear gaps, no outline to close
+// them up), and the number on the region's color. The ring fills the same way.
+const coin2 = (frac) => `<svg class="wm-ring" viewBox="0 0 103 60"><rect x="2" y="2" width="99" height="56" rx="28" fill="#fff" stroke="${INK}" stroke-width="4"/>${frac > 0 ? `<rect class="wm-fill" x="6.6" y="6.6" width="89.8" height="46.8" rx="23.4" pathLength="100" stroke-dasharray="${Math.max(4, Math.round(frac * 100))} 100"/>` : ''}<rect class="wm-core" x="10.4" y="10.4" width="82.2" height="39.2" rx="19.6"/><path d="M30 10.4H51V49.6H30A19.6 19.6 0 0 1 30 10.4Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg>`;
 const xy = (q) => `--x:${q.x};--y:${q.y}`;
 const colors = (type) => { const t = TYPES[type]; return `--rc:${t.color};--rl:${t.light};--ri:${t.ink}`; };
 const PLACE_MARK = { papa: 'P', papa2: 'P', tower: '100' };
@@ -338,20 +379,25 @@ const twoLines = (name) => {
   return `${esc(w.slice(0, k).join(' '))}<br>${esc(w.slice(k).join(' '))}`;
 };
 
-// A spot: a caption (coin and name) at the foot of its landmark. The badge, the Gym flag
-// and the medal are pinned around it.
+// A spot's marker: a coin with its number, and its name on a plate under it. The medal,
+// the badge and the Gym flag are pinned around the coin.
 function spotHTML(p, q, here, glow) {
   const r = regionByKey(q.key), label = esc(spotLabel(p, q.key, here));
   if (!r) {
     const s = placeState(p, q.key);
     return `<button class="wm-spot wm-place wm-${q.key === 'tower' ? 'tower' : 'papa'}${s.open ? ' open' : ' locked'}${here ? ' here' : ''}" data-spot="${q.key}" style="${xy(q)};${colors(q.key === 'tower' ? 'legend' : 'papa')}" aria-label="${label}">
-      <span class="wm-cap"><span class="wm-pic">${coin(0)}<b class="wm-n">${PLACE_MARK[q.key]}</b>${s.open ? '' : LOCK}</span><span class="wm-name">${twoLines(s.name)}</span></span></button>`;
+      <span class="wm-pic">${coin(0)}<b class="wm-n">${PLACE_MARK[q.key]}</b>${s.open ? '' : LOCK}</span><span class="wm-name">${twoLines(s.name)}</span></button>`;
   }
-  const s = regionState(p, q.key), ready = s.on && s.gym === 'ready';
+  const s = regionState(p, q.key), ready = s.on && s.gym === 'ready', div = r.land === 'div';
   return `<button class="wm-spot${here ? ' here' : ''}${s.on ? '' : ' off'}" data-spot="${q.key}" style="${xy(q)};${colors(r.type)}" aria-label="${label}">
-    ${s.won ? badgeImg(r.table, 'wm-badge') : ''}${ready ? `<span class="wm-gym${glow ? ' sup-glow' : ''}">Gym!</span>` : ''}
-    <span class="wm-cap"><span class="wm-pic">${coin(s.frac)}<b class="wm-n">${r.land === 'div' ? `<small>${DIV_SIGN_SMALL}</small>` : ''}${r.n}${r.land === 'div' ? '' : '<small>s</small>'}</b>${s.tier ? itemImg('medal-' + s.tier, 'wm-medal') : ''}</span><span class="wm-name">${twoLines(r.name)}</span></span></button>`;
+    <span class="wm-pic${div ? ' wm-two' : ''}">${div ? `${coin2(s.frac)}<i class="wm-sg">${SIGN}</i><b class="wm-n${r.n > 9 ? ' long' : ''}">${r.n}</b>` : `${coin(s.frac)}<b class="wm-n">${r.n}<small>s</small></b>`}
+    ${ready ? `<span class="wm-gym${glow ? ' sup-glow' : ''}">Gym!</span>` : ''}</span>
+    <span class="wm-name">${twoLines(r.name)}${s.tier ? itemImg('medal-' + s.tier, 'wm-medal') : ''}${s.won ? badgeImg(r.table, 'wm-badge') : ''}</span></button>`;
 }
+// The drawn sign alone: the button's label already says what the spot is.
+const SIGN = DIV_SIGN.replace(/<span class="sr-only">.*?<\/span>/, '');
+// Is this spot's gym open and not yet won (so it flies a Gym flag)?
+const flagged = (p, key) => { const r = regionByKey(key); if (!r) return false; const s = regionState(p, key); return s.on && s.gym === 'ready'; };
 
 // A land's crest: a painted medal with the land's sign drawn on it by the game (the ÷ is
 // always the drawn one). With no painting, a plain round badge in the land's color.
@@ -383,16 +429,18 @@ export function mapHTML(p, L, { face = '', glow = false, now = Date.now() } = {}
   const spots = (id) => {
     const here = hereOf(nextUp({ ...p, land: id }));
     const list = spotsOf(L, id), q = list.find((s) => s.key === here);
-    const peek = peekers(p, id, here, L.peeks).map((k) => { const s = list.find((x) => x.key === k.key); return `<img class="wm-peek" src="${kaimonSrc(k.species)}" alt="" draggable="false" decoding="async" style="${xy(s)}">`; }).join('');
-    return `<div class="wm-land" data-land-spots="${id}" role="group" aria-label="${LANDS.find((l) => l.id === id).name}"${id === land ? '' : ' inert'}>
+    const peek = peekers(p, id, here, L.peeks).map((k) => { const at = perch(L, id, k.key, { size: L.r * 2, order: 'BA' }); return at.clash ? '' : `<img class="wm-peek" src="${kaimonSrc(k.species)}" alt="" draggable="false" decoding="async" style="${xy(at)};--s:${at.size}">`; }).join('');
+    const pin = q && perch(L, id, q.key, { lift: flagged(p, q.key) ? L.r * 1.5 : 0 });
+    const m = markOf(L, id);
+    return `<div class="wm-land${m.row ? ' wm-rows' : ''}" data-land-spots="${id}" style="--hw:${m.w};--hh:${m.h};--drop:${m.drop};--fs:${m.fs}" role="group" aria-label="${LANDS.find((l) => l.id === id).name}"${id === land ? '' : ' inert'}>
       <span class="wm-peeks" aria-hidden="true">${peek}</span>
       ${list.map((s) => spotHTML(p, s, s.key === here, glow)).join('')}
-      ${q ? `<span class="wm-pin" style="${xy(q)}" aria-hidden="true"><span>${face}</span></span>` : ''}</div>`;
+      ${q ? `<span class="wm-pin to-${pin.side}" style="${xy(pin)};--s:${pin.size}" aria-hidden="true"><span class="wm-tear"><span>${face}</span></span></span>` : ''}</div>`;
   };
-  return `<div class="wm-stage wm-${L.id}" data-at="${land}" style="--view:${L.view};--h:${L.H};--r:${L.r};--hw:${L.hit[0]};--hh:${L.hit[1]};--zw:${+(L.view / worldW(L)).toFixed(4)}">
+  return `<div class="wm-stage wm-${L.id}" data-at="${land}" style="--view:${L.view};--h:${L.H};--r:${L.r};--fs:${L.mark.div.fs};--zw:${+(L.view / worldW(L)).toFixed(4)}">
     <div class="wm-sea" aria-hidden="true" style="transform:${css.sea}">${art('sea', 'wm-sea-pic')}</div>
     <div class="wm-world" style="transform:${css.world}">
-      <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${dressing(L)}${bridgeArt(L)}</div>
+      <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${logos(L)}${dressing(L)}${bridgeArt(L)}</div>
       ${spots('mul')}
       <button class="wm-bridge" data-bridge style="--x:${f1(b.mid[0] + (L.signDx || 0))};--y:${b.mid[1]}" aria-label="${BRIDGE.label}"><span class="wm-name">Missing<br class="wm-br"> Number<br>Bridge</span><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span></button>
       <button class="wm-info" data-bridge-info style="--x:${f1(b.mid[0] + (L.signDx || 0))};--y:${b.mid[1]}" aria-label="About the Missing Number Bridge"><span aria-hidden="true">i</span></button>
@@ -466,7 +514,7 @@ const COVERS = '.sheet-wrap, .overlay, .sup-scene, .story, .w2, .tt-intro, dialo
 //   intro    open on the world view for a moment, then glide into the land. It waits
 //            while the map can't be seen, and any touch ends it.
 //   onIntro  () the opening look was seen (or skipped), so it need not play again
-// Returns { slideTo(land), world(), mode(), destroy() }.
+// Returns { slideTo(land), sail(land), world(), mode(), destroy() }.
 export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, intro = false, onIntro = () => {} } = {}) {
   const stage = el.querySelector('.wm-stage'), layer = { world: stage.querySelector('.wm-world'), sea: stage.querySelector('.wm-sea'), sky: stage.querySelector('.wm-sky') };
   const max = panFor(L, 'div');
@@ -494,6 +542,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
       n.firstElementChild.classList.toggle('here', here);
       n.setAttribute('aria-label', globeLabel(n.dataset.says, here));
     });
+    endTrip();
     const moving = !(cut || same || reducedMotion());
     stage.classList.toggle('glide', moving);
     stage.classList.toggle('sail', moving && id !== was); // a crossing takes a moment longer: the ferry sails it
@@ -506,6 +555,21 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   };
   layer.world.addEventListener('transitionend', (e) => { if (e.target === layer.world) stage.classList.remove('glide', 'sail'); });
 
+  // A trip on the S.S. Equals. The camera goes in close on the ship, follows it over the
+  // water from one dock to the other, then pulls back to the land it reached. It is one CSS
+  // animation (wmTrip in map.css) through four camera places; the ship's own crossing and
+  // its wake are CSS too. Any touch ends it at once, on the new land.
+  const endTrip = () => { stage.classList.remove('trip', 'to-mul', 'to-div'); };
+  const sail = (id) => {
+    if (dead) return;
+    if (mode !== 'land' || id === at || reducedMotion()) return show('land', id);
+    const from = at, stops = [cur, camera(L, 'sail', from), camera(L, 'sail', id), camera(L, 'land', id)].map((c) => cameraCSS(L, c));
+    show('land', id, { cut: true }); // everything is where it will be; the animation plays over it
+    for (const k in layer) stops.forEach((c, i) => layer[k].style.setProperty('--c' + i, c[k]));
+    stage.classList.add('trip', 'to-' + id);
+  };
+  layer.world.addEventListener('animationend', (e) => { if (e.target === layer.world && e.animationName === 'wmTrip') endTrip(); });
+
   // Where a point of the screen is in the world.
   const worldPoint = (e) => {
     const b = stage.getBoundingClientRect(), u = b.width / L.view;
@@ -514,6 +578,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
 
   const down = (e) => {
     introDone(); // any touch ends the opening look
+    endTrip(); // and a ferry trip
     touches.set(e.pointerId, e);
     if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); press = null; dragged = true; return; }
     dragged = false;
@@ -565,7 +630,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   const EV = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
   for (const [k, fn] of Object.entries(EV)) stage.addEventListener(k, fn);
   stage.addEventListener('click', click, true);
-  stage.addEventListener('keydown', introDone);
+  stage.addEventListener('keydown', () => { introDone(); endTrip(); });
 
   // Nothing moves by itself while the map can't be seen: off screen, a hidden tab, or
   // under a sheet or another screen.
@@ -590,5 +655,5 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   calm();
 
   function destroy() { dead = true; clearTimeout(timer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
-  return { slideTo: (id) => show('land', id), world: () => show('world'), mode: () => mode, destroy };
+  return { slideTo: (id) => show('land', id), sail, world: () => show('world'), mode: () => mode, destroy };
 }

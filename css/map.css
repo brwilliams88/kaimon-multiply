@@ -24,6 +24,8 @@
 /* The welcome deck shows the map as a picture: its spots are all switched off, and the land it is looking at keeps its names. */
 .w2-map[data-at="mul"] [data-land-spots="mul"], .w2-map[data-at="div"] [data-land-spots="div"] { opacity: 1; }
 .w2-map .wm-info { display: none; }
+/* The welcome deck's map window can be short: a band of sea behind its land buttons, so no half-covered sign shows under them. */
+.w2-map .wm-tabs::before { content: ""; position: absolute; z-index: -1; left: -14px; right: -14px; top: -12px; bottom: -14px; background: linear-gradient(#2FB6EA 72%, rgba(47, 182, 234, 0)); }
 
 /* The buttons over the map, laid out like the world: Multara, the whole world, Dividia.
    Each land's button carries its crest (a painted medal with the sign drawn on it), its
@@ -55,32 +57,45 @@
 /* On a tablet the buttons sit together in the middle instead of stretching edge to edge. */
 @container (min-width: 600px) { .wm-tabs.has-world { grid-template-columns: auto auto auto; justify-content: center; gap: 12px; } .has-world .wm-tab { min-width: 178px; padding-right: 18px; } .wm-tab strong { font-size: 20px; } .wm-tab small { font-size: 14px; } .wm-crest { width: 46px; height: 46px; margin: -6px 0 -9px; } .wm-crest b { font-size: 30px; } .wm-out { width: 54px; height: 54px; } .wm-out-pic { width: 42px; } }
 
-/* A spot: a signpost at the foot of its landmark. A coin with the number (its ring fills
-   toward the next medal) on a name plate. The button reaches up over the lower part of the
-   landmark, and a tap higher on the picture finds the nearest spot (nearestSpot in map.js). */
-.wm-spot { --d: calc(var(--r) * 2 * var(--u)); position: absolute; left: calc(var(--x) * var(--u)); top: calc((var(--y) + var(--r) + 2 - var(--hh)) * var(--u)); width: calc(var(--hw) * var(--u)); height: calc(var(--hh) * var(--u)); transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; padding: 0 0 calc(2.5 * var(--u)); border: 0; background: none; pointer-events: auto; color: var(--ink); }
-.wm-cap { flex: none; display: flex; align-items: center; transition: transform .08s; }
-.wm-spot:active .wm-cap { transform: translateY(calc(2 * var(--u))); }
-.wm-pic { position: relative; z-index: 1; flex: none; width: var(--d); height: var(--d); display: block; border-radius: 50%; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); }
+/* A spot's marker, at the foot of its landmark: a coin with the number (its ring fills toward
+   the next medal) and the name on a plate under it. The button is the whole marker, and a
+   tap higher on the picture finds the nearest spot (nearestSpot in map.js). */
+.wm-spot { --d: calc(var(--r) * 2 * var(--u)); position: absolute; left: calc(var(--x) * var(--u)); top: calc((var(--y) + var(--drop) - var(--hh)) * var(--u)); width: calc(var(--hw) * var(--u)); height: calc(var(--hh) * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 0; border: 0; background: none; pointer-events: auto; color: var(--ink); }
+.wm-spot:active { transform: translate(-50%, calc(2 * var(--u))); }
+.wm-pic { position: relative; z-index: 1; flex: none; width: var(--d); height: var(--d); display: block; border-radius: 99px; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); }
 .wm-spot:focus-visible, .wm-bridge:focus-visible, .wm-globe:focus-visible, .wm-ferry:focus-visible { outline: 0; }
-.wm-spot:focus-visible .wm-cap, .wm-bridge:focus-visible .wm-sign, .wm-globe:focus-visible .wm-post, .wm-ferry:focus-visible .wm-go { outline: 4px solid var(--coral); outline-offset: 3px; border-radius: calc(var(--r) * var(--u)); }
+.wm-spot:focus-visible .wm-name, .wm-bridge:focus-visible .wm-sign, .wm-globe:focus-visible .wm-post, .wm-ferry:focus-visible .wm-go { outline: 4px solid var(--coral); outline-offset: 3px; }
+.wm-globe:focus-visible { outline: 4px solid var(--coral); outline-offset: -6px; border-radius: 24px; }
 .wm-ring { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .wm-fill { fill: none; stroke: var(--rc); stroke-width: 6; }
 .wm-core { fill: var(--rc); stroke: var(--ink); stroke-width: 3; }
 .wm-shine { fill: #fff; opacity: .3; }
 .wm-n { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-52%); text-align: center; font-size: calc(var(--d) * .5); line-height: 1; font-weight: 700; color: #fff; -webkit-text-stroke: calc(var(--d) * .1) var(--ink); paint-order: stroke fill; white-space: nowrap; }
 .wm-n small { font-size: .66em; }
-/* The name plate tucks in behind the coin. */
-.wm-name { margin-left: calc(var(--r) * -.62 * var(--u)); padding: calc(2.6 * var(--u)) calc(5.5 * var(--u)) calc(2.8 * var(--u)) calc((var(--r) * .62 + 3.5) * var(--u)); border: max(1.5px, calc(1.8 * var(--u))) solid var(--ink); border-radius: 0 calc(7 * var(--u)) calc(7 * var(--u)) 0; background: #FFFBEF; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); font-size: calc(var(--fs) * var(--u)); line-height: 1.03; font-weight: 700; text-align: left; white-space: nowrap; }
-.wm-phone { --fs: 11; } .wm-wide { --fs: 13.5; }
-.wm-medal { position: absolute; left: -30%; top: -34%; width: 62%; height: 62%; object-fit: contain; filter: drop-shadow(0 calc(1 * var(--u)) 0 rgba(20, 33, 61, .4)); }
-.wm-badge { position: absolute; right: calc(var(--hw) * .06 * var(--u)); top: calc(var(--r) * -1 * var(--u)); width: calc(var(--r) * 1.6 * var(--u)); height: calc(var(--r) * 1.6 * var(--u)); object-fit: contain; filter: drop-shadow(0 calc(1.5 * var(--u)) 0 rgba(20, 33, 61, .45)); }
-.wm-gym { position: absolute; left: 50%; bottom: calc((var(--r) * 2 + 6) * var(--u)); transform: translateX(-50%); padding: 0 calc(6 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--ink); border-radius: 99px; background: var(--coral); color: #fff; font-size: calc(var(--fs) * 1.04 * var(--u)); font-weight: 700; line-height: 1.35; white-space: nowrap; box-shadow: 0 calc(2 * var(--u)) 0 var(--ink); }
+/* Dividia's two-part coin: the drawn sign in navy on white, then the number. The sign has
+   no outline, so its two dots and its bar stay apart at any size. */
+.wm-two { width: calc(var(--d) * 1.717); }
+.wm-sg { position: absolute; left: 29.8%; top: 50%; width: calc(var(--d) * .6); height: calc(var(--d) * .6); transform: translate(-50%, -50%); display: block; color: var(--ink); --op-sw: 0; }
+.wm-sg .op-div { display: block; width: 100%; height: 100%; margin: 0; }
+.wm-spot .wm-two .wm-n { left: 49%; right: 9%; font-size: calc(var(--d) * .56); }
+.wm-spot .wm-two .wm-n.long { font-size: calc(var(--d) * .46); letter-spacing: -.05em; }
+/* The name plate hangs under the coin. */
+.wm-name { position: relative; flex: none; margin-top: calc(-5 * var(--u)); padding: calc(6.4 * var(--u)) calc(5 * var(--u)) calc(2.6 * var(--u)); min-width: calc(var(--d) + 10 * var(--u)); border: max(1.5px, calc(1.8 * var(--u))) solid var(--ink); border-radius: calc(7 * var(--u)); background: #FFFBEF; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); font-size: calc(var(--fs) * var(--u)); line-height: .98; font-weight: 700; text-align: center; white-space: nowrap; }
+/* Multara's markers are rows: the plate tucks in behind the coin, on its right. */
+.wm-rows .wm-spot { flex-direction: row; align-items: flex-end; justify-content: center; padding-bottom: calc(2.5 * var(--u)); }
+.wm-rows .wm-name { margin: 0 0 0 calc(var(--r) * -.62 * var(--u)); padding: calc(2.4 * var(--u)) calc(5 * var(--u)) calc(2.6 * var(--u)) calc((var(--r) * .62 + 3.5) * var(--u)); min-width: 0; border-radius: 0 calc(7 * var(--u)) calc(7 * var(--u)) 0; text-align: left; line-height: 1.02; }
+.wm-rows .wm-medal { left: calc(var(--r) * -1.85 * var(--u)); bottom: auto; top: calc(var(--r) * -.62 * var(--u)); }
+.wm-rows .wm-badge { right: calc(var(--r) * -.7 * var(--u)); bottom: auto; top: calc(var(--r) * -.8 * var(--u)); }
+/* The medal and the badge hang from the plate's bottom corners like seals; the Gym flag flies over the coin. */
+.wm-medal, .wm-badge { position: absolute; bottom: calc(var(--r) * -.62 * var(--u)); width: calc(var(--r) * 1.2 * var(--u)); height: calc(var(--r) * 1.2 * var(--u)); object-fit: contain; filter: drop-shadow(0 calc(1 * var(--u)) 0 rgba(20, 33, 61, .4)); }
+.wm-medal { left: calc(var(--r) * -.62 * var(--u)); }
+.wm-badge { right: calc(var(--r) * -.7 * var(--u)); width: calc(var(--r) * 1.35 * var(--u)); height: calc(var(--r) * 1.35 * var(--u)); }
+.wm-gym { position: absolute; left: 50%; bottom: calc(100% + 3 * var(--u)); transform: translateX(-50%); padding: 0 calc(6 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--ink); border-radius: 99px; background: var(--coral); color: #fff; font-size: calc(var(--fs) * .9 * var(--u)); font-weight: 700; line-height: 1.35; white-space: nowrap; box-shadow: 0 calc(2 * var(--u)) 0 var(--ink); }
 .wm-gym.sup-glow { box-shadow: 0 0 0 4px var(--sun), 0 0 22px 8px rgba(255, 210, 63, .9); }
 /* Next up is here: a sun plate and a sun ring. */
 .wm-spot.here .wm-pic { box-shadow: 0 0 0 calc(3 * var(--u)) var(--sun), 0 calc(2.5 * var(--u)) 0 calc(3 * var(--u)) var(--ink); }
-.wm-spot.here .wm-name { background: var(--sun); padding-left: calc((var(--r) * .62 + 6) * var(--u)); }
-.wm-spot.off .wm-cap { opacity: .62; }
+.wm-spot.here .wm-name { background: var(--sun); }
+.wm-spot.off :is(.wm-pic, .wm-name) { opacity: .62; }
 .wm-spot.off .wm-pic { filter: grayscale(1); }
 .wm-spot.off .wm-name { background: #E7EAF0; }
 
@@ -88,17 +103,23 @@
 .wm-papa .wm-core { fill: #E63946; }
 .wm-tower .wm-n { font-size: calc(var(--d) * .37); }
 .wm-place.locked .wm-ring { filter: saturate(.35) brightness(1.05); }
-.wm-lock { position: absolute; left: -24%; top: -26%; width: 56%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 2px solid var(--ink); color: var(--ink); }
+.wm-lock { position: absolute; left: -34%; top: -22%; width: 56%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 2px solid var(--ink); color: var(--ink); }
 .wm-lock svg { width: 72%; height: 72%; display: block; }
 .home-regions .wm-tour { position: absolute; inset: 0; align-self: stretch; width: auto; height: auto; border: 0; border-radius: 50%; background: none; box-shadow: none; }
+/* Boss Papa's P on the painted emblem of each gym. */
+.wm-logo { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); translate: -50% -54%; font-size: calc(var(--s) * var(--u)); line-height: 1; font-weight: 700; color: #fff; -webkit-text-stroke: calc(var(--s) * .16 * var(--u)) #8E1B26; paint-order: stroke fill; }
 
-/* You are here: the trainer's own face on a pin, up beside the landmark. */
-.wm-pin { position: absolute; left: calc((var(--x) - var(--hw) * .47) * var(--u)); top: calc((var(--y) - var(--r) * 4.3) * var(--u)); width: calc(var(--r) * 1.7 * var(--u)); aspect-ratio: 1; border: max(2.5px, calc(2.5 * var(--u))) solid var(--ink); border-radius: 50% 50% 12% 50%; background: var(--sun); padding: calc(1.5 * var(--u)); transform-origin: 100% 100%; }
-.wm-pin > span { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #fff; }
+/* You are here: the trainer's own face in a pin that points at its coin, from above or
+   from one side (perch in map.js picks the side that covers no other marker). */
+.wm-pin { position: absolute; left: calc((var(--x) - var(--s) / 2) * var(--u)); top: calc((var(--y) - var(--s) / 2) * var(--u)); width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); }
+.wm-tear { display: block; width: 100%; height: 100%; border: max(2.5px, calc(2.5 * var(--u))) solid var(--ink); border-radius: 50% 50% 12% 50%; background: var(--sun); padding: calc(1.5 * var(--u)); rotate: 45deg; }
+.wm-tear > span { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #fff; rotate: -45deg; }
+.wm-pin.to-A .wm-tear { rotate: -45deg; } .wm-pin.to-A .wm-tear > span { rotate: 45deg; }
+.wm-pin.to-B .wm-tear { rotate: 135deg; } .wm-pin.to-B .wm-tear > span { rotate: -135deg; }
 .wm-pin svg, .wm-pin img { width: 100%; height: 100%; display: block; }
-/* A caught Kaimon peeking out beside its landmark, on the side the trainer's pin would be. */
+/* A caught Kaimon standing beside its region's coin. */
 .wm-peeks { display: contents; }
-.wm-peek { position: absolute; left: calc((var(--x) - var(--hw) * .5) * var(--u)); top: calc((var(--y) - var(--r) * 3.5) * var(--u)); width: calc(var(--r) * 1.9 * var(--u)); height: calc(var(--r) * 1.9 * var(--u)); object-fit: contain; transform-origin: 50% 100%; }
+.wm-peek { position: absolute; left: calc((var(--x) - var(--s) / 2) * var(--u)); top: calc((var(--y) - var(--s) / 2) * var(--u)); width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); object-fit: contain; transform-origin: 50% 100%; }
 
 /* The Missing Number Bridge, a place to play: its name and its sign stand over the planks. */
 .wm-bridge { position: absolute; left: calc(var(--x) * var(--u)); bottom: calc((var(--h) - var(--y) - var(--r) * .5) * var(--u)); width: calc(var(--r) * 4.6 * var(--u)); min-height: 44px; transform: translateX(-50%); transform-origin: 50% 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: calc(3 * var(--u)); padding: 0 0 calc(var(--r) * 1.9 * var(--u)); border: 0; background: none; color: var(--ink); pointer-events: auto; }
@@ -109,8 +130,8 @@
 .wm-bridge .wm-name { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; line-height: 1.04; -webkit-text-stroke: calc(var(--fs) * .36 * var(--u)) #fff; paint-order: stroke fill; }
 
 /* What is the bridge? A small round button over its name (the tap target is bigger than it looks). */
-.wm-info { position: absolute; left: calc(var(--x) * var(--u)); bottom: calc((var(--h) - var(--y) + var(--r) * 5.5) * var(--u)); width: 44px; height: 44px; margin-bottom: -11px; transform: translateX(-50%); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); pointer-events: auto; }
-.wm-wide .wm-info { bottom: calc((var(--h) - var(--y) + var(--r) * 4.6) * var(--u)); }
+.wm-info { position: absolute; left: calc(var(--x) * var(--u)); bottom: calc((var(--h) - var(--y) + var(--r) * 1.4 + 16.4 + var(--fs) * 4.44) * var(--u) - 11px); width: 44px; height: 44px; transform: translateX(-50%); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); pointer-events: auto; }
+.wm-wide .wm-info { bottom: calc((var(--h) - var(--y) + var(--r) * 1.4 + 16.4 + var(--fs) * 3.4) * var(--u) - 11px); }
 .wm-info span { width: 22px; height: 22px; display: grid; place-items: center; border: 2.5px solid var(--ink); border-radius: 50%; background: #fff; box-shadow: 0 2.5px 0 var(--ink); font-size: 15px; font-weight: 700; line-height: 1; }
 .wm-info:active span { transform: translateY(2px); box-shadow: 0 .5px 0 var(--ink); }
 .wm-info:focus-visible { outline: 0; } .wm-info:focus-visible span { outline: 4px solid var(--coral); outline-offset: 2px; }
@@ -121,12 +142,28 @@
 .wm-ferry, .wm-ferry-art { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; transition: transform .78s cubic-bezier(.45, .05, .3, 1); }
 .wm-stage[data-at="div"] :is(.wm-ferry, .wm-ferry-art) { transform: translate3d(calc(var(--dx) * var(--u)), calc(var(--dy) * var(--u)), 0); }
 .wm-stage:not(.glide) :is(.wm-ferry, .wm-ferry-art) { transition: none; }
+/* A trip (the ferry was tapped): the camera goes in close on the ship, follows it across and
+   pulls back (wmTrip, four camera places set by map.js). The ship leaves its dock, swings out
+   over the water and comes in to the other dock, with a wake behind it. */
+.wm-stage.trip :is(.wm-sea, .wm-world, .wm-sky) { animation: wmTrip 1.45s both; }
+.wm-stage.trip :is(.wm-ferry, .wm-ferry-art) { animation: wmCross .86s cubic-bezier(.5, 0, .4, 1) .3s both; }
+.wm-stage.trip.to-div :is(.wm-ferry, .wm-ferry-art) { --f0x: 0; --f0y: 0; --f1x: var(--dx); --f1y: var(--dy); }
+.wm-stage.trip.to-mul :is(.wm-ferry, .wm-ferry-art) { --f0x: var(--dx); --f0y: var(--dy); --f1x: 0; --f1y: 0; }
+.wm-stage.trip.to-div .wm-ferry-art > * { --flip: 1; } .wm-stage.trip.to-mul .wm-ferry-art > * { --flip: -1; } /* the bow leads; it turns round once it has docked */
+.wm-stage.trip :is(.wm-ferry, .wm-land, .wm-bridge, .wm-info) { opacity: 0; transition: none; } /* only the painting and the ship: the signs come back on the other side */
+.wm-wake { position: absolute; inset: 0; transform: scaleX(var(--flip, 1)); opacity: 0; pointer-events: none; }
+.wm-wake::before, .wm-wake::after { content: ""; position: absolute; right: 74%; bottom: 13%; width: 96%; height: 15%; border-radius: 99px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .96) 72%); transform-origin: 100% 50%; rotate: -11deg; }
+.wm-wake::after { bottom: 0; rotate: 10deg; width: 78%; height: 12%; }
+.wm-stage.trip .wm-wake { animation: wmWake 1.45s both; }
+@keyframes wmTrip { 0% { transform: var(--c0); animation-timing-function: cubic-bezier(.3, 0, .3, 1); } 22% { transform: var(--c1); animation-timing-function: cubic-bezier(.45, 0, .45, 1); } 78% { transform: var(--c2); animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 100% { transform: var(--c3); } }
+@keyframes wmCross { 0% { transform: translate3d(calc(var(--f0x) * var(--u)), calc(var(--f0y) * var(--u)), 0); } 50% { transform: translate3d(calc((var(--f0x) + var(--f1x)) / 2 * var(--u)), calc(((var(--f0y) + var(--f1y)) / 2 + var(--r) * .9) * var(--u)), 0) rotate(calc(var(--flip, 1) * 4deg)); } 100% { transform: translate3d(calc(var(--f1x) * var(--u)), calc(var(--f1y) * var(--u)), 0); } }
+@keyframes wmWake { 0%, 20% { opacity: 0; } 34%, 68% { opacity: .95; } 84%, 100% { opacity: 0; } }
 .wm-ferry-art > * { display: block; width: 100%; transform-origin: 50% 0; transition: scale .5s; }
 .wm-stage[data-at="div"] .wm-ferry-art > * { --flip: -1; }
 .wm-ferry { min-height: 44px; padding: calc(var(--fh) * var(--u)) 0 0; border: 0; background: none; color: var(--ink); pointer-events: auto; display: flex; flex-direction: column; align-items: center; }
 .wm-sail { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); transform-origin: 50% 0; }
-.wm-sail b { font-size: calc(var(--fs) * .92 * var(--u)); line-height: 1; white-space: nowrap; -webkit-text-stroke: calc(var(--fs) * .34 * var(--u)) #fff; paint-order: stroke fill; }
-.wm-go { display: flex; align-items: center; gap: calc(2 * var(--u)); padding: calc(2.5 * var(--u)) calc(5 * var(--u)) calc(2.5 * var(--u)) calc(6 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--ink); border-radius: 99px; background: var(--sky-btn, #2D7FE0); color: #fff; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); font-size: calc(var(--fs) * var(--u)); font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.wm-sail b { font-size: calc(var(--fs) * .8 * var(--u)); line-height: 1; white-space: nowrap; -webkit-text-stroke: calc(var(--fs) * .34 * var(--u)) #fff; paint-order: stroke fill; }
+.wm-go { display: flex; align-items: center; gap: calc(2 * var(--u)); padding: calc(2.5 * var(--u)) calc(5 * var(--u)) calc(2.5 * var(--u)) calc(6 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--ink); border-radius: 99px; background: var(--sky-btn, #2D7FE0); color: #fff; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); font-size: calc(var(--fs) * .88 * var(--u)); font-weight: 700; line-height: 1.15; white-space: nowrap; }
 .wm-go svg { width: calc(var(--fs) * var(--u)); height: calc(var(--fs) * var(--u)); display: block; }
 /* On a phone the sea between the lands is narrow: the words take two lines. */
 .wm-phone .wm-go { white-space: normal; width: min-content; text-align: left; border-radius: calc(11 * var(--u)); line-height: 1.02; padding: calc(3 * var(--u)) calc(5 * var(--u)) calc(3 * var(--u)) calc(7 * var(--u)); }
@@ -140,9 +177,13 @@
 .wm-post.here { background: var(--sun); }
 .wm-post .wm-crest { width: 44px; height: 44px; margin: -6px 0 -9px; }
 .wm-post .wm-crest b { font-size: 28px; }
-.wm-phone .wm-globe[data-zoom="mul"] .wm-post { left: calc(8px / var(--zw)); transform: translate(0, -100%) scale(calc(1 / var(--zw))); transform-origin: 0 100%; }
-.wm-phone .wm-globe[data-zoom="div"] .wm-post { left: auto; right: calc(8px / var(--zw)); transform: translate(0, -100%) scale(calc(1 / var(--zw))); transform-origin: 100% 100%; }
 .wm-post-text { display: grid; gap: 3px; }
+/* On a phone the land buttons right above already name each land and count its badges, so
+   the map does not say it twice: it keeps only the trainer's face, on the land they are in. */
+.wm-phone .wm-post { display: none; }
+.wm-phone .wm-post.here { display: block; left: 50%; right: auto; top: 6%; padding: 3px; border-radius: 50% 50% 50% 50%; background: var(--sun); transform: translate(-50%, -50%) scale(calc(1 / var(--zw))); transform-origin: 50% 50%; }
+.wm-phone .wm-post.here > :not(.wm-you) { display: none; }
+.wm-phone .wm-post.here .wm-you { display: block; width: 34px; height: 34px; margin: 0; }
 .wm-post strong { font-size: 19px; line-height: 1; }
 .wm-post small { display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 700; line-height: 1; color: var(--ink-2); }
 .wm-you { flex: none; width: 30px; height: 30px; margin: -2px -5px -2px 1px; border: 2.5px solid var(--ink); border-radius: 50%; overflow: hidden; background: #fff; }
@@ -277,6 +318,7 @@ i.wa { height: calc(var(--s) * var(--u)); }
 .wm-cloud.c3 { left: 78%; top: 87%; width: 30%; animation: wmCloud 52s ease-in-out -8s infinite alternate; }
 .wm-cloud.c5 { left: 24%; top: 95%; width: 46%; animation: wmCloud 64s ease-in-out -30s infinite alternate; }
 .wm-wide .wm-cloud.c5 { left: 36%; top: 93%; width: 30%; }
+.wm-wide .wm-cloud.c2 { left: 91%; top: -5%; }
 .wm-wide .wm-cloud.c1 { width: 22%; top: 12%; left: -6%; } .wm-wide .wm-cloud.c2 { width: 17%; } .wm-wide .wm-cloud.c3 { width: 21%; top: 84%; }
 .wm-bird { position: absolute; left: 0; top: 31%; width: calc(30 * var(--u)); height: calc(30 * var(--u)); object-fit: contain; opacity: 0; animation: wmBird 48s linear 6s infinite; }
 .wm-bird.fly { width: calc(54 * var(--u)); height: auto; top: 29%; } /* its own flying picture */
@@ -312,6 +354,7 @@ i.wa { height: calc(var(--s) * var(--u)); }
    everything holds still for the half second the camera glides (the glide is then the only
    thing the device has to draw). */
 .wm-stage:is(.calm, .glide) :is(.wa, .wm-bob, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek, .wm-hand),
+.wm-stage.trip :is(.wa, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek, .wm-hand),
 .wm-stage:not(.world)[data-at="mul"] [data-amb="div"] :is(.wa, .wm-hand),
 .wm-stage:not(.world)[data-at="div"] [data-amb="mul"] .wa,
 .wm-land[inert] :is(.wm-pin, .wm-peek) { animation-play-state: paused; }
