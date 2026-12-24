@@ -90,10 +90,10 @@ export function unlockCardHTML(p, items, { close = false, cls = '' } = {}) {
   let art, kicker, title, text, btn, lic = false;
   if (one && it.kind === 'hat') {
     art = `<span class="wn-face">${poseSwap(trainerImg(L, 'face'), trainerImg({ ...L, hat: it.id }, 'face'), 'wn-swap')}</span>`;
-    kicker = 'New hat!';
-    title = `The ${esc(it.name)} is yours!`;
+    kicker = it.many ? `New ${esc(it.name.toLowerCase())}!` : 'New hat!';
+    title = `The ${esc(it.name)} ${it.many ? 'are' : 'is'} yours!`;
     text = `${esc(gotText(it))}. ${esc(HAT_BLURB[it.id] || '')}`;
-    btn = `<button class="btn-chunky btn-primary wn-btn" data-wn-hat="${it.id}">Wear it!</button>`;
+    btn = `<button class="btn-chunky btn-primary wn-btn" data-wn-hat="${it.id}">Wear ${it.many ? 'them' : 'it'}!</button>`;
   } else if (one) {
     const after = kai ? { ...L, card: it.id } : { ...L, color: it.id };
     lic = kai;

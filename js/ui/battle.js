@@ -19,6 +19,7 @@ import { syncNow } from '../core/sync.js';
 import { dadJoke, DAD_JOKES } from '../data/dadjokes.js';
 import { DIV_GYMS } from '../data/dividia.js';
 import { KEEPER, LAST, canBattleBird, clearChamber } from '../core/isle.js'; // the Cave of X
+import { nozomiQuest, winFinale } from '../core/nozomi.js'; // Nozomi's Swim Lessons
 import { SPLIT, stretch, splitStep, splitHit, papa2Open, rivalReady, RIVAL_AT, rivalKey } from '../core/battle.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
@@ -91,6 +92,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   // A locked gym never starts a battle, whatever the way in. Back to Home.
   if (kind === 'champ' && !gymOpen(p, table)) { queueMicrotask(() => go('home')); return; }
   if ((kind === 'dboss' && !papa2Open(p)) || (kind === 'rival' && rivalReady(p) !== +table && !p.battles.champs[rivalKey(table)])) { queueMicrotask(() => go('home')); return; }
+  if (kind === 'nozomi' && nozomiQuest(p).state !== 'finale') { queueMicrotask(() => go('nozomi')); return; }
   if (kind === 'isle' && !canBattleBird(p)) { queueMicrotask(() => go('isle')); return; }
   setSound(p.settings.sound);
   unlock();
@@ -121,6 +123,10 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   root.style.setProperty('--scene', cssUrl(sceneSrc(ask ? 'bridge' : sceneKey({ kind, table: opp.table }))));
 
   const introLine = opp.ui?.intro || (kind === 'champ' ? (CHAMP_LINES[opp.table] || `Welcome to ${region.name}! Can you divide by ${region.n}?`) : kind === 'quiz' ? 'Pop Quiz! These are the facts that keep getting away from you. Let\u2019s catch them today!' : kind === 'boss' ? bossHello() : opp.says ? opp.says.hello : dadJoke('appear', land)); // Hundred Tower hook: opp.ui.intro
+
+  // A tag team partner (opp.tag, js/core/nozomi.js). Every other battle has none, and then
+  // nothing here is drawn or runs.
+  const tagPal = (pose) => (opp.tag ? `<span class="tag-pal">${opp.tag.body(pose)}</span>` : '');
 
   // What this battle is for, shown at the top of the intro.
   function stakeHTML() {
@@ -158,7 +164,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         <div class="arena">
           <div class="side foe">${hpBar('foe')}<div class="mon foe-mon"></div></div>
           <div class="center">
-            <div class="q-card">${land === 'div' && !calm ? '<span class="split-meter" role="img"></span>' : ''}<div class="q"></div><span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
+            <div class="q-card">${land === 'div' && !calm ? '<span class="split-meter" role="img"></span>' : ''}${opp.tag ? '<span class="tag-meter" role="img"></span>' : ''}<div class="q"></div><span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
             <p class="b-msg" aria-live="polite"></p>
           </div>
           <div class="side me"><div class="mon me-mon"></div>${hpBar('me')}</div>
@@ -176,7 +182,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
               </div>
               <div class="vsi-vs" aria-hidden="true"><span>VS</span></div>
               <div class="vsi-side vsi-me">
-                <div class="vsi-body">${playerArt(p, 'base')}</div>
+                <div class="vsi-body">${playerArt(p, 'base')}${tagPal('talking')}</div>
                 <div class="vsi-info">
                   <div class="vsi-tag"><small>Trainer</small><strong>${esc(p.name)}</strong></div>
                   <button class="team-row team-change vsi-team" data-team aria-label="Your team. Tap to change it.">${mine.map((m) => `<span class="mini">${creatureArt(m.species)}</span>`).join('')}<span class="tc-label">Change team</span></button>
@@ -350,13 +356,13 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   }
   // Team Papa and Boss Papa can't help themselves: a dad joke from the corner.
   function joke(text, ms = 4200) {
-    if (!isPapa && kind !== 'grunt') return;
+    if (!isPapa && kind !== 'grunt' && !opp.tag) return;
     const top = $('.play-top', root);
     top.querySelector('.b-joke')?.remove();
     const b = document.createElement('p');
     b.className = 'b-joke';
     b.setAttribute('role', 'status');
-    b.innerHTML = `<span class="bj-face" aria-hidden="true">${trainerFace(trainerKey(opp))}</span><span>${esc(text)}</span>`;
+    b.innerHTML = `<span class="bj-face" aria-hidden="true">${opp.tag ? trainerArt(opp) : trainerFace(trainerKey(opp))}</span><span>${esc(text)}</span>`;
     // Right under the other side's name and HP, so those can always be read.
     let y = el.foeHp.offsetHeight + el.arena.getBoundingClientRect().top - top.getBoundingClientRect().top;
     for (let n = el.foeHp; n && n !== el.arena; n = n.offsetParent) y += n.offsetTop;
@@ -376,6 +382,41 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     m.classList.toggle('full', full);
     m.setAttribute('aria-label', full ? 'Split Strike is ready. Your next right answer uses it.' : `Split Strike: ${n} of ${SPLIT.fill}`);
   }
+  // ---------- tag team ----------
+  // Every opp.tag.every right answers the partner's Kaimon jumps in with a strike of its
+  // own, on top of your hit. If your hit knocked one out, it lands on the next one.
+  function drawTag() {
+    const m = opp.tag && $('.tag-meter', root);
+    if (!m) return;
+    const n = S.tag || 0;
+    m.innerHTML = `<span class="tag-face" aria-hidden="true">${opp.tag.face()}</span>${Array.from({ length: opp.tag.every }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}`;
+    m.setAttribute('aria-label', `${opp.tag.move}: ${n} of ${opp.tag.every}`);
+  }
+  async function tagStrike() {
+    const T = opp.tag, foe = opp.team[S.foe], q = quick(p);
+    S.tag = 0;
+    const ally = document.createElement('span');
+    ally.className = `tag-ally${reducedMotion() ? ' calm' : ''}`;
+    ally.innerHTML = creatureArt(T.species);
+    el.fx.appendChild(ally);
+    sfx.special();
+    callout(`${T.move}!`, { type: T.type, big: true, sub: `${T.who} tags in!` });
+    el.msg.textContent = `${T.who}'s ${T.species.name} jumps in!`;
+    say(`${T.who} tags in. ${T.move}!`);
+    await nap(q ? 260 : 460);
+    await shootFx(el.fx, el.arena, ally, el.foeMon, T.type, { quick: q });
+    hitFx(el.foeMon, T.type, true);
+    sfx.hit();
+    foe.hp -= T.dmg;
+    popNumber(el.foeMon, '-' + T.dmg, 'tag');
+    anim(el.foeMon, 'shake', 420);
+    drawHp(el.foeHp, opp.team, S.foe, true);
+    drawTag();
+    await nap(q ? 420 : 760);
+    ally.classList.add('out');
+    setTimeout(() => ally.remove(), 260);
+  }
+
   // Small copies fan out from your Kaimon and hit together: about half a second.
   async function splitFx(n) {
     if (reducedMotion() || S.skip) return;
@@ -503,6 +544,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     S.mustType = null; guideKeys(root, null); el.msg.classList.remove('learn');
     drawSnack(); // [systems]
     drawSplit();
+    drawTag();
     S.shownAt = performance.now();
     startPower();
     S.mic?.ready();
@@ -604,6 +646,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       if (S.snack) { await nap(q ? 160 : 220); feedSnack(); } // [systems] Power Snack
       await nap(q ? 240 : 320);
       if (isWild) { drawTurns(); if (throwNow(foe.hp, foe.max, S.answered)) return wildThrow(pw); S.n++; return next(); } // [wild]
+      if (opp.tag) { S.tag = (S.tag || 0) + 1; drawTag(); if (S.tag >= opp.tag.every && foe.hp > 0) await tagStrike(); }
       if (foe.hp <= 0) {
         sfx.faint();
         el.foeMon.classList.add('faint');
@@ -613,6 +656,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         if (S.foe + 1 >= opp.team.length) return finish(true);
         S.foe++;
         await foeNext();
+        if (opp.tag && S.tag >= opp.tag.every) await tagStrike();
       }
       S.n++;
       next();
@@ -956,6 +1000,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const L = opp.log; // the Cave of X saves its battle as a wild one
     const bev = recordBattle(p, L?.kind || kind, opp.table, won, crew.slice(1).map((m) => m.key), L ? { ...L.extra, x: won ? L.xp : 0 } : null);
     if (won && kind === 'isle') clearChamber(p, LAST);
+    if (won && kind === 'nozomi') winFinale(p);
     if (bev.evolved?.length) S.evolved = [...(S.evolved || []), ...bev.evolved];
     if (bev.d.x) S.teamXP = (S.teamXP || 0) + Math.round(bev.d.x * SHARE);
     const bonusXP = (p.xp || 0) - xpBefore;
@@ -989,7 +1034,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       <div class="intro-card br-card">
         <div class="br-ribbon">${bossWin ? fxImg('levelup-wings', 'br-wings') : ''}<span>${bossWin ? 'Champion!' : won ? 'Victory!' : 'Good battle!'}</span></div>
         <div class="duel">
-          <figure class="duel-me${won ? ' win' : ''}"><span class="duel-pic">${bossWin ? fxImg('badge-burst', 'duel-burst') : ''}${playerArt(p, won ? 'won' : 'lost')}</span><figcaption>${esc(p.name)}${won ? '<span class="duel-tag">Winner!</span>' : ''}</figcaption></figure>
+          <figure class="duel-me${won ? ' win' : ''}"><span class="duel-pic">${bossWin ? fxImg('badge-burst', 'duel-burst') : ''}${playerArt(p, won ? 'won' : 'lost')}${tagPal(won ? 'won' : 'base')}</span><figcaption>${esc(p.name)}${won ? '<span class="duel-tag">Winner!</span>' : ''}</figcaption></figure>
           <span class="duel-vs" aria-hidden="true">VS</span>
           <figure class="duel-them${won ? '' : ' win'}"><span class="duel-pic">${duelThem(opp, kind, won)}</span><figcaption>${esc(opp.name)}${won ? '' : '<span class="duel-tag">Winner</span>'}</figcaption></figure>
         </div>
