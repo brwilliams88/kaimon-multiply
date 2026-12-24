@@ -303,7 +303,7 @@ function cardBack(p, s, R) {
       : `<p class="hb-desc">${esc(s.desc)}</p>${family}`}
     <p class="hb-evo">${esc(evoLine(p, s, R))}</p>
     ${!sk && s.drawnBy ? `<p class="hb-evo"><b>${esc(creditLine(s))}</b></p>` : ''}
-    ${sk ? '' : `<div class="hb-meta hb-rar"><span>${rar}</span>${dotsHTML(s)}</div>`}
+    ${sk || s.drawnBy ? '' : `<div class="hb-meta hb-rar"><span>${rar}</span>${dotsHTML(s)}</div>`}
   </div>`;
 }
 const FLIP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5 A8 8 0 0 1 18.6 7.2 M19.5 13.5 A8 8 0 0 1 5.4 16.8 M19.4 3 V7.8 H14.6 M4.6 21 V16.2 H9.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';

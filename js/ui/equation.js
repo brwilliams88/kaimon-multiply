@@ -13,5 +13,7 @@ export function eqHTML(card, { done = false } = {}) {
   const c = typeof card === 'string' ? cardFor(card) : card;
   const slot = done ? `<span class="ans">${c.answer}</span>` : '<span class="answer-val empty" data-ph="?"></span>';
   const num = (v, side) => (c.ask === side ? slot : `<span>${v}</span>`);
-  return `${num(c.left, 'a')}<span class="times">${c.sym}</span>${num(c.right, 'b')}<span class="eq">=</span>${c.ask ? `<span>${c.total}</span>` : slot}`;
+  // Only 100 ÷ 10 and 10 × ? = 100 are this wide: css/lands.css draws them smaller on phones.
+  const long = `${c.left}${c.right}${c.ask ? c.total : ''}`.length > 4 ? ' long' : '';
+  return `${num(c.left, 'a')}<span class="times${long}">${c.sym}</span>${num(c.right, 'b')}<span class="eq">=</span>${c.ask ? `<span>${c.total}</span>` : slot}`;
 }

@@ -14,3 +14,9 @@
 
 /* TEMP: the land buttons on Home, until the world map. */
 .land-temp { display: flex; gap: 10px; justify-content: center; margin: 8px 0; }
+
+/* The widest equations (100 ÷ 10) get smaller on a narrow card instead of touching its edges. */
+.play.v2 .qplate:not(.done):has(.times.long) { font-size: min(clamp(40px, 15cqh, 104px), 16.5cqw); }
+.face.back .card-q:has(.times.long) { font-size: min(clamp(30px, 12cqh, 96px), 15cqw); }
+/* Small phones: the triangle and Teacher K's line are the lesson; the counting row gives them its room. */
+@container (max-height: 340px) { .hint-scroll:has(.fam) > p, .hint-scroll:has(.fam) > .ladder { display: none; } }
