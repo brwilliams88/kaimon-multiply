@@ -1,0 +1,72 @@
+// The 2.0 welcome, the parts with no screen: the names, who gets it, and what would be
+// lost if the app were removed from this device. Tested in tests/welcome2.test.mjs.
+// Nothing here is sent or synced. What it remembers stays in localStorage on this device.
+
+// Every new and old name the welcome says. The later rename starts here.
+export const NAMES = { now: 'Kaimon Math', was: 'Kaimon Multiply', short: 'Kaimon' };
+export const SINCE = '2.0.0'; // the release the welcome is for
+
+export const older = (a, b) => {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
+  return false;
+};
+
+// ---------- who gets the welcome ----------
+// Asked once, at the first start of 2.0 or later. prev is the version that last ran on this
+// device (null: from before it was kept, or a new device). The trainers who had answered a
+// card by then get the welcome. Trainers made later never do.
+// Returns { due: [trainer ids] }, or null when there is nothing to remember.
+export function planWelcome({ version, prev, saved, profiles }) {
+  if (saved) return saved;
+  if (older(version, SINCE) || (prev && !older(prev, SINCE))) return null;
+  const due = profiles.filter((p) => (p.stats?.answers || 0) > 0).map((p) => p.id);
+  return due.length ? { due } : null;
+}
+
+// ---------- what would be lost ----------
+// Changes whenever a trainer plays, makes a friend or gets a stamp, so a backup code only
+// counts while it still holds everything.
+export function backupSig(p) {
+  const sum = (o, f) => Object.values(o || {}).reduce((n, x) => n + (f(x) || 0), 0);
+  const kaimon = (o) => sum(o, (e) => (e.caught || 0) + (e.shiny || 0));
+  return [p.stats?.answers, p.stats?.correct, p.stats?.sessions, p.stats?.stars, p.xp, kaimon(p.dex), p.trophies?.length, p.battles?.played,
+    Object.values(p.pals || {}).map((x) => `${x.id}${x.gone ? '-' : ''}:${x.n}:${sum(x.facts, (r) => r.a)}:${kaimon(x.dex)}`).join(',')].map((v) => v || 0).join('|');
+}
+
+// One trainer. sync: { signedIn, lastSync, error } (sync.js status). backups: { id: sig } for
+// the codes a grown-up says they saved. why, when something would be lost:
+//   'device'    saved only on this device
+//   'signedout' a family trainer, but nobody is signed in here, so we can't tell
+//   'waiting'   some play has not gone up to the family yet
+//   'stamps'    all in the family, except Good Work Stamp notes and photos (they never sync)
+// by, when nothing would be lost: 'code' | 'sync'
+export function trainerSafety(p, sync, backups = {}) {
+  const friends = Object.values(p.pals || {}).filter((x) => !x.gone).map((x) => x.n);
+  const base = { id: p.id, name: p.name, friends: [] };
+  if (backups[p.id] === backupSig(p)) return { ...base, safe: true, by: 'code' };
+  const why = !p.family ? 'device'
+    : !sync.signedIn ? 'signedout'
+    : p.outbox?.length || p.firstSnap || !sync.lastSync || sync.error ? 'waiting'
+    : p.trophies?.length ? 'stamps' : null;
+  if (!why) return { ...base, safe: true, by: 'sync' };
+  return { ...base, safe: false, why, friends: why === 'stamps' ? [] : friends }; // friends go up with their host
+}
+
+// What the new icon help shows on this device.
+//   'auto'  the device changes the icon by itself: never a word about removing the app
+//   'first' something would be lost: the safe paths, and no steps
+//   'steps' everyone is safe: the steps
+export function iconPlan({ platform, profiles, sync, backups }) {
+  if (platform !== 'iphone' && platform !== 'ipad') return { kind: 'auto', trainers: [], lost: [] };
+  const trainers = profiles.map((p) => trainerSafety(p, sync, backups));
+  const lost = trainers.filter((t) => !t.safe);
+  return { kind: lost.length ? 'first' : 'steps', trainers, lost };
+}
+export const needsPin = ({ hasPin, unlocked }) => !!hasPin && !unlocked;
+
+export const listNames = (a) => (a.length < 2 ? a[0] || '' : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+export function lossText(t) {
+  const also = t.friends.length ? ` Times Two friends too: ${listNames(t.friends)}.` : '';
+  return { device: 'Saved only on this device.', signedout: 'A family trainer, but this device is signed out of family sync.', waiting: 'Some play is still waiting to go to your family.', stamps: 'Good Work Stamp notes and photos are saved only on this device.' }[t.why] + also;
+}

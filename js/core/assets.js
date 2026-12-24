@@ -147,6 +147,9 @@ export const gymInsideSrc = (key) => (key === 'papa' || key === 'papa2' ? sceneS
 export const mapSrc = (name) => (hasArt('map', name) ? `assets/map/${name}.webp` : null);
 
 export const LOGO = 'assets/brand/logo.webp';
+// Kaimon Math: the new logo and app icon. Drop the final files in under these names.
+export const LOGO_MATH = 'assets/brand/logo-math.webp';
+export const ICON_MATH = 'assets/brand/icon-math.webp';
 export const CARD_BACK = 'assets/brand/card-back.webp';
 export const titleSrc = (wide) => `assets/title/${wide ? 'wide' : 'phone'}.webp`;
 
