@@ -244,6 +244,8 @@
 .sleeve .dex-name.two { white-space: normal; bottom: 4.5cqw; font-size: min(max(9.5px, 11cqw), var(--fit)); line-height: .98; }
 .sleeve .dex-name.long { font-size: min(max(9.5px, 11cqw), var(--fit)); }
 .tp-slot, .tp2 .team-opt { container-type: inline-size; }
+/* They fit, so a hair of rounding must never turn the end into dots. */
+.sleeve .dex-name, .tp-name, .tp2 .to-name { overflow: visible; text-overflow: clip; }
 .tp-name, .tp2 .to-name { --fit: calc((100cqw - 1px) / var(--nw, 6)); letter-spacing: 0; font-size: min(15px, var(--fit)); }
 .tp2 .to-name { font-size: min(14.5px, var(--fit)); }
 .tp-name.two, .tp2 .to-name.two { white-space: normal; line-height: 1.02; text-wrap: balance; }

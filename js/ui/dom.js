@@ -293,10 +293,17 @@ export function fitText(el, min = 11) {
 export function fitHpName(el) {
   if (!el) return;
   el.classList.remove('two');
-  fitText(el, 12);
-  if (el.scrollWidth <= el.clientWidth + 0.5) return;
-  if (el.textContent.includes(' ')) el.classList.add('two');
-  fitText(el, 8);
+  el.style.fontSize = '';
+  // The words themselves are measured: scrollWidth is a whole number, and a name wider than
+  // its box by a hair would still end in "...".
+  const words = document.createRange(), full = parseFloat(getComputedStyle(el).fontSize) || 16;
+  words.selectNodeContents(el);
+  const fits = () => words.getBoundingClientRect().width <= el.getBoundingClientRect().width;
+  const shrink = (min) => { for (let size = full; !fits() && size > min;) el.style.fontSize = (size -= 0.5) + 'px'; };
+  shrink(12);
+  if (fits()) return;
+  if (el.textContent.includes(' ')) { el.classList.add('two'); el.style.fontSize = '12px'; if (fits()) return; }
+  shrink(8);
 }
 
 // Number pad keys ([data-k]) answer on finger down, not on finger up: a click on a
