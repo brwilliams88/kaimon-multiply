@@ -113,7 +113,7 @@ const RAW = [
   ['Slip-o-croc', ['leaf', 'dragon'], 1, 'slipocroc', 1, 'A mossy crocodile that slides down the meadow river on its belly. Its eyes peek out long before it lets you near.', null,
     { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true, sketch: 'slipocroc', drawnBy: 'Maxwell' }],
   ['Octobuddy', 'metal', 8, 'octobuddy', 1, 'A small helper robot with gear eyes and eight handy arms. It fixes things and waves hello with all of them.',
-    ['Mega Octobuddy', 'Every arm becomes a different tool, and the little lock on its head pops open with a click.'], { wildOnly: true, sketch: 'octobuddy', drawnBy: 'Sebby' }],
+    ['Mega Octobuddy', 'Every arm becomes a different tool, and the little lock on its head pops open with a click.'], { wildOnly: true, sketch: 'octobuddy', sketchMega: true, drawnBy: 'Sebby' }],
 
   // ---- Dividia ----
   // Gift
@@ -217,6 +217,8 @@ const KEEP_ART = { Kairo: '059', Kairos: '060' };
 //   drawnBy    the first name of the kid who drew it, for the back of its card
 //   sketch     the original drawing: assets/sketches/<sketch>.webp. Only once that
 //              artist's grown-up has said the picture may be used.
+//   sketchMega the drawing is of its Mega form, so the drawing always shows with that
+//              picture and name (drawnName and drawnArt in js/ui/holo.js)
 //   minBuddy   can only be caught once your Buddy is this level (it may be seen before)
 //   arrive     about the level it arrives at
 //   wildOnly   met in the wild; only on another trainer's team when that team is written by hand

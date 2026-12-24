@@ -7,6 +7,7 @@ import { roster, buddyOf, current, ownedList, hpForLevel, powerForLevel } from '
 import { towerOpponent, towerReward } from './tower.js'; // Hundred Tower hook
 import { megaForm, MEGA_HP, MEGA_POWER } from './megas.js'; // Mega hook
 import { birdOpponent, birdReward } from './isle.js'; // the Cave of X
+import { tagOpponent } from './nozomi.js'; // Nozomi's Swim Lessons
 import { matchup } from '../data/types.js'; // type matchups
 import { regionSpecies } from './game.js';
 import { RIVAL, RIVAL_NAME, PAPA2 } from '../data/dividia.js';
@@ -73,6 +74,7 @@ export function myTeam(profile) {
 // Boss Papa belongs to Multara and always asks its tables.
 export function opponent(profile, kind, table, grunt) {
   if (kind === 'tower') return towerOpponent(profile, table); // Hundred Tower hook: table is the floor
+  if (kind === 'nozomi') return tagOpponent(profile); // Nozomi's tag team battle
   if (kind === 'isle') return birdOpponent(profile); // the Cave of X: XYbuddy
   if (kind === 'rival') return rivalOpponent(profile, table);
   if (kind === 'champ' && table === 'd1') return littleLeader(profile);
@@ -314,6 +316,7 @@ export const gymOpen = (profile, table) => (!gymNeedsBronze(profile) && !!profil
 // Rewards for a win, given before the win is recorded.
 export function rewardFor(profile, kind, table) {
   if (kind === 'tower') return towerReward(profile, table); // Hundred Tower hook
+  if (kind === 'nozomi') return null; // its prizes are given on her own screen (nozomi.js)
   if (kind === 'isle') return birdReward(profile); // the Cave of X
   if (kind === 'boss') return profile.battles.boss ? { ball: 'mega', n: 1 } : { ball: 'legend', n: 1, mythic: !profile.dex?.[MYTHIC_ID]?.caught };
   if (kind === 'dboss') return papa2Won(profile) ? { ball: 'mega', n: 1 } : { ball: 'legend', n: 1 };

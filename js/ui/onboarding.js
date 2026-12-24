@@ -289,15 +289,17 @@ export function trainerChipSheet(go) {
 // They came with a friend's link, and go to that game right after (app.js, duo.js).
 const joiningHTML = () => `<p class="dz-joining">${uiImg('icons/two-phones')}<span>Make your trainer, then you will join your friend’s game.</span></p>`;
 
-export function renderNewTrainer(root, go, { join = false } = {}) {
-  let look = { char: 'kai', color: 'green' };
+// edit: Back from Meet your Buddy. The trainer made a moment ago is changed, not made again.
+export function renderNewTrainer(root, go, { edit = false, join = false } = {}) {
+  const mine = edit && active() && !active().starter ? active() : null;
+  let look = mine?.look || { char: 'kai', color: 'green' };
   root.innerHTML = `
     <section class="screen newtrainer">
       <button class="icon-btn back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <h1 class="screen-title">New trainer</h1>${join ? joiningHTML() : ''}
       <form class="nt-form" autocomplete="off">
         <label class="field-label" for="tname">Trainer name</label>
-        <input id="tname" class="field" maxlength="16" placeholder="Your name" autocapitalize="words" required>
+        <input id="tname" class="field" maxlength="16" placeholder="Your name" autocapitalize="words" value="${esc(mine?.name || '')}" required>
         <p class="field-label">Pick your look</p>
         <div class="nt-look">${lookPickerHTML(look)}</div>
         <button class="btn-chunky btn-primary btn-xl" type="submit">Next</button>
@@ -309,6 +311,7 @@ export function renderNewTrainer(root, go, { join = false } = {}) {
     e.preventDefault();
     const name = $('#tname', root).value.trim();
     if (!name) { $('#tname', root).focus(); return; }
+    if (mine) { mine.name = name; mine.look = look; touch(mine); return go('meetPartner'); }
     const np = newProfile(name, 0);
     np.look = look;
     addProfile(np);
@@ -328,7 +331,8 @@ export function renderMeetPartner(root, go, { join = false } = {}) {
   let pick = null;
   const draw = () => {
     root.innerHTML = `
-    <section class="screen meet">${join ? joiningHTML() : ''}
+    <section class="screen meet">
+      <button class="icon-btn back" data-back aria-label="Back to your name and look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${join ? joiningHTML() : ''}
       <div class="mentor">
       <div class="mentor-pic">${trainerBody('teacher-k', 'talking')}</div>
       <div class="speech">
@@ -349,6 +353,7 @@ export function renderMeetPartner(root, go, { join = false } = {}) {
     </section>`;
   };
   draw();
+  on(root, 'click', '[data-back]', () => { sfx.tap(); go('newTrainer', { edit: true }); });
   on(root, 'click', '[data-pick]', (e, el) => { pick = el.dataset.pick; sfx.tap(); draw(); });
   // A brand-new trainer goes straight into the guided first game with Teacher K.
   on(root, 'click', '[data-go]', () => { if (!pick) return; p.starter = pick; touch(p); sfx.levelUp(); go(wantsFirstGame(p) ? 'play' : 'home', wantsFirstGame(p) ? { guide: true } : {}); });

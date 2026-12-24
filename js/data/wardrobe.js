@@ -9,9 +9,11 @@
 //   { facts: level, n }     n facts at that medal level or better (bronze, silver, gold, star)
 //   { tables: n }           a medal on n times tables
 //   { papa: true }          beat Boss Papa at Papa's Gym
+//   { nozomi: true }        finish Nozomi's Swim Lessons (js/core/nozomi.js)
 // Hats come from the game's world. A hat shows where the trainer stands still (Home,
 // the Trainer page and License, Who's playing, the Wardrobe); battles keep the hatless
 // poses. Hat art: assets/trainers/<id>/base-<hat>.webp and face-<hat>.webp (js/core/assets.js).
+// The Swim Goggles are one picture that fits every trainer: the game puts it on (avatars.js).
 // Every trainer can wear every hat: the 15 drawn trainers and all 36 make-your-own looks
 // (whose hat is its own layer, see js/core/assets.js). An item with ready: false is hidden
 // from earning and wearing.
@@ -29,10 +31,11 @@ export const UNLOCKS = [
   { id: 'gold', kind: 'color', name: 'Gold', need: { right: 1000 } },
   { id: 'papa', kind: 'hat', name: 'Papa Cap', need: { papa: true } },
   { id: 'kairo', kind: 'hat', name: 'Kairo Crown', need: { right: 3000 } },
+  { id: 'goggles', kind: 'hat', name: 'Swim Goggles', many: true, need: { nozomi: true } },
 ];
 export const HAT_IDS = UNLOCKS.filter((u) => u.kind === 'hat').map((u) => u.id);
 // What each hat is, in one kid line (Wardrobe and the new-hat card).
-export const HAT_BLURB = { hood: 'A soft hood that looks like Kaizo.', papa: 'It\u2019s his very own cap, with the big red P!', kairo: 'A crown fit for Kairo, the mythic one.' };
+export const HAT_BLURB = { hood: 'A soft hood that looks like Kaizo.', papa: 'It\u2019s his very own cap, with the big red P!', kairo: 'A crown fit for Kairo, the mythic one.', goggles: 'Just like the ones Nozomi wears. Splash!' };
 
 // Every color in the order the Wardrobe shows them: free ones first.
 export const COLOR_ORDER = [...STARTER_COLORS, ...UNLOCKS.filter((u) => u.kind === 'color').map((u) => u.id)];

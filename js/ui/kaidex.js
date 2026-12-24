@@ -14,7 +14,7 @@ import { megaEntryHTML, bindMegaEntry } from './mega.js'; // Mega hook
 import { megaUnlocked } from '../core/megas.js';
 import { JOIN_WINS } from '../core/papaJoin.js';
 import { withSigns } from './equation.js';
-import { holoCardHTML, bindHolo, typesOf, typeChips, sketchKey, sketchSrc, creditLine, canMotion, kidMark } from './holo.js';
+import { holoCardHTML, bindHolo, typesOf, typeChips, sketchKey, sketchSrc, creditLine, drawnName, drawnArt, canMotion, kidMark } from './holo.js';
 
 const num3 = (n) => '#' + String(n).padStart(3, '0');
 // Mythic Kaimon keep their names secret until caught.
@@ -61,6 +61,7 @@ function foundIn(s, st) {
 }
 
 function regionLabel(s) {
+  if (s.id === 'xybuddy') return 'The Cave of X';
   if (s.region === 0) return 'Starter';
   if (s.region === 'legend') return s.land === 'div' ? 'Dividia' : 'The Hundred Tower';
   if (s.region === 'gift') return 'Dividia';
@@ -89,16 +90,18 @@ const FILTERS = [
 // One card sleeve. Caught: the card with art. Seen: a silhouette. Unseen: an empty
 // numbered sleeve. Kairos is an ordinary empty sleeve until it is spotted, so nothing
 // hints that it is special. Kaimon you own show their level (the Buddy's in coral).
-function sleeveHTML(p, s, lazy, R, bk) {
+// kids: on the Drawn by kids page, a caught card shows the form the kid drew.
+function sleeveHTML(p, s, lazy, R, bk, kids = false) {
   const st = dexState(p, s.id, R);
   const mon = R?.byId[s.id];
   const e = p.dex[s.id];
-  const name = shownName(s, st);
+  const drawn = kids && st === 'caught';
+  const name = drawn ? drawnName(s) : shownName(s, st);
   const t = TYPES[s.type];
   const mythic = s.region === 'mythic' && !hiddenFuture(p, s);
   let art = '';
   if (st !== 'unknown') {
-    art = creatureArt(s, { mode: st === 'caught' ? 'full' : st, shiny: false });
+    art = drawn ? drawnArt(s) : creatureArt(s, { mode: st === 'caught' ? 'full' : st, shiny: false });
     if (lazy) art = art.replace('<img ', '<img loading="lazy" ');
   }
   const marks = st === 'caught'
@@ -170,7 +173,7 @@ export function renderKaidex(root, go) {
       const lazy = Math.floor(pi / L.pages) !== idx;
       const pockets = per() - items.length;
       return `<div class="binder-page${side}"><div class="bp-paper"><span class="bp-rings" aria-hidden="true"><i></i><i></i><i></i></span><div class="bp-grid">
-        ${items.map((s) => sleeveHTML(p, s, lazy, R, bk)).join('')}${'<span class="sleeve pocket" aria-hidden="true"><span class="sl-card"></span></span>'.repeat(pockets)}
+        ${items.map((s) => sleeveHTML(p, s, lazy, R, bk, filter === 'kids')).join('')}${'<span class="sleeve pocket" aria-hidden="true"><span class="sl-card"></span></span>'.repeat(pockets)}
       </div></div></div>`;
     };
     const spreads = [];
@@ -310,10 +313,13 @@ function cardBack(p, s, R) {
   };
   const family = `<div class="hb-line">${line.map(step).join('<span class="hb-arrow" aria-hidden="true">›</span>')}</div>`;
   const rar = (RARITY[s.rarity] || RARITY.common)[0];
+  // The drawing's own form: its name on top, and its picture beside the drawing.
+  const nm = sk ? drawnName(s) : s.name;
+  const became = s.sketchMega ? `<div class="hb-line hb-became"><div class="hb-step cur">${drawnArt(s)}<b>${esc(nm)}</b></div></div>` : '';
   return `<div class="hb${sk ? ' has-sketch' : ''}">
-    <div class="hb-head"><span class="hb-name${s.name.length > 10 ? ' long' : ''}">${esc(s.name)}</span><span class="holo-num">${num3(s.num)}</span></div>
+    <div class="hb-head"><span class="hb-name${nm.length > 10 ? ' long' : ''}">${esc(nm)}</span><span class="holo-num">${num3(s.num)}</span></div>
     <div class="hb-meta"><span class="holo-types${typesOf(s).length > 1 ? ' two' : ''}">${typeChips(s)}</span><span class="holo-quiet">${esc(s.region === 'mythic' ? 'Home unknown' : regionLabel(s))}</span></div>
-    ${sk ? `<div class="hb-mid"><figure class="hb-sketch"><div class="hb-paper"><img src="${esc(sketchSrc(sk))}" alt="The drawing of ${esc(s.name)}, by ${esc(s.drawnBy || 'a kid')}" draggable="false" decoding="async"></div><figcaption>${kidMark()}${esc(creditLine(s))}</figcaption></figure>${line.length > 1 ? family : ''}</div>`
+    ${sk ? `<div class="hb-mid"><figure class="hb-sketch"><div class="hb-paper"><img src="${esc(sketchSrc(sk))}" alt="The drawing of ${esc(nm)}, by ${esc(s.drawnBy || 'a kid')}" draggable="false" decoding="async"></div><figcaption>${kidMark()}${esc(creditLine(s))}</figcaption></figure>${line.length > 1 ? family : became}</div>`
       : `<p class="hb-desc">${esc(s.desc)}</p>${family}`}
     ${sk && line.length < 2 ? '' : `<p class="hb-evo">${esc(evoLine(p, s, R))}</p>\n`}    ${!sk && s.drawnBy ? `<p class="hb-evo"><b>${esc(creditLine(s))}</b></p>` : ''}
     ${sk || s.drawnBy ? '' : `<div class="hb-meta hb-rar"><span>${rar}</span>${dotsHTML(s)}</div>`}
@@ -361,7 +367,7 @@ function showEntry(p, s, onBuddy) {
           rows.push(['Seen', `${e.seen || 1} time${(e.seen || 1) === 1 ? '' : 's'}`]);
         }
         if (e.esc) rows.push(['Got away', `${e.esc} time${e.esc === 1 ? '' : 's'}`]);
-        return `<dl class="entry-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="entry-hint">${esc(s.region === 'papa' ? 'It still helps Boss Papa in his battles' : r[1])}</p>`;
+        return `<dl class="entry-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="entry-hint">${esc(s.region === 'papa' ? 'It still helps Boss Papa in his battles' : s.id === 'xybuddy' ? 'Win the battle at the bottom of the cave, and your ball never misses' : r[1])}</p>`;
       })()}
       ${line.length > 1 ? `<div class="entry-line">${line.map((x, i) => { const xs = dexState(p, x.id, R); const at = i ? line[i - 1].evolveAt : null; return `${i ? `<span class="line-arrow" aria-label="${at ? `evolves at level ${at}` : 'evolves'}">›${at ? `<small>Lv ${at}</small>` : ''}</span>` : ''}<div class="line-step${x.num === s.num ? ' cur' : ''}">${creatureArt(x, { mode: xs === 'caught' ? 'full' : xs })}<span>${esc(shownName(x, xs))}</span></div>`; }).join('')}</div>` : ''}
       ${megaEntryHTML(p, s, st)}`; // Mega hook

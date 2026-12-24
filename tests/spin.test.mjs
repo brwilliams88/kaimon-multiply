@@ -6,7 +6,7 @@ import { ART_FILES } from '../js/data/artFiles.js';
 import { spinSizes, spinSrc } from '../js/core/assets.js';
 import { FRAMES, bindSpin, canSpin, dragTo, frameAt, kindOf, pickSize, restAt, spinHTML } from '../js/ui/spin.js';
 
-const NAMES = ['capture', 'super', 'mega', 'legend', 'split', 'crystal-evolve', 'crystal-mega', ...Array.from({ length: 10 }, (_, i) => [`badge-${i + 1}`, `badge-d${i + 1}`]).flat()];
+const NAMES = ['capture', 'super', 'mega', 'legend', 'split', 'crystal-evolve', 'crystal-mega', 'xybuddy', 'x-stone', 'cave-key', ...Array.from({ length: 10 }, (_, i) => [`badge-${i + 1}`, `badge-d${i + 1}`]).flat()];
 
 test('any position is one of the 24 frames', () => {
   assert.deepEqual([0, 23, 24, -1, 48.4, -24, 11.6].map(frameAt), [0, 23, 0, 23, 0, 0, 12]);
@@ -63,7 +63,7 @@ test('every strip on the list is there and is 24 square frames', () => {
     }
   }
   for (const f of ART_FILES.spin) bytes += statSync(new URL(`../assets/spin/${f}.webp`, import.meta.url)).size;
-  assert.ok(bytes < 6e6, `spins are ${bytes} bytes`);
+  assert.ok(bytes < 6.5e6, `spins are ${bytes} bytes`);
 });
 
 test('markup: a button with a name, decoration without one, flat when there is no strip', () => {
@@ -88,7 +88,8 @@ test('Dividia badges rock and the Split Ball turns, lined up like the rest', () 
   assert.equal(kindOf('split'), 'turn');
   assert.ok(spinHTML('badge-d3').includes('assets/badges/d3.webp'));
   assert.ok(spinHTML('split').includes('assets/balls/split-closed.webp'));
-  for (const n of NAMES) assert.doesNotMatch(spinHTML(n), /--sx:0%;--sy:0%;--sk:1"/, `${n} has no FIT`);
+  // The x stone and the key need no nudge: their flat picture is frame 0 itself.
+  for (const n of NAMES.filter((x) => !['x-stone', 'cave-key'].includes(x))) assert.doesNotMatch(spinHTML(n), /--sx:0%;--sy:0%;--sk:1"/, `${n} has no FIT`);
 });
 
 test('binding nothing is safe', async () => {

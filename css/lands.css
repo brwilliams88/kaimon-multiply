@@ -263,7 +263,7 @@
    little smaller (nameFit in dom.js). --nw is how wide the name really is in ems (nameW in
    dom.js), and it caps the letter size, so every name fits its box at every size. */
 .sleeve .dex-name { --fit: calc((86cqw - 5px) / var(--nw, 6)); left: 2cqw; right: 2cqw; font-size: min(max(11px, 12.5cqw), var(--fit)); }
-.sleeve .dex-name.two { white-space: normal; bottom: 4.5cqw; font-size: min(max(9.5px, 11cqw), var(--fit)); line-height: .98; }
+.sleeve .dex-name.two { white-space: normal; bottom: 3cqw; font-size: min(max(9.5px, 10.5cqw), var(--fit)); line-height: .94; }
 .sleeve .dex-name.long { font-size: min(max(9.5px, 11cqw), var(--fit)); }
 .tp-slot, .tp2 .team-opt { container-type: inline-size; }
 /* They fit, so a hair of rounding must never turn the end into dots. */
@@ -334,3 +334,11 @@
 .pj-holo .holo { --holo-w: min(66vw, 38dvh, 300px); }
 .pj-text { margin: 0; font-size: 18px; line-height: 1.35; text-align: center; }
 .vsi-join { margin: 0; padding: 7px 14px; border: 2.5px solid var(--ink); border-radius: 16px; background: #FFF1C2; font-size: 15px; font-weight: 600; line-height: 1.25; text-align: center; }
+
+/* Share Two's sign, in its logo and between the two faces: no thick outline around the
+   pieces, so there is always clear space between the bar and its two dots. */
+.st-logo-in .op-div { --op-sw: 0; box-sizing: border-box; width: 1.02em; height: 1.02em; padding: .15em; color: var(--ink); background: #FFC421; border: 3px solid var(--ink); border-radius: 50%; }
+.tt-me-x .op-div { --op-sw: 0; color: var(--coral-ink); width: 28px; height: 28px; }
+/* Gym Rush: the names of a ready-made team are never cut. */
+.tt-pack-mon small { white-space: nowrap; overflow: visible; text-overflow: clip; }
+@media (min-width: 760px) { .tt-pack-mon small { font-size: 11px; letter-spacing: -.02em; } }

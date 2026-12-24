@@ -3,7 +3,7 @@
 // so meeting and catching one is all answering.
 import { byId } from '../data/creatures.js';
 import { isleOpen, isleTold } from './isle.js';
-import { tablesFor } from './lands.js';
+import { tablesFor, startedLand } from './lands.js';
 import { factsForTables, levelOf, levelRank, MISS } from './facts.js';
 import { papa2Won } from './battle.js';
 
@@ -56,5 +56,6 @@ export function storyNext(p, land) {
   }
   return isleOpen(p) && !isleTold(p) ? 'map' : null;
 }
-// Teacher K's short lesson comes before the very first division round.
-export const needsDivLesson = (p) => !p.tips?.['div-hello'] && !divAnswers(p);
+// Teacher K's short lesson comes before the very first division round. Paying the ferry's
+// fare is not a round (startedLand).
+export const needsDivLesson = (p) => !p.tips?.['div-hello'] && !startedLand(p, 'div');

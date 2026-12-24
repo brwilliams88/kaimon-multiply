@@ -107,6 +107,10 @@
 .hb-mid .hb-line { flex: none; width: 23cqw; flex-direction: column; justify-content: space-evenly; padding: 1.5cqw 1cqw; }
 .hb-mid .hb-step { flex: none; width: 100%; }
 .hb-mid .hb-step .kart { width: 17.5cqw; }
+.hb-became.hb-line { width: 31cqw; }
+.hb-became .hb-step .kart { width: 27cqw; }
+.hb-became .hb-step b { white-space: normal; }
+.hb.has-sketch .hb-mid:has(.hb-became) figcaption { font-size: 5cqw; gap: 1cqw; }
 .hb-mid .hb-arrow { margin: 0; width: auto; transform: rotate(90deg); }
 
 /* ---------- the Kaidex card page ---------- */

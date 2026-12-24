@@ -14,6 +14,7 @@ import { claimRewards } from './quests.js';
 import { PAPA2_KEY, rivalKey } from './battle.js';
 import { FLOORS } from './tower.js';
 import { clearChamber, ISLE_BIRD, LAST } from './isle.js';
+import { passLesson, LESSONS } from './nozomi.js';
 import { MYTHIC_ID } from '../data/creatures.js';
 
 export const TEST_TRAINERS = [
@@ -25,6 +26,8 @@ export const TEST_TRAINERS = [
   { key: 'cave3', label: 'Cave, door 3 ready', name: 'Test: Cave 3' },
   { key: 'cave5', label: 'Cave, XYbuddy waiting', name: 'Test: XY battle' },
   { key: 'xy', label: 'XYbuddy caught', name: 'Test: XY caught' },
+  { key: 'nz1', label: 'Nozomi’s lessons: start', name: 'Test: Swim start' },
+  { key: 'nz3', label: 'Nozomi’s lessons: finale ready', name: 'Test: Swim tag' },
 ];
 
 const DAY = 86400000;
@@ -78,6 +81,7 @@ function multaraDone(T) {
 function dividia(T, p, tables, rivals) {
   T.tips(18, 'div-story', 'div-hello', 'div-bird');
   T.catch('splitten', 8, 18);
+  T.event('seen', { n: ISLE_BIRD }, 17); // it flew by in the story
   T.practice(tables, 5, 18);
   for (const t of tables) T.win('champ', t, 12);
   for (const n of rivals) T.win('champ', rivalKey(n), 12);
@@ -100,6 +104,9 @@ function cave(T, p, now, doors) {
     if (n === LAST) {
       T.event('battle', { o: 'wild', tb: null, w: 1, b: buddyOf(p).key, x: 150, n: ISLE_BIRD, lv: 41, c: 0, q: MISS }, doors - n + 2);
     }
+    // The door's eight cards, so the report counts that day as a day of play.
+    for (const f of ['7x8', '42/6', '6x7', '56/7', '8x9', '72/8', '4x6', '24/4']) T.event('a', { f, ok: 1, ms: 3000, via: 'pad', x: 12, b: buddyOf(p).key, q: MISS }, doors - n + 1);
+    T.event('sess', { ms: 3 * 60000, best: 8 }, doors - n + 1);
     clearChamber(p, n, daysAgo(now, doors - n + 1));
   }
 }
@@ -119,6 +126,12 @@ const BUILD = {
   done(T, p) { T.tips(27, 'first'); bothDone(T, p); T.balls(8); },
   cave3(T, p, now) { T.tips(27, 'first'); cave(T, p, now, 2); T.balls(8); },
   cave5(T, p, now) { T.tips(27, 'first'); cave(T, p, now, 4); T.balls(8); },
+  nz1(T, p) { T.tips(27, 'first'); multaraDone(T); dividia(T, p, DIV.slice(0, 2), []); T.buddyTo(26, 9); T.balls(9); },
+  nz3(T, p, now) {
+    BUILD.nz1(T, p);
+    T.tips(4, 'nz-hello');
+    for (const { n } of LESSONS) passLesson(p, n, daysAgo(now, LESSONS.length - n + 1)); // the game's own rule: in order, one a day
+  },
   xy(T, p, now) {
     T.tips(27, 'first');
     cave(T, p, now, LAST);

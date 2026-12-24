@@ -81,8 +81,8 @@ export function reportCardHTML(p, r) {
       </header>
       ${empty ? `<div class="wr-empty">${uiImg('kaizo-sleep')}<p><strong>No cards yet this week.</strong><br>A few minutes a day keeps the facts fresh.</p></div>` : `
       <div class="wr-stats">
-        <div class="wr-stat"><strong>${r.minutes}</strong><span>minutes</span>${change(r.change.minutes, '', 'minutes')}</div>
-        <div class="wr-stat"><strong>${r.cards}</strong><span>cards</span>${change(r.change.cards, '', 'cards')}</div>
+        <div class="wr-stat"><strong>${r.minutes}</strong><span>${r.minutes === 1 ? 'minute' : 'minutes'}</span>${change(r.change.minutes, '', 'minutes')}</div>
+        <div class="wr-stat"><strong>${r.cards}</strong><span>${r.cards === 1 ? 'card' : 'cards'}</span>${change(r.change.cards, '', 'cards')}</div>
         <div class="wr-stat"><strong>${r.accuracy ?? 0}<small>%</small></strong><span>right</span>${change(r.change.accuracy, '%', 'right')}</div>
         <div class="wr-stat"><strong>${r.daysPlayed}<small>/7</small></strong><span>days played</span></div>
       </div>
