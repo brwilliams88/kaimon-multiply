@@ -28,7 +28,7 @@ export const glowBall = (kind) => kind === 'mega' || kind === 'legend';
 // Evolution. The old form flashes white faster and faster, shrinks into light, and the
 // new form pops out of a burst and fills in with color. The words arrive after the pop.
 // Reduced motion: the old and new forms side by side, the new one glowing.
-export function evolveMoment({ from, to, kicker, title, text, btn = 'Awesome!', onClose }) {
+export function evolveMoment({ from, to, kicker, title, text, extra = '', btn = 'Awesome!', onClose }) {
   const rm = reducedMotion();
   const fromArt = creatureArt(from), toArt = creatureArt(to);
   const stage = rm
@@ -40,7 +40,7 @@ export function evolveMoment({ from, to, kicker, title, text, btn = 'Awesome!', 
   return sheet(`<div class="celebrate evolve${rm ? '' : ' evo-anim'}">
     <p class="evo-kicker">${kicker}</p>
     ${stage}
-    <div class="evo-reveal"><h2>${title}</h2><p>${text}</p><button class="btn-chunky btn-primary" data-close>${btn}</button></div>
+    <div class="evo-reveal"><h2>${title}</h2><p>${text}</p>${extra}<button class="btn-chunky btn-primary" data-close>${btn}</button></div>
   </div>`, { onClose });
 }
 

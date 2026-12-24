@@ -459,6 +459,9 @@ function wardrobeNews(p) {
   return { items: ids.map(wearItem).filter(Boolean), fresh };
 }
 
+// Drawn by a kid: said with the first catch, as in a battle.
+const kidSaid = (s) => (kidLine(s) ? `<p class="kid-said">${kidMark()}<span>${esc(kidLine(s))}</span></p>` : '');
+
 function kairoWaiting(p, go) {
   if (document.querySelector('.sheet-wrap') || p.dex[MYTHIC_ID]?.caught) return;
   const m = byId(MYTHIC_ID);
@@ -481,7 +484,7 @@ function kairoWaiting(p, go) {
     sh.el.querySelector('.celebrate').innerHTML = `${kairoCaught(m)}
       <h2>You caught Kairo!</h2>
       <p>The mythic Kaimon, Kaidex #${String(m.num).padStart(3, '0')}. Some say a trainer named Kai dreamed it up.</p>
-      ${kidLine(m) ? `<p class="kid-said">${kidMark()}<span>${esc(kidLine(m))}</span></p>` : '' /* drawn by a kid: said with the first catch, as in a battle */}
+      ${kidSaid(m)}
       <button class="btn-chunky btn-primary" data-dex>See it in the Kaidex</button>`;
     sh.el.querySelector('[data-dex]').addEventListener('click', () => { sh.close(); go('kaidex'); });
   });
@@ -579,7 +582,8 @@ function evolutionMoments(p) {
       from: x.from, to: x.to.species,
       kicker: kairo ? 'A whole year with Kairo... and it&#8217;s glowing!' : `What? ${esc(x.from.name)} is evolving!`,
       title: `${esc(x.from.name)} evolved into ${esc(x.to.species.name)}!`,
-      text: kairo ? `Kaidex #060, the very last page. Kairo grew up right alongside you. Lv ${x.to.level}!` : `All those right answers paid off. Lv ${x.to.level}!`,
+      text: kairo ? `Kaidex #${x.to.species.num}, the very last page. Kairo grew up right alongside you. Lv ${x.to.level}!` : `All those right answers paid off. Lv ${x.to.level}!`,
+      extra: kidSaid(x.to.species), // Kairos
       btn: kairo ? 'Amazing!' : 'Awesome!',
       onClose: () => setTimeout(() => show(i + 1), 250),
     });
