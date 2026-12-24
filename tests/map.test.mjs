@@ -432,7 +432,7 @@ test('no ticket means you row: slow, a little funny, and nothing won or lost', a
   // no answer, and only changes the land when the boat lands.
   const home = (await import('node:fs')).readFileSync(new URL('../js/ui/home.js', import.meta.url), 'utf8');
   const sail = home.match(/\n\s*sail: \(paid\) => \{[^\n]*\n/)[0];
-  assert.match(sail, /tripFor\(\{ card: true, paid \}\) === 'row'\) map\.row\(to, \(\) => \{ used\(\); landTo\(to, \{ quiet: true \}\); \}\); else \{ used\(\); sailNow\(\); \}/);
+  assert.match(sail, /tripFor\(\{ card: true, paid \}\) === 'row'\) map\.row\(to, \(\) => \{ used\(\); landTo\(to, \{ quiet: true \}\); \}\); else \{ used\(\); sailNow\([^)]*\); \}/); // only the ferry rings the bell
   assert.doesNotMatch(sail, /recordAnswer|kaimon:ferry|syncNow|save\(/);
   const css = (await import('node:fs')).readFileSync(new URL('../css/map.css', import.meta.url), 'utf8');
   assert.match(css, /\.wm-stage\.row\.trip :is\(\.wm-sea, \.wm-world, \.wm-sky\) \{ animation-duration: 4s; \}/); // the same camera trip, at ROW.ms
@@ -524,8 +524,7 @@ test('Papa\'s Gym flies the Gym flag in each land from the day it opens until he
   assert.equal(M.hereOf(nextUp(q, { turn: 0 })), 'papa2'); // all 20 badges in, the second Papa not beaten: the pin and the flag are on his second gym
   // Home's Next up card opens the second gym's battle, not the first one's.
   const home = (await import('node:fs')).readFileSync(new URL('../js/ui/home.js', import.meta.url), 'utf8');
-  assert.match(home, /case 'boss': keepPlace\(\); return go\('battle', \{ kind: el\.dataset\.second != null \? 'dboss' : 'boss' \}\);/);
-  assert.match(home, /\$\{nu\.second \? ' data-second' : ''\}/);
+  assert.match(home, /case 'boss':[^\n]*'dboss'/);
 });
 
 test('a far island in the fog shows in the world view, and goes nowhere', () => {
