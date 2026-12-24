@@ -220,29 +220,35 @@ export const splitHit = (hit) => ({ ...hit, special: false, split: true, dmg: Ma
 //   goal, last: right answers for a strong team, and at Papa's second gym and the last rival
 //   ramp: how many levels past the gym it takes to get there
 //   cap: right answers at this trainer's usual speed with some misses, so a slow kid is not
-//        stuck (real battles vary: about 14 is the long end)
-export const LONG = { first: 5, goal: 8, last: 10, ramp: 10, cap: 11 };
+//        stuck
+//   bad: the same for an unlucky battle: slower than usual (power times 0.75), runs of
+//        right answers a quarter as long, and a Buddy that can faint. Real luck varies a
+//        little more, so 12 here keeps a battle within 14 right answers (tools/split-sim.mjs).
+//        Only a battle that was longer than that before stays so (HP never goes down).
+export const LONG = { first: 5, goal: 8, last: 10, ramp: 10, cap: 11, bad: 12 };
 // How strong a hit is, as a level: a Mega form or Kairo counts for many more.
 const strength = (m) => { const my = mythicStats(m.species); return my ? (my.base + my.perPower - 18) * 5 : (m.lv || 1) + (m.species.megaForm ? MEGA_POWER * 5 : 0); };
-// Right answers one Kaimon needs to beat a team with its HP times k. run: right answers in
-// a row before a miss.
+// Right answers a team needs to beat another with its HP times k. mine: the Buddy first; it
+// plays until it faints. run: right answers in a row before each miss.
 function cardsToWin(mine, team, k, power, run = Infinity) {
-  let n = 0, meter = 0;
+  let n = 0, meter = 0, me = 0, left = mine[0].max ?? Infinity;
   for (const m of team) {
     let hp = Math.round(m.base * k);
     while (hp > 0 && n < 99) {
-      const st = splitStep(meter), hit = attack(mine, power, (n % run) + 1, m);
+      const st = splitStep(meter), hit = attack(mine[me], power, (n % run) + 1, m);
       meter = st.meter; n++;
       hp -= (st.strike ? splitHit(hit) : hit).dmg;
+      if (n % run === 0 && (left -= HIT_BACK) <= 0 && me < mine.length - 1) left = mine[++me].max ?? Infinity;
     }
   }
   return n;
 }
-// How quickly this trainer usually answers these facts (5 seconds if we don't know yet).
-function usualPower(profile, tables) {
-  let c = 0, ms = 0;
-  for (const id of factsForTables(tables)) { const r = profile.facts?.[id]; if (r?.c) { c += r.c; ms += r.ms || 0; } }
-  return powerFor(c ? ms / c : 5000);
+// How this trainer usually does on these facts: how quick (5 seconds if we don't know yet)
+// and how many are right (80% if we don't know).
+function usual(profile, tables) {
+  let a = 0, c = 0, ms = 0;
+  for (const id of factsForTables(tables)) { const r = profile.facts?.[id]; if (r?.c) { a += r.a || r.c; c += r.c; ms += r.ms || 0; } }
+  return { power: powerFor(c ? ms / c : 5000), acc: a ? c / a : 0.8 };
 }
 // Sets the HP of opp's team for this team (mine: from myTeam). Call it again if the team changes.
 export function stretch(profile, opp, mine) {
@@ -253,8 +259,9 @@ export function stretch(profile, opp, mine) {
   let k = 1;
   if (over >= 0) {
     const goal = Math.round(LONG.first + ((last ? LONG.last : LONG.goal) - LONG.first) * Math.min(1, over / LONG.ramp));
-    const pace = usualPower(profile, opp.tables);
-    while (cardsToWin(me, opp.team, k, 1) < goal && cardsToWin(me, opp.team, k + 0.05, pace, 4) <= LONG.cap) k += 0.05;
+    const { power, acc } = usual(profile, opp.tables);
+    const unlucky = [power * (power < 0.9 ? 0.75 : 1), Math.max(1, Math.round(acc / Math.max(0.01, 1 - acc) / 4))];
+    while (cardsToWin([me], opp.team, k, 1) < goal && cardsToWin([me], opp.team, k + 0.05, power, 4) <= LONG.cap && cardsToWin(mine, opp.team, k + 0.05, ...unlucky) <= LONG.bad) k += 0.05;
   }
   for (const m of opp.team) m.hp = m.max = Math.round(m.base * k);
   return opp;

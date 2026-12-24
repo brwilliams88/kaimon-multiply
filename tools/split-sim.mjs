@@ -53,7 +53,7 @@ for (const [label, kind, table] of GYMS) for (const [tn, team] of Object.entries
       const p = newProfile('Sim'); p.land = 'div';
       const opp = B.opponent(p, kind, table), mine = team(Math.max(...opp.team.map((m) => m.lv)));
       const avg = kn === 'perfect' ? 1650 : kn === '80%' ? 3750 : 7500;
-      for (const id of factsForTables(opp.tables)) p.facts[id] = { a: 5, c: 5, ms: 5 * avg, days: [], fastDays: [] };
+      for (const id of factsForTables(opp.tables)) p.facts[id] = { a: 8 / kid.acc, c: 8, ms: 8 * avg, days: [], fastDays: [] };
       if (on) B.stretch(p, opp, mine);
       z.hp += opp.team.reduce((n, m) => n + m.max, 0);
       const r = fight(opp, mine, kid);

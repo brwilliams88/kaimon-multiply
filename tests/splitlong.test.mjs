@@ -49,6 +49,29 @@ test('no strong team ever needs more than 14 right answers at its own pace, howe
   }
 });
 
+test('real luck: at 80% right, no battle needs more than 14 right answers, unless it already did', () => {
+  // Seeded luck, so this is the same every time. tools/split-sim.mjs plays many more.
+  let seed = 5; const rand = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = Math.imul(seed ^ (seed >>> 15), seed | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const mates = [mon('elderoak', 40), mon('voltfoal', 40)];
+  function luck(hp, team, foes, lo, hi) {
+    const hps2 = [...hp]; let foe = 0, me = 0, left = team[0].max, meter = 0, streak = 0, right = 0;
+    while (foe < hps2.length) {
+      if (rand() < 0.2) { streak = 0; if ((left -= B.HIT_BACK) <= 0 && me < 2) left = team[++me].max; continue; }
+      const st = B.splitStep(meter), hit = B.attack(team[me], B.powerFor(lo + rand() * (hi - lo)), ++streak, foes[foe]);
+      meter = st.meter; right++;
+      if ((hps2[foe] -= (st.strike ? B.splitHit(hit) : hit).dmg) <= 0) foe++;
+    }
+    return right;
+  }
+  for (const [name, me] of Object.entries(STRONG)) for (const [kind, table] of FIGHTS) for (const [lo, hi] of [[1500, 6000], [5000, 10000]]) {
+    const p = trainer((lo + hi) / 2);
+    for (const r of Object.values(p.facts)) { r.a = 10; r.c = 8; r.ms = 4 * (lo + hi); }
+    const opp = B.opponent(p, kind, table), team = [me, ...mates], most = (hp) => Math.max(...Array.from({ length: 60 }, () => luck(hp, team, opp.team, lo, hi)));
+    const was = most(hps(opp)), now = most(hps(B.stretch(p, opp, team)));
+    assert.ok(now <= Math.max(14, was + 1), `${name} ${kind} ${table} at ${lo}: ${now}, was ${was}`);
+  }
+});
+
 test('a new or weaker team gets exactly the battle it had', () => {
   for (const [kind, table] of FIGHTS) {
     const p = trainer(), opp = B.opponent(p, kind, table), before = hps(opp), ace = Math.max(...opp.team.map((m) => m.lv));
