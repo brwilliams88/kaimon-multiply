@@ -15,6 +15,8 @@ import { lessonHTML } from './trickArt.js';
 import { limitReached, roundsToday, GOAL_ROUNDS } from '../core/playtime.js';
 import { partnerOf } from '../core/game.js';
 import { DUP_XP, arrivalLevel } from '../core/levels.js';
+import { FAIR, wantsPack, shareWords } from '../core/fairshare.js';
+import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
 import { wantsBattle, WILD } from '../core/wild.js'; // [wild] wild levels and wild battles
 import { renderBattle } from './battle.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
@@ -184,6 +186,9 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     S.wildLv = lvl;
     S.wildBattle = !guide && !lingering && wantsBattle(species, lvl, buddyLv);
     S.species = species;
+    // Fair Share (Dividia): now and then a whole pack shows up (core/fairshare.js).
+    S.pack = land === 'div' && !lingering && !S.wildBattle && wantsPack({ fact: id, species, n: S.n, had: S.packs });
+    if (S.pack) S.packs = (S.packs || 0) + 1;
     const known = dexState(p, species.id) === 'caught';
     if (!lingering) seen(p, species.id);
     const region = regionByKey(at);
@@ -193,12 +198,13 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     root.style.setProperty('--ri', t.ink);
     root.style.setProperty('--scene', cssUrl(sceneSrc(sceneKey({ table: at }))));
     el.front.innerHTML = `
-      <div class="card-head"><span class="chip wild-chip" aria-live="polite">${lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `Wild <strong>${esc(species.name)}</strong>${known ? '' : ' <span class="wild-new">New!</span>'}`}</span><span class="chip card-type" title="${esc(region.name)}">${typeIcon(region.type)}${t.name}</span></div>
+      <div class="card-head"><span class="chip wild-chip" aria-live="polite">${lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `${S.pack ? 'A pack of' : 'Wild'} <strong>${esc(species.name)}</strong>${known ? '' : ' <span class="wild-new">New!</span>'}`}</span><span class="chip card-type" title="${esc(region.name)}">${typeIcon(region.type)}${t.name}</span></div>
       <div class="qplate">${eqHTML(S.card)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
-      <div class="card-wild${lingering ? ' stay' : ''}${S.wildBattle ? ' strong' : ''}"><div class="wild-art">${creatureArt(species)}<span class="wild-lv" aria-label="Level ${S.wildLv}">Lv ${S.wildLv}</span></div>${S.wildBattle ? '<span class="wild-strong"><span>Strong one!</span> <span>Battle it first</span></span>' : ''}</div>
-      ${beltHTML(species)}`;
+      ${S.pack ? packHTML(species, S.card) : `<div class="card-wild${lingering ? ' stay' : ''}${S.wildBattle ? ' strong' : ''}"><div class="wild-art">${creatureArt(species)}<span class="wild-lv" aria-label="Level ${S.wildLv}">Lv ${S.wildLv}</span></div>${S.wildBattle ? '<span class="wild-strong"><span>Strong one!</span> <span>Battle it first</span></span>' : ''}</div>
+      ${beltHTML(species)}`}`;
+    el.front.classList.toggle('has-pack', !!S.pack);
     el.front.classList.toggle('has-belt', !!el.front.querySelector('.belt'));
-    say(`${lingering ? `${species.name} is still here.` : `Wild ${species.name}.`} ${askWords(S.card)}`);
+    say(`${lingering ? `${species.name} is still here.` : `${S.pack ? 'A pack of' : 'Wild'} ${species.name}.`} ${S.pack ? shareWords(S.card) : askWords(S.card)}`);
     el.stage.dataset.left = Math.max(0, Math.min(2, S.length - S.n - 1));
     if (S.n === 0 && !S.dealt && !quick(p)) {
       // The first card is dealt face down (the Kaimon card back), then flips up.
@@ -306,7 +312,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (!ok && await secondChance(p, S)) { answer(p, S.fact, false, ms, via, null, { ask }); onAnswer(S, S.fact, false); save(); S.phase = 'ask'; setInput(''); S.shownAt = S.lastKey = performance.now(); armHint(); runPower(); S.mic?.ready(); return; } // [systems] Second Chance Charm: the miss counts, the streak and the Kaimon stay
     const region = regionByKey(S.card.table);
     const xp0 = p.xp || 0, pl0 = partnerOf(p);
-    const lv = answer(p, S.fact, ok, ms, via, null, { ask });
+    const lv = answer(p, S.fact, ok, ms, via, null, { ask, xp: S.pack ? FAIR.xp : 0 });
     onAnswer(S, S.fact, ok);
     const gained = (p.xp || 0) - xp0;
     S.xp = (S.xp || 0) + gained;
@@ -326,6 +332,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       sfx.correct();
       say(`Right! ${tellWords(S.card)}.`);
       if (S.wildBattle) return wildBattle(region, gained, lv, ms <= p.settings.fastMs); // [wild]
+      if (S.pack) return fairShare(region, gained, lv, ms <= p.settings.fastMs);
       // The ball the player picked on the belt, or the free one (streaks upgrade it).
       let ball = ballForStreak(p, S.streak);
       if (S.pick !== 'free' && (p.balls[S.pick] || 0) > 0) { ball = S.pick; giveBall(p, S.pick, -1); }
@@ -463,6 +470,39 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (S.phase === 'done') advance();
   }
 
+  // Fair Share: the right answer deals the berries out, and the pack always joins.
+  async function fairShare(region, gained, lv, fast) {
+    cancelAnimationFrame(S.raf);
+    const sp = S.species;
+    const result = catchIt(p, sp.id, sp, { lv: S.wildLv });
+    S.catches.push({ id: sp.id, isNew: result.isNew, shiny: result.shiny });
+    save();
+    updateStreak();
+    el.front.classList.add('catching');
+    el.front.innerHTML = `
+      <div class="card-head"><span class="chip">${region.name}</span><span class="head-tags">${fast ? '<span class="chip card-type fast">Fast</span>' : ''}<span class="chip xp-chip">${itemImg('xp-star')}+${gained} XP${lv.boosted ? '<span class="x3" aria-hidden="true">×3</span><span class="sr-only">, triple XP</span>' : ''}</span></span></div>
+      <div class="qplate done">${eqHTML(S.card, { done: true })}</div>
+      <div class="catch-zone fair absorbed">
+        <div class="catch-art">${result.isNew ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(sp, { shiny: result.shiny })}</div>
+        ${packCatchHTML(sp, S.card)}
+      </div>
+      <p class="catch-msg" aria-live="polite">${S.card.answer} each. Fair share!</p>`;
+    const zone = $('.catch-zone', el.front);
+    await animatePack(zone, { nap, quick: quick(p), sfx });
+    S.wake = null;
+    zone.querySelector('.pack-share')?.remove();
+    zone.classList.remove('absorbed');
+    caughtNow(zone, $('.catch-msg', el.front), result, 'The pack joins you!');
+    if (S.levelUps.length && S.levelUps[S.levelUps.length - 1].id === S.fact) {
+      sfx.levelUp();
+      toast(`${factText(S.fact)} reached ${LEVEL_LABEL[S.levelUps[S.levelUps.length - 1].level]}!`);
+    }
+    S.phase = 'done';
+    const q = quick(p);
+    await wait(result.isNew ? (q ? 1500 : 2400) : (q ? 650 : 1300));
+    if (S.phase === 'done') advance();
+  }
+
   function checkRetype() {
     if (parseInt(S.input, 10) === S.mustType) { sfx.tap(); S.phase = 'done'; advance(); }
     else { setInput(''); sfx.wrong(); }
@@ -501,29 +541,34 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     for (let i = 0; i < shakes; i++) { await nap(q ? 200 : 260); sfx.wobble(); zone.classList.toggle('wob'); }
     await nap(shakes ? (q ? 140 : 220) : 120);
     S.wake = null;
-    if (caught) {
-      zone.classList.add('caught');
-      if (result.shiny) { zone.classList.add('shiny-catch'); setTimeout(() => sfx.shiny(), 700); }
-      const s = S.species;
-      const shinyTag = result.shiny ? `<span class="tags"><span class="new-tag shiny-tag">${shinyStar()}Shiny! A rare sparkly one!</span></span>` : '';
-      if (result.isNew) {
-        sfx.newCatch();
-        const hard = s.rarity === 'rare' || s.rarity === 'legendary';
-        const head = result.firstEver ? 'Your first catch!' : 'New Kaimon!';
-        zone.insertAdjacentHTML('beforeend', `<div class="new-banner${result.firstEver ? ' first' : ''}" aria-hidden="true"><span class="nb-rays"></span><strong>${head}</strong><small>${hard ? 'A rare find! ' : ''}#${String(s.num).padStart(3, '0')} added to your Kaidex</small></div>`);
-        msg.innerHTML = `You caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
-      } else {
-        sfx.caught();
-        // Already have one: yours gets stronger. Otherwise a new one joins at its own level.
-        msg.innerHTML = result.dup ? `Caught ${esc(s.name)}! <span class="catch-xp">+${DUP_XP} XP</span>${shinyTag}` : `Caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
-      }
-      if (result.evolved?.length) setTimeout(() => toast(`${byId(result.evolved[0].from.split('.')[0]).name} is evolving! Check the home screen.`, 2600), 900);
-    } else {
+    if (caught) caughtNow(zone, msg, result);
+    else {
       if (ballEl) ballEl.src = ballSrc(ball, true);
       zone.classList.add('escaped');
       sfx.escape();
       msg.textContent = roll.shakes === 2 ? 'Argh! So close! The answer still counts.' : roll.shakes === 1 ? 'It broke free! The answer still counts.' : 'It popped right out! The answer still counts.';
     }
+  }
+
+  // It joined: the Kaimon pops back up, and a new one gets its banner.
+  function caughtNow(zone, msg, result, lead = '') {
+    zone.classList.add('caught');
+    if (result.shiny) { zone.classList.add('shiny-catch'); setTimeout(() => sfx.shiny(), 700); }
+    const s = S.species;
+    const shinyTag = result.shiny ? `<span class="tags"><span class="new-tag shiny-tag">${shinyStar()}Shiny! A rare sparkly one!</span></span>` : '';
+    if (result.isNew) {
+      sfx.newCatch();
+      const hard = s.rarity === 'rare' || s.rarity === 'legendary';
+      const head = result.firstEver ? 'Your first catch!' : 'New Kaimon!';
+      zone.insertAdjacentHTML('beforeend', `<div class="new-banner${result.firstEver ? ' first' : ''}" aria-hidden="true"><span class="nb-rays"></span><strong>${head}</strong><small>${hard ? 'A rare find! ' : ''}#${String(s.num).padStart(3, '0')} added to your Kaidex</small></div>`);
+      msg.innerHTML = `You caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
+    } else {
+      sfx.caught();
+      // Already have one: yours gets stronger. Otherwise a new one joins at its own level.
+      msg.innerHTML = result.dup ? `Caught ${esc(s.name)}! <span class="catch-xp">+${DUP_XP} XP</span>${shinyTag}` : `Caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
+    }
+    if (result.evolved?.length) setTimeout(() => toast(`${byId(result.evolved[0].from.split('.')[0]).name} is evolving! Check the home screen.`, 2600), 900);
+    if (lead) msg.insertAdjacentHTML('afterbegin', `${lead} `);
   }
 
   // Done with a card: it slides off to the done pile, and the next one is dealt

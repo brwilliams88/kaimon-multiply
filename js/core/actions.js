@@ -164,6 +164,7 @@ export function boostLeft(p) {
 
 // Convenience actions used by the screens.
 // team: in battles, the keys of the other two team Kaimon (they get half the XP).
+// opts.xp: a little more for a right answer (a Fair Share pack), on top of any boost.
 // opts.ask: MISS for a missing-number card. It is saved as d.q, never d.x: d.x is the
 // XP of every answer event, and a word there would break p.xp on every device.
 export function answer(p, factId, ok, ms, via, team, opts = {}) {
@@ -172,6 +173,7 @@ export function answer(p, factId, ok, ms, via, team, opts = {}) {
   // Daily boost: the first right answers each day give more XP (Home shows how many are left).
   const boosted = !!x && boostLeft(p) > 0;
   if (boosted) x *= BOOST.x;
+  if (ok && opts.xp) x += opts.xp;
   const b = buddyOf(p).key;
   const d = { f: factId, ok: ok ? 1 : 0, ms: Math.round(ms), via, x, b };
   if (team?.length) d.s = team.filter((k) => k && k !== b);

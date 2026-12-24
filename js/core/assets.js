@@ -23,6 +23,10 @@ export const ballImg = (kind, cls = '') => img(ballSrc(kind), `ball-img ${cls}`)
 export const ITEMS = ['bag', 'evolution-crystal', 'good-work-stamp', 'hint-lamp', 'lucky-clover', 'medal-bronze', 'medal-silver', 'medal-gold', 'medal-star', 'power-snack', 'sparkle-charm', 'streak-flame', 'time-freeze', 'xp-star'];
 export const itemImg = (name, cls = '') => img(`assets/items/${name}.webp`, `item-img ${cls}`);
 
+// The berries of a Fair Share card, drawn here until there is a picture.
+const berryShape = svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g stroke="#14213D" stroke-width="6" stroke-linejoin="round"><circle cx="50" cy="59" r="34" fill="#4C6FFF"/><path d="M50 32 L36 14 L49 20 L58 8 L60 21 L73 22 Z" fill="#4CB963"/></g><ellipse cx="38" cy="49" rx="9" ry="6" fill="#fff" opacity=".8" transform="rotate(-35 38 49)"/></svg>');
+export const berryImg = (cls = '') => (hasArt('items', 'berry') ? itemImg('berry', cls) : img(berryShape, `item-img ${cls}`));
+
 export const typeSrc = (type) => `assets/types/${type}.webp`;
 export const typeIcon = (type, cls = '') => img(typeSrc(type), `type-ic ${cls}`);
 

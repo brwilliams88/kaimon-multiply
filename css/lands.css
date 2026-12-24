@@ -35,3 +35,24 @@
 .split-meter.full i.on { background: #7C4DFF; }
 .split-mini { position: absolute; z-index: 5; display: block; transform-origin: 50% 50%; }
 .split-mini .kart { width: 100%; height: 100%; }
+
+/* Fair Share: a pack on the card, berries dealt out, and the Split Ball. */
+.share-ask { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-weight: 700; font-size: clamp(14px, 4.4cqh, 22px); text-align: center; }
+.share-ask .item-img { width: 1.35em; height: 1.35em; flex: none; }
+.pack { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px 6px; justify-items: center; }
+.pack-one { position: relative; display: grid; place-items: center; }
+.card-wild .pack-one .kart, .pack-share .pack-one .kart { width: min(17cqw, 21cqh, 120px); height: min(17cqw, 21cqh, 120px); }
+.pack-wild .wild-art::after { display: none; }
+.pack-share { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; }
+.pack-got { position: absolute; left: 50%; bottom: -4px; display: inline-flex; align-items: center; gap: 2px; padding: 0 7px 0 4px; border: 2.5px solid #14213D; border-radius: 99px; background: #fff; font-size: clamp(13px, 3.6cqh, 18px); line-height: 1.35; transform: translateX(-50%) scale(0); }
+.pack-got .item-img { width: 1.15em; height: 1.15em; }
+.dealt .pack-got { transform: translateX(-50%) scale(1); transition: transform .22s cubic-bezier(.3, 1.7, .5, 1) calc(var(--i) * 28ms); }
+.pack-ball { position: absolute; left: 50%; top: 50%; width: clamp(24px, 9cqh, 44px); height: clamp(24px, 9cqh, 44px); margin: calc(clamp(24px, 9cqh, 44px) / -2); opacity: 0; }
+.split .pack-ball { opacity: 1; animation: packBall .3s cubic-bezier(.3, .7, .4, 1) backwards; }
+@keyframes packBall { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(.8); } }
+.in .pack-one .kart, .in .pack-got { opacity: 0; transform: scale(.1); transition: transform .16s ease-in, opacity .16s; }
+.split-ball { position: absolute; left: 50%; top: 50%; width: clamp(52px, 17cqh, 96px); height: clamp(52px, 17cqh, 96px); margin: calc(clamp(52px, 17cqh, 96px) / -2); opacity: 0; transform: translateY(40cqh) rotate(-300deg); }
+.thrown .split-ball { opacity: 1; transform: none; transition: transform .26s cubic-bezier(.25, .8, .35, 1), opacity .05s; }
+.split .split-ball { opacity: 0; transform: scale(1.5); transition: transform .2s ease-out, opacity .2s; }
+.catch-zone.fair.caught .catch-art { transition-delay: .05s; }
+@media (prefers-reduced-motion: reduce) { .split .pack-ball { animation: none; } }
