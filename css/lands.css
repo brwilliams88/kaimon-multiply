@@ -18,6 +18,18 @@
 /* Small phones: the triangle and Teacher K's line are the lesson; the counting row gives them its room. */
 @container (max-height: 340px) { .hint-scroll:has(.fam) > p, .hint-scroll:has(.fam) > .ladder { display: none; } }
 
+/* The drawn ÷ sign (js/ui/equation.js). Two clear dots and a bar, with the sticker
+   outline drawn around each piece so they never close up into a plus sign. */
+.op-div { display: inline-block; width: .82em; height: .82em; vertical-align: -.09em; overflow: visible; }
+.op-div g { fill: currentColor; stroke: var(--op-ink, var(--ink)); stroke-width: var(--op-sw, 7); stroke-linejoin: round; paint-order: stroke fill; }
+.times.is-div { -webkit-text-stroke: 0; }
+.card-q .times.is-div, .q .times.is-div, .qplate .times.is-div { font-size: .86em; }
+.bolt-q .op-div { --op-sw: 0; }
+.wms-n .op-div { --op-sw: 9; width: .78em; height: .78em; }
+.wm-n small:has(.op-div) { font-size: .86em; margin-right: .04em; }
+.wm-n small .op-div { --op-sw: 13; width: .9em; height: .9em; vertical-align: -.06em; }
+.wm-sym .op-div { --op-sw: 0; width: .8em; height: .8em; }
+
 /* Halfzilla split into small ones (Papa's second gym). */
 .split-pack { display: grid; width: 100%; height: 100%; place-items: center; grid-template-columns: 1fr 1fr; }
 .mon .split-pack .kart { width: 100%; height: auto; aspect-ratio: 1; }
