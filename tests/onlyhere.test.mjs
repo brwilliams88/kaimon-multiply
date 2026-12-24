@@ -143,7 +143,7 @@ test('switched off and on inside 1.2.3: counts match but balls and items are onl
   onInOld(p); await sync2(); await sync2();
   assert.equal(p.stats.answers, 80);
   assert.deepEqual(await helper(), { kind: 'first', lost: [['TWICE', 'marked']] });
-  assert.equal(only.onlyHere().twice, 'resent');
+  assert.equal(only.onlyHere().twice, 'resent'); // marked for good, whatever is in the bag
   store.hideProfile('twice'); const q = await sync.addBackFromFamily('twice'); // a reinstall
   assert.deepEqual([q.stats.answers, q.balls.super, q.balls.mega, q.items.snack, q.items.megaCrystal || 0], [80, 0, 0, 0, 0]);
 });
@@ -163,6 +163,21 @@ test('balls, items and crystals are compared too, and used ones are not a surplu
   p.items.megaCrystal++; assert.equal((await helper()).kind, 'first'); assert.equal(only.onlyHere().bag, 'short');
 });
 
+test('only more balls or snacks here: a code this time, no mark, and safe again once the bags agree', async () => {
+  fresh(); const p = await synced('balls', 20), want = { kind: 'first', lost: [['BALLS', 'bag']] };
+  emit(p, 'ball', { b: 'super', n: 1 }); emit(p, 'item', { i: 'snack', n: 1 }); await sync2();
+  // Two devices that used their last one at the same time end up a little apart, like this.
+  p.balls.super++; p.items.snack++; store.save();
+  assert.deepEqual(await helper(), want); assert.deepEqual(await helper(), want);
+  assert.equal(only.onlyHere().balls, undefined);
+  assert.equal((await helper({ balls: backupSig(p) })).kind, 'steps'); // a saved code
+  const code = backupSig(p);
+  p.balls.super--; assert.deepEqual(await helper(), want); // the snack still differs
+  assert.notEqual(backupSig(p), code, 'a used ball needs a new code');
+  p.items.snack--; assert.equal((await helper()).kind, 'steps');
+  // With anything else missing too, it is marked.
+  p.balls.super++; p.stats.answers++; assert.equal((await helper()).kind, 'first'); assert.equal(only.onlyHere().balls, 'short');
+});
 test('what older versions leave behind is marked at the start; guests and clean trainers are not', () => {
   only.markFromBefore([
     { id: 'off123', family: false, caughtUp: { v: 1 } }, { id: 'off20', family: false, caughtUp: { v: 2 }, joined: 1, readTo: 9 }, { id: 'guest', family: false },

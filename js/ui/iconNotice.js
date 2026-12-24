@@ -65,7 +65,7 @@ function stepsHTML(plan, pf) {
 }
 
 function firstHTML(plan, copied) {
-  const fam = plan.lost.some(syncHelps), allFam = plan.lost.every(syncHelps), again = plan.lost.some((t) => t.why === 'unproven');
+  const fam = plan.lost.some(syncHelps), allFam = plan.lost.every(syncHelps), again = plan.lost.some((t) => t.why === 'unproven' || t.why === 'bag');
   const row = (t) => `<li><div><b>${esc(t.name)}</b><small>${esc(lossText(t))}</small></div>${copied.has(t.id)
     ? `<button class="btn-chunky btn-sm" data-saved="${esc(t.id)}">I saved it</button>`
     : `<button class="btn-chunky btn-sm" data-code="${esc(t.id)}" aria-label="Copy ${esc(t.name)}’s backup code">Copy code</button>`}${copied.has(t.id) ? `<p class="in2-paste">Copied! Paste it into an email or a note, not just this ${platform() === 'ipad' ? 'iPad' : 'iPhone'}’s clipboard. Then tap <b>I saved it</b>.</p>` : ''}</li>`;
@@ -133,7 +133,7 @@ export function showIconNotice({ go, unlocked = false, onLeave } = {}) {
     if (!b) return;
     if (b.dataset.pk) return press(b.dataset.pk);
     if ('sync' in b.dataset) { sh.close(); onLeave?.(); go?.('grownups', { tab: 'family' }); return; }
-    if ('again' in b.dataset) { check = ''; draw(); return; }
+    if ('again' in b.dataset) { check = ''; proofs = {}; draw(); return; }
     if (b.dataset.code) {
       const id = b.dataset.code, code = codeFor(id);
       if (!code) return;

@@ -6,7 +6,7 @@ import { apply } from './actions.js';
 import { applySnapshot } from './sync.js';
 import { newProfile, profileById, syncState } from './store.js';
 import { markOnlyHere } from './onlyHere.js';
-import { backupSig } from './welcome2.js';
+import { backupSig, bagSig } from './welcome2.js';
 
 const SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
 const KEY = 'sb_publishable_6VwJkmR4SMSCs7WXQKjbnA_R0hK8OUW';
@@ -45,8 +45,14 @@ export const resent = (events) => events.filter((e) => e.k === 'snap').length > 
 // What this device holds more of than its log would bring back.
 export const surplus = (p, events) => { const log = countsFromLog(events, p); return Object.entries(countsOf(p)).filter(([k, n]) => n > (log[k] || 0)).map(([k]) => k); };
 
-// Checks these trainers. Returns { id: what the trainer held when it was proven }, for the
-// ones that are all in the log. One with more here than there is marked for good.
+// Balls and items that get used up. Two devices playing at once can disagree by a few of
+// these, with nothing lost, so more of them here asks for a code this time but never marks.
+// Crystals are not in it: each one is given once ever.
+const SPENDABLE = /^(ball |item (?!megaCrystal$|evolve$))/;
+
+// Checks these trainers. Returns { id: what the trainer held when it was checked }: the
+// plain sig for the ones that are all in the log, bagSig(sig) for more balls or items here.
+// One with more of anything else here than there is marked for good, and left out.
 // Throws when the family log can't be read right now.
 export async function proveInLog(ids) {
   const s = syncState();
@@ -69,7 +75,12 @@ export async function proveInLog(ids) {
     }
     const p = profileById(id);
     if (!p?.family || p.outbox.length || backupSig(p) !== was) continue; // play went up or came in meanwhile: ask again
-    if (resent(events)) markOnlyHere(id, 'resent'); else if (surplus(p, events).length) markOnlyHere(id, 'short'); else proven[id] = backupSig(p);
+    if (resent(events)) markOnlyHere(id, 'resent');
+    else {
+      const more = surplus(p, events);
+      if (more.some((k) => !SPENDABLE.test(k))) markOnlyHere(id, 'short');
+      else proven[id] = more.length ? bagSig(was) : was;
+    }
   }
   return proven;
 }
