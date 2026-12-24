@@ -112,7 +112,7 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
         <button class="dz-code-btn" data-copy aria-label="Copy the code">${boxes(R.code, 'big')}</button>
         <p class="dz-left">${left()}</p>
         <button class="btn-chunky btn-primary btn-xl dz-send" data-share>${ico('icons/plane', 40)}<span>Send the code</span></button>
-        <ol class="dz-how"><li>Your friend opens Kaimon</li><li>They tap <b>Times Two</b>, then <b>Join a friend</b></li><li>They type the code</li></ol>
+        <ol class="dz-how"><li>Your friend opens Kaimon</li><li>They tap <b>Times Two</b>${land === 'div' ? ' (or <b>Share Two</b>)' : ''}, then <b>Join a friend</b></li><li>They type the code</li></ol>
       </div>
       <p class="dz-waiting">${ico('icons/hourglass', 40)}<span></span></p>
       <details class="dz-qr"><summary>Friend right next to you? Scan this</summary><div class="dz-qr-in">${qrSvg(joinLink(R.code), { label: 'QR code that opens Kaimon with this code' })}<p>Point the other device’s camera at it.</p></div></details>`);

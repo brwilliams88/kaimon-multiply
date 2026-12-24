@@ -134,6 +134,7 @@
 .dz-cooling .dz-cheer { opacity: .45; }
 .dz-cooling .dz-cheer.sent { opacity: 1; background: #BFF0C8; }
 .dz-force { background: #fff; }
+.dz-more { animation: tt-pulse 1.2s ease-in-out infinite; }
 
 /* The spark */
 .dz-spark { position: fixed; left: 0; top: 0; width: 48px; height: 48px; z-index: 70; pointer-events: none; filter: drop-shadow(0 0 8px #FFD23F); }

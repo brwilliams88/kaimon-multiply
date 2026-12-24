@@ -60,7 +60,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     sec.classList.toggle('dz-theirs', !mine && !dbl);
     if (dbl) say('dbl', mine ? me : pal, 'Double hit!', charge ? 'Both answer it!' : 'Both of you answer this one');
     else if (mine) say('mine', me, 'Your turn!', `${esc(pal.n)} is backing you up`);
-    else say('theirs', pal, `${pal.n}’s turn`, charge ? 'Answer too to help!' : 'Answer too, to back them up');
+    else say('theirs', pal, `${pal.n}’s turn`, charge ? 'Answer too!' : 'Answer too, to back them up');
   }
   // The turn taker waits for the partner's half of a double hit.
   function waitHalf() {
@@ -80,7 +80,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     drawCharge();
     const to = $(meter, sec), from = by === G.me ? $('.answer', sec) : $(`.tt-hud-${G.players[by].side}, .dz-band`, sec);
     if (!to || !from) return;
-    if (by !== G.me) { sfx.keyDel(); const w = $('.dz-band-text small', band); if (w) { w.textContent = `${pal.n} backed you up!`; w.className = 'pop'; } }
+    if (by !== G.me) { sfx.keyDel(); const w = $('.dz-band-text small', band); if (w) { w.textContent = charge ? `${pal.n} helped!` : `${pal.n} backed you up!`; w.className = 'pop'; } }
     const t = to.getBoundingClientRect(), f = from.getBoundingClientRect();
     to.classList.remove('dz-hit'); void to.offsetWidth; to.classList.add('dz-hit');
     if (reducedMotion()) return;
@@ -126,7 +126,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
   function look() {
     if (!live() || !root.isConnected) return hide();
     const gone = R.peer === 'gone', off = R.line !== 'on', out = gone || R.peer === 'away' || off;
-    if (final) { if (gone) { const b = $('[data-again]', root); if (b) b.disabled = true; } return hide(); }
+    if (final) { if (gone) { const b = $('[data-again]', root); if (b) { b.disabled = true; b.textContent = `${pal.n} left`; } } return hide(); }
     if (!out) { if (away) { hide(); rewind?.(); } return undefined; }
     if (!away) {
       away = document.createElement('div');
@@ -165,7 +165,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
   document.addEventListener('click', click);
 
   // ---------- another game together ----------
-  offs.push(R.on('again', () => { if (final) toast(`${pal.n} wants to play again!`); }));
+  offs.push(R.on('again', () => { const b = final && $('[data-again]', root); if (b) { b.textContent = `${pal.n} wants more!`; b.classList.add('dz-more'); sfx.correct(); } }));
   function rematch() {
     sfx.tap();
     if (R.role === 'friend') { G.act('again'); const b = $('[data-again]', root); if (b) { b.disabled = true; b.textContent = `Asked ${pal.n}!`; } return; }
