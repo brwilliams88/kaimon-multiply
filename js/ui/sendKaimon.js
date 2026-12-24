@@ -132,6 +132,9 @@ const radio = (name, value, on, inner, cls = '', style = '') => `<label class="s
 const part = (n, title, inner) => `<section class="sk-part"><h3><i>${n}</i>${title}</h3>${inner}</section>`;
 const credit = (kid) => (kid ? `We would write: <b>Drawn by ${esc(kid)}</b>` : 'First name only, please. It goes on the card if the drawing joins the game.');
 
+// A card has room for 20 letters. A longer name says what will be kept.
+export const cutLine = (name) => (String(name || '').trim().length > NAME_MAX ? `A name can have ${NAME_MAX} letters, so we will send <b>${esc(cleanDrawing({ name }).name)}</b>.` : '');
+
 const formHTML = (f) => `${teacher('point', 'Send your Kaimon', 'Did your kid dream up a Kaimon? I would love to see it!')}
   <form class="sk-form" novalidate>
     ${part(1, 'The drawing', `<div class="sk-field" data-f="pic">
@@ -147,7 +150,8 @@ const formHTML = (f) => `${teacher('point', 'Send your Kaimon', 'Did your kid dr
       ${printLink()}
     </div>`)}
     ${part(2, 'All about it', `<div class="sk-field" data-f="name"><label class="sk-label" for="sk-name">Its name</label>
-      <input class="field" id="sk-name" type="text" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="words" spellcheck="false" data-sk="name" value="${esc(f.name || '')}"></div>
+      <input class="field" id="sk-name" type="text" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="sk-namecut" data-sk="name" value="${esc(f.name || '')}">
+      <p class="sk-fine sk-cut" id="sk-namecut" role="status" data-namecut>${cutLine(f.name)}</p></div>
     <div class="sk-field" data-f="n" role="radiogroup" aria-label="The number it loves"><p class="sk-label">The number it loves</p>
       <div class="sk-nums">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => radio('n', n, +f.n === n, n)).join('')}</div></div>
     <div class="sk-field" data-f="op" role="radiogroup" aria-label="Multiply or divide"><p class="sk-label">What it does with numbers</p>
@@ -208,6 +212,7 @@ export function openSendKaimon() {
     const e = q('[data-error]');
     e.textContent = words; e.hidden = false;
     const at = fields.length && q(`[data-f="${fields[0]}"]`);
+    if (at) at.prepend(e); else q('[data-go]').before(e); // said right where the page goes
     if (at) { at.querySelector('input').focus({ preventScroll: true }); at.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   };
 
@@ -215,6 +220,7 @@ export function openSendKaimon() {
     const k = x.dataset.sk;
     draft[k] = x.type === 'checkbox' ? x.checked : x.value;
     if (k === 'kid') q('[data-credit]').innerHTML = credit(firstName(x.value));
+    if (k === 'name') q('[data-namecut]').innerHTML = cutLine(x.value);
     clearBad(k);
   });
   // Leaving the first name box tidies it, so a grown-up sees just what is sent.

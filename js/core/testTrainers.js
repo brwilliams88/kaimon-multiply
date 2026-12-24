@@ -78,6 +78,7 @@ function multaraDone(T) {
 function dividia(T, p, tables, rivals) {
   T.tips(18, 'div-story', 'div-hello', 'div-bird');
   T.catch('splitten', 8, 18);
+  T.event('seen', { n: ISLE_BIRD }, 17); // it flew by in the story
   T.practice(tables, 5, 18);
   for (const t of tables) T.win('champ', t, 12);
   for (const n of rivals) T.win('champ', rivalKey(n), 12);
@@ -100,6 +101,9 @@ function cave(T, p, now, doors) {
     if (n === LAST) {
       T.event('battle', { o: 'wild', tb: null, w: 1, b: buddyOf(p).key, x: 150, n: ISLE_BIRD, lv: 41, c: 0, q: MISS }, doors - n + 2);
     }
+    // The door's eight cards, so the report counts that day as a day of play.
+    for (const f of ['7x8', '42/6', '6x7', '56/7', '8x9', '72/8', '4x6', '24/4']) T.event('a', { f, ok: 1, ms: 3000, via: 'pad', x: 12, b: buddyOf(p).key, q: MISS }, doors - n + 1);
+    T.event('sess', { ms: 3 * 60000, best: 8 }, doors - n + 1);
     clearChamber(p, n, daysAgo(now, doors - n + 1));
   }
 }

@@ -107,3 +107,5 @@
 .sk-sheet .sheet-more-fade { background: linear-gradient(180deg, rgba(234, 245, 255, 0), rgba(234, 245, 255, .86) 62%, #EAF5FF); }
 @media (max-width: 480px) { .sheet .sk-top h2 { font-size: 25px; padding-right: 44px; } .sk-bust:has([src*="cheer"]) { width: 108px; margin-left: -8px; } .sk-type:last-child:nth-child(odd) { grid-column: 1 / -1; } .sk-type:last-child > span { justify-content: center; } }
 @media (max-width: 380px) { .sk-bust { width: 78px; margin-left: -8px; } .sheet .sk-top h2 { font-size: 25px; } .sk-types { grid-template-columns: 1fr 1fr; } }
+.sk-cut:empty { display: none; }
+.sk-field > .sk-error { margin-bottom: 8px; }

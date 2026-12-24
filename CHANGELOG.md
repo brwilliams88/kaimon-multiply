@@ -5,7 +5,7 @@ All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` 
 ## v2.0.0 (2026-12-23) Kaimon Math: a whole new land
 
 - Kaimon Multiply is now Kaimon Math! There is a new title picture and a new icon, and all your trainers, Kaimon and progress are still here.
-- New land: Dividia! Ten islands of dividing, with ten new gyms and ten new badges. Play in either land, any time.
+- New land: Dividia! Ten islands of dividing, with ten new gyms and ten new badges. Starkeeper Solo waits at the first one. Pick your land, and switch any time.
 - The world map is your new Home. Pick a spot and play, or tap Next up and jump right into your cards.
 - Sail between the lands on the S.S. Equals. Once a day each way, answer one card for the captain and win fair winds: bonus XP!
 - 50 new Kaimon to find, in both lands. Now there are 110! Some are legendary.
@@ -22,6 +22,7 @@ All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` 
 - Send your Kaimon! A grown-up can send in a Kaimon your kid drew, from Grown-ups or from Drawn by kids in the Kaidex. There is a drawing sheet to print too.
 - For grown-ups: Family Save, a cloud backup of your kid's progress with your email. Restore it and play on any device.
 - For grown-ups: a better weekly report. What is getting stronger and what to work on next, in both lands. It comes with Family Save, only for weeks with play, and you can turn it off.
+- For grown-ups: forgot the parent PIN? Use your email, or wait a day. Nothing is lost.
 - Thank you, Maxwell, for the ideas: division, legendary Kaimon and more Mega Crystals.
 
 ## v1.2.3 (2026-12-23) Small fixes

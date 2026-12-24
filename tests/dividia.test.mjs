@@ -155,7 +155,7 @@ test('nothing Dividia saves uses a plain 1 to 10', () => {
   assert.deepEqual([...new Set(p.outbox.map((e) => e.k))].sort(), ['a', 'battle'], 'only event kinds older versions know');
 });
 
-test('the Little Leader: Wholet, Splitten and a Wholowl at Lv 9', () => {
+test('Starkeeper Solo: Wholet, Splitten and a Wholowl at Lv 9', () => {
   const o = B.opponent(trainer(), 'champ', 'd1');
   assert.deepEqual(o.team.map((m) => [m.species.name, m.lv]), [['Wholet', 5], ['Splitten', 7], ['Wholowl', 9]]);
   assert.ok(o.team.reduce((n, m) => n + m.hp, 0) <= 125, 'about as long as any other gym');
