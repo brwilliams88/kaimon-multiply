@@ -13,7 +13,7 @@ import { creatureArt } from '../core/art.js';
 import { typeIcon, habitatSrc, cssUrl } from '../core/assets.js';
 
 // Names of the kids who drew a Kaimon stay off the cards until this is true.
-export const CREDITS_ON = false;
+export const CREDITS_ON = true;
 
 // Stand-in until creatures.js has `sketch` and `drawnBy`. The species' own fields win.
 const SKETCHES = {

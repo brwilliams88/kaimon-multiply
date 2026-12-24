@@ -35,8 +35,9 @@ test('two types and drawings: species fields win over the stand-ins', () => {
 
 test('a kid\'s name shows only when credits are on', () => {
   const s = { id: 'x', drawnBy: 'Sam' };
-  assert.equal(CREDITS_ON, false);
-  assert.equal(creditLine(s), 'A kid drew this one');
+  assert.equal(CREDITS_ON, true);
+  assert.equal(creditLine(s), 'Drawn by Sam');
+  assert.equal(creditLine(s, false), 'A kid drew this one');
   assert.equal(creditLine(s, true), 'Drawn by Sam');
   assert.equal(creditLine({ id: 'x' }, true), 'A kid drew this one');
 });
