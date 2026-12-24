@@ -29,11 +29,15 @@ const GLYPH = {
   cosmic: 'M' + pts(5, 15, 6.5) + ' Z',
 };
 const LINE_ONLY = new Set(['frost']);
-export function patchSVG(type, cls = '') {
+// Multara's patches are round. Dividia's are six-sided, so the two sets never look alike.
+const hex = (r) => 'M' + Array.from({ length: 6 }, (_, i) => { const a = ((i * 60 - 90) * Math.PI) / 180; return `${(24 + r * Math.cos(a)).toFixed(1)} ${(24 + r * Math.sin(a)).toFixed(1)}`; }).join(' L') + ' Z';
+const HEX = hex(21), HEX_IN = hex(17.6);
+export function patchSVG(type, cls = '', land = 'mul') {
   const t = TYPES[type];
   const g = GLYPH[type];
   const glyph = LINE_ONLY.has(type)
     ? `<path d="${g}" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="${g}" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`
     : `<path d="${g}" fill="#fff" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd"/>`;
+  if (land === 'div') return `<svg class="patch ${cls}" viewBox="0 0 48 48" aria-hidden="true"><path d="${HEX}" fill="${t.color}" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><path d="${HEX}" fill="${t.color}" stroke="${t.color}" stroke-width="1.5" stroke-linejoin="round"/><path d="${HEX_IN}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-dasharray="2.6 2.4" stroke-linejoin="round"/><g transform="translate(24 24) scale(.86) translate(-24 -24)">${glyph}</g></svg>`;
   return `<svg class="patch ${cls}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${t.color}" stroke="${INK}" stroke-width="3"/><circle cx="24" cy="24" r="18.2" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="2.6 2.4"/><path d="M10 17 A16 16 0 0 1 21 7.6" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>${glyph}</svg>`;
 }

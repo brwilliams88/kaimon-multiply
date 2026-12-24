@@ -70,13 +70,13 @@ function doGet(e) {
     var pend = props_().getProperty('t:' + q.t);
     var who = pend ? JSON.parse(pend) : null;
     return page_(who
-      ? { title: 'Say yes to weekly reports', body: 'Get a short email each Sunday morning about how <b>' + esc_(who.tr) + '</b> is doing with times tables in Kaimon Multiply.', button: 'Yes, send me reports', call: 'confirmYes', arg: q.t, done: 'You\u2019re all set. The first report comes next Sunday morning.' }
+      ? { title: 'Say yes to weekly reports', body: 'Get a short email each Sunday morning about how <b>' + esc_(who.tr) + '</b> is doing with times tables and division in Kaimon Multiply.', button: 'Yes, send me reports', call: 'confirmYes', arg: q.t, done: 'You\u2019re all set. The first report comes next Sunday morning.' }
       : { title: 'This link has run out', body: 'Ask the grown-up who added you to tap Resend in Kaimon\u2019s Grown-ups area.' });
   }
   if (q.a === 'stop' && q.e && q.p && q.s) {
     return page_({ title: 'Stop weekly reports?', body: 'You won\u2019t get Kaimon Multiply weekly reports for this trainer anymore.', button: 'Stop these emails', call: 'stopReports', arg: [q.e, q.p, q.s].join('\n'), done: 'Done. No more weekly reports will come for this trainer.' });
   }
-  return page_({ title: 'Kaimon Multiply', body: 'Times tables practice with Kaimon. <a href="' + APP_URL + '">Open the game</a>.' });
+  return page_({ title: 'Kaimon Multiply', body: 'Times tables and division practice with Kaimon. <a href="' + APP_URL + '">Open the game</a>.' });
 }
 
 // Who a yes link is for, so the page can name the trainer. Nothing else is shared.
@@ -265,7 +265,7 @@ function invite_(b) {
       to: to,
       subject: 'Say yes to ' + possessive_(trainer) + ' weekly Kaimon report',
       htmlBody: renderInviteEmail_(trainer, url, {}),
-      body: 'A grown-up wants to email you ' + possessive_(trainer) + ' weekly times tables report from Kaimon Multiply.\n\nSay yes here: ' + url + '\n\nNot expecting this? Ignore it. Nothing else will come.',
+      body: 'A grown-up wants to email you ' + possessive_(trainer) + ' weekly math report from Kaimon Multiply.\n\nSay yes here: ' + url + '\n\nNot expecting this? Ignore it. Nothing else will come.',
       name: 'Kaimon Multiply',
     });
   }
@@ -401,6 +401,22 @@ var TYPE_COLORS = {
   papa: ['#2B2B33', '#F3D6DA', '#111111'], mythic: ['#FF6B9A', '#FFE0EC', '#5C1030'],
 };
 var TABLE_TYPE = ['leaf', 'water', 'fire', 'wind', 'spark', 'stone', 'frost', 'metal', 'shadow', 'cosmic'];
+// Division (the land of Dividia) uses 'd1' to 'd10' where times tables use 1 to 10, and
+// facts like "42/6" where times tables use "6x7". Same as js/core/lands.js.
+var DIV_TYPE = ['cosmic', 'water', 'leaf', 'stone', 'fire', 'spark', 'frost', 'metal', 'wind', 'shadow'];
+function isDiv_(t) { return String(t).charAt(0) === 'd'; }
+function tag_(t) { return isDiv_(t) ? '\u00f7' + String(t).slice(1) + 's' : t + 's'; } // "7s" or "\u00f77s"
+// A bold ÷ can read as a plus, so in badges and titles it is a plain, thin one.
+function signs_(html) { return String(html).replace(/\u00f7/g, '<span style="font-family:Arial,sans-serif;font-weight:400;font-size:1.15em;">\u00f7</span>'); }
+function tableType_(t) { return isDiv_(t) ? DIV_TYPE[+String(t).slice(1) - 1] : TABLE_TYPE[t - 1]; }
+// "42/6" -> { a: 42, b: 6, ans: 7, sym } and "6x7" -> { a: 6, b: 7, ans: 42, sym }. Null when it isn't a fact in the game.
+function fact_(f) {
+  var s = String(f), m = /^(10|[1-9])x(10|[1-9])$/.exec(s);
+  if (m) return { a: +m[1], b: +m[2], ans: m[1] * m[2], sym: ' \u00d7 ' };
+  m = /^(\d{1,3})\/(10|[1-9])$/.exec(s);
+  if (!m || String(+m[1]) !== m[1] || +m[1] % +m[2] || +m[1] < +m[2] || m[1] / m[2] > 10) return null;
+  return { a: +m[1], b: +m[2], ans: m[1] / m[2], sym: ' \u00f7 ' };
+}
 var DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; // weeks run Sunday to Saturday (the device's own time zone)
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -429,9 +445,10 @@ function cleanReport_(r, trainer, week) {
   };
   var mon = function (x) {
     x = x || {};
-    var num = int_(x.num, 60, 1), name = String(x.name || '');
-    if (!/^[A-Za-z][A-Za-z' .-]{0,19}$/.test(name)) return null;
-    return { num: num, name: name, n: int_(x.n, 999, 1), type: TYPE_COLORS[x.type] ? x.type : 'water', id: String(x.id || '').replace(/[^a-z0-9-]/g, '').slice(0, 24) };
+    // art: the picture's name, "007" for the first Kaimon and the id ("slipocroc") for newer ones.
+    var name = String(x.name || ''), art = String(x.art || '');
+    if (!/^[A-Za-z][A-Za-z' .-]{0,27}$/.test(name)) return null;
+    return { num: int_(x.num, 999, 1), art: /^[a-z0-9-]{1,24}$/.test(art) ? art : '', name: name, n: int_(x.n, 999, 1), type: TYPE_COLORS[x.type] ? x.type : 'water', id: String(x.id || '').replace(/[^a-z0-9-]/g, '').slice(0, 24) };
   };
   var cards = int_(r.cards, 100000), right = Math.min(int_(r.right, 100000), cards);
   var ch = r.change || {}, pr = r.prev || {}, md = r.medals || {}, bt = r.battles || {}, dx = r.dex || {};
@@ -454,17 +471,30 @@ function cleanReport_(r, trainer, week) {
     }).filter(function (t) { return t.answers > 0; }),
     strongest: arr(r.strongest, 5).map(fact),
     trickiest: arr(r.trickiest, 5).map(fact),
-    medals: { star: int_(md.star, 100), gold: int_(md.gold, 100), silver: int_(md.silver, 100), bronze: int_(md.bronze, 100) },
+    medals: { star: int_(md.star, 200), gold: int_(md.gold, 200), silver: int_(md.silver, 200), bronze: int_(md.bronze, 200) },
     caught: int_(r.caught, 9999),
     caughtList: caughtList,
     newEntries: newEntries,
-    dex: { caught: int_(dx.caught, 60), total: int_(dx.total, 60) || 60 },
+    dex: { caught: int_(dx.caught, 999), total: int_(dx.total, 999) || 60 },
     battles: { played: int_(bt.played, 999), won: Math.min(int_(bt.won, 999), int_(bt.played, 999)) },
     bestStreak: int_(r.bestStreak, 999),
     prev: { minutes: int_(pr.minutes, 10080), cards: int_(pr.cards, 100000), accuracy: intOrNull_(pr.accuracy, 100) },
     change: { minutes: intOrNull_(ch.minutes, 10080, -10080), cards: intOrNull_(ch.cards, 100000, -100000), accuracy: intOrNull_(ch.accuracy, 100, -100) },
     insights: cleanInsights_(r.insights),
+    division: cleanDivision_(r.division),
   };
+}
+// The week's division, or null when there was none.
+function cleanDivision_(x) {
+  if (!x || typeof x !== 'object') return null;
+  var cards = 0, right = 0;
+  (Array.isArray(x.tables) ? x.tables.slice(0, 10) : []).forEach(function (t) {
+    if (!t || field_(t.table, 'd') === null) return;
+    var a = int_(t.answers, 100000); cards += a; right += Math.min(int_(t.right, 100000), a);
+  });
+  if (!cards) return null;
+  var tricky = (Array.isArray(x.trickiest) ? x.trickiest.slice(0, 5) : []).map(function (t) { return t && field_(t.f, 'df'); }).filter(Boolean);
+  return { cards: cards, accuracy: Math.round((right / cards) * 100), tricky: tricky.slice(0, 3), insights: cleanInsights_(x.insights, true) };
 }
 
 // ---------------------------------------------------------------- insights
@@ -472,7 +502,8 @@ function cleanReport_(r, trainer, week) {
 // whole numbers (js/core/insights.js). Anything that doesn't fit a known
 // shape is dropped, and every word is built here from fixed templates.
 
-// Field checks: [min, max] for whole numbers, 'f' for a fact id like "7x8".
+// Field checks: [min, max] for whole numbers, 'f' for a fact id like "7x8". In division
+// insights a table ('t') is 'd' ("d7") and a fact is 'df' ("42/6").
 var TIP_SPEC = {
   misses: { need: { t: [1, 10], n: [1, 9999], of: [1, 9999] }, opt: { f: 'f', fn: [1, 9999] } },
   tricky: { need: { t: [1, 10], f: 'f', n: [1, 9999] } },
@@ -488,7 +519,7 @@ var TIP_SPEC = {
   'table-up': { need: { t: [1, 10], pct: [0, 100], prev: [0, 100] }, cheer: true },
   clean: { need: { n: [1, 100000] }, cheer: true },
   days: { need: { n: [1, 7] }, cheer: true },
-  medals: { need: { n: [1, 100] }, cheer: true },
+  medals: { need: { n: [1, 200] }, cheer: true },
   more: { need: { n: [1, 10080], prev: [1, 10080] }, cheer: true },
 };
 var HEAD_SPEC = {
@@ -498,22 +529,25 @@ var HEAD_SPEC = {
 };
 
 function field_(v, rule) {
+  if (rule === 'd') return typeof v === 'string' && /^d(10|[1-9])$/.test(v) ? v : null;
+  if (rule === 'df') return typeof v === 'string' && v.indexOf('/') > 0 && fact_(v) ? v : null;
   if (rule === 'f') return typeof v === 'string' && /^(10|[1-9])x(10|[1-9])$/.test(v) ? v : null;
   return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= rule[0] && v <= rule[1] ? v : null;
 }
-function shape_(x, specs) {
+function shape_(x, specs, div) {
+  var rule = function (key, r) { return !div ? r : key === 't' ? 'd' : r === 'f' ? 'df' : r; };
   if (!x || typeof x !== 'object' || typeof x.k !== 'string' || !specs.hasOwnProperty(x.k)) return null;
   var spec = specs[x.k], out = { k: x.k }, key, v;
-  for (key in spec.need) { v = field_(x[key], spec.need[key]); if (v === null) return null; out[key] = v; }
+  for (key in spec.need) { v = field_(x[key], rule(key, spec.need[key])); if (v === null) return null; out[key] = v; }
   for (key in (spec.opt || {})) {
     if (x[key] === undefined || x[key] === null) continue;
-    v = field_(x[key], spec.opt[key]); if (v === null) return null; out[key] = v;
+    v = field_(x[key], rule(key, spec.opt[key])); if (v === null) return null; out[key] = v;
   }
   return out;
 }
-function factTable_(f) { return +String(f).split('x')[0]; }
-function cleanTip_(x) {
-  var t = shape_(x, TIP_SPEC);
+function factTable_(f) { var s = String(f); return s.indexOf('/') > 0 ? 'd' + s.split('/')[1] : +s.split('x')[0]; }
+function cleanTip_(x, div) {
+  var t = shape_(x, TIP_SPEC, div);
   if (!t) return null;
   // The numbers must agree with each other, too.
   if (t.k === 'misses' && (t.n > t.of || (t.f && (factTable_(t.f) !== t.t || !t.fn || t.fn > t.n)) || (!t.f && t.fn))) return null;
@@ -521,17 +555,17 @@ function cleanTip_(x) {
   if (t.k === 'almost' && t.f2 && (factTable_(t.f2) !== t.t || t.f2 === t.f)) return null;
   return t;
 }
-function cleanInsights_(x) {
+function cleanInsights_(x, div) {
   if (!x || typeof x !== 'object') return null;
   var tips = [], used = {};
   (Array.isArray(x.tips) ? x.tips.slice(0, 2) : []).forEach(function (y) {
-    var t = cleanTip_(y);
+    var t = cleanTip_(y, div);
     if (!t || (t.t && used[t.t])) return;
     if (t.t) used[t.t] = true;
     tips.push(t);
   });
   var up = [];
-  (x.trend && Array.isArray(x.trend.up) ? x.trend.up.slice(0, 10) : []).forEach(function (t) { if (field_(t, [1, 10]) !== null && up.indexOf(t) < 0) up.push(t); });
+  (x.trend && Array.isArray(x.trend.up) ? x.trend.up.slice(0, 10) : []).forEach(function (t) { if (field_(t, div ? 'd' : [1, 10]) !== null && up.indexOf(t) < 0) up.push(t); });
   var talk = cleanTalk_(x.talk);
   if (!tips.length && !talk) return null;
   var heart = shape_(x.heart && typeof x.heart === 'object' ? { k: 'heart', n: x.heart.n, prev: x.heart.prev } : null, { heart: { need: { n: [0, 100], prev: [0, 100] } } });
@@ -613,14 +647,20 @@ function talkHTML_(talk, name, img, top) {
 // tipText() in js/core/insights.js.
 var TIP_WORDS = { week: { inn: 'this week', prev: 'last week' }, last7: { inn: 'in the last 7 days', prev: 'the 7 days before' } };
 var LEVEL_WORDS = ['', '', 'Bronze', 'Silver', 'Gold', 'Star'];
-function fx_(f) { var p = String(f).split('x'); return p[0] + ' \u00d7 ' + p[1]; }
-function fxa_(f) { var p = String(f).split('x').map(Number); return p[0] + ' \u00d7 ' + p[1] + ' = ' + p[0] * p[1]; }
+function fx_(f) { var x = fact_(f); return x.a + x.sym + x.b; }
+function fxa_(f) { return fx_(f) + ' = ' + fact_(f).ans; }
+// The trick for any fact. Dividing is multiplying with a number missing (trickFor in js/core/facts.js).
+function trickOf_(f) {
+  var x = fact_(f);
+  if (String(f).indexOf('/') < 0) return trick_(x.a, x.b);
+  return 'Think ' + x.b + ' \u00d7 ? = ' + x.a + '. ' + x.b + ' \u00d7 ' + x.ans + ' = ' + x.a + ', so ' + x.a + ' \u00f7 ' + x.b + ' = ' + x.ans + '.';
+}
 function span_(d) { return d < 14 ? d + ' days' : Math.floor(d / 7) + ' weeks'; }
 function tipText_(tip, period) {
-  var W = TIP_WORDS[period] || TIP_WORDS.week, t = tip.t ? tip.t + 's' : '', hi5 = 'Worth a high five.';
+  var W = TIP_WORDS[period] || TIP_WORDS.week, t = tip.t ? tag_(tip.t) : '', hi5 = 'Worth a high five.';
   switch (tip.k) {
     case 'misses': return { title: 'Practice the ' + t, why: (tip.n === tip.of ? 'All ' + tip.n : tip.n + ' of the ' + tip.of) + ' misses ' + W.inn + ' were ' + t + (tip.f ? ' (' + fx_(tip.f) + ' most often)' : '') + '.', act: 'Play a few short rounds of just the ' + t + '.' };
-    case 'tricky': var ab = String(tip.f).split('x').map(Number); return { title: 'Learn ' + fxa_(tip.f), why: 'Missed ' + tip.n + ' times ' + W.inn + '.', act: 'Teacher K\'s trick: ' + trick_(ab[0], ab[1]) };
+    case 'tricky': return { title: 'Learn ' + fxa_(tip.f), why: 'Missed ' + tip.n + ' times ' + W.inn + '.', act: 'Teacher K\'s trick: ' + trickOf_(tip.f) };
     case 'dip': return { title: 'Review the ' + t, why: tip.pct + '% right ' + W.inn + ', from ' + tip.prev + '% ' + W.prev + '.', act: 'A short round of ' + t + ' a day brings it back.' };
     case 'rest': return { title: 'Try the ' + t + ' again', why: 'Not practiced in ' + span_(tip.d) + '.', act: tip.off ? 'The ' + t + ' are off in Settings. Turn them on, or play one round.' : 'One round keeps those facts fresh.' };
     case 'slow': return { title: 'Speed up the ' + t, why: 'Mostly right, but about ' + (tip.ds / 10).toFixed(1) + ' seconds each. Fast is ' + tip.fs + ' seconds or less.', act: 'Short daily rounds build speed. Fast answers earn Silver and Gold.' };
@@ -706,8 +746,21 @@ function h2_(s) { return '<div style="font-family:' + FONT + ';font-size:19px;fo
 // A quiet week: one table that is a good place to start again (from checked data).
 function startLine_(ins) {
   var tip = ins && ins.tips.filter(function (x) { return x.k === 'comeback' && x.t; })[0];
-  return tip ? ' The ' + tip.t + 's are a good place to start.' : '';
+  return tip ? ' The ' + tag_(tip.t) + ' are a good place to start.' : '';
 }
+
+// Everything to practice next: the times tables tips, then what division needs. "No
+// trouble spots" only stays when there are none in either land.
+function allTips_(d) {
+  var ins = d.insights || { period: 'week', head: null, tips: [], up: [], talk: null, heart: null };
+  var spots = d.division && d.division.insights ? d.division.insights.tips.filter(function (t) { return t.k !== 'keep' && TIP_SPEC[t.k].cheer !== true; }) : [];
+  if (!spots.length) return d.insights;
+  var out = {}, k; for (k in ins) out[k] = ins[k];
+  out.tips = ins.tips.filter(function (t) { return t.k !== 'keep' && t.k !== 'comeback'; }).concat(spots);
+  return out;
+}
+// "40 cards, 85% right." and the facts that got away.
+function divisionLine_(v) { return v.cards + (v.cards === 1 ? ' card, ' : ' cards, ') + v.accuracy + '% right.' + (v.tricky.length ? ' Tricky ones: ' + v.tricky.map(fxa_).join(', ') + '.' : ' No misses.'); }
 
 // The "What to practice next" card for the report email.
 function insightsHTML_(ins, img, name) {
@@ -723,14 +776,14 @@ function insightsHTML_(ins, img, name) {
     var w = tipText_(tip, ins.period);
     if (!w) return;
     var cheer = TIP_SPEC[tip.k].cheer === true;
-    var c = tip.t ? TYPE_COLORS[TABLE_TYPE[tip.t - 1]] : null;
+    var c = tip.t ? TYPE_COLORS[tableType_(tip.t)] : null;
     var badge = c
-      ? '<div style="width:50px;height:50px;line-height:46px;border:2px solid ' + INK + ';border-radius:14px;background:' + c[1] + ';color:' + c[2] + ';font-family:' + FONT + ';font-size:19px;font-weight:700;text-align:center;">' + tip.t + 's</div>'
+      ? '<div style="width:50px;height:50px;line-height:46px;border:2px solid ' + INK + ';border-radius:14px;background:' + c[1] + ';color:' + c[2] + ';font-family:' + FONT + ';font-size:19px;font-weight:700;text-align:center;">' + signs_(tag_(tip.t)) + '</div>'
       : '<div style="width:50px;height:50px;border:2px solid ' + INK + ';border-radius:14px;background:' + (cheer ? '#FFF8DC' : SKY) + ';text-align:center;"><img src="' + img(cheer ? 'star.png' : 'ball.png') + '" width="32" height="32" alt="" style="display:inline-block;margin-top:8px;border:0;"></div>';
     var tag = '';
     out += '<tr><td width="62" valign="top" style="padding:' + (i ? 12 : 2) + 'px 12px 12px 0;' + (i ? 'border-top:2px solid #EEF2F8;' : '') + '">' + badge + '</td>'
       + '<td valign="top" style="padding:' + (i ? 12 : 2) + 'px 0 12px 0;' + (i ? 'border-top:2px solid #EEF2F8;' : '') + 'font-family:' + FONT + ';color:' + INK + ';">'
-      + '<div style="font-size:18px;font-weight:700;line-height:23px;">' + esc_(w.title) + tag + '</div>'
+      + '<div style="font-size:18px;font-weight:700;line-height:23px;">' + signs_(esc_(w.title)) + tag + '</div>'
       + '<div style="font-size:15px;line-height:21px;color:' + INK2 + ';padding-top:2px;">' + esc_(w.why) + '</div>'
       + '<div style="font-size:15px;line-height:21px;font-weight:600;color:' + (cheer ? '#5C3B00' : '#123F8C') + ';padding-top:4px;">' + (cheer ? '' : '&#9656;&nbsp;') + esc_(w.act) + '</div>'
       + '</td></tr>';
@@ -780,7 +833,9 @@ function renderReportEmail_(d, opt) {
     rows.push(card_(h2_('Minutes each day') + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + dots + '</tr></table>', { pad: '18px 16px 16px 16px' }));
 
     // What to practice next (built here from checked insight data)
-    if (d.insights && (d.insights.tips.length || d.insights.talk)) rows.push(card_(insightsHTML_(d.insights, img, d.trainer), { pad: '20px 22px 18px 22px' }));
+    var next = allTips_(d);
+    if (next && (next.tips.length || next.talk)) rows.push(card_(insightsHTML_(next, img, d.trainer), { pad: '20px 22px 18px 22px' }));
+    if (d.division) rows.push(card_(h2_('Division this week') + '<div style="font-size:16px;line-height:23px;color:' + INK2 + ';">' + esc_(divisionLine_(d.division)) + '</div>', { pad: '18px 22px 18px 22px' }));
 
     // Wins, compact: one row of small chips
     var wins = [];
@@ -825,13 +880,13 @@ function renderInviteEmail_(trainer, url, opt) {
     + '<tr><td style="padding:0;line-height:0;font-size:0;"><img src="' + base + 'header-invite.jpg" width="594" alt="Kaimon Multiply" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></td></tr>'
     + '<tr><td class="kp" style="padding:24px 26px 26px 26px;border-top:3px solid ' + INK + ';font-family:' + FONT + ';color:' + INK + ';">'
     + '<div style="font-size:26px;font-weight:700;line-height:32px;">Weekly reports for ' + name + '?</div>'
-    + '<div style="font-size:17px;line-height:25px;padding-top:10px;">A grown-up wants to email you <b>' + esc_(possessive_(trainer)) + '</b> times tables report from Kaimon Multiply each Sunday morning: minutes played, cards answered, tricky facts and new Kaimon.</div>'
+    + '<div style="font-size:17px;line-height:25px;padding-top:10px;">A grown-up wants to email you <b>' + esc_(possessive_(trainer)) + '</b> math report from Kaimon Multiply each Sunday morning: minutes played, cards answered, tricky facts and new Kaimon.</div>'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin-top:20px;"><tr><td align="center" style="background:' + GRASS + ';border:3px solid ' + INK + ';border-radius:18px;box-shadow:0 4px 0 ' + INK + ';">'
     + '<a href="' + esc_(url) + '" style="display:inline-block;padding:13px 28px;font-family:' + FONT + ';font-size:18px;font-weight:700;color:#FFFFFF;text-decoration:none;">Yes, send me reports</a></td></tr></table>'
     + '<div style="font-size:15px;line-height:22px;color:' + INK2 + ';padding-top:18px;">Not expecting this? Just ignore it. Nothing else will come.</div>'
     + '</td></tr></table></td></tr>'
-    + '<tr><td align="center" style="padding:18px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';"><a href="' + app + '" style="color:' + INK2 + ';">Kaimon Multiply</a> &middot; times tables practice for kids</td></tr>';
-  return shell_('Say yes to weekly reports', 'A grown-up wants to send you ' + possessive_(trainer) + ' weekly times tables report.', rows);
+    + '<tr><td align="center" style="padding:18px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';"><a href="' + app + '" style="color:' + INK2 + ';">Kaimon Multiply</a> &middot; times tables and division practice for kids</td></tr>';
+  return shell_('Say yes to weekly reports', 'A grown-up wants to send you ' + possessive_(trainer) + ' weekly math report.', rows);
 }
 
 function sentStamp_() {
@@ -862,13 +917,15 @@ function shell_(title, preheader, rows) {
 function reportText_(d) {
   var L = [possessive_(d.trainer) + ' weekly report: ' + d.label, ''];
   L.push('Minutes played: ' + d.minutes, 'Days played: ' + d.daysPlayed + ' of 7', 'Cards answered: ' + d.cards, 'Right: ' + (d.accuracy === null ? 0 : d.accuracy) + '%');
-  if (d.insights && d.insights.tips.length) {
+  var next = allTips_(d);
+  if (next && next.tips.length) {
     L.push('', 'What to practice next:');
-    if (d.insights.heart) L.push('  ' + heartText_(d.insights.heart, d.insights.period));
-    d.insights.tips.forEach(function (tip) { var w = tipText_(tip, d.insights.period); if (w) L.push('  ' + w.title + '. ' + w.why + ' ' + w.act); });
+    if (next.heart) L.push('  ' + heartText_(next.heart, next.period));
+    next.tips.forEach(function (tip) { var w = tipText_(tip, next.period); if (w) L.push('  ' + w.title + '. ' + w.why + ' ' + w.act); });
   }
   var tk = d.insights && talkText_(d.insights.talk, d.trainer);
   if (tk) L.push('', 'Talk about it (about 2 minutes): ' + tk.q, 'If they get stuck: ' + tk.a, TALK_TIP);
+  if (d.division) L.push('', 'Division this week: ' + divisionLine_(d.division));
   if (d.caught) L.push('', 'Kaimon caught: ' + d.caught);
   L.push('Kaidex: ' + d.dex.caught + ' of ' + d.dex.total, '', 'Play: ' + APP_URL);
   return L.join('\n');

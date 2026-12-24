@@ -3,9 +3,11 @@
 // Hundred Tower cups, with the Item Bag in its drawer. The plaque and trim take the
 // trainer's jacket color. Every slot opens a sheet: badges and patches the badge
 // sheet, medals what the next medal needs, the drawer the full Item Bag.
-import { REGIONS } from '../data/creatures.js';
+import { regionsOf, regionByKey, regionTag } from '../core/lands.js';
+import { withSigns } from './equation.js';
+import { metDividia, landBadges } from './twoLands.js';
 import { tableTier, LEVEL_LABEL, RULES } from '../core/facts.js';
-import { gymBadges, papaWon, patchName, bagRows, bagEmpty } from '../core/extras.js';
+import { papaWon, patchName, bagRows, bagEmpty } from '../core/extras.js';
 import { towerState, towerRelevant, towerLockedLine } from '../core/tower.js';
 import { creatureArt } from '../core/art.js';
 import { badgeImg, itemImg, ballImg, uiImg, ITEMS } from '../core/assets.js';
@@ -36,9 +38,9 @@ export const jacketColor = (p) => {
 
 // ---- slots
 function badgeBtn(b, i) {
-  const label = b.won ? `${b.badge}, ${b.table}s, earned` : `${b.table}s badge, not yet`;
+  const label = b.won ? `${b.badge}, ${b.tag}, earned` : `${b.tag} badge, not yet`;
   return `<button class="trc-badge${b.won ? ' won' : ''}" data-badge="${b.table}" style="--rc:${b.color}" aria-label="${esc(label)}">
-    <span class="trc-bimg">${badgeImg(b.table, 'trc-bi')}</span><span class="trc-tag" aria-hidden="true">${b.table}s</span></button>`;
+    <span class="trc-bimg">${badgeImg(b.table, 'trc-bi')}</span><span class="trc-tag" aria-hidden="true">${withSigns(b.tag)}</span></button>`;
 }
 function papaBtn(p) {
   const won = papaWon(p);
@@ -49,11 +51,11 @@ function papaBtn(p) {
 const EMPTY_MEDAL = `<svg class="trc-mi trc-mempty" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 4 L24 18 L31 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3" stroke-linejoin="round"/><circle cx="24" cy="31" r="12" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.4 3"/></svg>`;
 function medalBtn(p, r) {
   const tier = tableTier(p, r.table);
-  return `<button class="trc-medal${tier ? ' won' : ''}" data-medal="${r.table}" aria-label="${r.table}s medal, ${tier ? LEVEL_LABEL[tier] : 'not yet'}">
-    <span class="trc-mimg">${tier ? itemImg('medal-' + tier, 'trc-mi') : EMPTY_MEDAL}</span><span class="trc-tag" aria-hidden="true">${r.table}s</span></button>`;
+  return `<button class="trc-medal${tier ? ' won' : ''}" data-medal="${r.table}" aria-label="${regionTag(r.table)} medal, ${tier ? LEVEL_LABEL[tier] : 'not yet'}">
+    <span class="trc-mimg">${tier ? itemImg('medal-' + tier, 'trc-mi') : EMPTY_MEDAL}</span><span class="trc-tag" aria-hidden="true">${withSigns(regionTag(r.table))}</span></button>`;
 }
 function patchBtn(b) {
-  return `<button class="trc-patch${b.won ? ' won' : ''}" data-badge="${b.table}" aria-label="${esc(patchName(b))}, ${b.won ? 'earned' : 'not yet'}">${b.won ? patchSVG(b.type, 'trc-pi') : '<span class="trc-pempty" aria-hidden="true"></span>'}</button>`;
+  return `<button class="trc-patch${b.won ? ' won' : ''}" data-badge="${b.table}" aria-label="${esc(patchName(b))}, ${b.won ? 'earned' : 'not yet'}">${b.won ? patchSVG(b.type, 'trc-pi', b.land) : `<span class="trc-pempty${b.land === 'div' ? ' hex' : ''}" aria-hidden="true"></span>`}</button>`;
 }
 // Hundred Tower cups: one per floor; the legendary itself once it is caught.
 const CUP = `<svg class="trc-cup" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 8 H34 V18 A10 10 0 0 1 14 18 Z" fill="currentColor" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 11 H8 A6 6 0 0 0 14 21 M34 11 H40 A6 6 0 0 1 34 21" fill="none" stroke="${INK}" stroke-width="2.6"/><path d="M21 27 H27 L28 34 H20 Z" fill="currentColor" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><rect x="14" y="34" width="20" height="7" rx="2" fill="currentColor" stroke="${INK}" stroke-width="2.6"/><path d="M18 11 V17" stroke="#fff" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round"/></svg>`;
@@ -76,18 +78,22 @@ function drawerBtn(p) {
 }
 
 export function trophyCaseHTML(p) {
-  const list = gymBadges(p);
-  const won = list.filter((b) => b.won).length + (papaWon(p) ? 1 : 0);
-  return `<h2 class="section-title">Trophy case <span class="tr-count">${won} of ${list.length + 1} badges</span></h2>
+  // Dividia gets its own two shelves once this trainer has been there.
+  const list = landBadges(p, 'mul'), dv = metDividia(p) ? landBadges(p, 'div') : null, all = [...list, ...(dv || [])];
+  const won = all.filter((b) => b.won).length + (papaWon(p) ? 1 : 0);
+  const shelf = (title, inner) => `<div class="trc-row" role="group" aria-label="${title}"><span class="trc-label" aria-hidden="true">${title}</span>
+        ${inner}</div>`;
+  const badges = (title, html, cls = '') => shelf(title, `<div class="trc-badges${cls}">${html}</div>`);
+  const medals = (title, land) => shelf(title, `<div class="trc-rail" aria-hidden="true"></div><div class="trc-medals">${regionsOf(land).map((r) => medalBtn(p, r)).join('')}</div>`);
+  return `<h2 class="section-title">Trophy case <span class="tr-count">${won} of ${all.length + 1} badges</span></h2>
   <section class="trc" style="--jk:${jacketColor(p)}" aria-label="Trophy case">
     <div class="trc-top"><span class="trc-plaque">${esc(p.name)}’s Trophy Case</span></div>
     <div class="trc-glass">
-      <div class="trc-row" role="group" aria-label="Gym badges"><span class="trc-label" aria-hidden="true">Gym badges</span>
-        <div class="trc-badges">${list.map(badgeBtn).join('')}${papaBtn(p)}</div></div>
-      <div class="trc-row" role="group" aria-label="Medals"><span class="trc-label" aria-hidden="true">Medals</span>
-        <div class="trc-rail" aria-hidden="true"></div><div class="trc-medals">${REGIONS.map((r) => medalBtn(p, r)).join('')}</div></div>
+      ${badges(dv ? 'Multara badges' : 'Gym badges', list.map(badgeBtn).join('') + papaBtn(p))}
+      ${medals(dv ? 'Multara medals' : 'Medals', 'mul')}
+      ${dv ? badges('Dividia badges', dv.map(badgeBtn).join(''), ' ten') + medals('Dividia medals', 'div') : ''}
       <div class="trc-row trc-last">
-        <div role="group" aria-label="Patches"><span class="trc-label" aria-hidden="true">Patches</span><div class="trc-patches">${list.map(patchBtn).join('')}</div></div>
+        <div role="group" aria-label="Patches"><span class="trc-label" aria-hidden="true">Patches</span><div class="trc-patches">${all.map(patchBtn).join('')}</div></div>
         <div role="group" aria-label="Tower"><span class="trc-label" aria-hidden="true">Tower</span><div class="trc-towers">${towerBtns(p)}</div></div>
       </div>
       <i class="trc-glint" aria-hidden="true"></i>
@@ -106,28 +112,28 @@ function badgeSheet(p, key) {
       <button class="btn-chunky btn-primary" data-close>${won ? 'Nice!' : 'Got it'}</button></div>`, { x: true });
     return;
   }
-  const b = gymBadges(p).find((x) => String(x.table) === String(key));
+  const b = landBadges(p, regionByKey(key).land).find((x) => String(x.table) === String(key));
   const ready = !!tableTier(p, b.table);
   sheet(`<div class="badge-detail${b.won ? ' won' : ''}" style="--rc:${b.color}"><span class="bd-art">${badgeImg(b.table)}</span>
     <h2>${esc(b.badge)}</h2>
-    <p class="bd-where">${esc(b.leader)} · ${esc(b.region)} · ${b.table}s</p>
+    <p class="bd-where">${esc(b.leader)} · ${esc(b.region)} · ${withSigns(b.tag)}</p>
     ${b.won
-      ? `<p>You won it from ${esc(b.leader)}${p.battles.champs[b.table] > 1 ? ` (${p.battles.champs[b.table]} wins)` : ''}. It sewed this patch on your License:</p><span class="bd-patch">${patchSVG(b.type)}<b>${esc(patchName(b))}</b></span>`
-      : `<p>${ready ? `You have a Bronze medal on the ${b.table}s, so you can battle ${esc(b.leader)} now! Win to get this badge and its patch.` : `Get a Bronze medal on the ${b.table}s, then beat ${esc(b.leader)} to win this badge.`}</p>`}
+      ? `<p>You won it from ${esc(b.leader)}${p.battles.champs[b.table] > 1 ? ` (${p.battles.champs[b.table]} wins)` : ''}. It sewed this patch on your License:</p><span class="bd-patch">${patchSVG(b.type, '', b.land)}<b>${esc(patchName(b))}</b></span>`
+      : `<p>${ready ? `You have a Bronze medal on the ${withSigns(b.tag)}, so you can battle ${esc(b.leader)} now! Win to get this badge and its patch.` : `Get a Bronze medal on the ${withSigns(b.tag)}, then beat ${esc(b.leader)} to win this badge.`}</p>`}
     <button class="btn-chunky btn-primary" data-close>Got it</button></div>`, { x: true });
 }
-function medalLine(t, tier) {
-  if (!tier) return `Get every ${t}s card right on ${RULES.bronzeDays} different days to win a Bronze medal.`;
-  if (tier === 'bronze') return `Next is Silver. Get every ${t}s card right and fast on ${RULES.silverDays} different days.`;
-  if (tier === 'silver') return `Next is Gold. Get every ${t}s card right and fast on ${RULES.goldDays} different days.`;
-  if (tier === 'gold') return `Next is Star. Get every ${t}s card right and fast on ${RULES.starDays} different days, with no misses for a week.`;
-  return `The best medal there is. You know your ${t}s by heart!`;
+function medalLine(t, tier) { // t: '7s' or '÷7s'
+  if (!tier) return `Get every ${t} card right on ${RULES.bronzeDays} different days to win a Bronze medal.`;
+  if (tier === 'bronze') return `Next is Silver. Get every ${t} card right and fast on ${RULES.silverDays} different days.`;
+  if (tier === 'silver') return `Next is Gold. Get every ${t} card right and fast on ${RULES.goldDays} different days.`;
+  if (tier === 'gold') return `Next is Star. Get every ${t} card right and fast on ${RULES.starDays} different days, with no misses for a week.`;
+  return `The best medal there is. You know your ${t} by heart!`;
 }
 function medalSheet(p, t) {
-  const tier = tableTier(p, +t);
+  const tier = tableTier(p, t), tag = regionTag(t);
   sheet(`<div class="badge-detail trc-medal-detail${tier ? ' won' : ''}"><span class="bd-art">${tier ? itemImg('medal-' + tier) : EMPTY_MEDAL}</span>
-    <h2>${t}s medal</h2><p class="bd-where">${tier ? LEVEL_LABEL[tier] : 'Not yet'}</p>
-    <p>${medalLine(t, tier)}</p>
+    <h2>${withSigns(tag)} medal</h2><p class="bd-where">${tier ? LEVEL_LABEL[tier] : 'Not yet'}</p>
+    <p>${withSigns(medalLine(tag, tier))}</p>
     <button class="btn-chunky btn-primary" data-close>Got it</button></div>`, { x: true });
 }
 function towerSheet(p, n, go) {

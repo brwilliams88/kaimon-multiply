@@ -93,8 +93,10 @@ export function homeTour() {
       text: 'This card always shows what to play next. Tap it when you are ready!' },
     { id: 'dex', target: '.tile-dex', radius: 22, prefer: ['below', 'right', 'above', 'left'],
       text: 'Your Kaidex keeps every Kaimon you catch. Can you find them all?' },
-    { id: 'gyms', target: '.home-regions .rg-gym', radius: 20, pad: 6, prefer: ['below', 'above', 'left', 'right'],
-      text: 'Each times table has a gym. Get a Bronze medal to battle its Gym Leader!' },
+    { id: 'gyms', target: '[data-spot="m1"]', radius: 20, pad: 6, prefer: ['below', 'above', 'left', 'right'],
+      text: 'Each region has a gym. Get a Bronze medal to battle its Gym Leader!' },
+    { id: 'lands', target: '[data-land="div"]', radius: 20, pad: 6, prefer: ['below', 'above'],
+      text: 'There are two lands! Multara is times tables. Dividia is dividing, for when you are ready.' },
     { id: 'menu', target: '[data-menu]', radius: 99, pad: 6, prefer: ['below', 'left'],
       text: 'Forgot something? How to play is in the Menu.' },
   ].filter((s) => document.querySelector(s.target));
@@ -102,7 +104,7 @@ export function homeTour() {
     const s = steps[i];
     if (!s) return coachEnd();
     const el = document.querySelector(s.target);
-    // Bring it into view first (the gyms can be below the fold on a phone).
+    // Bring it into view first (Next up can be below the fold on a phone).
     const r = el.getBoundingClientRect();
     if (r.top < 70 || r.bottom > innerHeight - 20) el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
     const last = i === steps.length - 1;

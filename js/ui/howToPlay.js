@@ -2,6 +2,8 @@
 // Swipe, drag with a mouse, tap the arrows or dots, or use the arrow keys.
 import { creatureArt } from '../core/art.js';
 import { partnerOf, dexCounts } from '../core/game.js';
+import { signHTML } from './equation.js';
+import { LANDS } from '../core/lands.js';
 import { BOOST } from '../core/levels.js';
 import { byId, SPECIES } from '../data/creatures.js';
 import { ballImg, itemImg, badgeImg, uiImg, trainerFace, trainerBody, sceneSrc, gymSrc, cssUrl } from '../core/assets.js';
@@ -24,6 +26,14 @@ function cards(p) {
         <span class="hd-q"><b>3</b><i>×</i><b>4</b><i>=</i><b class="hd-a">12</b></span>
         <span class="hd-mon">${creatureArt(byId('mossfawn') || buddy)}</span>
         <span class="hd-throw">${ballImg('capture')}</span>
+      </div>`,
+    },
+    {
+      key: 'lands', title: 'Two lands to explore',
+      text: 'Multara is for times tables. Dividia is for dividing. Tap a land on the map to go there!',
+      art: `<div class="hd-art hd-sky">
+        ${LANDS.map((l, i) => `<span class="hd-isle i${i}" ${scene(i ? '6' : '1')}><b>${signHTML(l.sym)}</b><small>${l.name}</small></span>`).join('')}
+        <span class="hd-k hd-k-lands">${trainerBody('teacher-k', 'point')}</span>
       </div>`,
     },
     {
@@ -53,7 +63,7 @@ function cards(p) {
     },
     {
       key: 'gyms', title: 'Gym Leaders give badges',
-      text: 'Get a Bronze medal on a times table to open its gym. Beat the Gym Leader to win a badge!',
+      text: 'Get a Bronze medal in a region to open its gym. Beat the Gym Leader to win a badge!',
       art: `<div class="hd-art hd-scene" ${scene('1', true)}>
         <span class="hd-medal">${itemImg('medal-bronze')}<small>Bronze</small></span>
         <span class="hd-arrow">${ARROW}</span>

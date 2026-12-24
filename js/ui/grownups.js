@@ -1,5 +1,5 @@
 import { coopOpen, livePals, savePal, savedRun, clearRun } from '../core/coop.js'; // Times Two friends
-import { touch, setSetting, switchProfile, hideProfile, hiddenProfiles } from '../core/store.js';
+import { touch, setSetting, setLand, switchProfile, hideProfile, hiddenProfiles } from '../core/store.js';
 import { renameSheet } from './renameSheet.js';
 import { IS_PREVIEW } from '../core/env.js';
 import { previewPanel } from './previewPanel.js';
@@ -20,9 +20,12 @@ import { bonusTime } from '../core/actions.js';
 import { active, save, exportBackup, importBackup, deleteProfile, allProfiles, hasPin, setPin, checkPin, clearPin } from '../core/store.js';
 import { status as syncStatus, requestCode, verifyCode, signOut, syncNow, joinFamily, leaveFamily, onSyncChange, ensureUpdates, setUpdates, amAdmin, amAdminCached, makerSummary, makerPass } from '../core/sync.js';
 import { goodWorkStamp } from '../core/actions.js';
-import { factId, LEVEL_LABEL, trickFor } from '../core/facts.js';
-import { insights, tipText, headLine, heartText, factInfo, isCheer, talkText, TALK_TIP, FLUENCY_LABEL } from '../core/insights.js';
-import { REGIONS, TYPES } from '../data/creatures.js';
+import { factId, divId, factText, parseFactId, LEVEL_LABEL, trickFor } from '../core/facts.js';
+import { LANDS, currentLand, regionByKey, regionTag, regionsOf, saveKeyOf, tablesFor } from '../core/lands.js';
+import { signHTML, withSigns } from './equation.js'; // the drawn ÷: a typed one reads as a plus
+import { flipTable, landInsights, weekCards, metDividia } from './twoLands.js';
+import { tipText, headLine, heartText, factInfo, isCheer, talkText, TALK_TIP, FLUENCY_LABEL } from '../core/insights.js';
+import { TYPES } from '../data/creatures.js';
 import { voiceSupported } from '../core/voice.js';
 import { CHANGELOG, VERSION } from '../data/changelog.js';
 import { esc, on, sheet, toast, $, busy, cleanCode, codeOk, keyOf } from './dom.js';
@@ -131,16 +134,26 @@ function resizePhoto(file) {
 
 // ---------------------------------------------------------------- progress
 // The trainer's progress panel, kept to a quick read: one headline, at most
-// two tips, the times table grid (Levels or By heart) and one talk question.
+// two tips, the fact grid (Levels or By heart) and one talk question. It shows one
+// land at a time, starting with the one the trainer is in.
 
-const typeVars = (t) => { const ty = TYPES[REGIONS[t - 1]?.type] || TYPES.water; return `--tc:${ty.color};--tl:${ty.light};--ti:${ty.ink}`; };
+const typeVars = (t) => { const ty = TYPES[regionByKey(t)?.type] || TYPES.water; return `--tc:${ty.color};--tl:${ty.light};--ti:${ty.ink}`; };
 const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let gridView = 'level'; // remembered while the app is open
+let landView = {};      // trainer id -> the land shown here, while the app is open
+const landOf = (p) => landView[p.id] || currentLand(p);
+
+function landTabsHTML(p, land, now) {
+  const did = { mul: true, div: metDividia(p) };
+  const sub = (l) => { const n = weekCards(p, l.id, now); return !did[l.id] ? 'Not started' : `${n} card${n === 1 ? '' : 's'}<span class="gl-wide"> in 7 days</span>`; };
+  return `<div class="gl-tabs" role="group" aria-label="Show progress in">${LANDS.map((l) => `<button class="gl-tab" data-gl="${l.id}" aria-pressed="${l.id === land}">
+    <i aria-hidden="true">${signHTML(l.sym)}</i><span><strong>${l.name}</strong><small>${sub(l)}</small></span></button>`).join('')}</div>`;
+}
 
 function playLabel(tip) {
   if (tip.k === 'comeback') return 'Play a round';
   if (!tip.t || isCheer(tip) || tip.k === 'keep') return '';
-  return `Play the ${tip.t}s`;
+  return `Play the ${regionTag(tip.t)}`;
 }
 
 function insightsHTML(p, ins) {
@@ -154,14 +167,14 @@ function insightsHTML(p, ins) {
           if (!w) return '';
           const good = isCheer(tip), label = playLabel(tip);
           const badge = tip.t
-            ? `<span class="nx-badge" style="${typeVars(tip.t)}">${tip.t}s</span>`
+            ? `<span class="nx-badge" style="${typeVars(tip.t)}"><b>${withSigns(regionTag(tip.t))}</b></span>`
             : `<span class="nx-badge ${good ? 'cheer' : 'plain'}">${itemImg(good ? 'xp-star' : 'streak-flame')}</span>`;
           return `<li class="nx-tip ${good ? 'good' : 'focus'}" style="--i:${i}"${tip.f ? ` data-nx-fact="${esc(tip.f)}"` : ''}>
             ${badge}
             <div class="nx-body">
-              <p class="nx-title">${esc(w.title)}</p>
-              <p class="nx-why">${esc(w.why)} <span class="nx-act">${esc(w.act)}</span></p>
-              ${label ? `<button class="btn-chunky btn-sm nx-go" data-nx-play="${tip.t || ''}">${label}${CHEVRON}</button>` : ''}
+              <p class="nx-title">${withSigns(esc(w.title))}</p>
+              <p class="nx-why">${withSigns(esc(w.why))} <span class="nx-act">${withSigns(esc(w.act))}</span></p>
+              ${label ? `<button class="btn-chunky btn-sm nx-go" data-nx-play="${tip.t || ''}"><span>${withSigns(label)}</span>${CHEVRON}</button>` : ''}
             </div>
           </li>`;
         }).join('')}
@@ -184,30 +197,33 @@ function talkHTML(p, ins) {
     </section>`;
 }
 
-function gridHTML(p, now, ins) {
+function gridHTML(p, now, ins, land) {
+  const div = land === 'div';
   const rows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const cell = (a, b) => {
-    const x = factInfo(p, factId(a, b), now);
-    const label = `${a} times ${b} is ${a * b}. ${LEVEL_LABEL[x.level]}. ${FLUENCY_LABEL[x.fluency]}.${x.missedLately ? ' Missed in the last 7 days.' : ''}`;
-    return `<td><button class="tg-cell lv-${x.level} fl-${x.level === 'new' ? 'new' : x.fluency}" data-fact="${a}x${b}" tabindex="${a === 1 && b === 1 ? 0 : -1}" aria-label="${label}" style="--d:${(a + b) * 14}ms">${a * b}</button></td>`;
+    const id = div ? divId(a * b, a) : factId(a, b);
+    const x = factInfo(p, id, now);
+    const label = `${div ? `${a * b} divided by ${a} is ${b}` : `${a} times ${b} is ${a * b}`}. ${LEVEL_LABEL[x.level]}. ${FLUENCY_LABEL[x.fluency]}.${x.missedLately ? ' Missed in the last 7 days.' : ''}`;
+    return `<td><button class="tg-cell lv-${x.level} fl-${x.level === 'new' ? 'new' : x.fluency}" data-fact="${id}" tabindex="${a === 1 && b === 1 ? 0 : -1}" aria-label="${label}" style="--d:${(a + b) * 14}ms">${a * b}</button></td>`;
   };
   const key = (cls, label) => `<li><i class="tg-sw ${cls}" aria-hidden="true"></i>${label}</li>`;
   return `
-    <section class="tg" data-view="${gridView}" aria-labelledby="tg-h-${esc(p.id)}">
+    <section class="tg${div ? ' is-div' : ''}" data-view="${gridView}" aria-labelledby="tg-h-${esc(p.id)}">
       <div class="tg-top">
-        <h3 id="tg-h-${esc(p.id)}">Times table</h3>
+        <h3 id="tg-h-${esc(p.id)}">${div ? 'Division facts' : 'Times table'}</h3>
         <div class="tg-views" role="group" aria-label="Color the grid by">
           <button class="tg-view" data-tg-view="level" aria-pressed="${gridView === 'level'}">Levels</button>
           <button class="tg-view" data-tg-view="fluency" aria-pressed="${gridView === 'fluency'}">By heart</button>
         </div>
       </div>
       <p class="tg-heart"><b>${esc(heartText(ins.heart, 'last7'))}</b></p>
+      ${div ? withSigns('<p class="gl-how">Pick a row to divide by. The number at the top of the column is the answer: <b>42</b> in the <b>÷6</b> row is <span class="nw">42 ÷ 6 = 7</span>.</p>') : ''}
       <div class="tg-layout">
         <div class="tg-main">
           <table class="tg-grid">
-            <caption class="sr">All 100 facts. Rows are the times tables, columns are what they are multiplied by. Tap a fact for details.</caption>
-            <thead><tr><th class="tg-corner" scope="col"><span aria-hidden="true">×</span><span class="sr">Table</span></th>${rows.map((b) => `<th class="tg-ch" scope="col" data-col="${b}">${b}</th>`).join('')}</tr></thead>
-            <tbody>${rows.map((a) => `<tr data-row="${a}"><th class="tg-rh" scope="row" style="${typeVars(a)}"><span>${a}</span></th>${rows.map((b) => cell(a, b)).join('')}</tr>`).join('')}</tbody>
+            <caption class="sr">All 100 facts. ${div ? 'Rows are what you divide by, columns are the answers.' : 'Rows are the times tables, columns are what they are multiplied by.'} Tap a fact for details.</caption>
+            <thead><tr><th class="tg-corner" scope="col"><span aria-hidden="true">${div ? signHTML('÷') : '×'}</span><span class="sr">${div ? 'Divide by' : 'Table'}</span></th>${rows.map((b) => `<th class="tg-ch" scope="col" data-col="${b}">${b}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map((a) => `<tr data-row="${a}"><th class="tg-rh" scope="row" style="${typeVars(div ? 'd' + a : a)}"><span>${div ? `<b>${signHTML('÷')}${a}</b>` : a}</span></th>${rows.map((b) => cell(a, b)).join('')}</tr>`).join('')}</tbody>
           </table>
           <ul class="tg-legend tg-only-level" aria-label="Levels">${key('lv-new', 'Not tried')}${key('lv-learning', 'Learning')}${key('lv-bronze', 'Bronze')}${key('lv-silver', 'Silver')}${key('lv-gold', 'Gold')}${key('lv-star', 'Star')}</ul>
           <ul class="tg-legend tg-only-fl" aria-label="By heart">${key('fl-heart', 'By heart')}${key('fl-figuring', 'Figuring it out')}${key('fl-learning', 'Still learning')}</ul>
@@ -245,7 +261,7 @@ function detailHTML(p, f, now) {
   return `
     <div class="fd" data-f="${x.f}">
       <div class="fd-top">
-        <p class="fd-eq"><span>${x.a} × ${x.b}</span> = <b>${x.answer}</b></p>
+        <p class="fd-eq"><span>${withSigns(factText(x.f))}</span> = <b>${x.answer}</b></p>
         <span class="fd-tags"><span class="fd-lv lv-${x.level}">${medal}${LEVEL_LABEL[x.level]}</span>${x.level !== 'new' ? `<span class="fd-fl fl-${x.fluency}"><i aria-hidden="true"></i>${FLUENCY_LABEL[x.fluency]}</span>` : ''}${x.missedLately ? '<span class="fd-miss">Missed lately</span>' : ''}</span>
       </div>
       <div class="fd-next">
@@ -258,26 +274,36 @@ function detailHTML(p, f, now) {
         <div><dt>Days right</dt><dd>${x.days}<small>, fast on ${x.fast}</small></dd></div>
         <div class="${x.missedLately ? 'miss' : ''}"><dt>Last miss</dt><dd>${ago(x.sinceMiss)}</dd></div>
       </dl>
-      ${x.tries ? `<p class="fd-trick"><b>Teacher K's trick:</b> ${esc(trickFor(x.f))}</p>` : ''}
+      ${x.tries ? `<p class="fd-trick"><b>Teacher K's trick:</b> ${withSigns(esc(trickFor(x.f)))}</p>` : ''}
     </div>`;
 }
 
 function progressHTML(p, now = Date.now()) {
-  const ins = insights(p, { now });
+  const land = landOf(p), ins = landInsights(p, land, { now });
   return `<h2 class="h-ic">${itemImg('medal-gold')}${esc(p.name)}'s progress</h2>
+    ${landTabsHTML(p, land, now)}
     ${insightsHTML(p, ins)}
-    ${gridHTML(p, now, ins)}
+    ${gridHTML(p, now, ins, land)}
     ${talkHTML(p, ins)}`;
 }
 
 function bindProgress(panel, p, go) {
   if (!panel) return;
+  on(panel, 'click', '[data-gl]', (e, el) => {
+    if (el.dataset.gl === landOf(p)) return;
+    landView[p.id] = el.dataset.gl;
+    const fresh = panel.cloneNode(false); // fresh element, so handlers never stack up
+    fresh.innerHTML = progressHTML(p);
+    panel.replaceWith(fresh);
+    bindProgress(fresh, p, go);
+    fresh.querySelector('[data-gl][aria-pressed="true"]')?.focus({ preventScroll: true });
+  });
   const detail = panel.querySelector('[data-tg-detail]');
   const grid = panel.querySelector('.tg-grid');
   const cells = [...panel.querySelectorAll('.tg-grid [data-fact]')];
   const select = (el, focus) => {
     cells.forEach((c) => { const sel = c === el; c.classList.toggle('sel', sel); c.setAttribute('aria-pressed', sel); c.tabIndex = sel ? 0 : -1; });
-    const [a, b] = el.dataset.fact.split('x');
+    const [a, b] = parseFactId(el.dataset.fact).family;
     grid.querySelectorAll('.hl').forEach((h) => h.classList.remove('hl'));
     grid.querySelector(`[data-col="${b}"]`)?.classList.add('hl');
     grid.querySelector(`[data-row="${a}"] .tg-rh`)?.classList.add('hl');
@@ -310,17 +336,18 @@ function bindProgress(panel, p, go) {
   grid?.addEventListener('keydown', (e) => {
     const el = e.target.closest('[data-fact]');
     if (!el) return;
-    const [a, b] = el.dataset.fact.split('x').map(Number);
+    const { op, family: [a, b] } = parseFactId(el.dataset.fact);
     const mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0], Home: [0, -9], End: [0, 9] }[e.key];
     if (!mv) return;
     e.preventDefault();
     const na = Math.min(10, Math.max(1, a + mv[0])), nb = Math.min(10, Math.max(1, b + mv[1]));
-    const next = grid.querySelector(`[data-fact="${na}x${nb}"]`);
+    const next = grid.querySelector(`[data-fact="${op === 'div' ? divId(na * nb, na) : factId(na, nb)}"]`);
     if (next) { cells.forEach((c) => { c.tabIndex = c === next ? 0 : -1; }); next.focus(); }
   });
   on(panel, 'click', '[data-nx-play]', (e, el) => {
-    const t = +el.dataset.nxPlay;
-    go('play', { table: t >= 1 && t <= 10 ? t : null });
+    const land = landOf(p);
+    if (land !== currentLand(p)) setLand(p, land); // the round and Home are in the land shown here
+    go('play', { table: saveKeyOf(el.dataset.nxPlay) });
   });
 }
 
@@ -387,8 +414,8 @@ function drawMain(root, go) {
       <div class="gu-pane gu-grid gu-pane-settings" role="tabpanel" id="gu-pane-settings" aria-labelledby="gu-tab-settings" data-gu-pane="settings"${guTab === 'settings' ? '' : ' hidden'}>
         <div class="panel">
           <h2>Practice</h2>
-          <p class="field-label">Tables to practice</p>
-          <div class="table-toggles">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => `<button class="tt${s.tables.includes(t) ? ' on' : ''}" data-t="${t}" aria-pressed="${s.tables.includes(t)}">${t}s</button>`).join('')}</div>
+          ${LANDS.map((l) => { const onNow = tablesFor(p, l.id); return `<p class="field-label gl-label" id="gl-${l.id}"><i class="gl-sym" aria-hidden="true">${signHTML(l.sym)}</i>${l.id === 'div' ? 'Division to practice' : 'Tables to practice'}<small>${l.name}</small></p>
+          <div class="table-toggles" role="group" aria-labelledby="gl-${l.id}">${regionsOf(l.id).map((r) => `<button class="tt${onNow.includes(r.table) ? ' on' : ''}" data-t="${r.table}" aria-pressed="${onNow.includes(r.table)}">${withSigns(regionTag(r.table))}</button>`).join('')}</div>`; }).join('')}
           <label class="row"><span>Cards per session</span><select data-set="sessionLength">${[10, 15, 20, 30].map((n) => `<option ${s.sessionLength === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label class="row"><span>Counts as fast</span><select data-set="fastMs">${[3000, 4000, 5000, 6000, 8000].map((n) => `<option value="${n}" ${s.fastMs === n ? 'selected' : ''}>${n / 1000} seconds</option>`).join('')}</select></label>
         </div>
@@ -489,7 +516,7 @@ function drawMain(root, go) {
       <div class="gu-pane gu-grid gu-pane-help" role="tabpanel" id="gu-pane-help" aria-labelledby="gu-tab-help" data-gu-pane="help"${guTab === 'help' ? '' : ' hidden'}>
         <div class="panel gu-howto">
           <h2 class="h-ic">${uiImg('icon-howto')}How to play</h2>
-          <p class="note">Kids answer times table cards to catch Kaimon, earn badges from each Gym Leader and battle with answers. Teacher K explains it all in a few quick cards, also under <b>Menu, How to play</b> on Home.</p>
+          <p class="note">Kids answer times table and division cards to catch Kaimon, earn badges from each Gym Leader and battle with answers. Teacher K explains it all in a few quick cards, also under <b>Menu, How to play</b> on Home.</p>
           <div class="row"><span class="note">Catching, streaks, balls, gyms, battles and the Kaidex. Great to look at together.</span><button class="btn-chunky btn-sm" data-howto>Show cards</button></div>
         </div>
 
@@ -696,10 +723,11 @@ function drawMain(root, go) {
     });
   });
   on(root, 'click', '[data-t]', (e, el) => {
-    const t = +el.dataset.t;
-    if (s.tables.includes(t)) { if (s.tables.length === 1) { toast('Keep at least one times table on.'); return; } setSetting(p, 'tables', s.tables.filter((x) => x !== t)); }
-    else setSetting(p, 'tables', [...s.tables, t].sort((a, b) => a - b));
-    el.classList.toggle('on'); el.setAttribute('aria-pressed', s.tables.includes(t)); syncNow();
+    const r = regionByKey(el.dataset.t), next = flipTable(p, el.dataset.t);
+    if (!next) { toast(r.land === 'div' ? 'Keep at least one kind of division on.' : 'Keep at least one times table on.'); return; }
+    setSetting(p, next.key, next.value);
+    const isOn = next.value.includes(r.table);
+    el.classList.toggle('on', isOn); el.setAttribute('aria-pressed', isOn); syncNow();
   });
   root.querySelectorAll('[data-set]').forEach((inp) => inp.addEventListener('change', () => {
     const k = inp.dataset.set;
