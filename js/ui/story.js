@@ -13,6 +13,7 @@ import { dexState } from '../core/game.js';
 import { arrivalLevel } from '../core/levels.js';
 import { sfx } from '../core/sound.js';
 import { withSigns } from './equation.js';
+import { sketchKey, sketchSrc } from './holo.js';
 import { esc, reducedMotion, say } from './dom.js';
 
 const CARDS = [
@@ -22,7 +23,7 @@ const CARDS = [
   'Kids here have always drawn a great fire bird. Nobody has ever caught it.',
 ];
 
-// ---------- pictures: assets/story/1 to 4 and sketch, or a simple drawing ----------
+// ---------- pictures: assets/story/1 to 4, or a simple drawing ----------
 const INK = '#14213D';
 const isle = (x, y, r, c = '#9ADB9C') => `<g transform="translate(${x} ${y})"><ellipse cy="${r * 0.3}" rx="${r}" ry="${r * 0.5}" fill="#C99A5B"/><ellipse rx="${r}" ry="${r * 0.5}" fill="#FBE7B2"/><ellipse rx="${r * 0.82}" ry="${r * 0.38}" fill="${c}" stroke="none"/></g>`;
 const TEN = [[90, 100], [190, 75], [290, 95], [385, 75], [478, 110], [455, 205], [355, 225], [260, 200], [165, 230], [75, 205]];
@@ -30,8 +31,6 @@ const TINT = ['#A5B1EC', '#8FD0F5', '#8FD694', '#D8B591', '#F2A07B', '#F9DC73', 
 const ROAD = TEN.map(([x, y], i) => (i ? 'L' : 'M') + x + ' ' + y).join('');
 const paper = (body) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 320"><rect width="560" height="320" fill="#8FD8F7"/><path d="M0 40h560M0 150h560M0 280h560" stroke="#fff" stroke-opacity=".4" stroke-width="5" stroke-dasharray="26 40" stroke-linecap="round"/><g stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`);
 const BIRD = '<path d="M100 84C70 40 34 26 10 34c22 8 30 18 34 30-14-4-24-2-34 6 20 2 32 12 42 26 10 14 26 24 42 26l-16 38 22-16 22 16-16-38c16-2 32-12 42-26 10-14 22-24 42-26-10-8-20-10-34-6 4-12 12-22 34-30-24-8-60 6-90 50z"/><path d="M91 72l3-14 6 9 6-9 3 14M96 103l4 6 4-6"/><circle cx="93" cy="93" r="2.5"/><circle cx="107" cy="93" r="2.5"/>';
-const sketchDrawing = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#FFFDF3"/><g fill="none" stroke="#59616F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 6)">${BIRD}</g></svg>`);
-const sketchSrc = () => (hasArt('story', 'sketch') ? 'assets/story/sketch.webp' : sketchDrawing);
 const DRAWN = {
   1: () => paper(isle(280, 150, 220)),
   2: () => paper(TEN.map(([x, y], i) => isle(x, y, 42, TINT[i])).join('')),
@@ -120,7 +119,7 @@ export async function divLesson(p) {
   s.close();
 }
 
-// The bird from the drawings: the sketch fades into the real one, crossing the sky.
+// The bird from the drawings: the kid's real drawing (the one on its card) fades into the real one, crossing the sky.
 async function bird(p) {
   const s = stage('Something is flying over Dividia');
   if (!p.dex.xybuddy?.seen) seen(p, 'xybuddy');
@@ -130,7 +129,7 @@ async function bird(p) {
   const line = 'Wait. Was that... the bird from the drawings? It is real!';
   say(line);
   await ask(s.el, `<div class="story-card">
-    <div class="story-sky"><img class="story-sketch" src="${sketchSrc()}" alt=""><div class="story-flyer">${creatureArt(byId('xybuddy'))}</div></div>
+    <div class="story-sky"><img class="story-sketch" src="${sketchSrc(sketchKey(byId('xybuddy')))}" alt=""><div class="story-flyer">${creatureArt(byId('xybuddy'))}</div></div>
     ${teacher('think', `<p>${line}</p>`)}${done('Wow!')}</div>`, 'go');
   s.close();
 }

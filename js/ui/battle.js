@@ -1,5 +1,6 @@
 // Flashcard battles. Every move is an answer: right answers attack, wrong answers
 // let the other side hit back. Rewards come only from answering.
+import { kidMark, kidLine } from './holo.js';
 import { papaJoins, papaJoinLine } from '../core/papaJoin.js';
 import { showPapaJoins } from './papaJoin.js';
 import { active, save } from '../core/store.js';
@@ -863,6 +864,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
           <span class="br-stat"><strong>Lv ${foe.lv}</strong><small>wild level</small></span>
           ${bonusXP ? `<span class="br-stat xp"><strong>+${bonusXP}</strong><small>battle bonus XP</small></span>` : ''}
         </div>
+        ${r?.isNew && kidLine(sp) ? `<p class="kid-said">${kidMark()}<span>${esc(kidLine(sp))}</span></p>` : ''}
         ${teamLine()}
         ${out.caught ? '' : '<p class="br-kind">Every answer still counts as practice.</p>'}
         <div class="sheet-actions"><button class="btn-chunky btn-primary btn-xl" data-done>Keep going</button></div>
@@ -1039,6 +1041,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         ${kairoCaught(m)}
         <h2>You caught Kairo!</h2>
         <p>The mythic Kaimon, Kaidex #${String(m.num).padStart(3, '0')}. Some say a trainer named Kai dreamed it up.</p>
+        <p class="kid-said">${kidMark()}<span>${esc(kidLine(m))}</span></p>
         <button class="btn-chunky btn-primary" data-dex>See it in the Kaidex</button>`;
       on(ov, 'click', '[data-dex]', () => go('kaidex'));
     });

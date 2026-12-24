@@ -14,7 +14,7 @@ import { megaEntryHTML, bindMegaEntry } from './mega.js'; // Mega hook
 import { megaUnlocked } from '../core/megas.js';
 import { JOIN_WINS } from '../core/papaJoin.js';
 import { withSigns } from './equation.js';
-import { holoCardHTML, bindHolo, typesOf, typeChips, sketchKey, sketchSrc, creditLine, canMotion } from './holo.js';
+import { holoCardHTML, bindHolo, typesOf, typeChips, sketchKey, sketchSrc, creditLine, canMotion, kidMark } from './holo.js';
 
 const num3 = (n) => '#' + String(n).padStart(3, '0');
 // Mythic Kaimon keep their names secret until caught.
@@ -79,6 +79,8 @@ export function binderLayout(w = innerWidth, h = innerHeight) {
 const FILTERS = [
   { f: 'all', label: 'All', title: 'All Kaimon', test: () => true },
   { f: 'starters', label: 'Starters', title: 'Starters', test: (s) => s.region === 0 },
+  // Every Kaimon a kid drew. Kairos stays out until it is spotted, so nothing gives it away.
+  { f: 'kids', label: 'Drawn by kids', title: 'Drawn by kids', test: (s, p) => !!s.sketch && !hiddenFuture(p, s) },
   ...[...regionsOf('mul'), ...regionsOf('div')].filter((r) => SPECIES.some((s) => s.region === r.table)).map((r) => ({ f: String(r.table), label: regionTag(r.table), title: r.name, rc: TYPES[r.type].color, test: (s) => s.region === r.table })),
   { f: 'special', label: 'Special', title: 'Special Kaimon', test: (s) => s.region !== 0 && !regionByKey(s.region) },
 ];
@@ -99,10 +101,10 @@ function sleeveHTML(p, s, lazy, R, bk) {
     if (lazy) art = art.replace('<img ', '<img loading="lazy" ');
   }
   const marks = st === 'caught'
-    ? `${e?.shiny ? `<span class="dex-shiny" title="Shiny caught">${shinyStar()}</span>` : ''}${s.mega ? '<span class="sl-mega" title="Has a Mega form">M</span>' : ''}${mon ? `<span class="sl-lv${mon.key === bk ? ' sl-bud' : ''}"${mon.key === bk ? ' title="Your Buddy"' : ''}>Lv ${mon.level}</span>` : ''}`
+    ? `${s.sketch ? kidMark('sl-kid') : ''}${e?.shiny ? `<span class="dex-shiny" title="Shiny caught">${shinyStar()}</span>` : ''}${s.mega ? '<span class="sl-mega" title="Has a Mega form">M</span>' : ''}${mon ? `<span class="sl-lv${mon.key === bk ? ' sl-bud' : ''}"${mon.key === bk ? ' title="Your Buddy"' : ''}>Lv ${mon.level}</span>` : ''}`
     : '';
   const cls = ['dex-tile', 'sleeve', 'dex-' + st, e?.shiny && st === 'caught' ? 'dex-has-shiny' : '', mythic ? 'sl-mythic' : ''].filter(Boolean).join(' ');
-  const label = st === 'unknown' ? `${num3(s.num)}, not found yet` : `${num3(s.num)} ${name}${st === 'seen' ? ', seen' : ''}${mon ? `, level ${mon.level}${mon.key === bk ? ', your Buddy' : ''}` : ''}`;
+  const label = st === 'unknown' ? `${num3(s.num)}, not found yet` : `${num3(s.num)} ${name}${st === 'seen' ? ', seen' : ''}${mon ? `, level ${mon.level}${mon.key === bk ? ', your Buddy' : ''}` : ''}${s.sketch && st === 'caught' ? ', drawn by a kid' : ''}`;
   return `<button class="${cls}" data-n="${s.id}" style="--rc:${t.color};--rl:${t.light}" aria-label="${esc(label)}">
     <span class="sl-card">
       <span class="dex-num">${num3(s.num)}</span>
@@ -122,7 +124,7 @@ export function renderKaidex(root, go) {
   const c = dexCounts(p);
   let R = roster(p), bk = buddyOf(p, R).key; // levels on the cards, and which one is the Buddy
   const shinyTotal = Object.values(p.dex).reduce((t, x) => t + (x.shiny || 0), 0);
-  const listOf = (f) => SPECIES.filter((s) => dexVisible(p, s)).filter(FILTERS.find((x) => x.f === f).test);
+  const listOf = (f) => { const { test } = FILTERS.find((x) => x.f === f); return SPECIES.filter((s) => dexVisible(p, s) && test(s, p)); };
   const doneOf = (f) => { const n = dexCounts(p, listOf(f)); return n.total > 0 && n.caught === n.total; };
   root.innerHTML = `
     <section class="screen kaidex binder-screen">
@@ -132,9 +134,10 @@ export function renderKaidex(root, go) {
         <p class="dex-count"><span class="dc-main"><strong>${c.caught}</strong> of ${c.total} caught</span><span class="dc-sub"><span>${c.seen} seen</span><button class="dc-shiny${shinyTotal ? ' has' : ''}" data-shinyhelp aria-label="${shinyTotal} shiny. What is shiny?">${shinyStar()}${shinyTotal} shiny</button></span></p>
       </header>
       <div class="chips" role="tablist" aria-label="Binder tabs">
-        ${FILTERS.map((x) => `<button class="chip${x.f === filter ? ' on' : ''}${doneOf(x.f) && x.f !== 'all' ? ' done' : ''}" role="tab" aria-selected="${x.f === filter}" data-f="${x.f}"${x.rc ? ` style="--rc:${x.rc}"` : ''}>${withSigns(x.label)}</button>`).join('')}
+        ${FILTERS.map((x) => `<button class="chip${x.f === filter ? ' on' : ''}${doneOf(x.f) && x.f !== 'all' ? ' done' : ''}" role="tab" aria-selected="${x.f === filter}" data-f="${x.f}"${x.rc ? ` style="--rc:${x.rc}"` : ''}>${x.f === 'kids' ? kidMark('chip-kid') : ''}${withSigns(x.label)}</button>`).join('')}
       </div>
       <div class="binder-head"><h2 class="bh-title"></h2><span class="bh-count"></span></div>
+      <div class="kid-note" hidden>${kidMark()}<p><b>Kai, Maxwell and Sebi drew these!</b> Catch one, then flip its card to see the real drawing. Do you draw Kaimon too? Ask a grown-up to send yours: Menu, then Send feedback, then Add a screenshot.</p></div>
       <div class="binder"><div class="binder-view" tabindex="-1"></div></div>
       <nav class="binder-nav" aria-label="Pages">
         <button class="bn-arrow" data-pg="-1" aria-label="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -153,6 +156,7 @@ export function renderKaidex(root, go) {
     const list = listOf(filter);
     const fx = FILTERS.find((x) => x.f === filter);
     root.querySelector('.bh-title').textContent = fx.title;
+    root.querySelector('.kid-note').hidden = filter !== 'kids';
     const here = dexCounts(p, list);
     root.querySelector('.bh-count').innerHTML = `<strong>${here.caught}</strong> of ${here.total}`;
     const pages = [];
@@ -307,10 +311,9 @@ function cardBack(p, s, R) {
   return `<div class="hb${sk ? ' has-sketch' : ''}">
     <div class="hb-head"><span class="hb-name${s.name.length > 10 ? ' long' : ''}">${esc(s.name)}</span><span class="holo-num">${num3(s.num)}</span></div>
     <div class="hb-meta"><span class="holo-types${typesOf(s).length > 1 ? ' two' : ''}">${typeChips(s)}</span><span class="holo-quiet">${esc(s.region === 'mythic' ? 'Home unknown' : regionLabel(s))}</span></div>
-    ${sk ? `<div class="hb-mid"><figure class="hb-sketch"><div class="hb-paper"><img src="${esc(sketchSrc(sk))}" alt="The first drawing of ${esc(s.name)}" draggable="false" decoding="async"></div><figcaption>${esc(creditLine(s))}</figcaption></figure>${line.length > 1 ? family : ''}</div>`
+    ${sk ? `<div class="hb-mid"><figure class="hb-sketch"><div class="hb-paper"><img src="${esc(sketchSrc(sk))}" alt="The drawing of ${esc(s.name)}, by ${esc(s.drawnBy || 'a kid')}" draggable="false" decoding="async"></div><figcaption>${kidMark()}${esc(creditLine(s))}</figcaption></figure>${line.length > 1 ? family : ''}</div>`
       : `<p class="hb-desc">${esc(s.desc)}</p>${family}`}
-    <p class="hb-evo">${esc(evoLine(p, s, R))}</p>
-    ${!sk && s.drawnBy ? `<p class="hb-evo"><b>${esc(creditLine(s))}</b></p>` : ''}
+    ${sk && line.length < 2 ? '' : `<p class="hb-evo">${esc(evoLine(p, s, R))}</p>\n`}    ${!sk && s.drawnBy ? `<p class="hb-evo"><b>${esc(creditLine(s))}</b></p>` : ''}
     ${sk || s.drawnBy ? '' : `<div class="hb-meta hb-rar"><span>${rar}</span>${dotsHTML(s)}</div>`}
   </div>`;
 }
@@ -382,7 +385,7 @@ function showEntry(p, s, onBuddy) {
         ${holoCardHTML(s, { mode: caught ? 'full' : 'seen', name: shownName(s, st), num: num3(s.num), nameTag: 'h2', foot: cardFoot(p, s, st), back: caught ? cardBack(p, s, R) : '' })}
         <div class="look-spot">${togHTML()}</div>
         <div class="holo-btns">
-          ${caught ? `<button class="btn-chunky btn-sm" data-flip aria-pressed="false">${FLIP_IC}<span>See the back</span></button>` : ''}
+          ${caught ? `<button class="btn-chunky btn-sm${sketchKey(s) ? ' btn-kid' : ''}" data-flip aria-pressed="false">${sketchKey(s) ? kidMark() : FLIP_IC}<span>${sketchKey(s) ? 'See the drawing' : 'See the back'}</span></button>` : ''}
           ${canMotion() ? `<button class="btn-chunky btn-sm holo-motion" data-motion aria-pressed="false" aria-label="Tilt the card by moving your device" title="Tilt by moving your device">${PHONE_IC}</button>` : ''}
         </div>
       </div>
@@ -394,7 +397,7 @@ function showEntry(p, s, onBuddy) {
     onFlip: (back) => {
       sfx.tap();
       flipBtn.setAttribute('aria-pressed', back);
-      flipBtn.querySelector('span').textContent = back ? 'See the front' : 'See the back';
+      flipBtn.querySelector('span').textContent = back ? 'See the front' : sketchKey(s) ? 'See the drawing' : 'See the back';
     },
   });
   card.hint();

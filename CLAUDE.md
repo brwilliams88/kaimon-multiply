@@ -14,7 +14,7 @@ Times tables and division flashcard game for Kai (8, Blair's son), shared with h
 - Two lands (2.0): Multara (multiply) and Dividia (divide). The world map is Home. It is a menu, not a place to wander: one tap from Home to a card must still work.
 - Division fact ids are `N/D` (`42/6`). Dividia region keys are `d1` to `d10`; never store or send a bare number for a Dividia region. Multiply ids and keys never change.
 - Division sign: any large or outlined ÷ uses the drawn sign from js/ui/equation.js. A typed one with an outline reads as a plus sign.
-- Kid-drawn Kaimon carry "Drawn by" credits with first names only. No child's likeness is used without a parent's yes.
+- Kid-drawn Kaimon carry "Drawn by" credits with first names only, and the kid's real drawing (assets/sketches) on the back of the card. A drawing needs its grown-up's yes first. No child's likeness is used without a parent's yes.
 - Preview hosts (anything but the live address) never write or send. See js/core/env.js.
 - The grown-ups area is behind a parent PIN. The Good Work Stamp lives there.
 - Long-term play: fact levels need correct, fast answers on separate days (Bronze 2, Silver 5, Gold 10, Star 20).
