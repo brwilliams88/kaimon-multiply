@@ -1080,7 +1080,7 @@ function renderReportEmail_(d, opt) {
     + '<a href="' + app + '" style="color:' + INK2 + ';">brwilliams88.github.io/kaimon-multiply</a></td></tr>');
 
   return shell_(possessive_(d.trainer) + ' weekly report',
-    empty ? 'No cards this week. A few minutes a day keeps the facts fresh.' : d.cards + ' cards, ' + d.accuracy + '% right, ' + d.minutes + ' minutes this week.',
+    empty ? 'No cards this week. A few minutes a day keeps the facts fresh.' : d.cards + ' cards, ' + d.accuracy + '% right, ' + d.minutes + (d.minutes === 1 ? ' minute' : ' minutes') + ' this week.',
     rows.join(''));
 }
 

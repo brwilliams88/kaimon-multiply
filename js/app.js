@@ -12,7 +12,7 @@ import { renderTower } from './ui/tower.js'; // Hundred Tower hook
 import { renderLightning } from './ui/lightning.js'; // [systems] Lightning Round
 import { coopName } from './core/coop.js'; import { renderCoop } from './ui/coop.js'; import { renderCoopCatch } from './ui/coopCatch.js'; import { renderCoopRush } from './ui/coopRush.js'; // Times Two
 import { renderDuo, joinPage, inRoom } from './ui/duo.js'; import { takeJoin, duoOn } from './core/duo.js'; // two-device play
-import { renderNozomi, renderNozomiSwim } from './ui/nozomi.js'; import { SWIM, nozomiQuest } from './core/nozomi.js'; // Nozomi's Swim Lessons
+import { renderNozomi, renderNozomiSwim } from './ui/nozomi.js'; import { SWIM } from './core/nozomi.js'; // Nozomi's Swim Lessons
 import { renderMossy } from './ui/mossy.js'; import { maybeFlicker } from './ui/glitch.js'; // Mossyshark and Glitcher
 import { renderIsle } from './ui/isle.js'; import { renderIsleRun } from './ui/isleRun.js'; import { ISLE } from './core/isle.js'; // the Isle of X
 import { VERSION, CHANGELOG } from './data/changelog.js';
@@ -36,7 +36,6 @@ import { maybeAskRating } from './ui/feedback.js';
 import { noteClassVisit } from './core/classBeta.js';
 import { NAMES } from './core/welcome2.js';
 import { SAVE_NAME } from './core/names.js';
-import { IS_PREVIEW } from './core/env.js'; // TEMPORARY, for ?nozomi below
 
 const SCREENS = {
   welcome: renderWelcome,
@@ -193,9 +192,6 @@ startOfflineUI();
 const firstUp = () => go(!active() || allProfiles().length > 1 ? 'welcome' : (active().starter ? 'home' : 'meetPartner'));
 if (joinCode && duoOn() && !allProfiles().length) joinPage(document.getElementById('app'), joinCode, () => go('newTrainer')); // no trainers in this browser
 else firstUp();
-// TEMPORARY, test copies only (this block and the IS_PREVIEW import above): ?nozomi opens Nozomi's Swim Lessons for a trainer who has
-// them. Her place on the map of Dividia replaces this.
-if (IS_PREVIEW && new URLSearchParams(location.search).has('nozomi') && nozomiQuest(active()).show) go('nozomi');
 completeLinkSignIn().then((email) => { if (email) { toast(`Signed in. ${SAVE_NAME} is on.`); if (!active() || allProfiles().length > 1) go('welcome'); } }).catch((e) => toast(kindError(e)));
 startAutoSync();
 

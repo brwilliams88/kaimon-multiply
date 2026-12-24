@@ -91,6 +91,7 @@
    no letter is covered; the Gym flag flies over the coin. */
 .wm-medal, .wm-badge { position: absolute; bottom: calc(var(--r) * -.3 * var(--u)); width: calc(var(--r) * 1.2 * var(--u)); height: calc(var(--r) * 1.2 * var(--u)); object-fit: contain; filter: drop-shadow(0 calc(1 * var(--u)) 0 rgba(20, 33, 61, .4)); }
 .wm-medal { left: calc(var(--r) * -.82 * var(--u)); width: calc(var(--r) * 1.12 * var(--u)); height: calc(var(--r) * 1.12 * var(--u)); }
+.wm-wide [data-spot="d1"] .wm-medal { bottom: calc(var(--r) * .6 * var(--u)); } /* on the wide map the ferry's Sail button is right under this corner */
 .wm-badge { right: calc(var(--r) * -.96 * var(--u)); width: calc(var(--r) * 1.26 * var(--u)); height: calc(var(--r) * 1.26 * var(--u)); }
 .wm-gym { position: absolute; left: 50%; bottom: calc(100% + 3 * var(--u)); transform: translateX(-50%); padding: 0 calc(6 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--ink); border-radius: 99px; background: var(--coral); color: #fff; font-size: calc(var(--fs) * .9 * var(--u)); font-weight: 700; line-height: 1.35; white-space: nowrap; box-shadow: 0 calc(2 * var(--u)) 0 var(--ink); }
 .wm-gym.sup-glow { box-shadow: 0 0 0 4px var(--sun), 0 0 22px 8px rgba(255, 210, 63, .9); }
@@ -312,6 +313,7 @@ span.wms-art { display: grid; place-items: center; }
 @media (max-width: 430px) { .wms-gym:not(.locked) { grid-template-columns: auto minmax(0, 1fr); } .wms-gym .btn-chunky { grid-column: 1 / -1; } }
 
 .wms-quest { display: flex; align-items: center; gap: 12px; width: calc(100% - 46px); /* the sheet's close button is at its right */ min-height: 56px; padding: 6px 14px 6px 8px; border: 3px solid var(--ink); border-radius: 18px; background: var(--sun); box-shadow: 0 4px 0 var(--ink); color: var(--ink); text-align: left; }
+.wms-quest.quiet { background: #FFFBEF; }
 .wms-quest:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .wms-quest-face { position: relative; flex: none; width: 42px; height: 42px; border: 2.5px solid var(--ink); border-radius: 50%; background: #fff; display: block; }
 .wms-quest-face > :is(img, svg):not(.wms-quest-ic) { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
@@ -387,11 +389,14 @@ span.wms-art { display: grid; place-items: center; }
 .wms-bridge.has-ride .wms-sign { font-size: 18px; bottom: 8px; }
 .wms-bridge.has-ride .wms-go { min-height: 54px; margin: 2px 0 4px; }
 .wms-ride { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding-top: 12px; border-top: 2px solid #E3E9F2; }
-.wms-ride img { width: 92px; height: auto; display: block; }
+/* Bridgeon, with the x stone it swims to shining over its back. */
+.wms-ride-pic { position: relative; display: block; width: 92px; }
+.wms-ride-pic > img { width: 100%; height: auto; display: block; }
+.wms-xstone { position: absolute; right: -6px; top: -14px; width: 40px; }
 .wms-ride strong { display: block; font-size: 18px; line-height: 1.15; }
 .wms-ride p { margin-top: 2px; font-size: 15px; color: var(--ink-2); }
 .wms-ride .btn-chunky { padding: 10px 14px; background: var(--sun); white-space: nowrap; }
-@media (max-width: 430px) { .wms-ride { grid-template-columns: auto minmax(0, 1fr); } .wms-ride .btn-chunky { grid-column: 1 / -1; } .wms-ride img { width: 76px; } }
+@media (max-width: 430px) { .wms-ride { grid-template-columns: auto minmax(0, 1fr); } .wms-ride .btn-chunky { grid-column: 1 / -1; } .wms-ride-pic { width: 80px; } .wms-xstone { width: 36px; } }
 
 .wms-note { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 2px solid #E3E9F2; color: var(--ink-2); font-size: 16px; }
 .wms-ferry { flex: none; width: 46px; height: auto; display: block; }

@@ -30,6 +30,9 @@ import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
 import { LAYOUTS, mapHTML, landsHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareDue, fareUsed, openFare, tripFor, MYSTERY, ISLE } from './map.js'; // the world map
 import { isleOpen } from '../core/isle.js';
+import { nozomiMarker } from './nozomi.js'; // Nozomi's Swim Lessons, at Halfmoon Harbor
+import { payFare } from '../core/mossy.js'; import { teaseFare, mossyCrossing } from './mossy.js'; // Mossyshark follows the ferry
+import { pinResetNotice } from './pinReset.js';
 import { today } from '../core/store.js';
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
 import { kidMark, kidLine } from './holo.js'; // drawn by a kid
@@ -73,10 +76,12 @@ const FARE_LOG = jar('kaimon.fare');
 const ISLE_SEEN = jar('kaimon.map2.isle');
 // Quests that stand on a place on the map. Each one is a little bubble on its region's
 // landmark and a row at the top of that region's sheet (map.js draws both):
-//   { region: 'd2', face: trainerFace('nozomi', 40), label: 'Help Nozomi', onTap: () => go('...') }
+//   { region: 'd2', face: '<img ...>', label: 'Nozomi needs a coach!', quiet: false, onTap: () => go('nozomi') }
 // region is a region key, face is HTML, label is what the row and a screen reader say, and
 // onTap runs for the bubble and for the row. None yet: a quest adds itself to this list.
-const questMarkers = (p, go) => []; // (p, go) are here for the quest that comes
+// quiet: nothing to do there right now, so the face shows without the "!" bubble.
+// Next up never points at a quest: these are extras for a trainer who looks around.
+export const questMarkers = (p, go) => [nozomiMarker(p)].filter(Boolean).map((m) => ({ ...m, onTap: () => go('nozomi') }));
 
 // Daily boost: the first right answers each day give triple XP. Say how many are
 // left, so the extra XP is never a surprise (and its end isn't either).
@@ -111,7 +116,7 @@ function factChips(facts) {
 export function nextCard(p, nu) {
   const R = nu.table ? regionByKey(nu.table) : null, tag = regionTag(nu.table);
   const T = R ? TYPES[R.type] : null;
-  const prog = (n, lvl, frac) => `<span class="nu-prog"><span class="nu-prog-top">${medal(lvl)}<span><b>${n} of 10</b> facts at ${LEVEL_LABEL[lvl]}</span></span><span class="bar"><span style="width:${Math.round(frac * 100)}%"></span></span></span>`;
+  const prog = (n, lvl, frac) => `<span class="nu-prog"><span class="nu-prog-top">${medal(lvl)}<span>${n || !frac ? `<b>${n} of 10</b> facts at ${LEVEL_LABEL[lvl]}` : `<b>On the way</b> to ${LEVEL_LABEL[lvl]}`}</span></span><span class="bar"><span style="width:${Math.round(frac * 100)}%"></span></span></span>`;
   let c;
   switch (nu.kind) {
     case 'rest':
@@ -122,7 +127,7 @@ export function nextCard(p, nu) {
         extra: `<span class="nu-prize">${badgeImg(R.table)}<span>${esc(R.badge)}</span></span>` };
       break;
     case 'boss': // second: his gym in Dividia (nextup.js)
-      c = { kicker: 'The final gym', title: 'Battle Boss Papa', sub: nu.second ? "You won every badge in Dividia. Papa's Gym 2 is open!" : "You won every badge. Papa's Gym is open!", cta: 'Battle!', bg: gymSrc(nu.second ? 'papa2' : 'papa'), who: trainerBody('boss-papa', 'talking', 'nu-trainer') };
+      c = { kicker: nu.second ? 'The second gym' : 'The final gym', title: 'Battle Boss Papa', sub: nu.second ? 'You won every Dividia badge. Halfzilla is waiting!' : "You won every badge. Papa's Gym is open!", cta: 'Battle!', bg: gymSrc(nu.second ? 'papa2' : 'papa'), who: trainerBody('boss-papa', 'talking', 'nu-trainer') };
       break;
     case 'quiz':
       c = { kicker: 'Pop Quiz', title: "Teacher K's Pop Quiz", sub: 'A quick battle with the facts that keep getting away. Win a Mega Ball!', cta: 'Start the quiz', bg: sceneSrc('training'), who: trainerBody('teacher-k', 'quiz', 'nu-trainer') };
@@ -207,6 +212,7 @@ export function renderHome(root, go, params = {}) {
   const partner = buddyOf(p);
   const nu = nextUp(p);
   const wn = params.guide ? { items: [], fresh: [] } : wardrobeNews(p);
+  const pinNote = params.guide ? null : pinResetNotice(); // a parent PIN reset that waits, or was just done
   root.innerHTML = `
     <section class="screen home home2">
       <header class="topbar">
@@ -217,6 +223,7 @@ export function renderHome(root, go, params = {}) {
         <button class="icon-btn menu-btn" data-menu aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 H19 M5 12 H19 M5 17 H19" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </header>
       ${previewBanner()}
+      ${pinNote?.html || ''}
 
       <div class="home-main">
         <div class="home-side">
@@ -249,6 +256,7 @@ export function renderHome(root, go, params = {}) {
         <p class="ver-foot">© 2026 Kaimon Games · ${NAMES.now} v${VERSION}</p>
       </div>
     </section>`;
+  pinNote?.wire(root);
   // A long Buddy name shrinks to fit its row, so the Switch button never covers the Today ring.
   const fitBuddy = () => fitText(root.querySelector('.buddy-nm'), 12);
   fitBuddy();
@@ -373,18 +381,21 @@ export function renderHome(root, go, params = {}) {
     unlock();
     if (map.rowing() || performance.now() - sailedAt < 1600) return; // a second tap while the ship is out skips the trip (map.js); it does not sail back
     const to = ferryWords(currentLand(p)).to;
-    const sailNow = () => { sailedAt = performance.now(); window.dispatchEvent(new Event('kaimon:ferry')); pickLand(to, { sail: true }); }; // app.js hears this: the ship's bell and the slow change of music
+    // paid: this crossing's fare was answered. Mossyshark follows the ferry (never a rowboat): a far-off island now and then, and after ten paid fares it comes up.
+    const sailNow = (paid = false) => { sailedAt = performance.now(); window.dispatchEvent(new Event('kaimon:ferry')); pickLand(to, { sail: true }); mossyCrossing(p, root.querySelector('.wm-stage'), { paid, up: () => { keepPlace(); go('mossy'); } }); }; // app.js hears the event: the ship's bell and the slow change of music
     const used = () => FARE_LOG.set(p, fareUsed(FARE_LOG.get(p), to, today()));
     if (limitReached(p) || wantsFirstGame(p) || !fareDue(FARE_LOG.get(p), to, today())) return sailNow();
     sfx.tap();
-    openFare(fareFor(p, to), {
+    const card = openFare(fareFor(p, to), {
+      // An answered fare, right or wrong, is a paid fare (payFare; a skipped one never is).
       // The answer may change what Next up says in either land, so the map's rings and pin
       // and Home's cards are drawn again from what was just saved.
-      record: (factId, ok, ms, xp) => { used(); recordAnswer(p, factId, ok, ms, 'pad', null, { xp }); save(); syncNow(); map.refresh(landsHTML(p, L, mapOpts())); cards(); },
+      record: (factId, ok, ms, xp) => { used(); payFare(p, to); recordAnswer(p, factId, ok, ms, 'pad', null, { xp }); save(); syncNow(); map.refresh(landsHTML(p, L, mapOpts())); cards(); },
       // The fare is only asked once a day each way, rowed or sailed. A row counts when the
       // boat lands: leave Home part way over and the captain asks again. The map says where it landed.
-      sail: (paid) => { if (tripFor({ card: true, paid }) === 'row') map.row(to, () => { used(); landTo(to, { quiet: true }); }); else { used(); sailNow(); } },
+      sail: (paid) => { if (tripFor({ card: true, paid }) === 'row') map.row(to, () => { used(); landTo(to, { quiet: true }); }); else { used(); sailNow(true); } },
     });
+    teaseFare(p, card?.el); // "Something big is following the ship...", once the far-off island has been seen
   });
   // The far island. In the fog: one line, and nowhere to go yet. Once it is the Isle of X,
   // Bridgeon swims there from the bridge (a short ride), and the island's own screen opens.

@@ -1,18 +1,8 @@
 /* Nozomi's Swim Lessons at Halfmoon Harbor (js/ui/nozomi.js), and the tag team battle. */
 
-/* ---------- on the map of Dividia, and in the harbor's sheet ---------- */
-.nz-pin { position: absolute; z-index: 6; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(40 * var(--u)); min-width: 34px; aspect-ratio: 1; padding: 0; border: 0; background: none; transform: translate(-50%, -50%); pointer-events: auto; }
-.nz-pin > span { display: block; width: 100%; height: 100%; overflow: hidden; border: 3px solid var(--ink); border-radius: 50%; background: #FFE9A3; box-shadow: 0 3px 0 var(--ink); }
-.nz-pin .face-img, .nz-row-face .face-img, .nz-says .face-img, .tag-face .face-img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.nz-pin .nz-bang { position: absolute; right: -34%; top: -42%; width: 72%; height: 72%; }
-.nz-pin::after { content: ''; position: absolute; inset: -6px; }
-.nz-pin.todo { animation: nzHop 2.6s ease-in-out infinite; }
-@keyframes nzHop { 0%, 70%, 100% { translate: 0 0; } 78% { translate: 0 -7px; } 86% { translate: 0 0; } 91% { translate: 0 -3px; } }
-[inert] .nz-pin { pointer-events: none; }
-.nz-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 10px; padding: 9px 11px; border: 3px solid var(--ink); border-radius: 20px; background: #E3F6FD; text-align: left; }
-.nz-row-face { width: 52px; height: 52px; overflow: hidden; border: 2.5px solid var(--ink); border-radius: 50%; background: #FFE9A3; }
-.nz-row strong { font-size: 18px; line-height: 1.1; } .nz-row p { margin: 0; font-size: 15px; line-height: 1.25; }
-.nz-row .btn-chunky { padding: 8px 14px; font-size: 16px; white-space: nowrap; }
+/* On the map of Dividia and in the harbor's sheet she is a quest marker: map.js draws it
+   (.wm-quest and .wms-quest in map.css). */
+.nz-says .face-img, .tag-face .face-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- the painted cove: always the whole width, everything in it in percent ---------- */
 .nz-cove { position: relative; width: 100%; aspect-ratio: 1280 / 853; background: #6EC1F2 var(--scene) center / 100% 100% no-repeat; }
@@ -123,7 +113,7 @@
 }
 @media (max-height: 620px) { .nz-end-pic { width: min(100%, 38vh); } .nz-end-card { gap: 6px; padding: 10px 14px 14px; } .nz-beat .nz-pic { width: min(100%, 48vh); align-self: center; } }
 @media (prefers-reduced-motion: reduce) {
-  .nz-pin.todo, .nz-swimmer, .stroke .nz-swimmer, .nz-mark.hit, .nz-ding b, .nz-look, .nz-dip > span, .near::after, .nz-end.won .nz-stand { animation: none; }
+  .nz-swimmer, .stroke .nz-swimmer, .nz-mark.hit, .nz-ding b, .nz-look, .nz-dip > span, .near::after, .nz-end.won .nz-stand { animation: none; }
   .nz-ding i { animation: none; opacity: 1; } .nz-ding i:nth-child(n + 2) { display: none; }
   .nz-swimmer { transition: none; }
 }
