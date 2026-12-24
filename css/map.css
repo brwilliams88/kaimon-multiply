@@ -184,6 +184,7 @@ span.wms-art { display: grid; place-items: center; }
 .wms-gym .btn-chunky { padding: 10px 16px; }
 @media (max-width: 430px) { .wms-gym:not(.locked) { grid-template-columns: auto minmax(0, 1fr); } .wms-gym .btn-chunky { grid-column: 1 / -1; } }
 
+.wms-join { padding: 8px 12px; border: 2.5px solid var(--ink); border-radius: 14px; background: #FFF4C9; font-size: 17px; font-weight: 600; }
 .wms-bridge .wms-sign { position: absolute; left: 12px; bottom: 12px; font-size: 22px; padding: 4px 12px; border-width: 3px; border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
 .wms-bridge > p { font-size: 17px; }
 .wms-note { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 2px solid #E3E9F2; color: var(--ink-2); font-size: 16px; }

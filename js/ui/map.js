@@ -18,6 +18,7 @@ import { LEVEL_LABEL, tableOfFact } from '../core/facts.js';
 import { medalProgress, nextUp, turnOf } from '../core/nextup.js';
 import { bossUnlocked, gymOpen, papa2Open, papa2Won } from '../core/battle.js';
 import { towerState } from '../core/tower.js';
+import { papaJoinLine } from '../core/papaJoin.js';
 import { regionSpecies } from '../core/game.js';
 import { hasArt, sceneSrc, gymSrc, mapSrc, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
 import { kaimonSrc, REAL_ART } from '../core/art.js';
@@ -157,17 +158,18 @@ export function landCount(p, land) {
   return { won: tables.filter((t) => p.battles.champs[t]).length, total: tables.length };
 }
 
-// Papa's Gym and the Hundred Tower. go: the button starts something now.
+// Papa's Gym and the Hundred Tower. btn: the button starts something now. join: how close
+// Papazilla (or Halfzilla, at the second gym) is to joining the trainer ('' before the first win).
 export function placeState(p, key) {
   const { won, total } = landCount(p, 'mul');
   if (key === 'papa') {
     const open = bossUnlocked(p);
-    return { key, name: "Papa's Gym", open, won: p.battles.boss > 0, btn: open ? 'Battle Boss Papa' : null,
+    return { key, name: "Papa's Gym", open, won: p.battles.boss > 0, btn: open ? 'Battle Boss Papa' : null, join: papaJoinLine(p, 'papa'),
       line: !open ? `To open it, win every badge in Multara. You have ${won} of ${total}.` : p.battles.boss > 0 ? 'Boss Papa wants a rematch.' : 'You won every badge. Boss Papa is waiting!' };
   }
   if (key === 'papa2') {
     const d = landCount(p, 'div'), open = papa2Open(p), beat = papa2Won(p);
-    return { key, name: "Papa's Gym 2", open, won: beat, btn: open ? 'Battle Boss Papa' : null,
+    return { key, name: "Papa's Gym 2", open, won: beat, btn: open ? 'Battle Boss Papa' : null, join: papaJoinLine(p, 'papa2'),
       line: !open ? `To open it, win every badge in Dividia. You have ${d.won} of ${d.total}.` : beat ? 'Boss Papa and Halfzilla want a rematch.' : 'You won every badge. Boss Papa is waiting at the second location!' };
   }
   const st = towerState(p);
@@ -408,7 +410,7 @@ export function openSpot(p, key, act) {
   } else {
     d = placeState(p, key);
     html = `<div class="wms" style="${colors(key === 'tower' ? 'legend' : 'papa')}"><div class="wms-top${d.open ? '' : ' shut'}">${art}${key === 'papa' || key === 'papa2' ? `<span class="wms-face" aria-hidden="true">${trainerFace('boss-papa')}</span>` : ''}</div>
-      <h2>${esc(d.name)}</h2><p class="wms-what">${esc(d.line)}</p>
+      <h2>${esc(d.name)}</h2><p class="wms-what">${esc(d.line)}</p>${d.join ? `<p class="wms-join">${esc(d.join)}</p>` : ''}
       <button class="btn-chunky btn-primary wms-go" ${d.btn ? `data-do="${key === 'tower' ? 'tower' : key === 'papa2' ? 'boss2' : 'boss'}"` : 'data-close'}>${d.btn || 'Okay'}</button></div>`;
   }
   const sh = sheet(html, { cls: 'wms-sheet', x: true, onClose: () => spin.destroy() });

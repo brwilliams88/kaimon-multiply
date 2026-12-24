@@ -151,6 +151,16 @@ test('each Papa\'s Gym opens on its own land\'s badges', () => {
   assert.equal(M.placeState(p, 'papa').btn, 'Battle Boss Papa');
 });
 
+test('the gym sheets say how close Papazilla and Halfzilla are to joining', () => {
+  const p = fresh();
+  assert.equal(M.placeState(p, 'papa').join, '');
+  assert.equal(M.placeState(p, 'papa2').join, '');
+  assert.equal(M.placeState(p, 'tower').join, undefined);
+  badges(p, 'mul'); p.battles.boss = 1;
+  assert.match(M.placeState(p, 'papa').join, /Beat Boss Papa 2 more times and Papazilla/);
+  assert.equal(M.placeState(p, 'papa2').join, '');
+});
+
 test('the bridge always plays a multiply table the trainer knows, in either land', () => {
   const p = fresh();
   assert.equal(M.bridgeTable(p), 1);
