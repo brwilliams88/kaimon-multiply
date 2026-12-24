@@ -219,7 +219,7 @@ test('invites that join the list: told so at the top, with their own Unsubscribe
   assert.deepEqual(asked, INVITED);
   s.sent.forEach((m, i) => {
     for (const b of [m.htmlBody, m.body]) {
-      assert.match(b, /I added you to the Kaimon news list because I think your family plays\. One tap at the bottom takes you off\./);
+      assert.match(b, /I added you to the Kaimon news list because I think your family plays\. The Unsubscribe button at the bottom takes you off\./);
       assert.ok(b.includes(UNSUB + token(i + 4)), 'the token news_add gave');
       assert.ok(b.includes('Blair added you because he thinks your family plays Kaimon.'));
       assert.doesNotMatch(b, /one-time note|this once|You get this because|it is on already|\u2014/);

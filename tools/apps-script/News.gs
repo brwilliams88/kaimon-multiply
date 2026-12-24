@@ -791,7 +791,7 @@ function clearNewsInvites() {
 
 // The words that differ from the news email.
 var INVITE_TOP = 'I\u2019m sending you this once because I think your family plays Kaimon.';
-var INVITE_TOP_JOIN = 'I added you to the Kaimon news list because I think your family plays. One tap at the bottom takes you off.';
+var INVITE_TOP_JOIN = 'I added you to the Kaimon news list because I think your family plays. The Unsubscribe button at the bottom takes you off.';
 var INVITE_JOIN = 'Blair added you because he thinks your family plays Kaimon.';
 function inviteEnd_() {
   return ['This is a one-time note from Blair. You are not on a list and won\u2019t get another. Want the news emails? In the game, open Grown-ups, turn on ' + SAVE_NAME + ' and keep the news box checked.',
