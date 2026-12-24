@@ -12,7 +12,8 @@ import { regionByKey, regionTag, saveKeyOf } from '../core/lands.js';
 import { itemImg, ballImg, typeIcon, trainerFace } from '../core/assets.js';
 import { limitReached } from '../core/playtime.js';
 import { sfx, unlock } from '../core/sound.js';
-import { itemIcon, rewardIcon, rewardName, rewardChip } from './items.js';
+import { itemIcon, rewardIcon, rewardName, rewardChip, SPIN_ITEMS } from './items.js';
+import { heroHTML, turnOnce, turnWhenSeen } from './heroSpin.js';
 import { esc, on, reducedMotion } from './dom.js';
 
 const CARD = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="5" fill="#fff" stroke="#14213D" stroke-width="2.6"/><path d="M11.5 12.5 L20.5 21.5 M20.5 12.5 L11.5 21.5" stroke="#FF6B4A" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -131,6 +132,9 @@ function refresh(root) {
   card.replaceWith(t.firstElementChild);
 }
 
+// A reward just won: a crystal can turn once in 3D, the rest are flat pictures.
+const wonIcon = (g, cls = 'rw-ic') => (g[0] === 'i' && SPIN_ITEMS[g[1]] ? heroHTML(SPIN_ITEMS[g[1]], cls) : rewardIcon(g, cls));
+
 // A floating reward card (not a dialog): what you got and why. It lets taps
 // through to the screen under it and slides away by itself.
 export function rewardPop(won) {
@@ -143,13 +147,14 @@ export function rewardPop(won) {
   el.innerHTML = `<div class="rw-pop-in">
     <span class="rw-burst" aria-hidden="true"></span>
     <strong>${won.length === 1 ? (won[0].quest ? 'Quest done!' : 'Reward!') : won.length > 3 ? 'Rewards for all your practice!' : `${won.length} rewards!`}</strong>
-    <ul>${shown.map((w) => `<li>${w.gives.map((g) => rewardIcon(g, 'rw-pop-ic')).join('')}<span><b>${esc(w.gives.map(rewardName).join(' + '))}</b><small>${esc(w.text)}</small></span></li>`).join('')}</ul>
+    <ul>${shown.map((w) => `<li>${w.gives.map((g) => wonIcon(g, 'rw-pop-ic')).join('')}<span><b>${esc(w.gives.map(rewardName).join(' + '))}</b><small>${esc(w.text)}</small></span></li>`).join('')}</ul>
     ${won.length > shown.length ? `<small class="rw-more">and ${won.length - shown.length} more in your items</small>` : ''}
   </div>`;
   document.body.appendChild(el);
   sfx.levelUp();
   requestAnimationFrame(() => el.classList.add('show'));
-  const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); };
+  const spin = turnOnce(el.querySelector('.sp3'), { wait: 700, late: 900 });
+  const close = () => { spin.end(); el.classList.remove('show'); setTimeout(() => el.remove(), 300); };
   setTimeout(close, reducedMotion() ? 5200 : 4600);
 }
 
@@ -163,7 +168,7 @@ export function afterRound(p, root) {
   const next = qs.find((q) => !q.done);
   const lit = lanternLeft(p);
   const html = `<section class="sum-quests" aria-label="Quests and rewards">
-    ${won.length ? `<div class="sq-won"><h2 class="section-title">You earned</h2><div class="sq-chips">${won.map((w) => `<div class="sq-win">${w.gives.map(rewardChip).join('')}<small>${esc(w.text)}</small></div>`).join('')}</div></div>` : ''}
+    ${won.length ? `<div class="sq-won"><h2 class="section-title">You earned</h2><div class="sq-chips">${won.map((w) => `<div class="sq-win">${w.gives.map((g) => rewardChip(g, wonIcon(g))).join('')}<small>${esc(w.text)}</small></div>`).join('')}</div></div>` : ''}
     <div class="sq-today"><span class="sq-label">Today's quests</span>${questStars(done)}
       <span class="sq-next">${next ? `Next: ${esc(next.text)} <b>${next.n}/${next.goal}</b>` : 'All done for today!'}</span></div>
     ${lit ? `<p class="sq-lantern">${itemIcon('lantern', 'sq-ic')}Lucky Lantern: ${lit} lucky Kaimon left</p>` : ''}
@@ -172,6 +177,7 @@ export function afterRound(p, root) {
   const cols = root.querySelectorAll('.res-col');
   if (cols.length) cols[cols.length - 1].insertAdjacentHTML('beforeend', html.replace('class="sum-quests"', 'class="res-card sum-quests"'));
   else root.querySelector('.sum-actions, .bolt-actions')?.insertAdjacentHTML('beforebegin', html);
+  turnWhenSeen(root.querySelector('.sq-win .sp3'), { wait: 700, late: 900 });
   if (won.length) sfx.levelUp();
   return won;
 }

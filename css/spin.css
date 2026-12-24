@@ -20,3 +20,29 @@ button.sp3::after { content: ''; position: absolute; inset: min(0px, calc((100% 
 .trc-badge:has(.sp3.live) .trc-bimg { transform: none; }
 
 @media (prefers-reduced-motion: reduce) { .sp3-win { transition: none; } }
+
+/* ---------- The big moments (js/ui/heroSpin.js) ----------
+   The shadow or glow goes on the box, so the flat picture and the strip both get it once. */
+span.sp3.hs, span.sp3.hs > .sp3-win { display: block; }
+.sp3.hs > .sp3-win > .sp3-film { width: 2400%; height: 100%; }
+/* A ball opens in the middle of its moment: no melting back over the open one. */
+.hs-ball > .sp3-win { transition: none; }
+
+.throw-ball .sp3.hs { width: 100%; height: 100%; filter: drop-shadow(0 4px 0 rgba(20, 33, 61, .25)); }
+.ball-glow .throw-ball .sp3.hs { filter: drop-shadow(0 0 10px rgba(255, 210, 63, .95)); }
+.catch-zone .throw-ball .sp3.hs > .sp3-flat { filter: none; }
+.so-ball > .sp3.hs, .lt-ball > .sp3.hs { width: 100%; height: 100%; }
+.lt-ball > .sp3.hs { filter: drop-shadow(0 4px 0 rgba(20, 33, 61, .25)); }
+.lt-ball > .sp3.hs > .sp3-flat { filter: none; }
+/* On a phone the trainer covers the whole flight, so a turning ball goes in front. */
+.catch-zone.spun:not(.caught):not(.escaped) .throw-ball { z-index: 4; }
+/* While a ball turns in 3D it no longer spins flat as well (.spun: the strip is there). */
+.twc-stage.spun.throw:not(.wobble) .twc-ball { animation-name: twcThrowSpun; }
+@keyframes twcThrowSpun { 0% { transform: translateY(150%) scale(.5); } 60% { transform: translateY(-40%) scale(1.15); } 100% { transform: none; } }
+.mythic-arrive.spun.lt-thrown:not(.lt-shut) .lt-ball { transform: rotate(-14deg); }
+
+/* The gold is on the flat picture and painted into the strip, never on the box. */
+.mc-ic > .sp3.hs.mc-img { filter: drop-shadow(0 1px 0 rgba(20, 33, 61, .25)); }
+.br-ball > .sp3.hs { width: 44px; height: 44px; }
+/* Inline like the flat badge was, so it sits on the very same spot. */
+.cer-badge > .sp3.hs { display: inline-block; }

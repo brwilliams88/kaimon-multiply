@@ -16,6 +16,7 @@ import { limitReached } from '../core/playtime.js';
 import { sfx, unlock } from '../core/sound.js';
 import { megaListHTML, megaSheet, crystalIcon } from './mega.js';
 import { esc, on, sheet, wait, reducedMotion } from './dom.js';
+import { heroHTML, holdSpin, turnOnce, warmSpin } from './heroSpin.js';
 
 const num3 = (n) => '#' + String(n).padStart(3, '0');
 const LOCK = '<svg class="tw-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10.5" rx="2.6" fill="#FFD23F" stroke="#14213D" stroke-width="2"/><path d="M8.2 10.5 V8 a3.8 3.8 0 0 1 7.6 0 V10.5" fill="none" stroke="#14213D" stroke-width="2.2"/><circle cx="12" cy="15.6" r="1.6" fill="#14213D"/></svg>';
@@ -148,7 +149,7 @@ export function renderTower(root, go, params = {}) {
       <div class="twc-stage">
         <img class="twc-ring" src="${fxSrc('shiny-ring')}" alt="" draggable="false">
         <div class="twc-mon">${creatureArt(s)}</div>
-        <img class="twc-ball" src="${ballSrc('legend')}" alt="" draggable="false">
+        ${heroHTML('legend', 'twc-ball', true)}
         <img class="twc-burst" src="${fxSrc('capture-burst')}" alt="" draggable="false">
       </div>
       <div class="twc-card">
@@ -163,6 +164,7 @@ export function renderTower(root, go, params = {}) {
     new Image().src = ballSrc('legend', true); // ready before the ball opens
     sfx.mythic();
     requestAnimationFrame(() => ov.classList.add('in'));
+    const spin = holdSpin(ov.querySelector('.twc-ball'));
     const btn = ov.querySelector('[data-throw]');
     btn.focus();
     let thrown = false;
@@ -176,11 +178,15 @@ export function renderTower(root, go, params = {}) {
       const card = ov.querySelector('.twc-card');
       card.classList.add('hide');
       const stage = ov.querySelector('.twc-stage');
-      const ball = ov.querySelector('.twc-ball');
+      const ball = ov.querySelector('.twc-ball img');
       const rm = reducedMotion();
       sfx.throw();
+      stage.classList.toggle('spun', spin.ready); // one turn in 3D, or else the flat spin
       stage.classList.add('throw');
+      if (spin.ready) spin.turn({ ms: 580 });
+      warmSpin('crystal-mega', 48); // found right after the catch
       await wait(rm ? 0 : 620);
+      spin.end();
       stage.classList.add('absorb');
       if (!rm) ball.src = ballSrc('legend', true);
       await wait(rm ? 0 : 520);
@@ -195,15 +201,17 @@ export function renderTower(root, go, params = {}) {
         <p class="twc-kicker">Legendary · Kaidex ${num3(s.num)}</p>
         <h2>You caught ${esc(s.name)}!</h2>
         <p>${esc(s.desc)}</p>
-        ${`<div class="twc-crystal">${crystalIcon('twc-ic')}<span><strong>You found a Mega Crystal!</strong><small>${ready ? 'Use it to Mega Evolve one of your Kaimon.' : 'Use it on a fully evolved Kaimon to wake up its Mega form.'}</small></span></div>`}
+        ${`<div class="twc-crystal">${crystalIcon('twc-ic', true)}<span><strong>You found a Mega Crystal!</strong><small>${ready ? 'Use it to Mega Evolve one of your Kaimon.' : 'Use it on a fully evolved Kaimon to wake up its Mega form.'}</small></span></div>`}
         <div class="sheet-actions">
           ${ready ? `<button class="btn-chunky btn-primary" data-mega-now>${crystalIcon()}Mega Evolve</button>` : ''}
           <button class="btn-chunky${ready ? '' : ' btn-primary'}" data-done>${n < 3 ? 'Back to the tower' : 'Awesome!'}</button>
         </div>`;
       card.classList.remove('hide');
       card.classList.add('won');
+      const found = turnOnce(card.querySelector('.twc-ic .sp3'), { wait: 500 });
       (card.querySelector('[data-mega-now]') || card.querySelector('[data-done]')).focus();
       const close = () => {
+        found.end();
         ov.classList.remove('in');
         if (!document.querySelector('.sheet-wrap')) document.documentElement.classList.remove('sheet-open');
         setTimeout(() => { ov.remove(); catching = false; if (root.isConnected) { draw(); maybeCatch(); } }, rm ? 0 : 220);

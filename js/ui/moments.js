@@ -6,6 +6,7 @@ import { fxSrc, ballSrc } from '../core/assets.js';
 import { creatureArt } from '../core/art.js';
 import { sfx } from '../core/sound.js';
 import { sheet, wait, reducedMotion, esc } from './dom.js';
+import { heroHTML, holdSpin, isWarm, warmSpin } from './heroSpin.js';
 import { trainerImg, JACKETS } from './avatars.js';
 import { save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
@@ -44,7 +45,11 @@ export function evolveMoment({ from, to, kicker, title, text, btn = 'Awesome!', 
 }
 
 // Kairo arrives: it glides down from the sky, then bobs in place.
-export const kairoArrive = (m) => `<div class="mythic-arrive${reducedMotion() ? '' : ' descend'}">${creatureArt(m)}</div>`;
+// The next tap throws a Legend Ball, so its 3D turn is fetched now.
+export const kairoArrive = (m) => {
+  warmSpin('legend');
+  return `<div class="mythic-arrive${reducedMotion() ? '' : ' descend'}">${creatureArt(m)}</div>`;
+};
 // Kairo caught: the capture swirl turns slowly behind it.
 export const kairoCaught = (m) => `<div class="mythic-arrive caught">${fxImg('capture-swirl', 'mythic-swirl')}${creatureArt(m)}</div>`;
 
@@ -54,11 +59,15 @@ export async function legendThrow(arriveEl) {
   if (!arriveEl || reducedMotion()) return;
   new Image().src = ballSrc('legend', true); // ready before the ball pops open
   arriveEl.classList.remove('descend');
-  arriveEl.insertAdjacentHTML('beforeend', `${fxImg('capture-swirl', 'lt-swirl')}<span class="lt-ball"><img src="${ballSrc('legend')}" alt="" draggable="false"></span>${fxImg('capture-burst', 'lt-burst')}`);
+  arriveEl.insertAdjacentHTML('beforeend', `${fxImg('capture-swirl', 'lt-swirl')}<span class="lt-ball">${heroHTML('legend', '', true)}</span>${fxImg('capture-burst', 'lt-burst')}`);
   const ball = arriveEl.querySelector('.lt-ball img');
+  const spin = holdSpin(arriveEl.querySelector('.lt-ball .sp3')), roll3d = isWarm('legend');
   sfx.throw();
+  arriveEl.classList.toggle('spun', roll3d); // one turn in 3D, or else the flat spin
   arriveEl.classList.add('lt-thrown');
+  if (roll3d) spin.turn({ ms: 460, late: 150 });
   await wait(520);
+  spin.end();
   ball.src = ballSrc('legend', true);
   arriveEl.classList.add('lt-absorb');
   await wait(480);

@@ -56,7 +56,7 @@ export const rewardName = ([kind, id, n]) => {
   return n > 1 ? `${n} ${name}s` : name || id;
 };
 export const rewardIcon = ([kind, id], cls = 'rw-ic') => kind === 'x' ? itemImg('xp-star', cls) : kind === 'b' ? ballImg(id, cls) : itemIcon(id, cls);
-export const rewardChip = (g) => `<span class="rw-chip">${rewardIcon(g)}<span>${esc(rewardName(g))}</span></span>`;
+export const rewardChip = (g, icon = rewardIcon(g)) => `<span class="rw-chip">${icon}<span>${esc(rewardName(g))}</span></span>`;
 
 // What a kid can do with an item right now: 'use', or a line saying when it works.
 export function itemUse(p, key) {
