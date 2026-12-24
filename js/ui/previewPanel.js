@@ -4,10 +4,14 @@ import { requestCode, verifyCode, copyFamilyHere } from '../core/sync.js';
 import { SAVE_NAME } from '../core/names.js';
 import { esc, toast, kindError, busy, cleanCode, codeOk } from './dom.js';
 
-export function previewPanel(box, onDone) {
+export function previewPanel(box, onDone, go) {
   let email = '';
+  const top = document.createElement('div'), more = document.createElement('div');
+  box.append(top, more);
+  // Ready-made trainers for trying late parts of the game. Loaded only here.
+  import('./testPanel.js').then((m) => m.testPanel(more, go, onDone)).catch(() => { more.textContent = 'Test trainers did not load.'; });
   const draw = () => {
-    box.innerHTML = `<h2>Private test copy</h2>
+    top.innerHTML = `<h2>Private test copy</h2>
       <p class="note">This is a place to try new things. It never changes your family's real progress, sends no emails and counts nothing.</p>
       <div class="step"><div class="step-body">
         <p class="step-title">Copy my family's progress here</p>

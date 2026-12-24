@@ -2,6 +2,7 @@
 // Family profiles (p.family = true) sync through Supabase; guest profiles never leave the device.
 import { legacyMons } from './levels.js';
 import { SPECIES } from '../data/creatures.js';
+import { dayOffset } from './env.js'; // always 0 in the real game
 
 const KEY = 'kaimon.save.v1';
 
@@ -213,6 +214,8 @@ export function importBackup(code) {
 
 export function today(t) {
   const d = t ? new Date(t) : new Date();
+  const shift = dayOffset();
+  if (shift) d.setDate(d.getDate() + shift);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
