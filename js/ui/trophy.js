@@ -8,6 +8,7 @@ import { withSigns } from './equation.js';
 import { metDividia, landBadges } from './twoLands.js';
 import { tableTier, LEVEL_LABEL, RULES } from '../core/facts.js';
 import { papaWon, patchName, bagRows, bagEmpty } from '../core/extras.js';
+import { papa2Won, PAPA2_KEY } from '../core/battle.js';
 import { towerState, towerRelevant, towerLockedLine } from '../core/tower.js';
 import { creatureArt } from '../core/art.js';
 import { badgeImg, itemImg, ballImg, uiImg, ITEMS } from '../core/assets.js';
@@ -22,13 +23,15 @@ import { sfx } from '../core/sound.js';
 const INK = '#14213D';
 
 // Papa's Gym badge: a kettlebell with Boss Papa's red P (it's a CrossFit gym).
-export const papaBadgeSVG = (cls = '') => `<svg class="papa-badge ${cls}" viewBox="0 0 64 64" aria-hidden="true">
+// second: the badge of his second gym in Dividia, violet with a 2 on the handle.
+export const papaBadgeSVG = (cls = '', second = false) => `<svg class="papa-badge ${cls}" viewBox="0 0 64 64" aria-hidden="true">
   <path d="M19.5 29 C16 9 48 9 44.5 29" fill="none" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>
-  <path d="M19.5 29 C16 9 48 9 44.5 29" fill="none" stroke="#3A3A45" stroke-width="6" stroke-linecap="round"/>
-  <circle cx="32" cy="40" r="19.5" fill="#2B2B33" stroke="${INK}" stroke-width="3"/>
+  <path d="M19.5 29 C16 9 48 9 44.5 29" fill="none" stroke="${second ? '#A98BFF' : '#3A3A45'}" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="32" cy="40" r="19.5" fill="${second ? '#4B2FB3' : '#2B2B33'}" stroke="${INK}" stroke-width="3"/>
   <path d="M18.5 35 A14.5 14.5 0 0 1 27 25.8" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="3.2" stroke-linecap="round"/>
   <path d="M26 51 V30 H33.5 A6.6 6.6 0 0 1 33.5 43.2 H26" fill="none" stroke="#fff" stroke-width="8.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M26 51 V30 H33.5 A6.6 6.6 0 0 1 33.5 43.2 H26" fill="none" stroke="#E8492A" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M26 51 V30 H33.5 A6.6 6.6 0 0 1 33.5 43.2 H26" fill="none" stroke="#E8492A" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>${second ? `
+  <circle cx="50" cy="51" r="10.5" fill="#FFD23F" stroke="${INK}" stroke-width="3"/><path d="M46.6 48.4 A3.6 3.6 0 1 1 52.6 51 L46.8 55.4 H53.6" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
 </svg>`;
 
 // Kai keeps his red jacket; everyone else's case matches the jacket they picked.
@@ -47,6 +50,12 @@ function papaBtn(p) {
   const won = papaWon(p);
   return `<button class="trc-badge trc-papa${won ? ' won' : ''}" data-badge="papa" aria-label="${won ? 'Papa badge, earned' : 'Papa’s Gym badge, not yet'}">
     <span class="trc-bimg">${papaBadgeSVG('trc-bi')}</span><span class="trc-tag" aria-hidden="true">Papa</span></button>`;
+}
+// His second gym's badge, beside the first one, once this trainer has been to Dividia.
+function papa2Btn(p) {
+  const won = papa2Won(p);
+  return `<button class="trc-badge trc-papa${won ? ' won' : ''}" data-badge="papa2" aria-label="${won ? 'Papa 2 badge, earned' : 'Papa’s Gym 2 badge, not yet'}">
+    <span class="trc-bimg">${papaBadgeSVG('trc-bi', true)}</span><span class="trc-tag" aria-hidden="true">Papa 2</span></button>`;
 }
 // An empty medal: a dashed ring with a ribbon outline, so the shape says "a medal goes here".
 const EMPTY_MEDAL = `<svg class="trc-mi trc-mempty" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 4 L24 18 L31 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3" stroke-linejoin="round"/><circle cx="24" cy="31" r="12" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.4 3"/></svg>`;
@@ -81,16 +90,16 @@ function drawerBtn(p) {
 export function trophyCaseHTML(p) {
   // Dividia gets its own two shelves once this trainer has been there.
   const list = landBadges(p, 'mul'), dv = metDividia(p) ? landBadges(p, 'div') : null, all = [...list, ...(dv || [])];
-  const won = all.filter((b) => b.won).length + (papaWon(p) ? 1 : 0);
+  const won = all.filter((b) => b.won).length + (papaWon(p) ? 1 : 0) + (dv && papa2Won(p) ? 1 : 0);
   const shelf = (title, inner) => `<div class="trc-row" role="group" aria-label="${title}"><span class="trc-label" aria-hidden="true">${title}</span>
         ${inner}</div>`;
   const badges = (title, html, cls = '') => shelf(title, `<div class="trc-badges${cls}">${html}</div>`);
   const medals = (title, land) => shelf(title, `<div class="trc-rail" aria-hidden="true"></div><div class="trc-medals">${regionsOf(land).map((r) => medalBtn(p, r)).join('')}</div>`);
-  return `<h2 class="section-title">Trophy case <span class="tr-count">${won} of ${all.length + 1} badges</span></h2>
+  return `<h2 class="section-title">Trophy case <span class="tr-count">${won} of ${all.length + (dv ? 2 : 1)} badges</span></h2>
   <section class="trc" style="--jk:${jacketColor(p)}" aria-label="Trophy case">
     <div class="trc-top"><span class="trc-plaque">${esc(p.name)}’s Trophy Case</span></div>
     <div class="trc-glass">
-      ${badges(dv ? 'Multara badges' : 'Gym badges', list.map(badgeBtn).join('') + papaBtn(p))}
+      ${badges(dv ? 'Multara badges' : 'Gym badges', list.map(badgeBtn).join('') + papaBtn(p) + (dv ? papa2Btn(p) : ''), dv ? ' twelve' : '')}
       ${medals(dv ? 'Multara medals' : 'Medals', 'mul')}
       ${dv ? badges('Dividia badges', dv.map(badgeBtn).join(''), ' ten') + medals('Dividia medals', 'div') : ''}
       <div class="trc-row trc-last">
@@ -110,6 +119,14 @@ function badgeSheet(p, key) {
     sheet(`<div class="badge-detail${won ? ' won' : ''}"><span class="bd-art">${papaBadgeSVG()}</span>
       <h2>${won ? 'Papa Badge' : 'Papa’s Gym'}</h2>
       <p>${won ? `You beat Boss Papa at Papa’s Gym${p.battles.boss > 1 ? ` ${p.battles.boss} times` : ''}! The last badge of all.` : 'Win all 10 Gym badges, then beat Boss Papa at his gym to win this one.'}</p>
+      <button class="btn-chunky btn-primary" data-close>${won ? 'Nice!' : 'Got it'}</button></div>`, { x: true });
+    return;
+  }
+  if (key === 'papa2') {
+    const won = papa2Won(p), n = p.battles.champs[PAPA2_KEY];
+    sheet(`<div class="badge-detail${won ? ' won' : ''}"><span class="bd-art">${papaBadgeSVG('', true)}</span>
+      <h2>${won ? 'Papa 2 Badge' : 'Papa’s Gym 2'}</h2>
+      <p>${won ? `You beat Boss Papa and Halfzilla at Papa’s second gym${n > 1 ? ` ${n} times` : ''}! You shared, he split.` : 'Win every Dividia badge, then beat Boss Papa at his second gym to win this one.'}</p>
       <button class="btn-chunky btn-primary" data-close>${won ? 'Nice!' : 'Got it'}</button></div>`, { x: true });
     return;
   }

@@ -71,6 +71,8 @@
 .trc-badges.ten { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @container (min-width: 520px) { .trc-badges.ten { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
 
+@container (min-width: 520px) { .trc-badges.twelve { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+
 /* How to play: the two lands. */
 .hd-isle { bottom: 14%; width: 32%; aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 5px 0 var(--ink); background: var(--hd-bg) center / cover no-repeat, var(--sky); }
 .hd-isle.i0 { left: 4%; } .hd-isle.i1 { left: 40%; }
