@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { SPECIES, byId } from '../js/data/creatures.js';
-import { CREDITS_ON, MAX_TILT, creditLine, foilFor, holoCardHTML, kidLine, pointOn, sketchKey, sketchSrc, tiltFor, typesOf } from '../js/ui/holo.js';
+import { drawnArt, drawnName, CREDITS_ON, MAX_TILT, creditLine, foilFor, holoCardHTML, kidLine, pointOn, sketchKey, sketchSrc, tiltFor, typesOf } from '../js/ui/holo.js';
 
 globalThis.document = { baseURI: 'http://localhost/' };
 
@@ -48,6 +48,14 @@ test('the kid mark and line: only on Kaimon a kid drew, and only once caught', (
   assert.doesNotMatch(holoCardHTML(byId('kaimo')), /holo-kid/);
   assert.equal(kidLine(byId('xybuddy')), 'A kid named Maxwell drew this Kaimon! Flip its Kaidex card to see the drawing.');
   assert.equal(kidLine(byId('kaimo')), '');
+});
+
+test('Sebby drew Mega Octobuddy: the drawing goes with that name and picture', () => {
+  const s = byId('octobuddy');
+  assert.equal(drawnName(s), 'Mega Octobuddy');
+  assert.match(drawnArt(s), /assets\/kaimon\/mega\/octobuddy\.webp/);
+  assert.match(kidLine(s), /^A kid named Sebby drew its Mega form, Mega Octobuddy!/);
+  for (const x of SPECIES.filter((k) => k.sketch && k.id !== 'octobuddy')) { assert.equal(drawnName(x), x.name); assert.doesNotMatch(drawnArt(x), /mega/); }
 });
 
 test('every Kaimon makes a card, and only a card with a back can flip', () => {
