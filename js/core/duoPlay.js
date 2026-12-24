@@ -12,20 +12,25 @@
 //
 // Each device saves only its own trainer's answers, catches and records, through the same
 // actions as the rest of the game. The host never saves anything about the friend's
-// answers. Everything given out has a key (the game and the step), so a line that drops
-// and comes back never gives anything twice.
+// answers.
+//
+// The friend's device never takes the host's word for what its trainer earned. It keeps its
+// own book of the cards it showed and the answers it saved (ledger), and a catch, a bonus,
+// a record or a crate counts only when the book agrees: a real wild Kaimon that was on a
+// card this trainer got right, once per card, no more than the rules allow. The book is
+// kept on the device, so a closed app never answers or earns the same card twice.
 import { save } from './store.js';
 import { byId } from '../data/creatures.js';
 import { answer, seen, escaped, caught as catchIt, session } from './actions.js';
 import { pickNext, onAnswer, cardFor, factsForTables } from './facts.js';
 import { arrivalLevel } from './levels.js';
-import { partnerOf } from './game.js';
+import { partnerOf, canCatch } from './game.js';
 import { maxHpFor } from './battle.js';
-import { FAIR } from './fairshare.js';
-import { poolFor, isStretch, coopEncounter, isPapaGym, bestRecord, recordGame, teamOf } from './coop.js';
+import { FAIR, canShare } from './fairshare.js';
+import { poolFor, isStretch, coopEncounter, isPapaGym, bestRecord, recordGame, teamOf, CATCH_LENGTHS, totalCards, powerFull } from './coop.js';
 import { finishFor } from './catchGame.js';
 import { rushSession } from './rushGame.js';
-import { unpackSpecies } from './duo.js';
+import { unpackSpecies, realFact, realWild } from './duoGate.js';
 
 export const curOf = (S) => (S.g === 'rush' ? S.run.cur : S.cur);
 
@@ -34,7 +39,7 @@ export function localGame(E) {
   return {
     S: E.S, players: E.players, duo: null, me: 0, prof: E.players[0].prof, stop: E.stop,
     get fin() { return E.mine; },
-    mine: () => true, saw: () => E.S.r,
+    mine: () => true, shown() {}, saw: () => E.S.r,
     onStep(fn) { show = fn; },
     act(k, d) { const st = E.act(k, d); if (st) show(st); return st; },
   };
@@ -61,7 +66,7 @@ export function hostGame(E, R) {
   const G = {
     S, players: E.players, duo: R, me: 0, prof: E.players[0].prof, stop: E.stop,
     get fin() { return E.mine; },
-    mine: (i) => !S.duo || i === 0, saw: () => S.r,
+    mine: (i) => !S.duo || i === 0, shown() {}, saw: () => S.r,
     onStep(fn) { show = fn; },
     act(k, d) {
       if (S.duo) {
@@ -87,18 +92,28 @@ export function farTeam(list) {
 }
 export const sendTeam = (prof) => teamOf(prof).map((m) => ({ s: m.species.id + (m.species.megaForm ? '*' : ''), lv: m.lv }));
 
-// ---------- given once ----------
-const GOT = 'kaimon.duo.got';
-export function claim(game, key) {
+// ---------- the friend's own book ----------
+// For each game (S.play): cards { n: what was on it and what this trainer answered } and got
+// [what was given]. Only this device writes it and only this device reads it. The last few
+// games are kept, for coming back after the app was closed.
+const BOOK = 'kaimon.duo.book', GAMES_KEPT = 3;
+export function ledger(play) {
   let all = {};
-  try { all = JSON.parse(localStorage.getItem(GOT) || '{}') || {}; } catch { /* start over */ }
-  const mine = all[game] || [];
-  if (mine.includes(key)) return false;
-  all[game] = [...mine, key];
-  const names = Object.keys(all);
-  for (const old of names.slice(0, Math.max(0, names.length - 6))) if (old !== game) delete all[old];
-  try { localStorage.setItem(GOT, JSON.stringify(all)); } catch { /* private mode: this visit only */ }
-  return true;
+  try { const x = JSON.parse(localStorage.getItem(BOOK) || '{}'); if (x && typeof x === 'object' && !Array.isArray(x)) all = x; } catch { /* start over */ }
+  const old = Object.hasOwn(all, play) ? all[play] : null;
+  const L = { cards: old?.cards && typeof old.cards === 'object' ? old.cards : {}, got: Array.isArray(old?.got) ? old.got : [] };
+  delete all[play]; all[play] = L; // newest last
+  for (const k of Object.keys(all).slice(0, -GAMES_KEPT)) delete all[k];
+  const keep = () => { try { localStorage.setItem(BOOK, JSON.stringify(all)); } catch { /* private mode: this visit only */ } };
+  const count = (fn) => Object.values(L.cards).filter(fn).length;
+  return {
+    card: (n) => (Object.hasOwn(L.cards, n) ? L.cards[n] : null),
+    put(n, c) { L.cards[n] = c; keep(); },
+    claim(key) { if (L.got.includes(key)) return false; L.got.push(key); keep(); return true; }, // true once
+    given: (start) => L.got.filter((k) => k.startsWith(start)).length,
+    count,
+    right: () => count((c) => c.ok), answered: () => count((c) => c.v != null), turns: () => count((c) => c.turn && c.v != null),
+  };
 }
 
 // ---------- the friend's device ----------
@@ -124,33 +139,50 @@ export function cardPicker(prof) {
 }
 
 export function friendGame(R, prof) {
-  const H = { k: 'far', id: 'far-host', n: R.host.n, look: R.host.look, prof: null, side: 'l' };
+  const H = { k: 'far', id: R.host.who || 'far0', n: R.host.n, look: R.host.look, prof: null, side: 'l' };
   const M = { k: 'host', id: prof.id, n: prof.name, look: prof.look || null, prof, side: 'r' };
-  const cards = cardPicker(prof), startedAt = Date.now();
-  let show = () => {}, xp = 0, answered = 0, ended = false, saw = 0, own = { n: -1 }, given = -1;
+  const cards = cardPicker(prof), book = ledger(R.S.play), startedAt = Date.now();
+  let show = () => {}, xp = 0, answered = 0, ended = false, noted = false, own = { n: -1 }, sent = -1;
   const before = R.S.g === 'catch' ? bestRecord(prof, 'catch') : null, lvWas = partnerOf(prof).level;
+
+  // The card on this screen goes into the book, once, as it was shown.
+  function shown() {
+    const S = R.S, q = S.q;
+    if (S.ph !== 'card' || !q || book.card(q.n)) return;
+    const turn = curOf(S) === 1;
+    book.put(q.n, { f: q.f, turn, ...(S.g === 'catch' ? { sp: q.sp, lv: q.lv, team: q.team, pack: q.pack, still: q.still } : {}) });
+    if (S.g === 'catch' && turn && !q.still) seen(prof, q.sp);
+  }
+  // Fair Share's bonus: a real pack on this trainer's own card, twice a game at most.
+  const bonus = (c) => (c.turn && c.pack && canShare(c.f) && book.count((x) => x.bonus) < FAIR.perRound);
+  function mineIs(d) {
+    const S = R.S, n = S.q?.n, c = S.ph === 'card' ? book.card(n) : null;
+    // Only a card this device showed, with a fact that is real here, and only once.
+    if (!c || c.v != null || sent === n || !realFact(S.land, c.f) || !/^\d{1,3}$/.test(String(d.v))) return null;
+    sent = n;
+    const ms = Math.max(0, Math.min(600000, Math.round(+d.ms || 0))), ok = parseInt(d.v, 10) === cardFor(c.f).answer;
+    const first = ok && !prof.facts[c.f]?.c, xp0 = prof.xp || 0, extra = ok && bonus(c);
+    // In the book first, then saved, right now, whatever happens to the line.
+    book.put(n, { ...c, v: String(d.v), ms, ok, ...(first ? { first: 1 } : {}), ...(extra ? { bonus: 1 } : {}) });
+    if (S.g === 'rush') answer(prof, c.f, ok, ms, 'rush', teamOf(prof).map((m) => m.key).filter(Boolean).slice(1));
+    else answer(prof, c.f, ok, ms, 'coop', null, { xp: extra ? FAIR.xp : 0 });
+    xp += (prof.xp || 0) - xp0; answered++;
+    save();
+    if (c.turn) cards.answered(c.f, ok);
+    say(n);
+    return 'sent';
+  }
+  const say = (n) => { const c = book.card(n); R.input('ans', { c: n, v: c.v, ms: c.ms, ...(c.first ? { first: 1 } : {}), ...(c.turn && c.ok ? { nx: cards.next(R.S) } : {}) }); };
+
   const G = {
     get S() { return R.S; },
-    players: [H, M], duo: R, me: 1, prof, fin: null,
+    players: [H, M], duo: R, me: 1, prof, fin: null, shown,
     mine: (i) => i === 1,
     saw: () => (R.S.q && own.n === R.S.q.n ? own : R.S.r?.caught ? R.S.r : { isNew: false, shiny: false }),
     onStep(fn) { show = fn; },
     act(k, d = {}) {
       const S = R.S, cur = curOf(S), c = S.q?.n;
-      if (k === 'answer') {
-        if (S.ph !== 'card' || given === c) return null;
-        given = c;
-        const ok = parseInt(d.v, 10) === cardFor(S.q.f).answer, turn = cur === 1;
-        const first = ok && !prof.facts[S.q.f]?.c, xp0 = prof.xp || 0;
-        // Saved here, right now, whatever happens to the line.
-        if (S.g === 'rush') answer(prof, S.q.f, ok, d.ms, 'rush', teamOf(prof).map((m) => m.key).filter(Boolean).slice(1));
-        else answer(prof, S.q.f, ok, d.ms, 'coop', null, { xp: S.q.pack && turn ? FAIR.xp : 0 });
-        xp += (prof.xp || 0) - xp0; answered++;
-        save();
-        if (turn) cards.answered(S.q.f, ok);
-        R.input('ans', { c, v: String(d.v), ms: Math.round(d.ms), ...(first ? { first: 1 } : {}), ...(turn && ok ? { nx: cards.next(S) } : {}) });
-        return 'sent';
-      }
+      if (k === 'answer') return mineIs(d);
       if (k === 'typed') { if (cur !== 1 || S.ph !== 'learn') return null; R.input('typed', { c, nx: cards.next(S) }); return 'sent'; }
       if (k === 'go') { if (S.ph !== 'hand' || S.to !== 1) return null; R.input('go', { nx: cards.next(S) }); return 'sent'; }
       if (k === 'ready') { if (S.ph !== 'intro') return null; R.input('ready', { c: S.run?.step, nx: cards.next(S) }); return 'sent'; }
@@ -161,43 +193,59 @@ export function friendGame(R, prof) {
     },
     // Stopped, or the host is gone: the time still counts, once.
     stop() {
-      if (ended || !claim(R.S.id, 'time' + startedAt)) return;
+      if (ended) return;
       ended = true;
       const S = R.S, ms = Date.now() - startedAt;
-      if (S.g === 'rush') rushSession(prof, ms, S.fin?.best || 0, answered); else if (answered) session(prof, ms, S.best);
+      if (S.g === 'rush') rushSession(prof, ms, bestRun(), answered, noted && book.right() > 0); else if (answered) session(prof, ms, bestRun());
       save();
     },
   };
+  // The team's best streak can't be longer than the cards this trainer was here for.
+  const bestRun = () => Math.min(R.S.g === 'rush' ? R.S.run.best : R.S.best, 2 * book.answered());
+
+  // May this trainer have this Kaimon? The host only says that the ball held. Everything
+  // else comes from this device's own book.
+  function earned(g) {
+    const S = R.S, c = book.card(g.c), sp = byId(g.n);
+    if (!c?.ok || c.sp !== g.n || !sp || !realWild(S.land, g.n)) return null; // on the card, and answered right here
+    if (!c.turn && !c.team) return null;                                       // the partner's own catch is the partner's
+    if (c.turn && !c.team && !canCatch(prof, sp)) return null;                 // shy ones wait for a strong Buddy
+    if (c.still) { const was = book.card(g.c - 1); if (!was || was.sp !== c.sp || !was.ok || book.given('c' + (g.c - 1) + ' ')) return null; } // it stayed from the card before
+    const L = CATCH_LENGTHS[S.len], throws = Math.ceil((totalCards(S.len) * 1.25) / powerFull(S.len));
+    if (c.team ? book.given('ct') >= throws : book.given('co') >= L.cards * L.turns) return null;
+    return { sp, lv: c.lv, team: c.team };
+  }
   // What a step means for the trainer on this device.
   function take(k) {
     const S = R.S, q = S.q;
     if (S.g === 'catch') {
-      for (const g of S.gifts || []) {
-        if (!claim(S.id, 'c' + g.c)) continue;
-        const sp = byId(g.n);
-        if (!sp || sp.rarity === 'mythic') continue;
-        const res = catchIt(prof, sp.id, sp, { lv: Math.max(1, Math.min(100, g.lv | 0)) });
+      for (const g of S.gifts) {
+        if (book.given('c' + g.c + ' ')) continue;
+        const e = earned(g);
+        if (!e || !book.claim('c' + g.c + ' ')) continue;
+        book.claim((e.team ? 'ct' : 'co') + g.c);
+        const res = catchIt(prof, e.sp.id, e.sp, { lv: e.lv });
         own = { n: g.c, isNew: res.isNew, shiny: res.shiny };
         save();
       }
-      if (q && S.cur === 1) {
-        if (S.ph === 'card' && saw !== q.n) { saw = q.n; if (!q.still) seen(prof, q.sp); }
-        if (((k === 'right' && !S.r?.caught) || (k === 'miss' && !q.pack))) { escaped(prof, q.sp); save(); }
-      }
+      // It got away: only from this trainer's own card, once.
+      if (q && S.cur === 1 && ((k === 'right' && !S.r.caught) || k === 'miss') && book.card(q.n)?.v != null && book.claim('e' + q.n)) { escaped(prof, book.card(q.n).sp); save(); }
       if (S.ph === 'over' && !G.fin) {
-        const mine = claim(S.id, 'over');
-        if (mine) { ended = true; session(prof, Date.now() - startedAt, S.best); }
-        const crate = mine ? finishFor(prof, H, S.fin.rec) : null;
+        // The record is for a game this trainer really played, and a crate for one played to the end.
+        const mine = book.turns() > 0 && book.claim('over'), L = CATCH_LENGTHS[S.len];
+        if (mine) { ended = true; session(prof, Date.now() - startedAt, bestRun()); }
+        const crate = mine ? finishFor(prof, H, S.fin.rec, book.right() > 0 && book.turns() >= (L.cards * L.turns) / 2) : null;
         G.fin = { crate, was: before?.pts || 0, record: !before || S.pts > (before.pts || 0), xp, lvWas };
         save();
         R.forget();
       }
-    } else if (['check', 'won', 'lost'].includes(S.ph) && S.fin) {
-      if (claim(S.id, `gym${S.fin.rec.gy}${S.ph === 'check' ? '' : S.ph}`)) { recordGame(prof, H, S.fin.rec); save(); }
+    } else if (S.fin) {
+      if (book.right() > 0 && book.claim(`g${S.fin.rec.gy}${S.ph}`)) { recordGame(prof, H, S.fin.rec); noted = true; save(); }
       if (S.ph !== 'check') { G.stop(); R.forget(); }
     }
+    // A card that was answered before the app closed: say the same answer again.
+    if (S.ph === 'card' && q && !S.a[1] && sent !== q.n && book.card(q.n)?.v != null) { sent = q.n; say(q.n); }
   }
-  H.id = R.host.who || 'far0';
   R.game?.end();
   const offStep = R.on('step', (k) => { take(k); show(k); });
   G.end = offStep;

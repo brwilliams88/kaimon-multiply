@@ -9,6 +9,7 @@ const clock = makeClock();
 setStage({ clock });
 const D = await import('../js/core/duo.js');
 const P = await import('../js/core/duoPlay.js');
+const Gate = await import('../js/core/duoGate.js');
 const C = await import('../js/core/coop.js');
 const S = await import('../js/core/store.js');
 const { catchGame, BACKUP_POWER } = await import('../js/core/catchGame.js');
@@ -16,28 +17,8 @@ const { rushGame, strikePower } = await import('../js/core/rushGame.js');
 const { cardFor } = await import('../js/core/facts.js');
 const { VERSION } = await import('../js/data/changelog.js');
 const { trainer } = await import('./fixtures/coop-play.mjs');
+const { relay } = await import('./fixtures/relay.mjs');
 
-// ---------- a pipe that acts like the relay ----------
-function relay() {
-  const rooms = new Map();
-  const R = { sent: [], lose: () => false, down: new Set() };
-  R.open = ({ room, me, onMsg, onState, onPeers }) => {
-    const all = rooms.get(room) || rooms.set(room, new Set()).get(room);
-    const x = { me, onMsg, up: false, dead: false };
-    const seen = () => { const ids = [...all].filter((y) => y.up).map((y) => y.me); for (const y of all) if (y.up) y.onPeers(ids.filter((i) => i !== y.me)); };
-    x.onPeers = onPeers;
-    x.go = (up) => { if (x.dead || x.up === up) return; x.up = up; onState(up ? 'on' : 'retry'); seen(); if (up) while (x.wait.length) x.put(x.wait.shift()); };
-    x.wait = [];
-    x.put = (m) => { const s = JSON.stringify(m); R.sent.push([room, m.t, s.length, m]); if (R.lose(m)) return; for (const y of [...all]) if (y !== x) setTimeout(() => { if (y.up && !y.dead) y.onMsg(JSON.parse(s)); }, 40); };
-    all.add(x);
-    setTimeout(() => x.go(true), 30);
-    x.link = { send: (m) => (x.up ? x.put(m) : x.wait.push(m)), kick() { x.go(true); }, close() { x.dead = true; x.up = false; all.delete(x); seen(); } };
-    (R.ends || (R.ends = [])).push(x);
-    return x.link;
-  };
-  R.end = (id) => R.ends.findLast((e) => e.me === id);
-  return R;
-}
 let no = 0;
 function pair({ g = 'catch', land = 'mul', len = 'quick', seed = 3, reach = 0.5 } = {}) {
   no++; Math.random = seeded(seed);
@@ -60,6 +41,7 @@ function bot(G, prof, { miss = () => false, back = () => true, half = () => true
     const right = () => cardFor(s.q.f).answer;
     const reply = (v, ms) => { log.answers.push([s.q.f, v === right()]); G.act('answer', { v: String(v), ms }); };
     if (s.ph === 'intro') { if (s.g === 'rush') later(900, () => G.S.ph === 'intro' && G.act('ready')); else if (host) later(900, () => G.act('start')); return; }
+    if (s.ph === 'card') G.shown(); // the screen does this as it draws the card
     if (s.ph === 'card' && !s.a[G.me] && log.at !== c) {
       log.at = c;
       const wrong = G.mine(cur) ? miss(c) : s.q.dbl ? !half(c) : false;
@@ -91,7 +73,8 @@ async function begin(x, botsA = {}, botsB = {}) {
 }
 async function until(fn, ms = 600000) { for (let t = 0; t < ms; t += 250) { if (fn()) return; await clock.run(250); } assert.fail('never got there'); }
 const kinds = (p) => p.outbox.reduce((o, e) => { o[e.k] = (o[e.k] || 0) + 1; return o; }, {});
-const mirror = (x) => assert.deepEqual(D.pack(x.F.S), D.pack(x.H.S), 'the friend sees the host’s game');
+// The friend's copy is built from checked fields, so it is compared as the gate reads it.
+const mirror = (x) => assert.deepEqual(D.pack(x.F.S), D.pack(Gate.readState(D.pack(x.H.S))), 'the friend sees the host’s game');
 const done = (x) => { x.H.close(); x.F.close(); };
 
 // ---------- codes ----------
@@ -114,9 +97,9 @@ test('codes: six letters with no look-alikes, typed any way a kid types them', (
 });
 
 test('a name or a look from another device is made safe to show', () => {
-  assert.equal(D.cleanFriend('  Max\u202e<b>  '), 'Maxb');
-  assert.equal(D.cleanFriend('x'.repeat(99)).length, 16);
-  assert.equal(D.cleanFriend(null), 'Friend');
+  assert.equal(Gate.cleanFriend('  Max\u202e<b>  '), 'Maxb');
+  assert.equal(Gate.cleanFriend('x'.repeat(99)).length, 16);
+  assert.equal(Gate.cleanFriend(null), 'Friend');
   assert.equal(P.farTeam([{ s: 'nobody', lv: 5 }]), null);
   assert.notEqual(D.farId('p123'), 'p123');
 });
@@ -158,7 +141,7 @@ test('a wrong code, an old code and another version each say so', async () => {
   let told = 0; x.H.on('update', () => told++);
   const { onMsg } = x.net.end(x.H.id);
   await clock.run(100);
-  onMsg({ t: 'hi', f: 'fOLD', p: D.PROTO, ver: '0.0.1', n: 'Old' });
+  onMsg({ t: 'hi', f: 'fABCDEFGH', p: D.PROTO, ver: '0.0.1', n: 'Old' });
   assert.equal(told, 1);
   assert.equal(x.H.friend, null);
   assert.deepEqual(x.net.sent.at(-1).slice(1, 2), ['no']);

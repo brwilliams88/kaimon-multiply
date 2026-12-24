@@ -26,6 +26,7 @@ export const WHY = {
   old: ['That code is too old', 'Codes last 10 minutes. Ask your friend for a new one.'],
   full: ['That game is full', 'Two players are in it already. Start one of your own!'],
   ver: ['Time to update', 'Update Kaimon on both devices to play together. Close the app and open it again.'],
+  bad: ['Something went wrong', 'Ask your friend to make a new code.'],
   net: ['Can’t reach the internet', 'Check your Wi-Fi and try again.'],
 };
 // The message that goes with a code. Only the game's own words.
@@ -172,6 +173,7 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
     why = null;
     const R = room = joinRoom({ code: typed, name: p.name, look: charLook(p.look), who: farId(p.id), team: sendTeam(p), cleanLook: charLook });
     R.on('change', () => {
+      if (step === 'game') return; // the game's own screen says what happened (duoStage.js)
       if (R.status === 'no') { why = R.why; if (room === R) leave(); typed = why === 'net' || why === 'ver' ? typed.slice(0, -1) : ''; if (root.isConnected) { sfx.wrong(); step = 'join'; drawJoin(); } return; }
       if (root.isConnected && step !== 'game') drawIn();
     });

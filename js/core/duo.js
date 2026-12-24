@@ -10,11 +10,14 @@
 //   host to friend   ok (come in), no (why not), st (a step: what changed), full (everything), got
 //   both ways        cheer (one of four pictures), ping, away, bye
 // There is no text to type in any of them. Names are the trainer names of the game.
+//
+// Nothing from the other device is trusted. Every message passes duoGate.js first, and what
+// a trainer earns is decided on their own device (duoPlay.js).
 import { IS_PREVIEW } from './env.js';
 import { openLink } from './link.js';
 import { VERSION } from '../data/changelog.js';
 import { APP_URL } from './urls.js';
-import { byId } from '../data/creatures.js';
+import { readMsg, readState, stepFits, cleanFriend, bucket } from './duoGate.js';
 
 export const PROTO = 1; // goes up when a message changes, together with the game's version
 export const CODE_MS = 10 * 60 * 1000;
@@ -70,24 +73,16 @@ export function setDuoOn(on) { try { if (on) localStorage.removeItem(OFF); else 
 // for that room only, so no id follows a kid from game to game.
 const BACK = 'kaimon.duo.back';
 const BACK_MS = 60 * 60 * 1000;
-export function wayBack() { try { const x = JSON.parse(localStorage.getItem(BACK) || 'null'); return x && Date.now() - x.at < BACK_MS ? x : null; } catch { return null; } }
+export function wayBack() { try { const x = JSON.parse(localStorage.getItem(BACK) || 'null'); return x && Date.now() - x.at < BACK_MS && cleanCode(x.code) === x.code ? { ...x, n: cleanFriend(x.n) } : null; } catch { return null; } }
 const keepBack = (x) => { try { if (x) localStorage.setItem(BACK, JSON.stringify(x)); else localStorage.removeItem(BACK); } catch { /* private mode */ } };
 const newId = (p) => p + makeCode() + makeCode().slice(0, 2);
 // A trainer in the other kid's Team Records: always the same for the same trainer, and
 // not the id their progress is saved under.
 export function farId(id) { let h = 0x811c9dc5; for (const c of 'kaimon:' + id) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return 'far' + h.toString(36); }
 
-// ---------- names and numbers from another device ----------
-export const cleanFriend = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Friend';
-
-const cleanWho = (x) => (/^far\w{1,12}$/.test(x) ? x : 'far0');
-
 // ---------- a game as it travels ----------
 // S from catchGame.js or rushGame.js as plain data (a Kaimon by its id, '*' for its Mega form).
 export const pack = (S) => JSON.parse(JSON.stringify(S, (k, v) => (k === 'species' ? v && v.id + (v.megaForm ? '*' : '') : k === 'key' ? undefined : v)));
-export const unpackSpecies = (t) => { const s = byId(String(t).replace('*', '')); return s && String(t).endsWith('*') && s.mega ? { ...s, name: s.mega.name, megaForm: true } : s; };
-const unpack = (x) => (Array.isArray(x) ? x.map(unpack) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'species' ? unpackSpecies(v) : unpack(v)])) : x);
-export { unpack };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // Only what changed. A Gym Rush run is big and changes a little at a time, so it is looked into.
 export function diff(a, b) {
@@ -98,9 +93,15 @@ export function diff(a, b) {
   }
   return d;
 }
+// The same changes put into the last game, as plain data. Only fields a game already has
+// can change, and the whole of it is checked again after (duoGate.js readState).
 export function patch(S, d) {
-  for (const [k, v] of Object.entries(d)) { if (k === 'run' && S.run) Object.assign(S.run, unpack(v)); else S[k] = unpack(v); }
-  return S;
+  const out = { ...S };
+  for (const k of Object.keys(S)) {
+    if (!Object.hasOwn(d, k)) continue;
+    if (k === 'run' && S.run && d.run && typeof d.run === 'object') { out.run = { ...S.run }; for (const i of Object.keys(S.run)) if (Object.hasOwn(d.run, i)) out.run[i] = d.run[i]; } else out[k] = d[k];
+  }
+  return out;
 }
 
 // ---------- cheers ----------
@@ -120,16 +121,22 @@ function room({ code, me, role, open }) {
     off() { for (const k of Object.keys(fns)) fns[k].clear(); },
     tell(ev, ...a) { for (const fn of [...(fns[ev] || [])]) fn(...a); },
   };
+  let mayTake = bucket();
   let link = null, sentAt = 0, heardAt = 0, cheerAt = -Infinity, cheeredAt = -Infinity, hidden = false;
   R.heard = () => { heardAt = Date.now(); R.setPeer('on'); };
   R.setPeer = (s) => { if (R.peer === s || (R.peer === 'gone' && s === 'away')) return; R.peer = s; R.peerAt = Date.now(); R.tell('peer', s); };
   R.send = (t, d = {}) => { sentAt = Date.now(); link?.send({ t, f: me, ...d }); };
   R.connect = (c = R.code) => {
     link?.close();
+    mayTake = bucket();
     R.code = c;
     link = open({
       room: roomFor(c), me,
-      onMsg: (m) => { if (!R.over && m.f !== me && (!m.to || m.to === me)) R.take(m); },
+      onMsg: (raw) => {
+        if (R.over || !mayTake()) return;
+        const m = readMsg(raw, role === 'host' ? 'friend' : 'host');
+        if (m) { if (m.f !== me && (!m.to || m.to === me)) R.take(m); } else R.odd?.(raw);
+      },
       onState: (s) => { if (R.over) return; const was = R.line; R.line = s; if (s === 'on') R.online?.(was); R.tell('line', s); },
       onPeers: (ids) => { if (!R.over) R.here?.(ids); },
     });
@@ -151,7 +158,7 @@ function room({ code, me, role, open }) {
     if (m.t === 'bye') { R.setPeer('gone'); return true; }
     R.heard();
     if (m.t !== 'cheer') return m.t === 'ping' && !R.pinged?.(m);
-    if (CHEERS.some((c) => c.id === m.id) && Date.now() - cheeredAt > CHEER_MS / 2) { cheeredAt = Date.now(); R.tell('cheer', m.id); }
+    if (Date.now() - cheeredAt > CHEER_MS / 2) { cheeredAt = Date.now(); R.tell('cheer', m.id); }
     return true;
   };
   // The app went to the back (hidden) or came forward again.
@@ -181,6 +188,7 @@ export function hostRoom({ name, look, who = 'far0', pick, open = openLink, clea
     if (m.t === 'sync') full();
     else if (m.t === 'in') {
       if (done.has(m.x)) return R.send('got', { to: R.friend.id, x: m.x });
+      if (done.size > 5000) done.clear();
       done.add(m.x);
       R.x = m.x;
       const before = v;
@@ -194,7 +202,7 @@ export function hostRoom({ name, look, who = 'far0', pick, open = openLink, clea
     if (R.friend && R.friend.id !== m.f) return no('full');
     if (!R.friend) {
       if (R.status !== 'open') return no('old');
-      R.friend = { id: m.f, n: cleanFriend(m.n), look: cleanLook(m.look), who: cleanWho(m.who), team: m.team };
+      R.friend = { id: m.f, n: m.n, look: cleanLook(m.look), who: m.who, team: m.team };
       R.status = 'in';
     } else if (m.team) R.friend.team = m.team;
     R.heard();
@@ -217,7 +225,7 @@ export function hostRoom({ name, look, who = 'far0', pick, open = openLink, clea
 export function joinRoom({ code, name, look, who, team = null, open = openLink, cleanLook = (x) => x }) {
   const back = wayBack();
   const R = room({ code, me: back?.code === code ? back.id : newId('f'), role: 'friend', open });
-  let v = -1, x = 0, asked = 0, hostId = null;
+  let v = -1, x = 0, asked = 0, hostId = null, wire = null, last = null, beganAt = -Infinity;
   const x0 = Date.now().toString(36);
   const waiting = new Map(); // taps the host has not heard yet
   Object.assign(R, { status: 'look', why: null, host: null, pick: null, S: null });
@@ -227,14 +235,38 @@ export function joinRoom({ code, name, look, who, team = null, open = openLink, 
   let findOn = 0;
   R.online = () => { hi(); if (!findOn && R.status === 'look') findOn = setTimeout(() => { if (R.status === 'look') stop('none'); }, FIND_MS); };
   const heard = (id) => { for (const k of [...waiting.keys()]) if (k === id) waiting.delete(k); };
+  // The host sent something no real game sends. Stop here, and say so.
+  const broken = () => { stop('bad'); R.setPeer('gone'); };
+  // Not a real message at all: only the host's own ones end the game, anything else is ignored.
+  R.odd = (raw) => { if (hostId && raw?.f === hostId && ['full', 'st'].includes(raw.t)) broken(); };
+  // The game as the host says it is now: put together, checked whole, and only then used.
+  function accept(next) {
+    const S = readState(next);
+    if (!S) { broken(); return false; }
+    // Within one game cards only go forward, and a card never changes once it is dealt.
+    if (R.S && S.play === R.S.play) {
+      const q = S.q, was = last;
+      if (S.id !== R.S.id || S.g !== R.S.g || S.land !== R.S.land || S.len !== R.S.len) { broken(); return false; }
+      if (q && was && (q.n < was.n || (q.n === was.n && JSON.stringify(q) !== was.j))) { broken(); return false; }
+    }
+    if (S.q) last = { n: S.q.n, j: JSON.stringify(S.q) };
+    wire = next;
+    // The screens hold on to R.S, so it changes in place.
+    if (R.S && S.play === R.S.play) { const run = R.S.run; for (const k of Object.keys(S)) if (k !== 'run') R.S[k] = S[k]; if (run) Object.assign(run, S.run); } else R.S = S;
+    return true;
+  }
   R.take = (m) => {
     if (R.status === 'no') return;
-    if (m.t === 'no') return stop(['ver', 'full', 'old'].includes(m.why) ? m.why : 'none');
+    if (m.t === 'no') return R.status === 'look' ? stop(m.why) : undefined;
     if (m.t === 'ok') {
-      hostId = m.f; clearTimeout(find); clearTimeout(findOn);
-      R.host = { n: cleanFriend(m.n), look: cleanLook(m.look), who: cleanWho(m.who) }; R.pick = m.pick;
+      if (hostId && m.f !== hostId) return;
+      if (!hostId) {
+        hostId = m.f; clearTimeout(find); clearTimeout(findOn);
+        R.host = { n: m.n, look: cleanLook(m.look), who: m.who };
+        keepBack({ code: R.code, id: R.id, at: Date.now(), n: R.host.n });
+      }
+      R.pick = m.pick;
       if (R.status === 'look') R.status = 'in';
-      keepBack({ code: R.code, id: R.id, at: Date.now(), n: R.host.n });
       R.heard(); R.tell('change');
       return;
     }
@@ -242,15 +274,22 @@ export function joinRoom({ code, name, look, who, team = null, open = openLink, 
     if (m.t === 'got') return heard(m.x);
     if (m.t === 'full') {
       heard(m.x);
-      const fresh = !R.S || R.S.id !== m.S.id, moved = fresh || m.v !== v;
-      v = m.v; R.S = unpack(m.S);
+      const fresh = !R.S || R.S.play !== m.S.play, moved = fresh || m.v !== v;
+      // A new game only starts when there is none, or when the last one is over.
+      if (fresh && R.S && (!['over', 'won', 'lost'].includes(R.S.ph) || Date.now() - beganAt < 2000)) return;
+      if (fresh) last = null;
+      if (!accept(m.S)) return;
+      v = m.v;
       R.status = 'play';
-      if (fresh) R.tell('begin'); else if (moved) R.tell('step', 'full');
+      if (fresh) { beganAt = Date.now(); R.tell('begin'); } else if (moved) R.tell('step', 'full');
     } else if (m.t === 'st') {
       if (m.v <= v) return heard(m.x);
       if (!R.S || m.v !== v + 1) return sync();
       heard(m.x);
-      v = m.v; patch(R.S, m.d);
+      const next = patch(wire, m.d);
+      if (next.play !== wire.play || !accept(next)) return;
+      if (!stepFits(m.k, R.S)) return broken();
+      v = m.v;
       R.tell('step', m.k);
     }
   };

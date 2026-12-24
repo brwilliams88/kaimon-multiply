@@ -73,6 +73,7 @@ class El {
   get attributes() { return Object.entries(this.attrs).map(([name, value]) => ({ name, value })); }
   appendChild(n) { n.remove?.(); n.parentNode = this; this.kids.push(n); return n; }
   append(...a) { a.forEach((x) => this.appendChild(x)); }
+  after(n) { const p = this.parentNode; n.remove?.(); n.parentNode = p; p.kids.splice(p.kids.indexOf(this) + 1, 0, n); }
   prepend(n) { n.remove?.(); n.parentNode = this; this.kids.unshift(n); }
   remove() { const p = this.parentNode; if (p) { p.kids = p.kids.filter((k) => k !== this); this.parentNode = null; } }
   replaceWith(n) { const p = this.parentNode; if (p) { n.parentNode = p; p.kids = p.kids.map((k) => (k === this ? n : k)); this.parentNode = null; } }

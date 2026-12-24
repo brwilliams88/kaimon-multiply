@@ -5,7 +5,7 @@ import { berryImg, trainerFace, uiSrc } from '../core/assets.js';
 import { cardFor } from '../core/facts.js';
 import { coopName, sharePrize } from '../core/coop.js';
 import { faceOf } from './coop.js';
-import { esc } from './dom.js';
+import { esc, num } from './dom.js';
 
 // The name as a logo. Times Two is a picture; Share Two is drawn here with the ÷ sign.
 export const coopLogo = (land) => (land === 'div'
@@ -22,8 +22,8 @@ export function shareHello(land) {
 
 // The prize, dealt out one berry each in turn. Only words and pictures: nothing to tap.
 export function prizeHTML(A, B, land) {
-  if (land !== 'div' || !(A.right + B.right)) return ''; // a prize always comes from answering
-  const z = sharePrize(A.right + B.right, A.answered + B.answered), card = cardFor(z.fact);
+  if (land !== 'div' || !(num(A.right) + num(B.right))) return ''; // a prize always comes from answering
+  const z = sharePrize(num(A.right) + num(B.right), num(A.answered) + num(B.answered)), card = cardFor(z.fact);
   const pile = (pl, side) => `<div class="st-half">${faceOf(pl.look, side + ' sm')}<b class="st-name">${esc(pl.n)}</b><span class="st-berries">${Array.from({ length: z.each }, (_, i) => `<i style="--i:${i * 2 + (side === 'r' ? 1 : 0)}">${berryImg()}</i>`).join('')}</span></div>`;
   return `<section class="res-card st-prize" aria-label="${z.berries} berries, 2 trainers. ${z.each} each.">
     <div class="st-eq" style="${eqFit(card, { done: true })}">${eqHTML(card, { done: true })}</div>

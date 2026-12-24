@@ -6,6 +6,10 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// A number for the screen: always a number, whatever it was before (a saved record or a
+// message from another device could hold anything).
+export const num = (x) => { const n = typeof x === 'number' || typeof x === 'string' ? Number(x) : 0; return Number.isFinite(n) ? n : 0; };
+
 // Plain text for the screen: safe, and with every ÷ drawn (a typed one reads as a plus, see
 // equation.js). Use it for any text that can name a Dividia region or a ÷ fact. The span
 // keeps the words and the sign in one piece inside a button that spaces out its parts.
