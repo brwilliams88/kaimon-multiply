@@ -82,11 +82,11 @@ function doGet(e) {
     var pend = props_().getProperty('t:' + q.t);
     var who = pend ? JSON.parse(pend) : null;
     return page_(who
-      ? { title: 'Say yes to weekly reports', body: 'Get a short email each Sunday morning about how <b>' + esc_(who.tr) + '</b> is doing with times tables and division in Kaimon Math.', button: 'Yes, send me reports', call: 'confirmYes', arg: q.t, done: 'You\u2019re all set. The first report comes next Sunday morning.' }
+      ? { title: 'Say yes to weekly reports', body: 'Get a short email each Sunday morning about how <b>' + esc_(who.tr) + '</b> is doing with multiplying and dividing in Kaimon Math. It only comes for weeks with play.', button: 'Yes, send me reports', call: 'confirmYes', arg: q.t, done: 'You\u2019re all set. Reports come on Sunday mornings, after a week with play.' }
       : { title: 'This link has run out', body: 'Ask the grown-up who added you to tap Resend in Kaimon\u2019s Grown-ups area.' });
   }
   if (q.a === 'stop' && q.e && q.p && q.s) {
-    return page_({ title: 'Stop weekly reports?', body: 'You won\u2019t get Kaimon Math weekly reports for this trainer anymore. Saved progress stays saved.', button: 'Stop the weekly report', call: 'stopReports', arg: [q.e, q.p, q.s].join('\n'), done: 'Done. No more weekly reports will come for this trainer.' });
+    return page_({ title: 'Stop weekly reports?', body: 'You won\u2019t get Kaimon Math weekly reports for this trainer anymore. Backed up progress stays backed up.', button: 'Stop the weekly report', call: 'stopReports', arg: [q.e, q.p, q.s].join('\n'), done: 'Done. No more weekly reports will come for this trainer.' });
   }
   return page_({ title: 'Kaimon Math', body: 'Times tables and division practice with Kaimon. <a href="' + APP_URL + '">Open the game</a>.' });
 }
@@ -358,6 +358,8 @@ function report_(b) {
   var week = String(b.week || '');
   if (!validPid_(pid) || !validDevice_(device) || !/^\d{4}-\d{2}-\d{2}$/.test(week)) return { ok: false, error: 'bad-request' };
   var d = cleanReport_(b.report, cleanName_(b.trainer), week);
+  // Nothing was played: nothing to send. Not marked as sent, in case another family device has the play.
+  if (!test && !d.cards) return { ok: true, sent: 0, empty: true };
   var img = cleanImage_(b.image);
   var plan = locked_(function (P) {
     tidy_(P);
@@ -550,6 +552,68 @@ function cleanReport_(r, trainer, week) {
     change: { minutes: intOrNull_(ch.minutes, 10080, -10080), cards: intOrNull_(ch.cards, 100000, -100000), accuracy: intOrNull_(ch.accuracy, 100, -100) },
     insights: cleanInsights_(r.insights),
     division: cleanDivision_(r.division),
+    brief: cleanBrief_(r.brief),
+  };
+}
+// The 30-second read (r.brief in js/core/report.js): both lands, what is getting stronger,
+// what to work on next and the trend. Kind keys, table keys, fact ids and whole numbers
+// only. A game from before 2.0 doesn't send it: null, and the older cards are used.
+function anyFact_(f) { return field_(f, 'f') || field_(f, 'df'); }
+function anyTable_(t) { return field_(t, 'd') || field_(t, [1, 10]); }
+function cleanBrief_(x) {
+  if (!x || typeof x !== 'object') return null;
+  var arr = function (a, n) { return Array.isArray(a) ? a.slice(0, n) : []; };
+  var one = function (o) { return o && typeof o === 'object' ? o : {}; };
+  var land = function (l) { return l === 'mul' || l === 'div'; };
+  var up = one(x.up), tw = one(x.twin), tip = cleanTip_(x.tip, isDiv_(one(x.tip).t)), cheer = cleanTip_(x.cheer, isDiv_(one(x.cheer).t));
+  var lands = arr(x.lands, 2).map(one).filter(function (l) { return land(l.land); }).map(function (l) {
+    var c = int_(l.cards, 100000), ok = Math.min(int_(l.right, 100000), c);
+    return { land: l.land, cards: c, right: ok, accuracy: c ? Math.round((ok / c) * 100) : null, minutes: int_(l.minutes, 10080), prev: intOrNull_(l.prev, 100) };
+  }).filter(function (l) { return l.cards; });
+  if (!lands.length) return null;
+  var twin = field_(tw.f, 'df') && field_(tw.knows, 'f') ? { f: tw.f, knows: tw.knows, more: int_(tw.more, 99) } : null;
+  if (twin && fact_(twin.knows).ans !== fact_(twin.f).a) twin = null;
+  var facts = arr(up.facts, 3).map(one).filter(function (y) { return anyFact_(y.f) && field_(y.lv, [2, 5]); }).map(function (y) { return { f: y.f, lv: y.lv }; });
+  var trend = arr(x.trend, 4).map(one).filter(function (y) { return /^\d{4}-\d{2}-\d{2}$/.test(y.week); }).map(function (y) {
+    return { week: y.week, minutes: int_(y.minutes, 10080), cards: int_(y.cards, 100000), accuracy: intOrNull_(y.accuracy, 100), days: int_(y.days, 7) };
+  });
+  return {
+    lands: lands,
+    up: { n: Math.max(facts.length, int_(up.n, 200)), facts: facts, tables: arr(up.tables, 3).map(one).filter(function (y) { return anyTable_(y.t) && field_(y.n, [1, 10]); }).map(function (y) { return { t: y.t, n: y.n }; }) },
+    heart: arr(x.heart, 2).map(one).filter(function (y) { return land(y.land); }).map(function (y) { var n = int_(y.n, 100); return { land: y.land, n: n, prev: Math.min(n, int_(y.prev, 100)) }; }),
+    cheer: cheer && cheer.k === 'table-up' ? cheer : null,
+    twin: twin,
+    tricky: arr(x.tricky, 3).map(one).filter(function (y) { return anyFact_(y.f); }).map(function (y) { return { f: y.f, n: int_(y.n, 999, 1) }; }),
+    tip: tip && TIP_SPEC[tip.k].cheer !== true ? tip : { k: 'keep' },
+    trend: trend.filter(function (y) { return y.cards; }).length >= 3 ? trend : [],
+  };
+}
+// Same words as twinText() in js/core/insights.js.
+function twinText_(t) {
+  var x = fact_(t.f);
+  return {
+    title: 'Knows ' + fx_(t.knows) + ', not yet ' + fx_(t.f),
+    why: 'They are the same fact, turned around.' + (t.more ? ' ' + t.more + ' more division fact' + (t.more === 1 ? ' is' : 's are') + ' like this.' : ''),
+    act: 'Ask: ' + x.b + ' times what makes ' + x.a + '? It\u2019s ' + x.ans + ', so ' + fx_(t.f) + ' = ' + x.ans + '.',
+  };
+}
+// Same words as briefWords() in js/core/report.js.
+var LAND_WORD = { mul: 'Multiplying', div: 'Dividing' };
+function briefWords_(b) {
+  var stronger = [], more = b.up.n - b.up.facts.length;
+  if (b.up.n) stronger.push(b.up.n + ' fact' + (b.up.n === 1 ? '' : 's') + ' moved up a level: ' + b.up.tables.map(function (x) { return x.n + ' in the ' + tag_(x.t); }).join(', ') + '.');
+  if (b.up.facts.length) stronger.push(b.up.facts.map(function (x) { return fx_(x.f) + ' is now ' + LEVEL_WORDS[x.lv]; }).join(', ') + (more > 0 ? ', and ' + more + ' more.' : '.'));
+  if (b.cheer) stronger.push('The ' + tag_(b.cheer.t) + ' went from ' + b.cheer.prev + '% to ' + b.cheer.pct + '% right.');
+  var f = b.tricky.length ? b.tricky[0].f : null;
+  return {
+    lands: b.lands.map(function (x) { return { land: x.land, label: LAND_WORD[x.land], cards: x.cards, minutes: x.minutes, accuracy: x.accuracy, prev: x.prev, text: x.cards + (x.cards === 1 ? ' card, ' : ' cards, ') + x.minutes + ' min, ' + x.accuracy + '% right' }; }),
+    stronger: stronger,
+    heart: b.heart.map(function (h) { return { land: h.land, label: LAND_WORD[h.land], n: h.n, more: h.n - h.prev, text: h.n + ' of 100 ' + (h.land === 'div' ? 'division' : 'times table') + ' facts known by heart' + (h.n > h.prev ? ' (+' + (h.n - h.prev) + ' this week)' : '') }; }),
+    twin: b.twin ? twinText_(b.twin) : null,
+    tricky: b.tricky.map(function (x) { return fxa_(x.f); }),
+    tip: tipText_(b.tip, 'week'),
+    trick: !b.twin && f && b.tip.k !== 'tricky' ? 'A trick for ' + fx_(f) + ': ' + trickOf_(f) : '',
+    trend: b.trend.map(function (x, i) { return { label: weekLabel_(x.week).split(' to ')[0], now: i === b.trend.length - 1, minutes: x.minutes, cards: x.cards, accuracy: x.accuracy, days: x.days }; }),
   };
 }
 // The week's division, or null when there was none.
@@ -861,6 +925,70 @@ function insightsHTML_(ins, img, name) {
   return out;
 }
 
+// ---- the 2.0 cards, from d.brief
+// A chip like "+6 this week" (green) or "-4" (soft).
+function chip_(s, good) { return '<span style="display:inline-block;padding:0 9px;border-radius:99px;background:' + (good ? '#DDF3E0' : '#EEF2F8') + ';color:' + (good ? '#1E5E28' : INK2) + ';font-size:14px;font-weight:700;line-height:21px;white-space:nowrap;">' + s + '</span>'; }
+// A fact never breaks over two lines.
+function facts_(html) { return signs_(html.replace(/\d+ [\u00d7\u00f7] \d+( = \d+)?/g, '<span style="white-space:nowrap;">$&</span>')); }
+function p_(html, top) { return '<div style="font-size:16px;line-height:23px;color:' + INK + ';padding-top:' + (top || 0) + 'px;">' + html + '</div>'; }
+// The land's sign in a tile: the \u00f7 is big, thin and in Arial, so it can't be taken for a plus.
+function signTile_(land) {
+  return '<div style="width:46px;height:46px;border:2px solid ' + INK + ';border-radius:14px;background:' + (land === 'div' ? '#DCEBFF' : '#DDF3E0') + ';text-align:center;font-family:Arial,sans-serif;font-size:34px;font-weight:400;line-height:44px;color:' + INK + ';">' + (land === 'div' ? '\u00f7' : '\u00d7') + '</div>';
+}
+// "22 more minutes than last week. Last week: 84% right."
+function vsLast_(d) {
+  if (!d.prev.cards) return '';
+  var m = d.change.minutes, out = [];
+  if (m) out.push(Math.abs(m) + (m > 0 ? ' more' : ' fewer') + ' minute' + (Math.abs(m) === 1 ? '' : 's') + ' than last week.');
+  if (d.change.accuracy) out.push('Last week: ' + d.prev.accuracy + '% right.');
+  return out.length ? '<div style="font-size:15px;line-height:21px;color:' + INK2 + ';">' + out.join(' ') + '</div>' : '';
+}
+function landsCard_(w) {
+  return card_('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' + w.lands.map(function (x, i) {
+    var line = i ? 'border-top:2px solid #EEF2F8;' : '', gap = 'padding:' + (i ? 12 : 0) + 'px 0 ' + (i < w.lands.length - 1 ? 12 : 0) + 'px 0;';
+    var ch = x.prev === null ? 0 : x.accuracy - x.prev;
+    return '<tr><td width="60" valign="middle" style="' + gap + line + '">' + signTile_(x.land) + '</td><td valign="middle" style="' + gap + line + 'font-family:' + FONT + ';color:' + INK + ';">'
+      + '<div style="font-size:18px;font-weight:700;line-height:23px;">' + x.label + (ch ? ' ' + chip_((ch > 0 ? 'up from ' : 'was ') + x.prev + '%', ch > 0) : '') + '</div>'
+      + '<div style="font-size:16px;line-height:22px;color:' + INK2 + ';"><b style="color:' + INK + ';">' + x.cards + '</b> card' + (x.cards === 1 ? '' : 's') + ' &middot; <b style="color:' + INK + ';">' + x.minutes + '</b> min &middot; <b style="color:' + INK + ';">' + x.accuracy + '%</b> right</div></td></tr>';
+  }).join('') + '</table>', { pad: '16px 20px' });
+}
+function strongerCard_(w, head) {
+  var out = h2_('Getting stronger');
+  if (head) out += '<div style="font-size:17px;font-weight:700;line-height:23px;padding-bottom:4px;">' + esc_(head) + '</div>';
+  w.stronger.forEach(function (s, i) { out += p_(facts_(esc_(s)), i ? 4 : 0); });
+  if (w.heart.length) out += '<div style="padding-top:10px;">' + w.heart.map(function (h) {
+    return '<div style="font-size:16px;line-height:25px;color:' + INK2 + ';"><b style="color:' + INK + ';">' + h.n + ' of 100</b> ' + (h.land === 'div' ? 'division' : 'times table') + ' facts by heart' + (h.more > 0 ? ' ' + chip_('+' + h.more + ' this week', true) : '') + '</div>';
+  }).join('') + '</div>';
+  return card_(out, { bg: '#F4FCF2', pad: '18px 22px' });
+}
+function nextCard_(b, w) {
+  var out = h2_('Work on next');
+  var row = function (x, first) {
+    return '<div style="' + (first ? '' : 'margin-top:12px;padding-top:12px;border-top:2px solid #EEF2F8;') + '"><div style="font-size:18px;font-weight:700;line-height:24px;">' + facts_(esc_(x.title)) + '</div>'
+      + '<div style="font-size:16px;line-height:22px;color:' + INK2 + ';padding-top:2px;">' + facts_(esc_(x.why)) + '</div>'
+      + '<div style="font-size:16px;line-height:22px;font-weight:600;color:#123F8C;padding-top:4px;">' + facts_(esc_(x.act)) + '</div></div>';
+  };
+  if (w.twin) out += '<div style="padding:12px 14px;background:#FFF6D6;border:2px solid #F2D27A;border-radius:16px;margin-bottom:12px;">' + row(w.twin, true) + '</div>';
+  if (w.tip && !(w.twin && b.tip.k === 'keep')) out += row(w.tip, true);
+  if (w.tricky.length) out += '<div style="padding-top:12px;font-size:0;line-height:0;">' + w.tricky.map(function (f) {
+    return '<span style="display:inline-block;margin:0 8px 8px 0;padding:3px 12px;border:2px solid ' + INK + ';border-radius:12px;background:#FFE9E2;font-family:' + FONT + ';font-size:17px;font-weight:600;line-height:26px;color:' + INK + ';white-space:nowrap;">' + facts_(esc_(f)) + '</span>';
+  }).join('') + '</div>';
+  if (w.trick) out += '<div style="font-size:16px;line-height:22px;color:' + INK2 + ';padding-top:4px;">' + facts_(esc_(w.trick)) + '</div>';
+  return card_(out, { pad: '18px 22px' });
+}
+// Four weeks in rows: a bar for the minutes, then how much was right and the days played.
+function trendCard_(w) {
+  var most = Math.max.apply(null, w.trend.map(function (x) { return x.minutes; }).concat([1]));
+  var td = 'font-family:' + FONT + ';font-size:15px;line-height:20px;padding:5px 0;color:';
+  return card_(h2_('Week by week') + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' + w.trend.map(function (x) {
+    var c = x.now ? INK : INK2, bold = x.now ? 'font-weight:700;' : '';
+    return '<tr><td style="' + td + c + ';' + bold + 'white-space:nowrap;padding-right:12px;">' + (x.now ? 'This week' : esc_(x.label)) + '</td>'
+      + (x.cards ? '<td width="100%" style="' + td + c + ';padding-right:12px;"><div style="width:' + Math.max(6, Math.round(x.minutes / most * 100)) + '%;height:14px;border:2px solid ' + INK + ';border-radius:99px;background:' + (x.now ? GRASS : '#B6DBFF') + ';font-size:0;line-height:0;">&nbsp;</div></td>'
+        + '<td align="right" style="' + td + c + ';' + bold + 'white-space:nowrap;">' + x.minutes + ' min &middot; ' + x.accuracy + '% &middot; ' + x.days + ' day' + (x.days === 1 ? '' : 's') + '</td>'
+        : '<td colspan="2" align="right" style="' + td + INK2 + ';">No play</td>') + '</tr>';
+  }).join('') + '</table>', { pad: '18px 22px 14px 22px' });
+}
+
 function renderReportEmail_(d, opt) {
   opt = opt || {};
   var base = opt.base || ASSET_BASE, app = opt.appUrl || APP_URL;
@@ -880,7 +1008,7 @@ function renderReportEmail_(d, opt) {
     + '<div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#2D7FF9;line-height:18px;">' + (opt.test ? 'Test report' + (d.partial ? ' &middot; this week so far' : '') : 'Weekly report') + '</div>'
     + '<div style="font-size:30px;font-weight:700;line-height:36px;margin:2px 0;">' + esc_(possessive_(d.trainer)) + ' week</div>'
     + '<div style="font-size:17px;line-height:22px;color:' + INK2 + ';">' + esc_(d.label) + '</div>'
-    + (empty ? '' : '<div style="font-size:16px;line-height:22px;color:' + INK + ';padding-top:6px;"><span style="white-space:nowrap;"><b>' + d.cards + '</b> ' + (d.cards === 1 ? 'card' : 'cards') + ' &middot;</span> <span style="white-space:nowrap;"><b>' + (d.accuracy === null ? 0 : d.accuracy) + '%</b> right &middot;</span> <span style="white-space:nowrap;"><b>' + d.daysPlayed + '</b> of 7 days</span></div>')
+    + (empty ? '' : '<div style="font-size:16px;line-height:22px;color:' + INK + ';padding-top:6px;"><span style="white-space:nowrap;"><b>' + d.cards + '</b> ' + (d.cards === 1 ? 'card' : 'cards') + ' &middot;</span> <span style="white-space:nowrap;"><b>' + (d.accuracy === null ? 0 : d.accuracy) + '%</b> right &middot;</span> <span style="white-space:nowrap;"><b>' + d.daysPlayed + '</b> of 7 days</span></div>' + vsLast_(d))
     + '</td></tr></table></td></tr></table></td></tr>');
 
   if (empty) {
@@ -900,15 +1028,23 @@ function renderReportEmail_(d, opt) {
     }).join('');
     rows.push(card_(h2_('Minutes each day') + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + dots + '</tr></table>', { pad: '18px 16px 16px 16px' }));
 
-    // What to practice next (built here from checked insight data)
-    var next = allTips_(d);
+    var w = d.brief ? briefWords_(d.brief) : null;
+    if (w) {
+      if (d.division) rows.push(landsCard_(w));
+      rows.push(strongerCard_(w, d.insights && headLine_(d.insights.head, d.insights.period)));
+      rows.push(nextCard_(d.brief, w));
+      if (w.trend.length) rows.push(trendCard_(w));
+      if (d.insights && d.insights.talk) rows.push(card_(talkHTML_(d.insights.talk, d.trainer, img, false), { pad: '18px 22px' }));
+    }
+    // What to practice next, from a game before 2.0 (built here from checked insight data)
+    var next = w ? null : allTips_(d);
     if (next && (next.tips.length || next.talk)) rows.push(card_(insightsHTML_(next, img, d.trainer), { pad: '20px 22px 18px 22px' }));
-    if (d.division) rows.push(card_(h2_('Division this week') + '<div style="font-size:16px;line-height:23px;color:' + INK2 + ';">' + esc_(divisionLine_(d.division)) + '</div>', { pad: '18px 22px 18px 22px' }));
+    if (d.division && !w) rows.push(card_(h2_('Division this week') + '<div style="font-size:16px;line-height:23px;color:' + INK2 + ';">' + esc_(divisionLine_(d.division)) + '</div>', { pad: '18px 22px 18px 22px' }));
 
     // Wins, compact: one row of small chips
     var wins = [];
     [['star', 'Star'], ['gold', 'Gold'], ['silver', 'Silver'], ['bronze', 'Bronze']].forEach(function (m) {
-      if (d.medals[m[0]]) wins.push([img('medal-' + m[0] + '.png'), d.medals[m[0]], 'new ' + m[1]]);
+      if (!w && d.medals[m[0]]) wins.push([img('medal-' + m[0] + '.png'), d.medals[m[0]], 'new ' + m[1]]);
     });
     if (d.caught) wins.push([img('ball.png'), d.caught, 'caught']);
     if (d.newEntries.length) wins.push([img('balls.png'), d.newEntries.length, 'new in the Kaidex']);
@@ -930,7 +1066,7 @@ function renderReportEmail_(d, opt) {
 
   // Footer
   rows.push('<tr><td align="center" style="padding:18px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';">'
-    + 'You get this because you saved ' + esc_(possessive_(d.trainer)) + ' progress with this email, or said yes when a grown-up added you.<br>'
+    + 'You get this because you backed up ' + esc_(possessive_(d.trainer)) + ' progress with this email, or said yes when a grown-up added you.<br>'
     + (opt.stopUrl ? '<a href="' + esc_(opt.stopUrl) + '" style="color:' + INK2 + ';">Stop ' + esc_(possessive_(d.trainer)) + ' weekly report</a> &middot; ' : '')
     + '<a href="' + app + '" style="color:' + INK2 + ';">brwilliams88.github.io/kaimon-multiply</a></td></tr>');
 
@@ -948,7 +1084,7 @@ function renderInviteEmail_(trainer, url, opt) {
     + '<tr><td style="padding:0;line-height:0;font-size:0;"><img src="' + base + 'header-invite.jpg" width="594" alt="Kaimon Math" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></td></tr>'
     + '<tr><td class="kp" style="padding:24px 26px 26px 26px;border-top:3px solid ' + INK + ';font-family:' + FONT + ';color:' + INK + ';">'
     + '<div style="font-size:26px;font-weight:700;line-height:32px;">Weekly reports for ' + name + '?</div>'
-    + '<div style="font-size:17px;line-height:25px;padding-top:10px;">A grown-up wants to email you <b>' + esc_(possessive_(trainer)) + '</b> math report from Kaimon Math each Sunday morning: minutes played, cards answered, tricky facts and new Kaimon.</div>'
+    + '<div style="font-size:17px;line-height:25px;padding-top:10px;">A grown-up wants to email you <b>' + esc_(possessive_(trainer)) + '</b> math report from Kaimon Math on Sunday mornings: what they practiced, what is getting stronger and what to work on next, in multiplying and dividing. It only comes for weeks with play.</div>'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin-top:20px;"><tr><td align="center" style="background:' + GRASS + ';border:3px solid ' + INK + ';border-radius:18px;box-shadow:0 4px 0 ' + INK + ';">'
     + '<a href="' + esc_(url) + '" style="display:inline-block;padding:13px 28px;font-family:' + FONT + ';font-size:18px;font-weight:700;color:#FFFFFF;text-decoration:none;">Yes, send me reports</a></td></tr></table>'
     + '<div style="font-size:15px;line-height:22px;color:' + INK2 + ';padding-top:18px;">Not expecting this? Just ignore it. Nothing else will come.</div>'
@@ -985,7 +1121,19 @@ function shell_(title, preheader, rows) {
 function reportText_(d) {
   var L = [possessive_(d.trainer) + ' weekly report: ' + d.label, ''];
   L.push('Minutes played: ' + d.minutes, 'Days played: ' + d.daysPlayed + ' of 7', 'Cards answered: ' + d.cards, 'Right: ' + (d.accuracy === null ? 0 : d.accuracy) + '%');
-  var next = allTips_(d);
+  var next = d.brief ? null : allTips_(d), w = d.brief ? briefWords_(d.brief) : null;
+  if (w) {
+    L.push('');
+    w.lands.forEach(function (x) { L.push(x.label + ': ' + x.text); });
+    L.push('', 'Getting stronger');
+    w.stronger.concat(w.heart.map(function (h) { return h.text + '.'; })).forEach(function (s) { L.push('  ' + s); });
+    L.push('', 'Work on next');
+    if (w.twin) L.push('  ' + w.twin.title + '. ' + w.twin.why + ' ' + w.twin.act);
+    if (w.tip && !(w.twin && d.brief.tip.k === 'keep')) L.push('  ' + w.tip.title + '. ' + w.tip.why + ' ' + w.tip.act);
+    if (w.tricky.length) L.push('  Tricky ones: ' + w.tricky.join(', '));
+    if (w.trick) L.push('  ' + w.trick);
+    if (w.trend.length) { L.push('', 'Week by week'); w.trend.forEach(function (x) { L.push('  ' + (x.now ? 'This week' : x.label) + ': ' + (x.cards ? x.minutes + ' min, ' + x.accuracy + '% right, ' + x.days + ' day' + (x.days === 1 ? '' : 's') : 'no play')); }); }
+  }
   if (next && next.tips.length) {
     L.push('', 'What to practice next:');
     if (next.heart) L.push('  ' + heartText_(next.heart, next.period));
@@ -993,7 +1141,7 @@ function reportText_(d) {
   }
   var tk = d.insights && talkText_(d.insights.talk, d.trainer);
   if (tk) L.push('', 'Talk about it (about 2 minutes): ' + tk.q, 'If they get stuck: ' + tk.a, TALK_TIP);
-  if (d.division) L.push('', 'Division this week: ' + divisionLine_(d.division));
+  if (d.division && !w) L.push('', 'Division this week: ' + divisionLine_(d.division));
   if (d.caught) L.push('', 'Kaimon caught: ' + d.caught);
   L.push('Kaidex: ' + d.dex.caught + ' of ' + d.dex.total, '', 'Play: ' + APP_URL);
   return L.join('\n');
@@ -1041,12 +1189,16 @@ function sendTestEmails() {
     battles: { played: 3, won: 2 }, bestStreak: 14, prev: { minutes: 52, cards: 130, accuracy: 84 }, change: { minutes: 22, cards: 54, accuracy: 5 },
     insights: { v: 1, period: 'week', head: { k: 'up', pct: 89, prev: 84 }, trend: { up: [8] },
       heart: { n: 42, prev: 36 }, tips: [{ k: 'misses', t: 7, n: 10, of: 21, f: '7x8', fn: 5 }, { k: 'acc-up', pct: 89, prev: 84 }],
-      talk: { k: 'way', f: '6x9', src: 'tricky' } } };
-  var empty = { cards: 0, right: 0, minutes: 0, daysPlayed: 0, daily: [], tables: [], dex: { caught: 23, total: 60 },
-    insights: { v: 1, period: 'week', head: { k: 'empty' }, trend: { up: [] }, tips: [{ k: 'comeback', t: 7 }], talk: { k: 'story', f: '7x4', src: 'start' } } };
+      talk: { k: 'way', f: '6x9', src: 'tricky' } },
+    division: { tables: [{ table: 'd7', answers: 60, right: 47 }], trickiest: [{ f: '42/7' }] },
+    brief: { lands: [{ land: 'mul', cards: 124, right: 116, minutes: 50, prev: 88 }, { land: 'div', cards: 60, right: 47, minutes: 24, prev: null }],
+      up: { n: 7, tables: [{ t: 7, n: 4 }, { t: 'd2', n: 3 }], facts: [{ f: '7x4', lv: 4 }, { f: '7x3', lv: 3 }, { f: '10/2', lv: 2 }] },
+      heart: [{ land: 'mul', n: 42, prev: 36 }, { land: 'div', n: 12, prev: 9 }], twin: { f: '42/7', knows: '6x7', more: 2 },
+      tricky: [{ f: '7x8', n: 5 }, { f: '56/7', n: 3 }, { f: '6x9', n: 3 }], tip: { k: 'misses', t: 7, n: 10, of: 21, f: '7x8', fn: 5 },
+      trend: [21, 14, 7, 0].map(function (n, i) { return { week: Utilities.formatDate(new Date(Date.now() - (n + 7) * 86400000), 'America/Los_Angeles', 'yyyy-MM-dd'), minutes: [38, 0, 52, 74][i], cards: [90, 0, 130, 184][i], accuracy: [81, null, 84, 89][i], days: [3, 0, 4, 5][i] }; }) } };
   var mails = [];
   mails.push({ subject: '[Test] Say yes to Kai’s weekly Kaimon report', htmlBody: renderInviteEmail_('Kai', PAGE_URL + '?a=yes&t=' + new Array(41).join('0'), {}) });
-  [['', full], [' (a week with no play)', empty]].forEach(function (x) {
+  [['', full]].forEach(function (x) {
     var d = cleanReport_(x[1], 'Kai', week);
     mails.push({ subject: '[Test] ' + possessive_(d.trainer) + ' weekly report: ' + d.label + x[0], htmlBody: renderReportEmail_(d, { image: null, stopUrl: stop, test: false }) });
   });

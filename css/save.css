@@ -8,8 +8,9 @@
 .sv-top.ok { background: #BFEBC5; }
 .sv-top.wait { background: #FFE9B8; }
 .sv-top > div { min-width: 0; }
-.sv-kaizo { width: 92px; height: 92px; flex: none; object-fit: contain; }
-.sv-tag { display: inline-block; margin: 0 0 6px; padding: 1px 12px 2px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; }
+.sv-kaizo { width: 78px; height: 78px; flex: none; object-fit: contain; }
+.sv-tag { display: inline-grid; margin: 0 0 7px; padding: 3px 12px 4px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.sv-tag span { font-size: 13.5px; font-weight: 500; }
 .panel .sv-top h2 { font-size: 27px; font-weight: 700; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
 .sv-top > div > p:last-child:not(.sv-tag) { margin: 6px 0 0; font-size: 17px; font-weight: 500; line-height: 1.32; }
 .sv-mail { overflow-wrap: anywhere; }
@@ -42,7 +43,7 @@
 .sv-fine { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
 .sv-fine a { color: #1E6FD9; font-weight: 600; white-space: nowrap; }
 .sv-center { text-align: center; text-wrap: balance; }
-.sv-go { width: 100%; font-size: 22px; line-height: 1.15; }
+.sv-go { width: 100%; padding-inline: 12px; font-size: 22px; line-height: 1.15; }
 .sv-go:disabled { opacity: .55; }
 .sv-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 14px; }
 .sv-quiet { align-self: center; min-height: 44px; }
@@ -54,6 +55,17 @@
 .sv-box i svg, .sv-pick > i svg { width: 22px; height: 22px; }
 .sv-box input:checked + i, .sv-pick input:checked + i { background: var(--grass); color: #fff; }
 .sv-box input:focus-visible + i, .sv-pick:has(input:focus-visible) { outline: 4px solid #1E6FD9; outline-offset: 2px; }
+
+.sv-box small { display: block; font-size: 15px; font-weight: 500; color: var(--ink-2); }
+
+/* A sample of the report, like a page clipped to the form. */
+.sv-sample { position: relative; margin: 2px 0 6px; padding-top: 13px; }
+.sv-sample figcaption { position: absolute; z-index: 1; top: 0; left: 16px; padding: 1px 12px 2px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--sun); font-size: 14px; font-weight: 700; }
+.sv-paper { display: flex; flex-direction: column; gap: 9px; padding: 22px 12px 13px; border: 2.5px solid var(--ink); border-radius: 18px; background: #fff; }
+.sv-paper-h { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.1; }
+.sv-paper .wr-lands { gap: 7px; } .sv-paper .wr-land { padding: 6px 9px; border-width: 2px; } .sv-paper .wr-sec { padding: 9px 11px; border-width: 2px; }
+.sv-paper .wr-sec h4 { font-size: 16px; } .sv-paper .wr-sec p { font-size: 14.5px; } .sv-paper .wr-lead { font-size: 15.5px !important; } .sv-paper .wr-twin { margin: 0; padding: 0; border: 0; background: none; }
+.sv-paper .wr-land p span { font-size: 14px; }
 
 /* Trainers. */
 .sv-friend { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; }
@@ -114,6 +126,8 @@
 /* ---------- the card in the 2.0 welcome ---------- */
 .w2-save { display: grid; justify-items: center; gap: 16px; width: min(100%, 520px); max-height: 100%; padding: 18px; border: 3px solid var(--ink); border-radius: 28px; background: #fff; box-shadow: 0 6px 0 var(--ink); overflow-y: auto; }
 .w2-save .in2-tag { margin: 0; }
+.w2-save-line { margin: 0; font-size: 17px; line-height: 1.3; text-align: center; }
 .w2-save .btn-chunky { width: 100%; }
 @media (min-width: 700px) { .w2-save { padding: 26px; gap: 22px; } .w2-save .sv-why { gap: 18px; } .w2-save .sv-why b { font-size: 23px; } .w2-save .sv-why small { font-size: 19px; } .w2-save .sv-ic { width: 62px; height: 62px; } .w2-save .sv-ic svg { width: 42px; height: 42px; } }
-@media (max-height: 700px) { .w2-save { gap: 10px; padding: 12px 14px; } .w2-save .sv-why { gap: 8px; } .w2-save .sv-ic { width: 40px; height: 40px; border-radius: 13px; } .w2-save .sv-ic svg { width: 27px; height: 27px; } .w2-save .sv-why small { font-size: 14.5px; line-height: 1.2; } }
+@media (max-height: 700px) { .w2-save-line { font-size: 15px; } .w2-save { gap: 10px; padding: 12px 14px; } .w2-save .sv-why { gap: 8px; } .w2-save .sv-ic { width: 40px; height: 40px; border-radius: 13px; } .w2-save .sv-ic svg { width: 27px; height: 27px; } .w2-save .sv-why small { font-size: 14.5px; line-height: 1.2; } }
+@media (max-height: 620px) { .w2-save .sv-why small { display: none; } .w2-save .sv-why li { min-height: 0; } }

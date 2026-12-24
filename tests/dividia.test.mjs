@@ -119,7 +119,7 @@ test('reports: division has its own part and never leaks into the times tables',
   assert.deepEqual(r.trickiest.map((x) => x.f), ['6x7']);
   assert.deepEqual(r.division.tables.map((x) => [x.table, x.answers, x.right]), [['d6', 2, 1]]);
   assert.deepEqual(r.division.trickiest.map((x) => x.f), ['48/6']);
-  assert.match(R.reportText(r), /÷6s: 2 cards, 50% right/);
+  assert.match(R.reportText(r), /Dividing: 2 cards, \d+ min, 50% right/);
   assert.ok(!/NaN|undefined/.test(R.reportText(r)));
   assert.equal(R.weeklyReport(trainer()).division, null);
   const ins = I.insights(p, { land: 'div' });

@@ -9,7 +9,8 @@ import { cleanEmail, invite, senderReady } from '../core/mailer.js';
 import { thisWeek } from '../core/report.js';
 import { onlyHere } from '../core/onlyHere.js';
 import { trainerSafety, listNames, lossText } from '../core/welcome2.js';
-import { SAVE_BTN, SAVE_NAME, SIGN_IN_LINE } from '../core/names.js';
+import { sampleHTML } from './reportSample.js';
+import { SAVE_BTN, SAVE_LINE, SAVE_NAME, SIGN_IN_LINE } from '../core/names.js';
 import { SHORT_TEXT } from '../core/urls.js';
 import { isOnline, onOfflineChange } from '../core/offline.js';
 import { dexCounts } from '../core/game.js';
@@ -42,38 +43,39 @@ const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 1
 
 // The three reasons. Also on the card in the 2.0 welcome.
 export const reasonsHTML = () => `<ul class="sv-why">
-  <li>${SAFE}<span><b>Never lost</b><small>New phone, cleared browser or new app icon: it’s all still there.</small></span></li>
+  <li>${SAFE}<span><b>Never lost</b><small>New phone, cleared browser or lost tablet? Restore it from the cloud.</small></span></li>
   <li>${ANY}<span><b>Play anywhere</b><small>Pick up on any phone, tablet or computer.</small></span></li>
-  <li>${MAIL}<span><b>A weekly report</b><small>See by email what’s going well and what to practice.</small></span></li>
+  <li>${MAIL}<span><b>A weekly report for you</b><small>What they practiced, what’s getting stronger and what to work on next, in multiplying and dividing.</small></span></li>
 </ul>`;
 
 const has = (p) => { const n = dexCounts(p).caught, a = p.stats.answers; return `${n} Kaimon · ${a.toLocaleString('en-US')} card${a === 1 ? '' : 's'} answered`; };
 const face = (p) => `<span class="sv-face" aria-hidden="true">${avatarSVG(trainerLook(p))}</span>`;
 const box = (key, on, label) => `<label class="sv-box"><input type="checkbox" data-sv-want="${key}" ${on ? 'checked' : ''}><i aria-hidden="true">${CHECK}</i><span>${label}</span></label>`;
+const reportBox = () => box('report', S.report, 'Email me a weekly report for each trainer<small>A 30-second read, only for weeks with play</small>');
 const steps = (n) => `<p class="sv-steps" aria-label="Step ${n} of 2">${['Your email', 'The code'].map((t, i) => `<span class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}"><i>${i + 1 < n ? CHECK : i + 1}</i>${t}</span>`).join('')}</p>`;
-const top = (img, tone, title, line) => `<header class="sv-top ${tone}">${uiImg(img, 'sv-kaizo')}<div><p class="sv-tag">${SAVE_NAME}</p><h2>${title}</h2>${line ? `<p>${line}</p>` : ''}</div></header>`;
+const top = (img, tone, title, line) => `<header class="sv-top ${tone}">${uiImg(img, 'sv-kaizo')}<div><p class="sv-tag">${SAVE_NAME}<span>${SAVE_LINE}</span></p><h2>${title}</h2>${line ? `<p>${line}</p>` : ''}</div></header>`;
 
 const picks = () => allProfiles().filter((p) => !p.family);
 // Nothing in a trainer says it belongs to a visiting friend, so the panel asks (see the line above the list).
 const ticked = (p) => S.ticks[p.id] ?? (S.only ? p.id === S.only : realProgress(p) && !isGuest(p));
 // The heading names exactly the trainers that are ticked.
-const saveTitle = (none) => { const l = picks().filter(ticked); return l.length ? `Save ${esc(listNames(l.map((p) => p.name)))}’s progress` : none; };
+const saveTitle = (none) => { const l = picks().filter(ticked); return l.length ? `Back up ${esc(listNames(l.map((p) => p.name)))}’s progress` : none; };
 
 function emailHTML() {
   const list = toSave();
   const back = !list.length && allProfiles().some((p) => p.family);
-  return `${back ? top('kaizo-wave', '', 'Sign in to keep saving', 'This device is signed out, so new play is only saved here. Use the same email as before.')
-    : top('kaizo-hint', '', saveTitle('Save your family’s progress'), list.length ? 'Right now it’s only on this device. If the browser is cleared or the app is removed, it’s gone.' : 'With a grown-up’s email. It’s free.')}
+  return `${back ? top('kaizo-wave', '', 'Sign in to keep backing up', 'This device is signed out, so new play is saved on this device only. Use the same email as before.')
+    : top('kaizo-hint', '', saveTitle('Back up your family’s progress'), list.length ? 'It’s saved on this device only. If the browser is cleared, the app is removed or the device is lost, it’s gone.' : 'With a grown-up’s email. It’s free.')}
     <div class="sv-body">
       ${back ? '' : reasonsHTML()}
       <form class="sv-form" data-sv-form novalidate>
         ${steps(1)}
         <label class="sv-label" for="sv-email">A grown-up’s email</label>
         <input class="field" id="sv-email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com" data-email>
-        <p class="sv-fine">We use it to sign you in, save your family’s progress and send the weekly report. We never share or sell it. Turn emails off any time in Grown-ups. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
-        ${back ? '' : box('report', S.report, 'Email me a weekly report for each trainer') + box('news', S.news, 'Email me Kaimon news and updates')}
+        <p class="sv-fine">We use it to sign you in, back up your family’s progress and send the weekly report. We never share or sell it. Turn emails off any time in Grown-ups. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+        ${back ? '' : reportBox() + sampleHTML() + box('news', S.news, 'Email me Kaimon news and updates')}
         <button class="btn-chunky btn-primary btn-xl sv-go" data-send>${SAVE_BTN}</button>
-        <p class="sv-fine sv-center">We’ll email you a 6-digit code. No password. Saved before? Use the same email.</p>
+        <p class="sv-fine sv-center">We’ll email you a 6-digit code. No password. Backed up before? Use the same email.</p>
       </form>
       ${list.some((p) => realProgress(p) && !askedOff(p)) ? '<button class="link-btn sv-quiet" data-sv-never>Don’t ask again</button>' : ''}
     </div>`;
@@ -88,14 +90,14 @@ const codeHTML = () => `${top('kaizo-search', '', 'Check your email', `We sent a
       <div class="sv-links"><button type="button" class="link-btn" data-resend>Send a new code</button><button type="button" class="link-btn" data-change>Use a different email</button></div>
     </form></div>`;
 
-const saveLabel = () => { const l = picks().filter(ticked).map((p) => p.name); return l.length ? `Save ${esc(l.length < 4 ? listNames(l) : `${l.length} trainers`)}` : 'Pick a trainer to save'; };
+const saveLabel = () => { const l = picks().filter(ticked).map((p) => p.name); return l.length ? `Back up ${esc(l.length < 4 ? listNames(l) : `${l.length} trainers`)}` : 'Pick a trainer'; };
 function pickHTML() {
   const mine = new Set(allProfiles().filter((p) => p.family).map((p) => p.name.trim().toLowerCase()));
-  return `${top('kaizo-map', '', saveTitle('Who should we save?'), `You’re signed in as <b class="sv-mail">${esc(status().email)}</b>.`)}
+  return `${top('kaizo-map', '', saveTitle('Who should we back up?'), `You’re signed in as <b class="sv-mail">${esc(status().email)}</b>.`)}
     <div class="sv-body"><form class="sv-form" data-sv-form novalidate>
       <p class="sv-friend">A friend’s trainer on this device? Untick it.</p>
-      <div class="sv-list">${picks().map((p) => `<label class="sv-who sv-pick">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small>${has(p)}${mine.has(p.name.trim().toLowerCase()) ? '. Another one with this name is already saved. Both are kept.' : ''}</small></span><input type="checkbox" data-sv-pick="${esc(p.id)}" ${ticked(p) ? 'checked' : ''} aria-label="Save ${esc(p.name)}"><i aria-hidden="true">${CHECK}</i></label>`).join('')}</div>
-      ${box('report', S.report, 'Email me a weekly report for each trainer')}
+      <div class="sv-list">${picks().map((p) => `<label class="sv-who sv-pick">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small>${has(p)}${mine.has(p.name.trim().toLowerCase()) ? '. Another one with this name is already backed up. Both are kept.' : ''}</small></span><input type="checkbox" data-sv-pick="${esc(p.id)}" ${ticked(p) ? 'checked' : ''} aria-label="Back up ${esc(p.name)}"><i aria-hidden="true">${CHECK}</i></label>`).join('')}</div>
+      ${reportBox()}
       <button class="btn-chunky btn-primary btn-xl sv-go" data-sv-save ${picks().some(ticked) ? '' : 'disabled'}>${saveLabel()}</button>
       <button type="button" class="link-btn sv-quiet" data-sv-later>Not now</button>
     </form></div>`;
@@ -103,7 +105,7 @@ function pickHTML() {
 
 function reportRow(p, email) {
   const s = p.settings, to = s.reportTo || [], m = S.mail[p.id];
-  const line = s.reportOn === undefined && S.report && S.result && !S.result.ok && !wentUp(p) ? 'Starts once the progress is saved' : !s.reportOn ? 'Off' : !to.length ? 'Add an email under Weekly report'
+  const line = s.reportOn === undefined && S.report && S.result && !S.result.ok && !wentUp(p) ? 'Starts once the backup is done' : !s.reportOn ? 'Off' : !to.length ? 'Add an email under Weekly report'
     : `Sundays, to ${esc(to[0])}${to.length > 1 ? ` and ${to.length - 1} more` : ''}`;
   const more = !s.reportOn || !to.includes(cleanEmail(email)) ? '' : m === 'stopped' ? 'You stopped this email before, so it won’t come.' : m === 'invited' ? 'One more tap: open the email we just sent and tap Yes.' : m === 'unsent' ? 'The email didn’t go out. Tap Resend under Weekly report.' : '';
   return `<label class="sv-row"><span><b>Weekly report</b><small>${line}</small>${more ? `<small class="sv-todo">${more}</small>` : ''}</span><input type="checkbox" class="switch" data-sv-report="${esc(p.id)}" ${s.reportOn ? 'checked' : ''} aria-label="Weekly report for ${esc(p.name)}"></label>`;
@@ -114,22 +116,22 @@ function savedHTML() {
   const marks = onlyHere(), fresh = S.result;
   const at = st.lastSync ? new Date(st.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   const note = (p) => { const t = trainerSafety(p, st, { marks }); return ['marked', 'stamps'].includes(t.why) ? `<small class="sv-todo">${esc(lossText({ ...t, friends: [] }))}</small>` : ''; };
-  const head = !fam.length ? top('kaizo-wave', '', 'You’re signed in', 'No trainers are saved with this email yet.')
-    : waits.length ? top('kaizo-think', 'wait', 'Almost saved', st.busy ? 'Sending the newest play now...' : `${esc(listNames(waits.map((p) => p.name)))} still ha${waits.length > 1 ? 've' : 's'} play to send. Keep the game open with internet, and it goes by itself.`)
-    : top('kaizo-cheer', 'ok', fresh ? `Saved. ${safe}` : `${SAVE_NAME} on`, fresh ? 'From now on it saves by itself.' : safe);
+  const head = !fam.length ? top('kaizo-wave', '', 'You’re signed in', 'No trainers are backed up with this email yet.')
+    : waits.length ? top('kaizo-think', 'wait', 'Almost backed up', st.busy ? 'Sending the newest play now...' : `${esc(listNames(waits.map((p) => p.name)))} still ha${waits.length > 1 ? 've' : 's'} play to send. Keep the game open with internet, and it goes by itself.`)
+    : top('kaizo-cheer', 'ok', fresh ? `Backed up! ${safe}` : `${SAVE_NAME} on`, fresh ? 'From now on it backs up by itself.' : safe);
   return `${head}
     <div class="sv-body">
-      <p class="sv-with">${MAIL}<span>Saved with <b class="sv-mail">${esc(st.email)}</b><small>${st.busy ? 'Looking for changes...' : at ? `Last saved ${at}` : 'Not saved yet'}</small></span>${waits.length && !st.busy ? `<button class="btn-chunky btn-sm" data-syncnow ${isOnline() ? '' : 'disabled'}>Try again</button>` : ''}</p>
+      <p class="sv-with">${MAIL}<span>Backed up with <b class="sv-mail">${esc(st.email)}</b><small>${st.busy ? 'Looking for changes...' : at ? `Last backup ${at}` : 'No backup yet'}</small></span>${waits.length && !st.busy ? `<button class="btn-chunky btn-sm" data-syncnow ${isOnline() ? '' : 'disabled'}>Try again</button>` : ''}</p>
       ${pendingNote() ? `<p class="sync-wait" data-syncwait>${esc(pendingNote())}</p>` : st.error && isOnline() ? `<p class="sync-wait">${esc(kindError(st.error))}</p>` : ''}
       <div class="sv-list">
-        ${fam.map((p) => `<div class="sv-who sv-in"><div class="sv-line">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small>${has(p)}</small>${note(p)}</span><span class="sv-badge${wentUp(p, st) ? '' : ' wait'}">${wentUp(p, st) ? CHECK + 'Saved' : 'Sending'}</span></div>${senderReady() ? reportRow(p, st.email) : ''}</div>`).join('')}
-        ${rest.map((p) => `<div class="sv-who sv-out"><div class="sv-line">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small>On this device only</small></span><button class="btn-chunky btn-sm" data-sv-add="${esc(p.id)}" aria-label="Save ${esc(p.name)}">Save</button></div></div>`).join('')}
+        ${fam.map((p) => `<div class="sv-who sv-in"><div class="sv-line">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small>${has(p)}</small>${note(p)}</span><span class="sv-badge${wentUp(p, st) ? '' : ' wait'}">${wentUp(p, st) ? CHECK + 'Backed up' : 'Sending'}</span></div>${senderReady() ? reportRow(p, st.email) : ''}</div>`).join('')}
+        ${rest.map((p) => `<div class="sv-who sv-out"><div class="sv-line">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small>On this device only</small></span><button class="btn-chunky btn-sm" data-sv-add="${esc(p.id)}" aria-label="Back up ${esc(p.name)}">Back up</button></div></div>`).join('')}
       </div>
       <label class="sv-row sv-news"><span><b>News emails</b><small>What’s new in Kaimon, now and then</small></span><input type="checkbox" class="switch" data-newsrow ${S.newsOn ? 'checked' : ''} aria-label="News emails"></label>
       <p class="sv-tip">${ANY}<span><b>On another phone or computer</b><small>Open ${SHORT_TEXT}, tap <b>${SIGN_IN_LINE}</b> and use this same email.</small></span></p>
       <details class="sv-more"><summary>More choices</summary>
-        ${fam.map((p) => `<div class="row"><span>${esc(p.name)}</span><button class="btn-chunky btn-sm" data-sv-leave="${esc(p.id)}">Stop saving</button></div>`).join('')}
-        <div class="btn-row"><button class="btn-chunky btn-sm" data-syncnow ${isOnline() ? '' : 'disabled'}>Save now</button><button class="btn-chunky btn-sm" data-signout>Sign out on this device</button></div>
+        ${fam.map((p) => `<div class="row"><span>${esc(p.name)}</span><button class="btn-chunky btn-sm" data-sv-leave="${esc(p.id)}">Stop backing up</button></div>`).join('')}
+        <div class="btn-row"><button class="btn-chunky btn-sm" data-syncnow ${isOnline() ? '' : 'disabled'}>Back up now</button><button class="btn-chunky btn-sm" data-signout>Sign out on this device</button></div>
       </details>
     </div>`;
 }
@@ -183,7 +185,7 @@ export function bindSavePanel(panel, { redraw }) {
       redraw();
     } catch (e) { toast(/expired|invalid/i.test(e.message) ? 'That code didn\u2019t work. It may have expired. Send a new one.' : kindError(e)); }
   });
-  const save = (btn) => doing(btn, 'Saving...', async () => {
+  const save = (btn) => doing(btn, 'Backing up...', async () => {
     for (const p of picks()) if (!ticked(p) && S.ticks[p.id] === false) setGuest(p, true);
     const { ok, reports } = await saveTrainers(picks().filter(ticked).map((p) => p.id), { report: S.report });
     Object.assign(S.mail, reports);
@@ -206,7 +208,7 @@ export function bindSavePanel(panel, { redraw }) {
   on(panel, 'change', '[data-sv-want]', (e, el) => { S[el.dataset.svWant] = el.checked; keep(); });
   on(panel, 'change', '[data-sv-pick]', (e, el) => {
     S.ticks[el.dataset.svPick] = el.checked;
-    panel.querySelector('.sv-top h2').innerHTML = saveTitle('Who should we save?');
+    panel.querySelector('.sv-top h2').innerHTML = saveTitle('Who should we back up?');
     const go = panel.querySelector('[data-sv-save]');
     go.innerHTML = saveLabel(); go.disabled = !picks().some(ticked);
   });
@@ -216,9 +218,9 @@ export function bindSavePanel(panel, { redraw }) {
     for (const p of picks()) if (S.ticks[p.id] === false) setGuest(p, true);
     S.pick = false; S.ticks = {}; S.only = null; S.result = {}; redraw();
   });
-  on(panel, 'click', '[data-sv-never]', () => { toSave().forEach(stopAsking); draw(); toast('Okay, we won\u2019t ask again. You can save any time in Grown-ups.', 3200); });
+  on(panel, 'click', '[data-sv-never]', () => { toSave().forEach(stopAsking); draw(); toast('Okay, we won\u2019t ask again. You can back up any time in Grown-ups.', 3200); });
   on(panel, 'click', '[data-sv-add]', (e, el) => { S.pick = true; S.ticks = {}; S.only = el.dataset.svAdd; draw(); seeTop(); });
-  on(panel, 'click', '[data-syncnow]', (e, btn) => doing(btn, 'Saving...', async () => { const ok = await syncNow(); toast(ok ? 'Saved' : 'Couldn\u2019t save right now. Check the internet.'); }).then(() => panel.isConnected && draw()));
+  on(panel, 'click', '[data-syncnow]', (e, btn) => doing(btn, 'Backing up...', async () => { const ok = await syncNow(); toast(ok ? 'Backed up' : 'Couldn\u2019t back up right now. Check the internet.'); }).then(() => panel.isConnected && draw()));
   on(panel, 'click', '[data-signout]', () => { signOut(); S.result = null; redraw(); });
   on(panel, 'click', '[data-sv-leave]', (e, el) => {
     const p = allProfiles().find((x) => x.id === el.dataset.svLeave);

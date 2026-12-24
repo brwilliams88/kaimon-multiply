@@ -207,6 +207,21 @@ test('saved again with no internet and nobody chose: the report starts once it i
   assert.deepEqual(reportOf(p), [true, ['papa@example.com'], thisWeek()]);
   assert.deepEqual(mail.map((m) => m.type), ['owner']);
 });
+test('two saves with no internet: both trainers get the report later, and an unticked box takes one off', async () => {
+  fresh(); signIn(); db.down = true;
+  const a = make(), b = make(), c = make();
+  await F.saveTrainers([a.id], { report: true });
+  await F.saveTrainers([b.id], { report: true });
+  await F.saveTrainers([c.id], { report: false });
+  assert.deepEqual(JSON.parse(mem['kaimon.saveReport']).ids, [a.id, b.id]);
+  db.down = false;
+  await online(true);
+  assert.deepEqual([a, b, c].map((p) => p.settings.reportOn), [true, true, undefined]);
+  signIn('mama@example.com'); mem['kaimon.saveReport'] = JSON.stringify({ email: 'papa@example.com', ids: [c.id] });
+  db.down = true; const d = make();
+  await F.saveTrainers([d.id], { report: true });
+  assert.deepEqual(JSON.parse(mem['kaimon.saveReport']), { email: 'mama@example.com', ids: [d.id] }, 'another email starts its own list');
+});
 test('a choice that arrives between the save and the check still wins', async () => {
   fresh(); signIn(); db.down = true;
   const p = make();
@@ -292,6 +307,13 @@ test('the Save panel asks about a friend\u2019s trainer, and its heading follows
   assert.equal(src.match(/saveTitle\(/g).length, 3); // email, pick, and every change of a tick
 });
 
+test('progress on this device is never called not saved', () => {
+  for (const f of [...['js/ui/', 'js/core/'].flatMap((d) => readdirSync(new URL('../' + d, import.meta.url)).map((x) => d + x)), 'install.html', 'privacy.html', 'classroom.html']) {
+    const words = readFileSync(new URL('../' + f, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n');
+    assert.doesNotMatch(words, /not saved yet|isn['’]t saved|Save your progress/i, f);
+  }
+});
+
 // ---------- the name ----------
 const root = new URL('../', import.meta.url);
 const text = (f) => readFileSync(new URL(f, root), 'utf8');
@@ -316,10 +338,11 @@ test('the name is written once: every other place reads it, or matches it', () =
     assert.ok(!html.replace(/<span data-savename>.*?<\/span>/g, '').includes(N.SAVE_NAME), f);
     assert.match(html, /cleanUrl\.js|fillNames/, f);
   }
+  for (const f of ['privacy.html', 'install.html']) assert.ok(text(f).includes(`<span data-saveline>${N.SAVE_LINE}</span>`), f);
   assert.match(text('install.html'), new RegExp(`<b data-signin>${N.SIGN_IN_LINE.replace('?', '\\?')}</b>`));
   assert.ok(text('tools/apps-script/Code.gs').includes(`var SAVE_NAME = '${N.SAVE_NAME}';`));
   assert.ok(text('supabase/templates/sign-in.html').includes(N.SAVE_NAME));
 });
 test('the new screens have no typed division sign and no em dash', () => {
-  for (const f of ['js/core/names.js', 'js/core/familySave.js', 'js/ui/savePanel.js', 'js/ui/saveNudge.js', 'css/save.css', 'install.html', 'privacy.html', 'tools/apps-script/README.md', 'tests/familysave.test.mjs']) assert.doesNotMatch(text(f), /\u2014|\u00f7/, f);
+  for (const f of ['js/core/names.js', 'js/core/familySave.js', 'js/ui/savePanel.js', 'js/ui/saveNudge.js', 'js/ui/reportSample.js', 'css/save.css', 'install.html', 'privacy.html', 'tools/apps-script/README.md', 'tests/familysave.test.mjs']) assert.doesNotMatch(text(f), /\u2014|\u00f7/, f);
 });

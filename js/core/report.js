@@ -4,13 +4,13 @@
 import { byId } from '../data/creatures.js';
 import { dexCounts, dayCatches } from './game.js';
 import { regionByKey, numberOf, regionTag, landOfFact } from './lands.js';
-import { parseFactId, factText, factTextFull } from './facts.js';
-import { insights, tipText, headLine, talkText, heartText, TALK_TIP } from './insights.js';
+import { parseFactId, factText, factTextFull, trickFor, LEVEL_LABEL } from './facts.js';
+import { insights, tipText, headLine, talkText, TALK_TIP, PRACTICE, twinGaps, twinText } from './insights.js';
 import { NAMES } from './welcome2.js';
 
-const DAY_MS = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const dayEnd = (t) => { const d = new Date(t); d.setHours(24, 0, 0, 0); return d.getTime(); };
 const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const LEVEL_NAMES = ['new', 'learning', 'bronze', 'silver', 'gold', 'star'];
 const MEDAL_DAY = [[5, 'fastDays', 19], [4, 'fastDays', 9], [3, 'fastDays', 4], [2, 'days', 1]];
@@ -66,6 +66,99 @@ function basics(p, days) {
     return { key: dayKey(d), name: DAY_NAMES[d.getDay()], minutes: Math.round(m / 60000), cards: r?.a || 0, right: r?.c || 0 };
   });
   return { minutes: Math.round(ms / 60000), cards, right, accuracy: pct(right, cards), daysPlayed: played, daily };
+}
+
+// Did they answer any cards that week? Only then is there anything to email.
+export const playedWeek = (p, week) => weekDays(weekStartOf(week)).some((d) => (p.play || {})[dayKey(d)]?.a > 0);
+
+// One week's minutes, cards and right answers in each land. Minutes are kept per day, so a
+// day with both lands is shared out by cards. Division's cards carry their own tally (td).
+function byLand(p, start) {
+  const out = { mul: { ms: 0, cards: 0, right: 0 }, div: { ms: 0, cards: 0, right: 0 } };
+  for (const d of weekDays(start)) {
+    const r = (p.play || {})[dayKey(d)];
+    if (!r) continue;
+    const td = Object.values(r.td || {}).reduce((t, x) => [t[0] + (x[0] || 0), t[1] + (x[1] || 0)], [0, 0]);
+    const a = r.a || 0, own = Math.min(td[0], a), ms = Math.max(r.open || 0, r.ms || 0), part = a ? own / a : 0;
+    out.div.cards += own; out.div.right += Math.min(td[1], own); out.div.ms += ms * part;
+    out.mul.cards += a - own; out.mul.right += Math.max(0, Math.min(a - own, (r.c || 0) - td[1])); out.mul.ms += ms * (1 - part);
+  }
+  return out;
+}
+
+export const TREND_WEEKS = 4;
+// This week and the three before: [{ week, minutes, cards, accuracy, days }], oldest first,
+// from the first week with play. Empty until 3 of them have play: fewer is not a trend.
+export function trendWeeks(p, start) {
+  const rows = [];
+  for (let i = TREND_WEEKS - 1; i >= 0; i--) {
+    const s = new Date(start); s.setDate(s.getDate() - 7 * i);
+    const b = basics(p, weekDays(s));
+    if (rows.length || b.cards) rows.push({ week: dayKey(s), minutes: b.minutes, cards: b.cards, accuracy: b.accuracy, days: b.daysPlayed });
+  }
+  return rows.filter((x) => x.cards).length >= 3 ? rows : [];
+}
+
+// The 30-second read, for the card in Grown-ups and the email: the two lands, what is
+// getting stronger, what to work on next, and the trend. Plain data; the words are in
+// briefWords() below and, for the email, in briefWords_ in Code.gs.
+function briefOf(p, { start, end, cur, prevStart, misses, reached, ins, divIns }) {
+  const now = byLand(p, start), was = byLand(p, prevStart), total = cur.minutes;
+  const played = ['mul', 'div'].filter((l) => now[l].cards > 0);
+  const divMin = played.length === 2 ? Math.min(total, Math.round(now.div.ms / 60000)) : 0;
+  const lands = played.map((l) => ({
+    land: l, cards: now[l].cards, right: now[l].right, accuracy: pct(now[l].right, now[l].cards),
+    minutes: played.length === 2 ? (l === 'div' ? divMin : total - divMin) : total,
+    prev: was[l].cards >= 8 && now[l].cards >= 8 ? pct(was[l].right, was[l].cards) : null,
+  }));
+  const byN = (x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'en', { numeric: true });
+  const known = (f) => isFact([f]) || !!(landOfFact(f) === 'div' && regionByKey('d' + parseFactId(f).b) && parseFactId(f).answer <= 10);
+
+  // Getting stronger: facts that moved up a level, by table, and what is known by heart.
+  const up = Object.entries(reached).filter(([f]) => known(f)).sort(byN);
+  const tables = {};
+  for (const [f] of up) { const t = String(parseFactId(f).table); tables[t] = (tables[t] || 0) + 1; }
+  const heart = (l, i) => (i?.heart?.n && played.includes(l) ? { land: l, n: i.heart.n, prev: Math.min(i.heart.n, i.heart.prev) } : null);
+  const all = [played.includes('mul') && ins, played.includes('div') && divIns].filter(Boolean);
+  const cheer = all.flatMap((i) => i.tips).find((t) => t.k === 'table-up') || null;
+
+  // Work on next: a times fact whose division twin gets away, up to 3 tricky facts, and one tip.
+  const gaps = twinGaps(p, misses, end), twin = gaps[0] ? { f: gaps[0].f, knows: gaps[0].knows, more: gaps.length - 1 } : null;
+  const tricky = Object.entries(misses).filter(([f]) => known(f) && f !== twin?.f).sort(byN).slice(0, 3).map(([f, n]) => ({ f, n }));
+  const RANK = { misses: 3, tricky: 2, dip: 1 };
+  const tip = all.map((i) => i.tips.find((t) => PRACTICE.includes(t.k) && !['keep', 'start', 'comeback'].includes(t.k))).filter(Boolean)
+    .sort((x, y) => (RANK[y.k] || 0) - (RANK[x.k] || 0) || (y.n || 0) - (x.n || 0))[0] || { k: 'keep' };
+  // Each land counts its own misses; here "9 of the 13 misses" means both.
+  const ofAll = tip.k === 'misses' ? { ...tip, of: Math.max(tip.n, Object.values(misses).reduce((t, n) => t + n, 0)) } : tip;
+  return {
+    v: 1, lands,
+    up: { n: up.length, tables: Object.entries(tables).sort(byN).slice(0, 3).map(([t, n]) => ({ t: regionByKey(t).table, n })), facts: up.slice(0, 3).map(([f, lv]) => ({ f, lv })) },
+    heart: [heart('mul', ins), heart('div', divIns)].filter(Boolean), cheer,
+    twin, tricky, tip: ofAll, trend: trendWeeks(p, start),
+  };
+}
+
+const LAND_WORD = { mul: 'Multiplying', div: 'Dividing' };
+// The brief in words, shared by the card and the plain-text copy. Keep in step with
+// briefWords_ in Code.gs.
+export function briefWords(b, period = 'week') {
+  const W = period === 'week' ? 'this week' : 'in the last 7 days';
+  const up = b.up.facts.map((x) => `${factText(x.f)} is now ${LEVEL_LABEL[LEVEL_NAMES[x.lv]]}`);
+  const more = b.up.n - b.up.facts.length;
+  const stronger = [];
+  if (b.up.n) stronger.push(`${b.up.n} fact${b.up.n === 1 ? '' : 's'} moved up a level: ${b.up.tables.map((x) => `${x.n} in the ${regionTag(x.t)}`).join(', ')}.`);
+  if (up.length) stronger.push(up.join(', ') + (more > 0 ? `, and ${more} more.` : '.'));
+  if (b.cheer) stronger.push(`The ${regionTag(b.cheer.t)} went from ${b.cheer.prev}% to ${b.cheer.pct}% right.`);
+  const heart = b.heart.map((h) => ({ land: h.land, label: LAND_WORD[h.land], n: h.n, more: h.n - h.prev, text: `${h.n} of 100 ${h.land === 'div' ? 'division' : 'times table'} facts known by heart${h.n > h.prev ? ` (+${h.n - h.prev} ${W})` : ''}` }));
+  const tip = tipText(b.tip, period);
+  // One trick for a grown-up to use, unless the tip already is one.
+  const f = b.tricky[0]?.f, trick = !b.twin && f && b.tip.k !== 'tricky' ? `A trick for ${factText(f)}: ${trickFor(f)}` : '';
+  return {
+    lands: b.lands.map((x) => ({ ...x, label: LAND_WORD[x.land], text: `${x.cards} card${x.cards === 1 ? '' : 's'}, ${x.minutes} min, ${x.accuracy}% right` })),
+    stronger, heart, twin: b.twin ? twinText(b.twin) : null,
+    tricky: b.tricky.map((x) => factTextFull(x.f)), tip, trick,
+    trend: b.trend.map((x, i) => ({ ...x, label: weekLabel(x.week).split(' to ')[0], now: i === b.trend.length - 1 })),
+  };
 }
 
 export function weeklyReport(p, weekStart, now = Date.now()) {
@@ -165,6 +258,10 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
 
   const diff = (a, b) => (a == null || b == null ? null : a - b);
   const weekK = dayKey(start);
+  const ins = insights(p, { start, period: 'week', now });
+  const divIns = divTables.length ? insights(p, { start, period: 'week', now, land: 'div' }) : null;
+  // Older saves have no tally of misses: the facts last missed this week, once each.
+  const missed = tallied ? misses : Object.fromEntries(trickiest.map((x) => [x.f, 1]));
   return {
     v: 1,
     trainer: p.name,
@@ -194,12 +291,14 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
       tables: divTables,
       strongest: best(allFacts.filter(isDiv)),
       trickiest: Object.entries(misses).filter(isDiv).sort(worst).slice(0, 5).map(([f, n]) => ({ ...split(f), misses: n })),
-      insights: insights(p, { start, period: 'week', now, land: 'div' }),
+      insights: divIns,
     } : null,
     prev: { minutes: prev.minutes, cards: prev.cards, accuracy: prev.accuracy },
     change: { minutes: cur.minutes - prev.minutes, cards: cur.cards - prev.cards, accuracy: diff(cur.accuracy, prev.accuracy) },
     // What to practice next: plain data (kind keys, tables, fact ids, numbers).
-    insights: insights(p, { start, period: 'week', now }),
+    insights: ins,
+    // The short version, with both lands in it. The email script from before 2.0 skips it.
+    brief: cur.cards ? briefOf(p, { start, end: Math.min(t1, dayEnd(now)), cur, prevStart, misses: missed, reached, ins, divIns }) : null,
   };
 }
 
@@ -213,25 +312,18 @@ export function reportText(r) {
   L.push(`Days played: ${r.daysPlayed} of 7`);
   L.push(`Cards answered: ${r.cards}${sign(r.change.cards)}`);
   L.push(`Right answers: ${r.right}${r.accuracy != null ? ` (${r.accuracy}%)` : ''}${sign(r.change.accuracy, ' pts')}`);
-  if (r.tables.length) {
-    L.push('');
-    L.push('Times tables practiced:');
-    for (const t of r.tables) L.push(`  ${t.table}s: ${t.answers} cards, ${t.accuracy}% right`);
-  }
-  if (r.strongest.length) L.push('', 'Strongest facts: ' + r.strongest.map((x) => `${x.a} x ${x.b}`).join(', '));
-  if (r.trickiest.length) L.push('', 'Tricky facts to practice: ' + r.trickiest.map((x) => `${x.a} x ${x.b} = ${x.a * x.b}`).join(', '));
-  if (r.division) {
-    const d = r.division;
-    L.push('', 'Division practiced:');
-    for (const t of d.tables) L.push(`  ${regionTag(t.table)}: ${t.answers} cards, ${t.accuracy}% right`);
-    if (d.strongest.length) L.push('', 'Strongest division facts: ' + d.strongest.map((x) => factText(x.f)).join(', '));
-    if (d.trickiest.length) L.push('', 'Tricky division facts to practice: ' + d.trickiest.map((x) => factTextFull(x.f)).join(', '));
-  }
-  if (r.medals.total) L.push('', `New medals: ${['star', 'gold', 'silver', 'bronze'].filter((k) => r.medals[k]).map((k) => `${r.medals[k]} ${k[0].toUpperCase() + k.slice(1)}`).join(', ')}`);
-  if (r.insights?.tips?.length) {
-    const h = headLine(r.insights.head, r.insights.period);
-    L.push('', 'What to practice next', ...(h ? [`  ${h}`] : []));
-    if (r.insights.heart) L.push(`  ${heartText(r.insights.heart, r.insights.period)}`);
+  if (r.brief) {
+    const w = briefWords(r.brief);
+    if (w.lands.length) L.push('', ...w.lands.map((x) => `${x.label}: ${x.text}`));
+    L.push('', 'Getting stronger', ...[...w.stronger, ...w.heart.map((h) => h.text + '.')].map((x) => '  ' + x));
+    L.push('', 'Work on next');
+    if (w.twin) L.push(`  ${w.twin.title}. ${w.twin.why} ${w.twin.act}`);
+    if (w.tip && !(w.twin && r.brief.tip.k === 'keep')) L.push(`  ${w.tip.title}. ${w.tip.why} ${w.tip.act}`);
+    if (w.tricky.length) L.push(`  Tricky ones: ${w.tricky.join(', ')}`);
+    if (w.trick) L.push(`  ${w.trick}`);
+    if (w.trend.length) L.push('', 'Week by week', ...w.trend.map((x) => `  ${x.now ? 'This week' : x.label}: ${x.cards ? `${x.minutes} min, ${x.accuracy}% right, ${x.days} day${x.days === 1 ? '' : 's'}` : 'no play'}`));
+  } else if (r.insights?.tips?.length) {
+    L.push('', headLine(r.insights.head, r.insights.period));
     for (const tip of r.insights.tips) { const w = tipText(tip, r.insights.period); if (w) L.push(`  ${w.title}. ${w.why} ${w.act}`); }
   }
   const tk = talkText(r.insights?.talk, r.trainer);

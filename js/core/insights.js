@@ -6,7 +6,7 @@
 // and whole numbers. The weekly report email carries it like that, and the
 // Apps Script (tools/apps-script/Code.gs, tipText_) builds its own words from
 // the same templates as tipText() here. It never takes words from a device.
-import { factsForTables, factsForLand, levelOf, levelRank, RULES, trickFor, parseFactId, tableOfFact, factText, factTextFull } from './facts.js';
+import { factsForTables, factsForLand, levelOf, levelRank, RULES, trickFor, parseFactId, tableOfFact, factText, factTextFull, twinsOf } from './facts.js';
 import { regionsOf, regionByKey, numberOf, regionTag, tablesFor, landOfFact } from './lands.js';
 
 const DAY = 86400000;
@@ -196,6 +196,29 @@ export function insights(p, { start, days = 7, now = Date.now(), period, land = 
   else if (prev.cards > 0 && cur.cards > prev.cards) head = { k: 'busy', n: cur.cards, more: cur.cards - prev.cards };
   else head = { k: 'steady', n: cur.cards, pct: cur.acc };
   return { ...base, head, tips: picked, talk: land === 'mul' ? pickTalk(s0, cur, picked, days) : null };
+}
+
+// ---------------------------------------------------------------- patterns across the lands
+// Division facts missed this week whose times twin the trainer knows (6 x 7 but not 42 / 7).
+// missed: { fact id: misses this week }. "Knows": by heart or Silver and up, and not missed
+// this week. One slip is not a pattern: 2 misses, or 1 on a fact that is mostly wrong so far.
+// Returns [{ f: '42/7', knows: '6x7', n }], most missed first.
+export function twinGaps(p, missed, end = Date.now()) {
+  const facts = p.facts || {};
+  const knows = (f) => !missed[f] && facts[f]?.a > 0 && (fluencyAt(facts[f], end) === 'heart' || levelRank(levelOf(facts[f])) >= levelRank('silver'));
+  return Object.entries(missed).filter(([f, n]) => FACTS.div.has(f) && (n >= 2 || (n && facts[f] && facts[f].c * 2 <= facts[f].a)))
+    .map(([f, n]) => { const { b, answer } = parseFactId(f), t = twinsOf(f).filter(knows); return { f, n, knows: t.find((x) => x === `${answer}x${b}`) || t[0] }; })
+    .filter((x) => x.knows).sort((x, y) => y.n - x.n || byFact(x.f, y.f));
+}
+// { title, why, act }. more: how many other facts show the same pattern. Keep in step with
+// twinText_ in Code.gs.
+export function twinText({ f, knows, more = 0 }) {
+  const { a, b, answer } = parseFactId(f);
+  return {
+    title: `Knows ${factText(knows)}, not yet ${factText(f)}`,
+    why: `They are the same fact, turned around.${more ? ` ${more} more division fact${more === 1 ? ' is' : 's are'} like this.` : ''}`,
+    act: `Ask: ${b} times what makes ${a}? It’s ${answer}, so ${factText(f)} = ${answer}.`,
+  };
 }
 
 // ---------------------------------------------------------------- talk about it

@@ -26,7 +26,7 @@ export function previewPanel(box, onDone) {
       const v = box.querySelector('[data-pemail]').value.trim();
       if (!/^\S+@\S+\.\S+$/.test(v)) return toast('Type a grown-up\u2019s email first.');
       busy(btn, 'Sending...', async () => {
-        try { await requestCode(v); email = v.toLowerCase(); draw(); } catch (err) { toast(/rate|seconds/i.test(err.message) ? 'Please wait a minute before asking for another code.' : /signup|not allowed/i.test(err.message) ? `Nothing is saved with that email in ${SAVE_NAME}.` : kindError(err)); }
+        try { await requestCode(v); email = v.toLowerCase(); draw(); } catch (err) { toast(/rate|seconds/i.test(err.message) ? 'Please wait a minute before asking for another code.' : /signup|not allowed/i.test(err.message) ? `Nothing is backed up with that email in ${SAVE_NAME}.` : kindError(err)); }
       });
     }
     if (btn?.matches('[data-pcopy]')) {

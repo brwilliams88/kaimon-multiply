@@ -112,7 +112,12 @@ export async function saveTrainers(ids, { report }) {
   const list = ids.map(profileById).filter((p) => p && !p.family);
   saving = true;
   try {
-    if (report && list.length) write(REPORTS, { email: cleanEmail(status().email), ids: list.map((p) => p.id) });
+    if (list.length) {
+      // Trainers from an earlier save that is still waiting for the internet stay on the list.
+      const mine = cleanEmail(status().email), was = read(REPORTS), waiting = was.email === mine ? was.ids || [] : [];
+      const now = list.map((p) => p.id), ids = report ? [...new Set([...waiting, ...now])] : waiting.filter((id) => !now.includes(id));
+      if (ids.length) write(REPORTS, { email: mine, ids }); else localStorage.removeItem(REPORTS);
+    }
     for (const p of list) { setGuest(p, false); joinFamily(p); }
     // A sync that was already running doesn't have them all yet, so it may take another.
     for (let i = 0; i < 3 && (!i || !list.every((p) => wentUp(p))); i++) if (!(await syncNow())) break;

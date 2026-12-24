@@ -52,12 +52,34 @@
 
 /* Weekly report: each land's part of the week. */
 .wr-lands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px; }
-.wr-land { min-width: 0; display: flex; flex-direction: column; gap: 7px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px; padding: 10px; }
-.wr-land p { margin: 0; }
-.wr-land-h { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
-.wr-land-h strong { font-size: 17px; }
-.wr-land-h span { margin-left: auto; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
-.wr-land-t { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.wr-land { min-width: 0; display: flex; align-items: center; gap: 10px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px; padding: 9px 10px; }
+.wr-land p { flex: 1; min-width: 0; margin: 0; }
+.wr-land strong { display: block; font-size: 17px; line-height: 1.15; }
+.wr-land p span { font-size: 14.5px; line-height: 1.3; color: var(--ink-2); }
+.wr-land p b { color: var(--ink); }
+.wr-land .gl-sym { flex: none; }
+.wr-land .wr-chg { margin: 0 0 0 7px; vertical-align: 2px; }
+/* What is getting stronger, what to work on next, and the weeks in rows. */
+.wr-sec { display: flex; flex-direction: column; gap: 5px; padding: 11px 13px; border: 2.5px solid var(--ink); border-radius: 16px; background: var(--paper); }
+.wr-sec h4 { margin: 0 0 2px; display: flex; align-items: center; gap: 7px; font-size: 18px; font-weight: 700; line-height: 1.15; }
+.wr-sec h4 svg { width: 22px; height: 22px; flex: none; }
+.wr-sec p { margin: 0; font-size: 15.5px; line-height: 1.36; color: var(--ink-2); }
+.wr-sec .wr-lead { color: var(--ink); font-size: 16.5px; font-weight: 700; }
+.wr-up { background: #F1FBF0; } .wr-up h4 svg { color: var(--grass); }
+.wr-next h4 svg { color: var(--coral); }
+.wr-heart { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.wr-heart b { color: var(--ink); } .wr-heart .wr-chg { margin: 0; padding: 1px 8px; }
+.wr-sec .nw, .wr-chip .nw { white-space: nowrap; }
+.wr-act { color: #123F8C; font-weight: 600; }
+.wr-twin { margin: 2px 0 6px; padding: 9px 12px; border: 2px solid #E3BE55; border-radius: 14px; background: #FFF6D6; }
+.wr-sec .wr-chips { margin: 5px 0 3px; }
+.wr-trend { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.wr-trend th { text-align: left; font-weight: 600; white-space: nowrap; padding: 3px 10px 3px 0; }
+.wr-trend td { text-align: right; white-space: nowrap; padding: 3px 0 3px 10px; }
+@media (max-width: 480px) { .wr-trend { font-size: 14px; } .wr-trend td { padding-left: 7px; } }
+.wr-trend .wr-tbar { width: 60%; padding-left: 0; }
+.wr-tbar i { display: block; height: 14px; border: 2px solid var(--ink); border-radius: 99px; background: #B6DBFF; }
+.wr-trend .now { color: var(--ink); font-weight: 700; } .wr-trend .now i { background: var(--grass); }
 
 /* License: two rows of patches, a sign in front of each. Dividia's are six-sided. */
 .lic-two { position: absolute; left: 4.4%; top: 76.4%; width: 71%; height: 18.6%; display: flex; flex-direction: column; justify-content: space-between; }
