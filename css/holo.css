@@ -1,0 +1,141 @@
+/* Holo cards (js/ui/holo.js) and the Kaidex card page. Sizes inside a card use cqw, so
+   the same card works at any width: set --holo-w. */
+.holo {
+  --holo-w: 270px;
+  container-type: inline-size; position: relative; flex: none; width: var(--holo-w); aspect-ratio: 5 / 7;
+  perspective: 1100px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  touch-action: pan-y; color: var(--ink);
+}
+.holo * { touch-action: pan-y; }
+.holo-tilt, .holo-flip { position: absolute; inset: 0; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; }
+.holo-flip { transition: transform .62s cubic-bezier(.35, 1.15, .45, 1); }
+.holo-flip.flipped { transform: rotateY(180deg); }
+.holo-face {
+  position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 7cqw; box-shadow: 0 6px 0 var(--ink);
+  background: var(--rc); -webkit-backface-visibility: hidden; backface-visibility: hidden; isolation: isolate;
+}
+.holo-back { transform: rotateY(180deg); }
+.holo-clip { position: absolute; inset: 0; border-radius: calc(7cqw - 3px); overflow: hidden; }
+.holo-over { pointer-events: none; z-index: 6; }
+.holo.live :is(.holo-tilt, .holo-scene, .holo-foil, .holo-pic, .holo-glare) { will-change: transform; }
+
+/* ---------- front ---------- */
+/* The frame is the type color with a soft light from above; the window is a sticker on it. */
+.holo-front .holo-clip:first-child { background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .12) 42%, rgba(20, 33, 61, .12)), var(--rc); }
+.holo-window { position: absolute; left: 4.5cqw; right: 4.5cqw; top: 17cqw; height: 90cqw; border-radius: 4.5cqw; overflow: hidden; background: var(--rl); }
+/* The window's ink edge sits over the foil, so it stays navy. */
+.holo-arts::before { content: ''; position: absolute; left: 4.5cqw; right: 4.5cqw; top: 17cqw; height: 90cqw; border: 2.5px solid var(--ink); border-radius: 4.5cqw; }
+.holo-scene { position: absolute; inset: -9cqw; background: linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, .05) 60%, rgba(20, 33, 61, .1)), var(--scene) center 60% / cover no-repeat, var(--rl); }
+/* No home scene (the mythic line): a dreamy sky of its own. */
+.holo-sky .holo-scene { background:
+  radial-gradient(circle at 50% 46%, rgba(255, 255, 255, .95) 0, rgba(255, 255, 255, .35) 30%, rgba(255, 255, 255, 0) 56%),
+  repeating-conic-gradient(from 6deg at 50% 46%, rgba(255, 255, 255, .26) 0 12deg, rgba(255, 255, 255, 0) 12deg 24deg),
+  linear-gradient(180deg, #A98BF0 0%, #FF9DC0 58%, #FFD9A8 100%); }
+.holo-top { position: absolute; z-index: 4; left: 6cqw; right: 5cqw; top: 3.2cqw; height: 12.5cqw; display: flex; align-items: center; justify-content: space-between; gap: 3cqw; }
+.holo .holo-name, .sheet .holo .holo-name {
+  margin: 0; padding: 0; min-width: 0; font-size: 10cqw; font-weight: 700; line-height: 1.1; white-space: nowrap; letter-spacing: .01em; text-align: left;
+  color: #fff; -webkit-text-stroke: 1.7cqw var(--ink); paint-order: stroke fill; text-shadow: 0 1cqw 0 var(--ink);
+}
+.holo .holo-name.long, .sheet .holo .holo-name.long { font-size: 8.2cqw; -webkit-text-stroke-width: 1.5cqw; }
+.holo-num { flex: none; font-size: 5.2cqw; font-weight: 700; line-height: 1; padding: 1.5cqw 2.6cqw; background: #fff; border: 2px solid var(--ink); border-radius: 99px; }
+.holo-arts, .holo-stars, .holo-stars > div { position: absolute; inset: 0; pointer-events: none; }
+.holo-arts { z-index: 3; }
+.holo-stars { z-index: 4; }
+/* Wider than the window on purpose: wings, tails and feet break out over the frame. */
+.holo-pic { position: absolute; left: 3cqw; top: 17cqw; width: 94cqw; height: 94cqw; }
+.holo-shadow { margin: 3.4cqw 0 0; opacity: .3; }
+.holo-shadow .kart img { filter: brightness(0) !important; }
+.holo-shadow .kart svg { filter: brightness(0) !important; }
+/* The card has its own light and sparkles, and nothing moves by itself on it. */
+.holo .kart::before, .holo .kart .sparkles { display: none; }
+.holo .kart-shiny img, .holo .kart-mega img { animation: none; filter: none; }
+.holo .kart-shiny svg { animation: none; }
+.holo-stars svg { position: absolute; overflow: visible; }
+.holo-stars path { fill: #fff; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; paint-order: stroke fill; }
+.holo[data-foil="light"] .holo-stars { display: none; }
+.holo[data-foil="rainbow"] .holo-stars path { fill: #FFE27A; }
+.holo-foot { position: absolute; z-index: 4; left: 4.5cqw; right: 4.5cqw; bottom: 4.5cqw; height: 22cqw; padding: 0 4cqw; display: flex; flex-direction: column; justify-content: center; gap: 1.6cqw; background: #fff; border: 2.5px solid var(--ink); border-radius: 4.5cqw; font-size: 5.2cqw; font-weight: 600; line-height: 1.15; }
+.holo-row { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
+.holo-row > span { white-space: nowrap; }
+.holo-types { display: inline-flex; gap: 1.5cqw; }
+.holo .type-tag { font-size: 5.2cqw; line-height: 1.2; padding: .7cqw 3.4cqw; border-width: 2px; -webkit-text-stroke-width: 1cqw; }
+.holo .type-tag .type-ic { width: 1.5em; height: 1.5em; margin: -1cqw 1.2cqw -1cqw -2.2cqw; filter: none; }
+.holo .holo-types.two .type-tag { font-size: 4.8cqw; padding-inline: 3cqw 2.6cqw; }
+.holo .rar-dots { margin: 0; gap: 1cqw; }
+.holo .rar-dots i { width: 3.6cqw; height: 3.6cqw; border-width: 1.5px; }
+.holo-quiet { color: var(--ink-2); font-size: 4.9cqw; }
+
+/* ---------- foil and light ---------- */
+.holo-foil { display: none; position: absolute; inset: -45%; opacity: .6; pointer-events: none; mix-blend-mode: hard-light; background:
+  repeating-linear-gradient(58deg, rgba(255, 255, 255, .34) 0 1.5px, rgba(255, 255, 255, 0) 1.5px 9px),
+  repeating-linear-gradient(118deg, rgba(255, 92, 138, .62) 0, rgba(255, 196, 64, .62) 7%, rgba(120, 230, 130, .62) 14%, rgba(64, 200, 255, .62) 21%, rgba(150, 110, 255, .62) 28%, rgba(255, 92, 138, .62) 35%); }
+.holo[data-foil="rainbow"] .holo-foil { display: block; }
+.holo-glare { position: absolute; inset: -10% -60%; opacity: .4; background: linear-gradient(112deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, .16) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .16) 55%, rgba(255, 255, 255, 0) 60%); }
+
+/* ---------- seen, not caught: a quiet card with a silhouette and no back ---------- */
+.holo-seen .holo-front .holo-clip:first-child { background: linear-gradient(180deg, #F2F6FC, #D5E0EF); }
+.holo-seen .holo-scene { opacity: .55; }
+
+/* ---------- back ---------- */
+.holo-back { background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .12) 42%, rgba(20, 33, 61, .12)), var(--rc); }
+.hb { position: absolute; inset: 4.5cqw; display: flex; flex-direction: column; gap: 2.4cqw; padding: 4cqw 4.5cqw; background: #fff; border: 2.5px solid var(--ink); border-radius: 4.5cqw; font-size: 5.1cqw; font-weight: 500; line-height: 1.22; text-align: left; overflow: hidden; }
+.hb-head { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
+.hb-name { font-size: 8.4cqw; font-weight: 700; line-height: 1.05; white-space: nowrap; }
+.hb-name.long { font-size: 7cqw; }
+.hb .holo-num { background: var(--rl); }
+.hb-meta { display: flex; align-items: center; justify-content: space-between; gap: 1cqw 2cqw; flex-wrap: wrap; font-weight: 600; }
+.sheet .hb p { margin: 0; }
+.sheet .hb .hb-desc { flex: 1; display: grid; place-content: center; font-size: 5.3cqw; line-height: 1.26; text-align: center; text-wrap: balance; }
+.sheet .hb .hb-evo { font-size: 5cqw; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; }
+.hb-rar { padding-top: 2cqw; border-top: 2px solid var(--rl); color: var(--ink-2); font-size: 4.9cqw; }
+.hb-line { display: flex; align-items: center; justify-content: center; padding: 2cqw 0; background: var(--rl); border: 2px solid var(--ink); border-radius: 3.4cqw; }
+.hb-step { flex: 0 1 26cqw; min-width: 0; text-align: center; font-size: 4.2cqw; font-weight: 700; line-height: 1.1; }
+.hb-step:only-child { flex-basis: 40cqw; }
+.hb-step:only-child .kart { width: 32cqw; }
+.hb-step .kart { width: 21.5cqw; height: auto; aspect-ratio: 1; margin: 0 auto 1cqw; }
+.hb-step.cur .kart { background: #fff; border-radius: 3cqw; box-shadow: 0 0 0 2px var(--ink); }
+.hb-step b { display: block; white-space: nowrap; }
+.hb-step b.long { font-size: 3.75cqw; }
+.hb-step small { display: block; font-size: 4cqw; font-weight: 600; color: var(--ink-2); }
+.hb-arrow { flex: none; width: 3cqw; margin-inline: -1.5cqw; text-align: center; position: relative; z-index: 1; font-size: 6cqw; line-height: 1; font-weight: 700; margin-top: -8cqw; }
+/* A kid's drawing is the star of its card: big paper, with the family stacked beside it. */
+.hb-mid { flex: 1; min-height: 0; display: flex; gap: 2.4cqw; }
+.hb-sketch { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 1.6cqw; }
+.hb-paper { position: relative; flex: 1; min-height: 0; background: #fff; border: 2px solid var(--ink); border-radius: 3.4cqw; box-shadow: inset 0 0 0 1.3cqw var(--rl); }
+.hb-paper img { position: absolute; inset: 3cqw; width: calc(100% - 6cqw); height: calc(100% - 6cqw); object-fit: contain; }
+.hb-sketch figcaption { font-weight: 700; font-size: 5.2cqw; text-align: center; white-space: nowrap; }
+.hb-mid .hb-line { flex: none; width: 23cqw; flex-direction: column; justify-content: space-evenly; padding: 1.5cqw 1cqw; }
+.hb-mid .hb-step { flex: none; width: 100%; }
+.hb-mid .hb-step .kart { width: 17.5cqw; }
+.hb-mid .hb-arrow { margin: 0; width: auto; transform: rotate(90deg); }
+
+/* ---------- the Kaidex card page ---------- */
+.entry-stage { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.entry-info { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.entry-card { gap: 14px; }
+.entry-card .entry-stage { padding-top: 40px; } /* clears the close button */
+.entry-card .holo { --holo-w: clamp(220px, min(86%, 40dvh), 264px); }
+.holo-btns { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.holo-btns .btn-chunky { display: inline-flex; align-items: center; gap: 8px; }
+.holo-btns svg { width: 22px; height: 22px; flex: none; }
+.holo-btns .holo-motion { padding-inline: 12px; }
+.holo-motion[aria-pressed="true"] { background: var(--sun); }
+.entry-card .look-toggle { margin: 0; }
+.entry-card .look-toggle button { min-height: 40px; }
+.entry-sheet { overflow-x: hidden; }
+.entry-card .entry-line { width: 100%; justify-content: center; }
+.entry-card .line-step { flex: 0 1 92px; width: auto; min-width: 0; }
+.entry-card .line-step .kart { width: min(70px, 100%); height: auto; aspect-ratio: 1; }
+@media (min-width: 740px) {
+  .sheet.card-sheet { width: min(100%, 760px); }
+  .entry-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: start; }
+  .entry-card .entry-stage { position: sticky; top: 0; width: auto; padding: 6px 0 8px 4px; }
+  .entry-card .holo { --holo-w: clamp(220px, min(38vw, calc((88dvh - 226px) * .714)), 320px); }
+  .entry-card .entry-info { padding-top: 50px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .holo-flip { transition: none; } }
+/* Sleeves: a Kaimon with two types shows both icons. */
+.sl-type:has(.type-ic + .type-ic) { display: grid; gap: 1cqw; height: auto; }
+.sl-type:has(.type-ic + .type-ic) .type-ic { height: 17cqw; }
+.look-spot:empty { display: none; }

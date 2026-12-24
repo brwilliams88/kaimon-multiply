@@ -1,7 +1,7 @@
 import { active } from '../core/store.js';
 import { SPECIES, TYPES, REGIONS, byId, lineOf, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
-import { creatureArt, shinyStar, setShiny } from '../core/art.js';
-import { typeIcon, habitatSrc, cssUrl } from '../core/assets.js';
+import { creatureArt, shinyStar } from '../core/art.js';
+import { typeIcon } from '../core/assets.js';
 import { dexState, dexCounts, dexVisible } from '../core/game.js';
 import { roster, buddyOf, current } from '../core/levels.js';
 import { setBuddy } from './teamPicker.js';
@@ -10,6 +10,8 @@ import { syncNow } from '../core/sync.js';
 import { esc, on, sheet, reducedMotion, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { megaEntryHTML, bindMegaEntry } from './mega.js'; // Mega hook
+import { megaUnlocked } from '../core/megas.js';
+import { holoCardHTML, bindHolo, typesOf, typeChips, sketchKey, sketchSrc, creditLine, canMotion } from './holo.js';
 
 const num3 = (n) => '#' + String(n).padStart(3, '0');
 // Mythic Kaimon keep their names secret until caught.
@@ -95,7 +97,7 @@ function sleeveHTML(p, s, lazy, R, bk) {
       <span class="dex-num">${num3(s.num)}</span>
       ${art ? `<span class="sl-art">${art}</span>` : `<span class="sl-big" aria-hidden="true">${String(s.num).padStart(3, '0')}</span>`}
       ${st === 'unknown' ? '' : `<span class="dex-name">${esc(name)}</span>`}
-      ${st === 'caught' ? `<span class="sl-type" aria-hidden="true">${typeIcon(s.type)}</span>` : ''}
+      ${st === 'caught' ? `<span class="sl-type" aria-hidden="true">${typesOf(s).map((k) => typeIcon(k)).join('')}</span>` : ''}
       ${marks}
     </span>
   </button>`;
@@ -248,6 +250,61 @@ function levelBox(p, s, R) {
   </div>`;
 }
 
+// The family a trainer may know about. Kairos stays a secret until it is spotted.
+function familyOf(p, s) {
+  const all = lineOf(s).filter((x) => dexVisible(p, x));
+  const line = all.filter((x) => !hiddenFuture(p, x));
+  return { line, stages: line.length < all.length ? line.length : s.stages };
+}
+const dotsHTML = (s) => { const r = RARITY[s.rarity] || RARITY.common; return `<span class="rar-dots" role="img" aria-label="${r[0]}, ${r[2]} of 5">${'<i class="on"></i>'.repeat(r[2])}${'<i></i>'.repeat(5 - r[2])}</span>`; };
+
+// ---------- the card's own words ----------
+// Bottom of the front: types and rarity, then where it lives and its stage.
+function cardFoot(p, s, st) {
+  const { stages } = familyOf(p, s);
+  const secret = s.region === 'mythic' && st !== 'caught';
+  const where = s.region === 'mythic' ? 'Home unknown' : regionLabel(s);
+  // Two types fill the first row, so the rarity dots take the stage's place (the stage is on the back).
+  if (typesOf(s).length > 1) return `<span class="holo-types two">${typeChips(s)}</span><span class="holo-row holo-quiet"><span>${esc(where)}</span>${dotsHTML(s)}</span>`;
+  return `<span class="holo-row"><span class="holo-types">${typeChips(s)}</span>${dotsHTML(s)}</span>
+    <span class="holo-row holo-quiet"><span>${esc(where)}</span>${stages > 1 && !secret ? `<span>Stage ${s.stage} of ${stages}</span>` : ''}</span>`;
+}
+
+// One plain sentence about how it evolves. Kaimon you have not met stay a surprise.
+function evoLine(p, s, R) {
+  const { line } = familyOf(p, s);
+  const i = line.indexOf(s), next = line[i + 1], prev = line[i - 1];
+  if (s.id === MYTHIC_ID) return next ? `Grows into ${shownName(next, dexState(p, next.id, R)) === '???' ? 'something bigger' : next.name} a year after you catch it.` : 'Can it evolve? Nobody knows yet.';
+  if (s.id === FUTURE_ID) return 'Grew from Kairo, a year after it was caught.';
+  if (next) {
+    const nm = shownName(next, dexState(p, next.id, R));
+    return `Evolves${nm === '???' ? '' : ` into ${nm}`}${s.evolveAt ? ` at level ${s.evolveAt}` : ''}.`;
+  }
+  const mega = s.mega ? ' It has a Mega form!' : '';
+  return prev ? `Fully grown.${mega}` : `Does not evolve.${mega}`;
+}
+
+function cardBack(p, s, R) {
+  const { line, stages } = familyOf(p, s);
+  const sk = sketchKey(s);
+  const step = (x) => {
+    const xs = dexState(p, x.id, R);
+    return `<div class="hb-step${x.id === s.id ? ' cur' : ''}">${creatureArt(x, { mode: xs === 'caught' ? 'full' : xs })}<b${x.name.length > 10 ? ' class="long"' : ''}>${esc(shownName(x, xs))}</b>${stages > 1 ? `<small>Stage ${x.stage}</small>` : ''}</div>`;
+  };
+  const family = `<div class="hb-line">${line.map(step).join('<span class="hb-arrow" aria-hidden="true">›</span>')}</div>`;
+  const rar = (RARITY[s.rarity] || RARITY.common)[0];
+  return `<div class="hb${sk ? ' has-sketch' : ''}">
+    <div class="hb-head"><span class="hb-name${s.name.length > 10 ? ' long' : ''}">${esc(s.name)}</span><span class="holo-num">${num3(s.num)}</span></div>
+    <div class="hb-meta"><span class="holo-types${typesOf(s).length > 1 ? ' two' : ''}">${typeChips(s)}</span><span class="holo-quiet">${esc(s.region === 'mythic' ? 'Home unknown' : regionLabel(s))}</span></div>
+    ${sk ? `<div class="hb-mid"><figure class="hb-sketch"><div class="hb-paper"><img src="${esc(sketchSrc(sk))}" alt="The first drawing of ${esc(s.name)}" draggable="false" decoding="async"></div><figcaption>${esc(creditLine(s))}</figcaption></figure>${line.length > 1 ? family : ''}</div>`
+      : `<p class="hb-desc">${esc(s.desc)}</p>${family}`}
+    <p class="hb-evo">${esc(evoLine(p, s, R))}</p>
+    ${sk ? '' : `<div class="hb-meta hb-rar"><span>${rar}</span>${dotsHTML(s)}</div>`}
+  </div>`;
+}
+const FLIP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5 A8 8 0 0 1 18.6 7.2 M19.5 13.5 A8 8 0 0 1 5.4 16.8 M19.4 3 V7.8 H14.6 M4.6 21 V16.2 H9.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PHONE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.6" y="4" width="8.8" height="16" rx="2.2" transform="rotate(14 12 12)" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3.4 8.5 Q1.8 12 3.4 15.5 M20.6 8.5 Q22.2 12 20.6 15.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
 function showEntry(p, s, onBuddy) {
   const R = roster(p);
   const st = dexState(p, s.id, R);
@@ -264,10 +321,8 @@ function showEntry(p, s, onBuddy) {
   } else if (mythic && st !== 'caught') {
     body = `<p class="entry-desc">A 1 in 10,000 Kaimon. Spotted ${p.mythic.sightings} time${p.mythic.sightings === 1 ? '' : 's'}. Nobody knows where it lives. Some say it only lands for the trainer who beats Boss Papa.</p>`;
   } else {
-    const line = lineOf(s).filter((x) => dexVisible(p, x) && !hiddenFuture(p, x));
-    const stages = lineOf(s).some((x) => hiddenFuture(p, x)) ? line.length : s.stages;
+    const { line } = familyOf(p, s);
     body = `
-      <p class="entry-meta"><span class="type-tag" style="--rc:${t.color}">${typeIcon(s.type)}${t.name}</span><span>${esc(regionLabel(s))}</span>${stages > 1 ? `<span>Stage ${s.stage} of ${stages}</span>` : ''}</p>
       ${st === 'caught' ? levelBox(p, s, R) : ''}
       <p class="entry-desc">${st === 'caught' ? esc(s.desc) : 'You’ve seen it, but not caught it yet.'}</p>
       ${(() => {
@@ -293,21 +348,56 @@ function showEntry(p, s, onBuddy) {
       ${line.length > 1 ? `<div class="entry-line">${line.map((x, i) => { const xs = dexState(p, x.id, R); const at = i ? line[i - 1].evolveAt : null; return `${i ? `<span class="line-arrow" aria-label="${at ? `evolves at level ${at}` : 'evolves'}">›${at ? `<small>Lv ${at}</small>` : ''}</span>` : ''}<div class="line-step${x.num === s.num ? ' cur' : ''}">${creatureArt(x, { mode: xs === 'caught' ? 'full' : xs })}<span>${esc(shownName(x, xs))}</span></div>`; }).join('')}</div>` : ''}
       ${megaEntryHTML(p, s, st)}`; // Mega hook
   }
-  // Its home scene sits behind the art, once you have met it.
-  const hab = unknown ? null : habitatSrc(s.region);
-  const sh = sheet(`
-    <div class="entry${unknown ? ' entry-unknown' : ''}"${unknown ? '' : ` style="--rc:${t.color};--rl:${t.light}"`}>
-      <div class="entry-art${hab ? ' has-hab' : ''}"${hab ? ` style='--hab:${cssUrl(hab)}'` : ''}>${unknown ? `<span class="entry-big" aria-hidden="true">${String(s.num).padStart(3, '0')}</span>` : creatureArt(s, { mode: st === 'caught' ? 'full' : st, shiny: false })}</div>
-      ${e.shiny && st === 'caught' ? `<div class="look-toggle" role="group" aria-label="Colors"><button class="on" data-look="normal" aria-pressed="true">Normal</button><button data-look="shiny" aria-pressed="false">${shinyStar()}Shiny</button></div>` : ''}
+  if (unknown) {
+    sheet(`
+    <div class="entry entry-unknown">
+      <div class="entry-art"><span class="entry-big" aria-hidden="true">${String(s.num).padStart(3, '0')}</span></div>
       <p class="entry-num">${num3(s.num)}</p>
-      <h2 class="entry-name">${esc(shownName(s, st))}</h2>
+      <h2 class="entry-name">???</h2>
       ${body}
     </div>`, { cls: 'entry-sheet', x: true });
+    return;
+  }
+  // The holo card, with the details beside it (or under it on a phone).
+  const caught = st === 'caught';
+  const looks = () => [['normal', 'Normal'], ...(e.shiny ? [['shiny', `${shinyStar()}Shiny`]] : []), ...(megaUnlocked(p, s.id) ? [['mega', 'Mega']] : [])];
+  let look = 'normal';
+  const togHTML = () => (caught && looks().length > 1 ? `<div class="look-toggle" role="group" aria-label="Looks">${looks().map(([k, l]) => `<button class="${k === look ? 'on' : ''}" data-look="${k}" aria-pressed="${k === look}">${l}</button>`).join('')}</div>` : '');
+  const sh = sheet(`
+    <div class="entry entry-card" style="--rc:${t.color};--rl:${t.light}">
+      <div class="entry-stage">
+        ${holoCardHTML(s, { mode: caught ? 'full' : 'seen', name: shownName(s, st), num: num3(s.num), nameTag: 'h2', foot: cardFoot(p, s, st), back: caught ? cardBack(p, s, R) : '' })}
+        <div class="look-spot">${togHTML()}</div>
+        <div class="holo-btns">
+          ${caught ? `<button class="btn-chunky btn-sm" data-flip aria-pressed="false">${FLIP_IC}<span>See the back</span></button>` : ''}
+          ${canMotion() ? `<button class="btn-chunky btn-sm holo-motion" data-motion aria-pressed="false" aria-label="Tilt the card by moving your device" title="Tilt by moving your device">${PHONE_IC}</button>` : ''}
+        </div>
+      </div>
+      <div class="entry-info">${body}</div>
+    </div>`, { cls: 'entry-sheet card-sheet', x: true, onClose: () => { card.destroy(); rowWatch?.disconnect(); } });
+  const flipBtn = sh.el.querySelector('[data-flip]');
+  const card = bindHolo(sh.el.querySelector('.holo'), {
+    species: s, mode: caught ? 'full' : 'seen',
+    onFlip: (back) => {
+      sfx.tap();
+      flipBtn.setAttribute('aria-pressed', back);
+      flipBtn.querySelector('span').textContent = back ? 'See the front' : 'See the back';
+    },
+  });
+  card.hint();
   bindMegaEntry(sh, p, s, st); // Mega hook
-  const setLook = (shiny) => {
-    setShiny(sh.el.querySelector('.entry-art .kart'), shiny);
-    sh.el.querySelectorAll('[data-look]').forEach((b) => { const on = (b.dataset.look === 'shiny') === shiny; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const setLook = (k) => {
+    look = k;
+    card.flip(false);
+    card.setLook({ shiny: k === 'shiny', mega: k === 'mega' });
+    sh.el.querySelector('.look-spot').innerHTML = togHTML();
   };
+  // The Mega row redraws itself when its form wakes up: show the new look on the card too.
+  let hadMega = megaUnlocked(p, s.id), rowWatch = null;
+  if (caught && s.mega && !hadMega) {
+    rowWatch = new MutationObserver(() => { if (!hadMega && megaUnlocked(p, s.id)) { hadMega = true; rowWatch.disconnect(); setLook('mega'); } });
+    rowWatch.observe(sh.el.querySelector('.entry-info'), { childList: true });
+  }
   sh.el.addEventListener('click', (ev) => {
     const mk = ev.target.closest('[data-buddy]');
     if (mk) {
@@ -320,10 +410,24 @@ function showEntry(p, s, onBuddy) {
       onBuddy?.();
       return;
     }
+    if (ev.target.closest('[data-flip]')) { card.flip(); return; }
+    const mo = ev.target.closest('[data-motion]');
+    if (mo) {
+      sfx.tap();
+      const want = mo.getAttribute('aria-pressed') !== 'true';
+      card.motion(want).then((isOn) => {
+        mo.setAttribute('aria-pressed', isOn);
+        if (want) toast(isOn ? 'Tilt your device to move the card!' : 'Drag the card with your finger to tilt it.', 1800);
+      });
+      return;
+    }
     const b = ev.target.closest('[data-look], [data-showshiny]');
     if (!b) return;
     sfx.tap();
-    setLook(b.dataset.look ? b.dataset.look === 'shiny' : true);
+    const k = b.dataset.look || 'shiny';
+    setLook(k);
+    if (b.dataset.look) sh.el.querySelector(`[data-look="${k}"]`)?.focus({ preventScroll: true });
+    else sh.el.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   });
 }
 
