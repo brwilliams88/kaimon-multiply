@@ -27,7 +27,7 @@ import { limitReached } from '../core/playtime.js';
 import { startMusic, stopMusic, setPinch } from '../core/music.js';
 import { $, on, esc, sheet, reducedMotion, soundButton, setFlame, fitText, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
-import { vsHint, matchType } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
+import { vsHint, matchType, matchTypes } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
 import { pendingPrize } from '../core/surprise.js'; import { byId as wearItem } from '../core/wardrobe.js'; import { hatPic } from './wardrobe.js'; import { trainerLook as lookFor, charLook } from './avatars.js'; // a surprise's Boss Papa prize
 import { canSnack, useSnack, itemCount, claimSurprisePrize } from '../core/items.js'; import { towerCrystal } from '../core/tower.js'; import { itemIcon } from './items.js'; // [systems] Power Snack
 
@@ -1004,7 +1004,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       const hint = root.querySelector('.vsi-types'), tip = typesHintHTML(); // [types] the tip follows the new team
       if (hint) hint.outerHTML = tip; else if (tip) root.querySelector('[data-start]')?.insertAdjacentHTML('beforebegin', tip);
       drawMons();
-    }, { vs: { types: [...new Set(opp.team.map((m) => matchType(m.species)).filter(Boolean))], label: opp.name } });
+    }, { vs: { types: [...new Set(opp.team.flatMap((m) => matchTypes(m.species)))], label: opp.name } });
   });
   on(root, 'click', '[data-types]', (e, b) => { // [types] the Types guide, from the VS screen
     if (S.phase !== 'intro') return;

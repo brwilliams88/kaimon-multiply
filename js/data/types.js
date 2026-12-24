@@ -41,12 +41,14 @@ export const MATCH_TYPES = ['dragon', 'leaf', 'water', 'fire', 'wind', 'spark', 
 // no type match: never strong, never weak.
 export const LEGEND_MATCH = { multiplix: 'stone', aurorix: 'cosmic', hundragon: 'dragon', dividix: 'stone' };
 
-// The type a Kaimon battles as, or null for no type match.
-export function matchType(species) {
-  if (!species) return null;
-  const t = LEGEND_MATCH[species.id] || species.type;
-  return MATCH_TYPES.includes(t) ? t : null;
+// The types a Kaimon defends with: one, two, or none (no type match).
+export function matchTypes(species) {
+  if (!species) return [];
+  const list = LEGEND_MATCH[species.id] ? [LEGEND_MATCH[species.id]] : species.types || [species.type];
+  return list.filter((t) => MATCH_TYPES.includes(t));
 }
+// The one type it attacks with (its first), or null for no type match.
+export const matchType = (species) => matchTypes(species)[0] || null;
 
 const key = (a, b) => a + '>' + b;
 const WHY = new Map(BEATS.map(([a, b, why]) => [key(a, b), why]));
@@ -56,14 +58,23 @@ export const strongAgainst = (t) => BEATS.filter(([a]) => a === t).map(([, b]) =
 export const weakAgainst = (t) => BEATS.filter(([, b]) => b === t).map(([a]) => a);
 export const reason = (a, b) => WHY.get(key(a, b)) || '';
 
+// One attack type against one defender type.
+const against = (a, d) => (WHY.has(key(a, d)) ? STRONG : WHY.has(key(d, a)) ? WEAK : 1);
+// One attack type against one or two defender types: the results multiply, so a hit
+// can be extra strong (2.25), extra weak (0.56), or nearly cancel out (1.13).
+export const typeMult = (attack, defend) => [].concat(defend).reduce((m, d) => m * against(attack, d), 1);
+
 // How one Kaimon's hit lands on another: { mult, eff: 'strong' | 'weak' | null, why }.
+// a is the attack type, d the defender's type that made the difference. A strong and a
+// weak that meet have no eff: it isn't worth calling out.
 // Pure and the same on every device, so family devices always agree.
 export function matchup(attacker, defender) {
-  const a = matchType(attacker), d = matchType(defender);
-  if (!a || !d) return { mult: 1, eff: null, why: '' };
-  if (WHY.has(key(a, d))) return { mult: STRONG, eff: 'strong', why: WHY.get(key(a, d)), a, d };
-  if (WHY.has(key(d, a))) return { mult: WEAK, eff: 'weak', why: WHY.get(key(d, a)), a, d };
-  return { mult: 1, eff: null, why: '', a, d };
+  const a = matchType(attacker), ds = matchTypes(defender);
+  if (!a || !ds.length) return { mult: 1, eff: null, why: '' };
+  const mult = typeMult(a, ds);
+  const eff = mult >= STRONG ? 'strong' : mult <= WEAK ? 'weak' : null;
+  const d = ds.find((x) => against(a, x) === (eff === 'strong' ? STRONG : eff === 'weak' ? WEAK : 1)) || ds[0];
+  return { mult, eff, why: eff === 'strong' ? WHY.get(key(a, d)) : eff === 'weak' ? WHY.get(key(d, a)) : '', a, d };
 }
 
 export const typeName = (t) => TYPES[t]?.name || '';
@@ -84,14 +95,17 @@ export function edgeVs(species, foeTypes) {
 export function vsHint(myTeam, foeTeam) {
   const foe = foeTeam.map((m) => m.species || m).find((s) => matchType(s));
   if (!foe) return null;
-  const d = matchType(foe);
+  const ds = matchTypes(foe);
   const mons = myTeam.map((m) => m.species || m);
-  const legend = LEGEND_MATCH[foe.id] ? `${foe.name} battles as ${typeName(d)}. ` : '';
+  const legend = LEGEND_MATCH[foe.id] ? `${foe.name} battles as ${typeName(ds[0])}. ` : '';
   const good = mons.find((s) => matchup(s, foe).eff === 'strong');
-  if (good) return { text: `${typeName(matchType(good))} is strong against ${typeName(d)}!`, sub: `${legend}${good.name} will hit hard.`, a: matchType(good), d, tone: 'good' };
-  const beaters = weakAgainst(d);
+  const clash = (s) => matchup(s, foe).d; // the foe's type that matters to this one
+  if (good) return { text: `${typeName(matchType(good))} is strong against ${typeName(clash(good))}!`, sub: `${legend}${good.name} will hit hard.`, a: matchType(good), d: clash(good), tone: 'good' };
+  // Every type that is strong against it, counting both of its types.
+  const beaters = [...new Set(ds.flatMap(weakAgainst))].filter((t) => typeMult(t, ds) >= STRONG);
   const lead = mons[0];
-  if (lead && matchup(lead, foe).eff === 'weak') return { text: `${typeName(matchType(lead))} is weak against ${typeName(d)}.`, sub: `${legend}${beaters.map(typeName).join(' or ')} would hit harder.`, a: matchType(lead), d, tone: 'warn' };
+  if (lead && matchup(lead, foe).eff === 'weak') return { text: `${typeName(matchType(lead))} is weak against ${typeName(clash(lead))}.`, sub: `${legend}${beaters.map(typeName).join(' or ')} would hit harder.`, a: matchType(lead), d: clash(lead), tone: 'warn' };
   if (!beaters.length) return null;
-  return { text: `${beaters.map(typeName).join(' and ')} ${beaters.length > 1 ? 'are' : 'is'} strong against ${typeName(d)}!`, sub: legend.trim(), a: beaters[0], d, tone: 'tip' };
+  const tip = ds.find((d) => weakAgainst(d).includes(beaters[0]));
+  return { text: `${beaters.map(typeName).join(' and ')} ${beaters.length > 1 ? 'are' : 'is'} strong against ${typeName(tip)}!`, sub: legend.trim(), a: beaters[0], d: tip, tone: 'tip' };
 }
