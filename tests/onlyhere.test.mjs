@@ -130,12 +130,37 @@ test('a log that can’t be read, an old sign-in, or play arriving meanwhile pro
   assert.equal((await helper()).kind, 'steps');
 });
 
-test('a second snapshot from an older version: the check counts it as a new device would', async () => {
-  fresh(); const p = await synced('snap2', 60), { facts, dex, stats, battles, pals } = copy(p);
-  facts['1x1'].a += 4; stats.answers += 4;
-  db.events.push({ id: 'old-1', seq: db.events.length + 1, profile_id: 'snap2', device: 'old', t: Date.now(), k: 'snap', d: { facts, dex, stats, battles, pals } });
-  await sync2(); assert.equal(p.stats.answers, 64);
-  assert.equal((await helper()).kind, 'steps');
+// As 1.2.3 switches a trainer on again: the whole trainer goes up as another snapshot.
+function onInOld(p) {
+  const { facts, dex, balls, items, stats, mythic, battles, play: days, xp, tips, mons, evos, bud, got, pals } = copy(p);
+  db.events.push({ id: 'again-' + db.events.length, seq: db.events.length + 1, profile_id: p.id, device: store.deviceId(), t: Date.now(), k: 'snap', d: { facts, dex, balls, items, stats, mythic, battles, play: days, xp, tips, mons, evos, bud, got, pals } });
+  p.family = true;
+}
+test('switched off and on inside 1.2.3: counts match but balls and items are only here, so not safe', async () => {
+  fresh(); const p = await synced('twice', 60);
+  offInOld(p); play(p, 20);
+  for (const [k, d] of [['ball', { b: 'super', n: 9 }], ['ball', { b: 'mega', n: 4 }], ['item', { i: 'snack', n: 6 }], ['item', { i: 'megaCrystal', n: 1 }]]) emit(p, k, d);
+  onInOld(p); await sync2(); await sync2();
+  assert.equal(p.stats.answers, 80);
+  assert.deepEqual(await helper(), { kind: 'first', lost: [['TWICE', 'marked']] });
+  assert.equal(only.onlyHere().twice, 'resent');
+  store.hideProfile('twice'); const q = await sync.addBackFromFamily('twice'); // a reinstall
+  assert.deepEqual([q.stats.answers, q.balls.super, q.balls.mega, q.items.snack, q.items.megaCrystal || 0], [80, 0, 0, 0, 0]);
+});
+test('50 cards hidden behind another device’s play in a log with two snapshots: not safe', async () => {
+  fresh(); const p = await synced('hidden', 60);
+  offInOld(p); play(p, 50); onInOld(p);
+  db.events.push(...Array.from({ length: 50 }, (_, i) => ({ id: 'o' + i, seq: db.events.length + 1 + i, profile_id: 'hidden', device: 'other', t: Date.now(), k: 'a', d: { f: '1x1', ok: 1, ms: 900, x: 12, b: 'kaimo' } })));
+  await sync2(); assert.equal((await helper()).kind, 'first'); assert.equal(only.onlyHere().hidden, 'resent');
+});
+test('balls, items and crystals are compared too, and used ones are not a surplus', async () => {
+  fresh(); const p = await synced('bag', 20);
+  emit(p, 'ball', { b: 'super', n: 3 }); emit(p, 'ball', { b: 'super', n: -1 }); emit(p, 'item', { i: 'megaCrystal', n: 1 }); emit(p, 'item', { i: 'evolve', n: 1 }); emit(p, 'item', { i: 'snack', n: 2 }); emit(p, 'use', { i: 'snack' });
+  await sync2(); assert.equal((await helper()).kind, 'steps');
+  for (const put of [() => { p.balls.super++; return () => p.balls.super--; }, () => { p.items.megaCrystal++; return () => p.items.megaCrystal--; }, () => { p.items.evolve++; return () => p.items.evolve--; }]) {
+    const back = put(); assert.equal(surplus(p, db.events).length, 1); back();
+  }
+  p.items.megaCrystal++; assert.equal((await helper()).kind, 'first'); assert.equal(only.onlyHere().bag, 'short');
 });
 
 test('what older versions leave behind is marked at the start; guests and clean trainers are not', () => {

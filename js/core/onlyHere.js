@@ -10,6 +10,7 @@
 //   'full'     more play than the queue holds while switched off (actions.js)
 //   'before'   switched off by a version that kept no queue
 //   'place'    how far the family log had been read was not known
+//   'resent'   its log has more than one snapshot (core/logCheck.js)
 //   'short'    this device had more than the family log (core/logCheck.js)
 const KEY = 'kaimon.onlyHere';
 const now = {}; // also kept here, in case storage is full
