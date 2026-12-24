@@ -136,6 +136,18 @@ const html = () => {
   return picks().length && (S.pick || (!S.result && toSave().some(realProgress))) ? pickHTML() : savedHTML();
 };
 
+// On a private test copy: the real panel to look at, with its real words. None of the code
+// that signs in, sends or saves is wired up here; a tap on a button only says so.
+export const TEST_NOTE = 'Test copy: nothing is sent or saved from here.';
+export function showSavePanel(panel) {
+  panel.innerHTML = `<p class="sv-test" role="note">${TEST_NOTE}</p>${html()}`;
+  panel.addEventListener('submit', (e) => { e.preventDefault(); toast(TEST_NOTE); });
+  panel.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && b.type !== 'submit') { e.preventDefault(); toast(TEST_NOTE); }
+  });
+}
+
 // panel: the element to fill. redraw: draws all of Grown-ups again (tags and lists changed).
 export function bindSavePanel(panel, { redraw }) {
   const draw = () => {

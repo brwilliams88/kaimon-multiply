@@ -4,7 +4,9 @@ import { touch, setSetting, setLand, switchProfile, hideProfile, hiddenProfiles 
 import { renameSheet } from './renameSheet.js';
 import { IS_PREVIEW } from '../core/env.js';
 import { previewPanel } from './previewPanel.js';
-import { bindSavePanel, saveLeads, freshSaveVisit } from './savePanel.js';
+import { forgotPinSheet, waitingHTML } from './pinReset.js';
+import { cancelReset, finishReset, resetWaiting } from '../core/pinReset.js';
+import { bindSavePanel, showSavePanel, saveLeads, freshSaveVisit } from './savePanel.js';
 import { noteCopied } from '../core/familySave.js';
 import { SAVE_NAME } from '../core/names.js';
 import { deleteEverywhere, addBackFromFamily } from '../core/sync.js';
@@ -61,11 +63,12 @@ function pinPad(title, sub, onDone, extra = '') {
 function runPinPad(root, go, title, sub, onDone, extra, backTo = 'home') {
   const pp = pinPad(title, sub, onDone, extra);
   root.innerHTML = pp.html;
+  const box = root.firstElementChild; // listeners go away with this pad, so a second one never counts taps twice
   let val = '';
   const dots = [...root.querySelectorAll('.pin-dots span')];
   const show = () => dots.forEach((d, i) => d.classList.toggle('on', i < val.length));
-  on(root, 'click', '[data-back]', () => go(backTo));
-  on(root, 'click', '[data-pk]', async (e, el) => {
+  on(box, 'click', '[data-back]', () => go(backTo));
+  on(box, 'click', '[data-pk]', async (e, el) => {
     const k = el.dataset.pk;
     if (k === 'del') val = val.slice(0, -1); else if (val.length < 4) val += k;
     show();
@@ -79,32 +82,37 @@ export function renderGrownups(root, go, params = {}) {
   saveFirst = !!params.save || saveLeads();
   freshSaveVisit();
   const backTo = params.draw ? 'kaidex' : 'home'; // draw: from the Kaidex, to send in a kid's drawing
-  if (!hasPin()) {
+  const reset = resetWaiting();
+  // A reset that has waited its day: choose a new PIN. The old one works until that is done.
+  if (!hasPin() || reset?.ready) {
     let first = null;
     const ask = (sub) => runPinPad(root, go, 'Set a parent PIN', sub, async (v) => {
       if (!first) { first = v; ask('Type the same 4 digits again.'); return; }
       if (v !== first) { first = null; toast('Those didn\u2019t match. Try again.'); ask('Choose 4 digits only grown-ups know.'); return; }
-      await setPin(v); unlockedUntil = Date.now() + 10 * 60 * 1000; toast('Parent PIN set'); renderGrownups(root, go, { ...params, tab: guTab });
+      await setPin(v); finishReset(!!reset?.ready); unlockedUntil = Date.now() + 10 * 60 * 1000; toast('Parent PIN set'); renderGrownups(root, go, { ...params, tab: guTab });
     }, '', backTo);
     ask(params.draw ? 'First, choose 4 digits only grown-ups know. Then send the drawing.' : params.save ? 'First, choose 4 digits only grown-ups know. Then back up your progress.' : 'Choose 4 digits only grown-ups know. It guards settings and the Good Work Stamp.');
     return;
   }
   if (Date.now() > unlockedUntil) {
     runPinPad(root, go, 'Grown-ups only', params.draw ? 'Enter the parent PIN, then send the drawing.' : params.save ? 'Enter the parent PIN, then back up your progress.' : 'Enter the parent PIN.', async (v) => {
-      if (await checkPin(v)) { unlockedUntil = Date.now() + 10 * 60 * 1000; renderGrownups(root, go, { ...params, tab: guTab }); }
+      if (await checkPin(v)) { if (resetWaiting()) { cancelReset(); toast('That PIN is right, so the reset is cancelled.'); } unlockedUntil = Date.now() + 10 * 60 * 1000; renderGrownups(root, go, { ...params, tab: guTab }); }
       else { toast('That PIN isn\u2019t right.'); }
-    }, '<button class="link-btn" data-forgot>Forgot the PIN?</button>', backTo);
-    on(root, 'click', '[data-forgot]', () => forgotPin(root, go, params));
+    }, `${waitingHTML()}<button class="link-btn" data-forgot>Forgot the PIN?</button>`, backTo);
+    const again = () => renderGrownups(root, go, { ...params, tab: guTab });
+    on(root.firstElementChild, 'click', '[data-pin-cancel]', () => { cancelReset(); toast('The PIN reset is cancelled.'); again(); });
+    on(root.firstElementChild, 'click', '[data-forgot]', () => forgotPinSheet({ byCode: () => forgotPin(root, go, params), onReset: () => renderGrownups(document.getElementById('app'), go, { ...params, tab: 'family', save: true }), onWait: again }));
     return;
   }
   renderMain(root, go);
   if (params.draw) openSendKaimon();
 }
 
+// The trainers here are in Family Save: a code to that email clears the PIN.
 function forgotPin(root, go, params) {
   const st = syncStatus();
   const sh = sheet(`<h2>Reset the parent PIN</h2>
-    <p>${st.signedIn ? `We'll email a sign-in code to ${esc(st.email)}.` : `Type the email you use for ${SAVE_NAME} and we\u2019ll send a code. No ${SAVE_NAME}? Clearing this site\u2019s data in the browser settings also resets the PIN, but erases progress on this device.`}</p>
+    <p>${st.signedIn ? `We'll email a sign-in code to ${esc(st.email)}.` : `Type the email you use for ${SAVE_NAME} and we\u2019ll send a code. Nothing is lost.`}</p>
     <input class="field" type="email" placeholder="Grown-up's email" value="${esc(st.email || '')}" ${st.signedIn ? 'readonly' : ''} data-email>
     <button class="btn-chunky" data-send>Send code</button>
     <input class="field code-field" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Code" data-code>
@@ -116,7 +124,7 @@ function forgotPin(root, go, params) {
   sh.el.querySelector('[data-verify]').addEventListener('click', (e) => busy(e.currentTarget, 'Checking...', async () => {
     const code = cleanCode(sh.el.querySelector('[data-code]').value);
     if (!codeOk(code)) return toast('Type the code from the email.');
-    try { await verifyCode(email(), code, { existingOnly: true }); clearPin(); sh.close(); toast('PIN cleared. Choose a new one.'); renderGrownups(root, go, { ...params, tab: guTab }); }
+    try { await verifyCode(email(), code, { existingOnly: true }); clearPin(); cancelReset(); sh.close(); toast('PIN cleared. Choose a new one.'); renderGrownups(root, go, { ...params, tab: guTab }); }
     catch (err) { toast(kindError(err)); }
   }));
 }
@@ -636,13 +644,15 @@ function drawMain(root, go) {
   // along between Progress and Family, so it is the first thing on both.
   const savePanel = root.querySelector('[data-syncpanel]'), saveHome = document.createComment('save');
   savePanel.before(saveHome);
+  const tools = IS_PREVIEW ? Object.assign(document.createElement('div'), { className: 'panel' }) : null; // a test copy's own panel, below the real one
   placeSave = () => {
-    const first = saveFirst && (guTab === 'family' || (guTab === 'progress' && !IS_PREVIEW));
+    const first = saveFirst && (guTab === 'family' || guTab === 'progress');
     savePanel.classList.toggle('sv-first', first);
     if (first) { const pane = root.querySelector(`[data-gu-pane="${guTab}"]`); if (pane.firstElementChild !== savePanel) pane.prepend(savePanel); } else saveHome.after(savePanel);
+    if (tools) (guTab === 'family' ? savePanel : saveHome).after(tools);
   };
   placeSave();
-  if (IS_PREVIEW) previewPanel(savePanel, () => renderMain(root, go), go); else bindSavePanel(savePanel, { redraw: () => renderMain(document.getElementById('app'), go) });
+  if (IS_PREVIEW) { showSavePanel(savePanel); previewPanel(tools, () => renderMain(root, go), go); } else bindSavePanel(savePanel, { redraw: () => renderMain(document.getElementById('app'), go) });
   on(root, 'click', '[data-stamp]', () => {
     const sh = sheet(`<h2>Good Work Stamp for ${esc(p.name)}</h2>
       <p>What was it for?</p>
