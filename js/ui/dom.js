@@ -1,5 +1,5 @@
 import { sfx } from '../core/sound.js';
-import { withSigns } from './equation.js';
+import { withSigns, withX } from './equation.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -10,6 +10,9 @@ export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 // equation.js). Use it for any text that can name a Dividia region or a ÷ fact. The span
 // keeps the words and the sign in one piece inside a button that spaces out its parts.
 export const signText = (s) => { const t = withSigns(esc(s)); return t.includes('op-div') ? `<span class="sg">${t}</span>` : t; };
+
+// The same for text about the letter x (the Cave of X): every x on its own is drawn too.
+export const xText = (s) => `<span class="sg">${withX(s, signText)}</span>`;
 
 export function on(root, event, selector, fn) {
   root.addEventListener(event, (e) => {

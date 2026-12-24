@@ -18,6 +18,7 @@ import { SHARE, DUP_XP } from '../core/levels.js';
 import { syncNow } from '../core/sync.js';
 import { dadJoke, DAD_JOKES } from '../data/dadjokes.js';
 import { DIV_GYMS } from '../data/dividia.js';
+import { ISLE_BIRD, LAST, canBattleBird, clearChamber } from '../core/isle.js'; // the Cave of X
 import { SPLIT, stretch, splitStep, splitHit, papa2Open, rivalReady, RIVAL_AT, rivalKey } from '../core/battle.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
@@ -31,7 +32,7 @@ import { sceneSrc, cssUrl, sceneKey, fxSrc, typeIcon, badgeImg, ballSrc, trainer
 import { quick } from '../core/prefs.js';
 import { limitReached } from '../core/playtime.js';
 import { startMusic, stopMusic, setPinch } from '../core/music.js';
-import { $, on, esc, signText, sheet, reducedMotion, soundButton, setFlame, fitHpName, say, wirePad, guideKeys } from './dom.js';
+import { $, on, esc, signText, xText, sheet, reducedMotion, soundButton, setFlame, fitHpName, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
 import { vsHint, matchType, matchTypes } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
 import { pendingPrize } from '../core/surprise.js'; import { byId as wearItem } from '../core/wardrobe.js'; import { hatPic } from './wardrobe.js'; import { trainerLook as lookFor, charLook } from './avatars.js'; // a surprise's Boss Papa prize
@@ -82,12 +83,15 @@ const hpBar = (who) => `<div class="hp hp-${who}"><div class="hp-top"><span clas
 
 // Names like "÷2s Gym Leader", with the ÷ drawn (equation.js).
 const opName = (s) => withSigns(esc(s));
+// What the other side says, with every ÷ (and in the Cave of X every letter x) drawn.
+const spoken = (kind, s) => (kind === 'isle' ? xText(s) : signText(s));
 
 export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild = null } = {}) {
   const p = active();
   // A locked gym never starts a battle, whatever the way in. Back to Home.
   if (kind === 'champ' && !gymOpen(p, table)) { queueMicrotask(() => go('home')); return; }
   if ((kind === 'dboss' && !papa2Open(p)) || (kind === 'rival' && rivalReady(p) !== +table && !p.battles.champs[rivalKey(table)])) { queueMicrotask(() => go('home')); return; }
+  if (kind === 'isle' && !canBattleBird(p)) { queueMicrotask(() => go('isle')); return; }
   setSound(p.settings.sound);
   unlock();
   // [wild] A wild battle (from practice, see play.js): one wild Kaimon against your
@@ -165,7 +169,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
               <div class="vsi-side vsi-foe">
                 <div class="vsi-body">${trainerFull(opp, kind === 'quiz' ? 'quiz' : 'talking')}</div>
                 <div class="vsi-info">
-                  <p class="vsi-speech">${signText(introLine)}</p>
+                  <p class="vsi-speech">${spoken(kind, introLine)}</p>
                   <div class="vsi-tag"><small>${opName(opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.title)}</small><strong>${esc(opp.name)}</strong></div>
                   <span class="team-row vsi-team">${opp.team.map((m) => `<span class="mini">${creatureArt(m.species, { mode: 'seen' })}</span>`).join('')}</span>
                 </div>
@@ -482,10 +486,11 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
 
   // ---------- flow ----------
   function next() {
-    const id = pickNext(p, pool, S.recent, S.requeue, S.n);
+    const dealt = opp.deal?.(S); // the Cave of X deals its own cards: a letter for a number
+    const id = dealt ? dealt.id : pickNext(p, pool, S.recent, S.requeue, S.n);
     S.recent.push(id); if (S.recent.length > 3) S.recent.shift();
     S.fact = id;
-    S.card = cardFor(id, ask);
+    S.card = dealt || cardFor(id, ask);
     el.q.innerHTML = eqHTML(S.card);
     say(askWords(S.card));
     el.qcard.className = 'q-card';
@@ -549,7 +554,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const ans = S.card.answer;
     const ok = parseInt(S.input, 10) === ans;
     // The Buddy gets the XP; the other two on the team get half (levels.js).
-    const res = answer(p, S.fact, ok, ms, via, crew.slice(1).map((m) => m.key), { ask });
+    const res = answer(p, S.fact, ok, ms, via, crew.slice(1).map((m) => m.key), { ask: opp.ask || ask });
     if (res.xp) S.teamXP = (S.teamXP || 0) + Math.round(res.xp * SHARE);
     if (res.evolved.length) S.evolved = [...(S.evolved || []), ...res.evolved];
     onAnswer(S, S.fact, ok);
@@ -948,7 +953,9 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const prize = won && kind === 'boss' ? pendingPrize(p) : null;
     const reward = won && !prize ? rewardFor(p, kind, opp.table) : null;
     const xpBefore = p.xp || 0;
-    const bev = recordBattle(p, kind, opp.table, won, crew.slice(1).map((m) => m.key));
+    const L = opp.log; // the Cave of X saves its battle as a wild one
+    const bev = recordBattle(p, L?.kind || kind, opp.table, won, crew.slice(1).map((m) => m.key), L ? { ...L.extra, x: won ? L.xp : 0 } : null);
+    if (won && kind === 'isle') clearChamber(p, LAST);
     if (bev.evolved?.length) S.evolved = [...(S.evolved || []), ...bev.evolved];
     if (bev.d.x) S.teamXP = (S.teamXP || 0) + Math.round(bev.d.x * SHARE);
     const bonusXP = (p.xp || 0) - xpBefore;
@@ -987,7 +994,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
           <figure class="duel-them${won ? '' : ' win'}"><span class="duel-pic">${duelThem(opp, kind, won)}</span><figcaption>${esc(opp.name)}${won ? '' : '<span class="duel-tag">Winner</span>'}</figcaption></figure>
         </div>
         <h2>${won ? `${esc(p.name)} beat ${esc(opp.name)}!` : `${esc(opp.name)} won this time`}</h2>
-        <p class="speech intro-speech">${signText(line)}</p>
+        <p class="speech intro-speech">${spoken(kind, line)}</p>
         <div class="br-stats result-stats">
           <span class="br-stat"><strong>${S.correct}/${S.answered}</strong><small>right</small></span>
           <span class="br-stat"><strong>${S.best}</strong><small>best streak</small></span>
