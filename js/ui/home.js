@@ -47,6 +47,10 @@ import { onSyncChange } from '../core/sync.js';
 import { NAMES } from '../core/welcome2.js';
 import { saveChipHTML, toSavePanel } from './saveNudge.js';
 
+// The Not backed up chip (saveNudge.js), with a painted cloud for its mark. Its words and
+// what it does are untouched.
+const saveChip = (p) => saveChipHTML(p).replace(/<svg[\s\S]*?<\/svg>/, uiImg('icons/cloud-warning'));
+
 // The painted map's opening look (the whole world, then the trainer's land) plays once
 // on a device. The flag stays on this device.
 const MAP_SEEN = 'kaimon.map2.seen';
@@ -204,7 +208,7 @@ export function renderHome(root, go, params = {}) {
         <div class="home-who"><button class="trainer-chip" data-trainer aria-label="Your trainer page">
           <span class="trainer-av">${avatarSVG(trainerLook(p))}</span>
           <span class="trainer-text"><strong>${esc(p.name)}${p.stats.stars ? ` <span class="stars" title="Good Work Stamps">★${p.stats.stars}</span>` : ''}</strong><small>${trainerTitle(p)}</small></span>
-        </button>${params.guide ? '' : saveChipHTML(p)}</div>
+        </button>${params.guide ? '' : saveChip(p)}</div>
         <button class="icon-btn menu-btn" data-menu aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 H19 M5 12 H19 M5 17 H19" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </header>
       ${previewBanner()}

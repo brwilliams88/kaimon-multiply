@@ -338,6 +338,7 @@ test('the fare card: a ticket, the drawn sign, a pad and a quiet way to skip', (
   assert.equal((html.match(/data-k="/g) || []).length, 12);
   // The ticket says what paying earns.
   assert.match(html, /class="wf-ticket".*Ticket to Dividia.*Fair winds.*\+20 XP/);
+  for (const pic of ['ticket', 'ticket-stamped', 'sail']) assert.ok(html.includes(`assets/ui/icons/${pic}.webp`), pic); // painted, with no letters or signs on them
   // Skipping is a small link, not a big button; Set sail waits, hidden, for an answer.
   assert.match(html, /<button class="wf-skip" data-do="sail">Skip the fare</);
   assert.match(html, /<button class="btn-chunky btn-primary wf-go" data-do="sail" hidden>Set sail</);
@@ -420,8 +421,8 @@ test('the Isle of X: hidden until Papa\'s Gym is won in both lands, then the fog
   for (const L of Object.values(M.LAYOUTS)) {
     const html = M.mapHTML(p, L, { isle: isleUnlocked(p) });
     assert.doesNotMatch(html, /data-mystery|wm-fog/);
-    assert.match(html, /<button class="wm-isle" data-isle inert [^>]*aria-label="Isle of X\. Ride Bridgeon there\."/); // on the world view only
-    assert.match(html, /class="wm-name wm-isle-name">Isle of X</);
+    assert.match(html, /<button class="wm-isle( to-side)?" data-isle inert [^>]*aria-label="Isle of X\. Ride Bridgeon there\."/); // on the world view only
+    assert.match(html, /class="wm-name wm-isle-name">Isle of <i class="wm-x">X<\/i></); // its X is a letter (italic, serif), never a times sign
     assert.match(html, /class="wm-xflag".*font-style="italic"[^>]*>x</); // the letter x, not the times sign
     assert.match(html, /<button class="wm-hint" data-isle-hint aria-label="Isle of X\. Zoom out to see it\."/); // a way to find it again from a land
     assert.match(html, /<img class="wm-rider" src="assets\/fx\/bridgeon-ride\.webp"/);
