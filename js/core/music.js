@@ -5,7 +5,7 @@
 //   battle - the fast, heroic battle theme (A minor, the same key family)
 //   boss   - Papa's Gym: a big, stompy villain march for Boss Papa (A minor)
 //   boss2  - his second gym, in Dividia: the same march in half time (A minor)
-//   mystery - a quiet, curious loop for a later update; no screen plays it yet
+//   mystery - a quiet, curious loop for the Isle of X and its cave
 // Home, the Kaidex and the trainer screen play the tune of the land the trainer is in
 // (landMusic below). Practice cards stay quiet so the player can think. Screens crossfade into each
 // other. The music follows the in-app Sound switch, ducks while the mic listens,
@@ -406,11 +406,12 @@ export function musicFor(screen, allowed = true, { land = 'mul', kind = '' } = {
   if (inLand) return play(landTune(land));
   // Times Two: the land's tune on its setup screens, a calmer tune under Catch Party
   // cards, and the Times Two theme under the Gym Rush scenes (battle starts at VS).
+  if (screen === 'isle') return play('mystery'); // its cards stay quiet, like practice
   if (screen === 'coopCatch') return play('party');
   if (screen === 'coopRush') return play('duet'); // the Times Two theme under the gym scenes; battle at VS
   // A battle keeps the land's music through the intro, then crossfades on Start.
-  if (screen === 'battle' && live().some((p) => isHomeTune(p.track))) return;
-  stopMusic(screen === 'play' ? 0.8 : 0.4);
+  if (screen === 'battle' && live().some((p) => isHomeTune(p.track) || p.track === 'mystery')) return;
+  stopMusic(screen === 'play' || screen === 'isleRun' ? 0.8 : 0.4);
 }
 
 // The trainer moved to another land without leaving the screen. A tab or a swipe is a

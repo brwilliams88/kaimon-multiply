@@ -180,7 +180,7 @@ const RAW = [
 
   // Legendaries (land div)
   ['XYbuddy', ['fire', 'wind'], 'legend', 'xybuddy', 1, 'The great fire bird from the drawings. They say a Mega Kaiblaze once flew across the sea and became the first one.', null,
-    { land: 'div', minBuddy: 41, sketch: 'xybuddy', drawnBy: 'Maxwell' }],
+    { land: 'div', sketch: 'xybuddy', drawnBy: 'Maxwell' }],
   ['Dividix', 'legend', 'legend', 'dividix', 1, 'The twin of Multiplix. It shared one island into ten fair pieces so every Kaimon had a home.', null, { land: 'div' }],
   ['Bridgeon', 'legend', 'legend', 'bridgeon', 1, 'A long, calm serpent that became the first bridge. It holds the islands together.', null, { land: 'div' }],
 

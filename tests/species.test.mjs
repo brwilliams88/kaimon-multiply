@@ -48,7 +48,7 @@ test('the new Kaimon', () => {
   assert.deepEqual(pick('octobuddy'), [['metal'], 8, 'mul', 'uncommon', 1, 'Mega Octobuddy']);
   assert.deepEqual(pick('xybuddy'), [['fire', 'wind'], 'legend', 'div', 'legendary', 1, null]);
   assert.deepEqual(pick('dividix'), [['legend'], 'legend', 'div', 'legendary', 1, null]);
-  assert.equal(byId('xybuddy').minBuddy, 41);
+  assert.equal(byId('xybuddy').minBuddy, undefined); // caught in the Cave of X (isle.js)
   assert.equal(byId('xybuddy').name, 'XYbuddy');
   assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebby'], ['xybuddy', 'Maxwell'], ['mythic', 'Kai'], ['kairos', 'Kai']]);
   assert.deepEqual(SPECIES.filter((s) => s.sketch).map((s) => s.id), ['slipocroc', 'octobuddy', 'xybuddy', 'mythic', 'kairos'], 'every drawing has its kid');

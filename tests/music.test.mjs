@@ -60,7 +60,8 @@ test('moving to another land changes the tune, but only on screens that play it'
   M.musicFor('home', false, { land: 'mul' }); M.landMusic('div'); assert.equal(wanted(), null); // Music is off in Grown-ups
 });
 
-test('the secret island tune waits: no screen plays it', () => {
-  const code = readFileSync(new URL('../js/core/music.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(code, /play\('mystery'\)/);
+test('the mystery tune plays on the Isle of X, and its cards stay quiet', () => {
+  for (const land of ['mul', 'div']) { M.musicFor('isle', true, { land }); M.landMusic('div'); assert.equal(wanted(), 'mystery'); }
+  M.musicFor('isleRun'); assert.equal(wanted(), null);
+  M.musicFor('isle'); M.musicFor('isle', false); assert.equal(wanted(), null);
 });

@@ -58,10 +58,22 @@ export function cardFor(id, ask = null) {
   if (f.op !== 'mul' || (ask !== 'a' && ask !== 'b')) return { ...f, ask: null, total: f.answer };
   return { ...f, ask, total: f.answer, answer: f[ask] };
 }
+// A "solve for x" card (the Cave of X, isle.js): a letter stands for one of the two
+// numbers, on a × or a ÷ fact. spot 'a' hides the first number, 'b' the second:
+//   xCard('6x7', 'a')   x × 7 = 42, x = 6        xCard('42/6', 'a')   x ÷ 6 = 7, x = 42
+//   xCard('6x7', 'b')   6 × x = 42, x = 7        xCard('42/6', 'b')   42 ÷ x = 7, x = 6
+// It is a missing-number card with a letter in it: record it with answer(..., { ask: MISS }).
+// miss: which corner of the fact family x is ('a', 'b' or 'total', see trickArt.js).
+export function xCard(id, spot = 'b') {
+  const f = parseFactId(id);
+  const miss = f.op === 'mul' ? spot : spot === 'a' ? 'total' : 'a';
+  return { ...f, ask: spot, x: true, total: f.answer, answer: f[spot], miss };
+}
 // The card in words, for the voice: "What is 6 times 7?" and "6 times 7 is 42".
 const spoken = (c) => `${c.left} ${landById(c.op).verb} ${c.right}`;
-export const askWords = (c) => c.ask === 'a' ? `What times ${c.right} is ${c.total}?` : c.ask === 'b' ? `${c.left} times what is ${c.total}?` : `What is ${spoken(c)}?`;
-export const tellWords = (c) => `${spoken(c)} is ${c.total}`;
+const xSaid = (c, x) => `${c.ask === 'a' ? x : c.a} ${landById(c.op).verb} ${c.ask === 'b' ? x : c.b} is ${c.total}`;
+export const askWords = (c) => c.x ? `${xSaid(c, 'x')}. What is x?` : c.ask === 'a' ? `What times ${c.right} is ${c.total}?` : c.ask === 'b' ? `${c.left} times what is ${c.total}?` : `What is ${spoken(c)}?`;
+export const tellWords = (c) => c.x ? `x is ${c.answer}. ${xSaid(c, c.answer)}` : `${spoken(c)} is ${c.total}`;
 
 export function levelOf(rec) {
   if (!rec || !rec.a) return 'new';

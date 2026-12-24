@@ -2,7 +2,8 @@
 // Drawn as inline SVG from trickSplit, so the picture and the trick text agree.
 import { trickSplit, trickFor, turnaroundHint, hintLadder, missingLine } from '../core/facts.js';
 import { itemImg } from '../core/assets.js';
-import { esc, signText } from './dom.js';
+import { KEEPER } from '../core/isle.js';
+import { esc, signText, xText } from './dom.js';
 
 const P = 12;      // dot pitch (svg units)
 const R = 4.7;     // dot radius
@@ -79,7 +80,7 @@ export function triangleSVG(card, { hide = false } = {}) {
   const [a, b, total] = card.family;
   const dot = (x, y, r, v, cls) => `<g class="${cls}"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y + 1}">${v}</text></g>`;
   // The number being looked for: the partner on a ÷ card, whichever is missing on a × one.
-  const miss = card.op === 'div' || card.ask === 'b' ? 'b' : card.ask === 'a' ? 'a' : 'total';
+  const miss = card.miss || (card.op === 'div' || card.ask === 'b' ? 'b' : card.ask === 'a' ? 'a' : 'total');
   const num = (k, v) => (hide && k === miss ? '?' : v);
   const cls = (k) => (k === miss ? 'tri-new' : 'tri-n');
   return `<svg class="tri" viewBox="0 0 132 108" role="img" aria-label="Fact family: ${num('a', a)}, ${num('b', b)} and ${num('total', total)}">
@@ -90,6 +91,13 @@ export function triangleSVG(card, { hide = false } = {}) {
 }
 const usesFamily = (card) => card.op === 'div' || !!card.ask;
 const teacherSays = (text) => `<p class="trick"><span class="trick-tag">${itemImg('hint-lamp')}Teacher K's trick</span> ${signText(text)}</p>`;
+
+// How to find x: the times fact it comes from, with x in it, then with its number.
+function xSteps({ op, ask, a, b, total, answer }) {
+  if (op === 'mul') return ask === 'a' ? [`What times ${b} is ${total}?`, `${answer} × ${b} = ${total}, so x = ${answer}`] : [`${a} times what is ${total}?`, `${a} × ${answer} = ${total}, so x = ${answer}`];
+  if (ask === 'b') return [`Turn it around: ${total} × x = ${a}`, `${total} × ${answer} = ${a}, so x = ${answer}`];
+  return [`Go backwards: ${total} × ${b} = x`, `${total} × ${b} = ${answer}, so x = ${answer}`];
+}
 
 // The whole trick block for the hint scroll: turnaround line first (if the partner
 // fact is known), otherwise Teacher K's trick.
@@ -104,6 +112,7 @@ export function trickHTML(profile, id) {
 // The lesson after a miss (practice and Catch Party): count up to it, then the trick.
 // A ÷ or missing-number card shows the family triangle beside Teacher K's line.
 export function lessonHTML(profile, card) {
+  if (card.x) return `<div class="trick-row fam">${triangleSVG(card)}<p class="trick"><span class="trick-tag">${itemImg('hint-lamp')}${KEEPER.name}'s trick</span>${xSteps(card).map((t) => `<span class="x-step">${xText(t).replace(/\d+ × \d+ = \d+/g, '<span class="nw">$&</span>')}</span>`).join('')}</p></div>`;
   const steps = card.ask === 'a' ? Array.from({ length: card.a }, (_, i) => card.b * (i + 1)) : hintLadder(card.id);
   const ladder = `<p>Count by ${steps[0]}s</p><div class="ladder">${steps.map((v, i, arr) => `<span class="${i === arr.length - 1 ? 'last' : ''}">${v}</span>`).join('')}</div>`;
   if (!usesFamily(card)) return ladder + trickHTML(profile, card.id);
@@ -112,6 +121,7 @@ export function lessonHTML(profile, card) {
 
 // The same lesson in one short row, for the message under a battle card.
 export function lessonInline(card) {
+  if (card.x) { const [ask, so] = xSteps(card); return `<span>${xText(ask)}</span><span class="last">${xText(so)}</span>`; }
   if (usesFamily(card)) return `<span>${missingLine(card.id)}</span><span class="last">${missingLine(card.id).replace('?', card.family[1])}</span>`;
   return hintLadder(card.id).map((v, i, arr) => `<span class="${i === arr.length - 1 ? 'last' : ''}">${v}</span>`).join('');
 }
