@@ -95,8 +95,10 @@
 .card-q .times.is-div, .q .times.is-div, .qplate .times.is-div { font-size: .86em; }
 .bolt-q .times.is-div { --op-sw: 0; }
 .wms-n .op-div { --op-sw: 9; width: .78em; height: .78em; }
-.wm-n small:has(.op-div) { font-size: .86em; margin-right: .04em; }
-.wm-n small .op-div { --op-sw: 13; width: .9em; height: .9em; vertical-align: -.06em; }
+.wm-n small:has(.op-div) { font-size: .8em; margin-right: .02em; }
+.wm-n small .op-div { --op-sw: 14; width: .86em; height: .86em; vertical-align: -.05em; }
+[data-land-spots="div"] .wm-n { font-size: calc(var(--d) * .46); }
+[data-spot="d10"] .wm-n { font-size: calc(var(--d) * .38); letter-spacing: -.04em; }
 .wm-sym .op-div { width: .8em; height: .8em; }
 
 :is(.gl-sym, .lic-sym, .hd-isle, .gl-tab) .op-div { display: block; width: .86em; height: .86em; margin: auto; }
@@ -233,8 +235,7 @@
 .battle .hp-bot .hp-dots i { flex: 0 1 14px; min-width: 0; }
 /* Small phones: the lesson after a miss comes first, so the snack steps aside. */
 @media (max-width: 360px) { .arena:has(.b-msg.learn) .snack-btn { visibility: hidden; } }
-/* On a phone the map's rows are close: the flag hangs lower, off the name above it. */
-.wm-phone [data-land-spots="div"] .wm-gym { top: -7%; }
+
 
 /* Long names are never cut. Two words ("Clover Unibud") take two lines, one long word
    gets a little smaller. The class comes from nameFit in dom.js. */

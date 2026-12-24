@@ -28,7 +28,7 @@ import { shareGame, shareIcon } from './share.js';
 import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
-import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, bridgeTable } from './map.js'; // the world map
+import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords } from './map.js'; // the world map
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
 import { questsCard, bindQuests, boltLockedNote } from './quests.js'; // [systems] daily quests, Lightning Round
 import { boltUnlocked, boltBest, calmMode } from '../core/lightning.js'; // [systems] Lightning Round in the Menu
@@ -42,6 +42,12 @@ import { showSurprise } from './surprise.js';
 import { hatCheck } from '../core/wardrobe.js';
 import { onSyncChange } from '../core/sync.js';
 import { NAMES } from '../core/welcome2.js';
+
+// The painted map's opening look (the whole world, then the trainer's land) plays once
+// on a device. The flag stays on this device.
+const MAP_SEEN = 'kaimon.map2.seen';
+const firstLook = () => { try { return !localStorage.getItem(MAP_SEEN); } catch { return false; } };
+const lookDone = () => { try { localStorage.setItem(MAP_SEEN, '1'); } catch { /* private mode */ } };
 
 // Daily boost: the first right answers each day give triple XP. Say how many are
 // left, so the extra XP is never a surprise (and its end isn't either).
@@ -191,7 +197,7 @@ export function renderHome(root, go, params = {}) {
         </div>
 
         <div class="home-regions">
-          <section class="wm" aria-label="World map">${tabsHTML(p)}<div class="wm-box"></div></section>
+          <section class="wm" aria-label="World map">${tabsHTML(p, { world: true })}<div class="wm-box"></div></section>
           <div class="buddy">
             <button class="buddy-art" data-buddyteam aria-label="Your Buddy, ${esc(partner.species.name)}, level ${partner.level}. Tap to switch.">${creatureArt(partner.species)}</button>
             <span class="buddy-info">
@@ -264,29 +270,42 @@ export function renderHome(root, go, params = {}) {
   });
 
   // ---------- the world map ----------
-  const box = root.querySelector('.wm-box'), wide = matchMedia('(min-width: 600px)');
+  // The map picks its layout from its own width, not the screen's: on a tablet lying on
+  // its side Home has two columns, and the map's column is as narrow as a phone.
+  const box = root.querySelector('.wm-box'), layoutFor = () => (box.clientWidth >= 600 ? LAYOUTS.wide : LAYOUTS.phone);
   let map = null, L = null;
+  // The buttons over the map say where the camera is: on a land, or on the whole world.
+  const markTabs = (mode, id) => {
+    root.querySelectorAll('.wm-tabs [data-land]').forEach((b) => b.setAttribute('aria-pressed', mode === 'land' && b.dataset.land === id));
+    root.querySelector('.wm-tabs [data-world]')?.setAttribute('aria-pressed', mode === 'world');
+  };
   const drawMap = () => {
     map?.destroy();
-    L = wide.matches ? LAYOUTS.wide : LAYOUTS.phone;
+    L = layoutFor();
     box.innerHTML = mapHTML(p, L, { face: avatarSVG(trainerLook(p)), glow: !!params.glow });
-    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand });
+    // The first time this device shows the painted map, it opens on the whole world for a moment.
+    const intro = !params.guide && !map && firstLook();
+    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand, onMode: markTabs, intro, onIntro: lookDone });
   };
-  // Going to the other land: the map slides, and the cards around it change to match.
+  // Going to a land: the map glides there, and the cards around it change to match.
   const pickLand = (id) => {
+    map.slideTo(id);
     if (id === currentLand(p)) return;
     setLand(p, id);
-    map.slideTo(id);
-    root.querySelectorAll('[data-land]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.land === id));
     const put = (slot, html) => { root.querySelector(`[data-slot="${slot}"]`).innerHTML = html; };
     put('next', nextCard(p, nextUp(p))); put('actions', actionsHTML(p)); put('quests', questsCard(p));
     say(landById(id).name);
   };
   drawMap();
-  // Turning the device can change the layout.
-  const turned = () => { if (root.isConnected) drawMap(); else wide.removeEventListener('change', turned); };
-  wide.addEventListener('change', turned);
+  // Turning the device or resizing the window can change the layout.
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => { if (!root.isConnected) ro.disconnect(); else if (layoutFor() !== L) drawMap(); });
+    ro.observe(box);
+  }
   on(root, 'click', '[data-land]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.land); });
+  on(root, 'click', '[data-zoom]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.zoom); });
+  // The world button zooms out. Pressed again, it goes back to the trainer's land.
+  on(root, 'click', '[data-world]', () => { unlock(); sfx.tap(); if (map.mode() === 'world') map.slideTo(currentLand(p)); else { map.world(); say('The whole world'); } });
   const leave = (name, prm) => { if (timesUp()) return; keepPlace(); go(name, prm); };
   on(root, 'click', '[data-spot]', (e, el) => {
     unlock(); sfx.tap();
@@ -298,12 +317,17 @@ export function renderHome(root, go, params = {}) {
       tower: () => { sfx.tap(); keepPlace(); go('tower'); }, // Hundred Tower hook
     });
   });
-  // The Missing Number Bridge. A trainer's very first game is always the guided one.
+  // The S.S. Equals is how a trainer travels: one tap and it sails to the other land.
+  on(root, 'click', '[data-ferry]', () => { unlock(); sfx.throw?.(); pickLand(ferryWords(currentLand(p)).to); });
+  // The Missing Number Bridge is a place to play. A trainer's very first game is always the guided one.
   on(root, 'click', '[data-bridge]', () => {
     unlock(); sfx.tap();
-    if (timesUp()) return;
-    if (wantsFirstGame(p)) go('play', { table: bridgeTable(p) });
-    else go('play', { ask: MISS }); // a mix of the trainer's multiply facts with a number hidden
+    openBridge(() => {
+      sfx.tap();
+      if (timesUp()) return;
+      if (wantsFirstGame(p)) go('play', { table: bridgeTable(p) });
+      else go('play', { ask: MISS }); // a mix of the trainer's multiply facts with a number hidden
+    });
   });
   on(root, 'click', '[data-menu]', () => { unlock(); sfx.tap(); homeMenu(p, go); });
   on(root, 'click', '[data-balls]', () => { unlock(); sfx.tap(); ballsHelp(p); });

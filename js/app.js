@@ -52,7 +52,7 @@ const NEEDS_PROFILE = new Set(['home', 'play', 'kaidex', 'grownups', 'meetPartne
 // The story of Dividia waits for the map to arrive, or for Home to settle.
 let storyTimer = 0;
 const storySoon = (ms) => { clearTimeout(storyTimer); storyTimer = setTimeout(tellStory, ms); };
-landWatch.push(() => storySoon(450));
+landWatch.push(() => storySoon(950)); // after the S.S. Equals has crossed on the map
 
 let navCount = 0;
 // Back from a screen opened from Home lands on the same spot of Home, not the top.
