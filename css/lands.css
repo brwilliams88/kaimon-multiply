@@ -264,3 +264,13 @@
 .nx-badge .op-tag .op-div { margin-right: 0; }
 .nx-badge b:has(.op-tag) { font-size: .92em; }
 @media (max-width: 360px) { .tt-mode-text strong:has(.op-div) { font-size: 18px; } }
+/* Small phones: the battle header takes two lines before it hides which table the gym is. */
+@media (max-width: 360px) {
+  .battle .play-top, .battle .vs-chip { gap: 5px; }
+  .battle .vs-av { width: 34px; height: 34px; }
+  .battle .vs-chip strong { font-size: 13.5px; }
+  .battle .vs-chip small { white-space: normal; font-size: 12.5px; line-height: 1.12; }
+  /* With the mic button there too, the words matter more than the small picture. */
+  .battle .play-top:has(.mic) .vs-av { display: none; }
+  .battle .play-top:has(.mic) .vs-chip strong { font-size: 12.5px; letter-spacing: -.02em; }
+}
