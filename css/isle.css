@@ -118,6 +118,7 @@ h1 .xl, h2 .xl, strong .xl, button .xl { margin-inline: .04em; }
 .il-daily.done { background: #EEF1F6; }
 .il-daily-x { display: grid; place-items: center; width: 54px; height: 54px; border: 3px solid var(--ink); border-radius: 16px; background: #fff; font-size: 46px; }
 .il-daily strong { display: block; font-size: 21px; line-height: 1.15; }
+.il-daily > span:nth-child(2) > small { display: block; }
 .il-daily small { font-size: 15px; font-weight: 600; color: var(--ink-2); }
 .il-tag { display: inline-block; margin-right: 7px; padding: 0 9px 1px; border: 2px solid var(--ink); border-radius: 99px; background: #fff; font-size: 14px; font-style: normal; font-weight: 700; }
 .il-daily { color: var(--ink); }
@@ -172,14 +173,14 @@ h1 .xl, h2 .xl, strong .xl, button .xl { margin-inline: .04em; }
 
 /* ---------- a round of cards ---------- */
 .isle-run .face.front { background: var(--rock) var(--scene) center / cover no-repeat; }
-.isle-run .face.front::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 84%, rgba(255, 190, 90, calc(var(--lit, 0) * .75)), rgba(20, 16, 56, calc(.6 - var(--lit, 0) * .55)) 74%); transition: background .3s; }
+.isle-run .face.front::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 84%, rgba(255, 190, 90, calc(var(--lit, 0) * .75)), rgba(20, 16, 56, calc(.72 - var(--lit, 0) * .66)) 74%); transition: background .3s; }
 .ir-goal { background: rgba(255, 255, 255, .94); }
 .ir-goal.ok { background: var(--sun); }
 .ir-wall { position: relative; z-index: 1; flex: 1 1 0; align-self: stretch; min-height: 0; display: flex; align-items: flex-end; justify-content: center; gap: 2cqw; padding: 6px 4cqw clamp(8px, 3cqh, 24px); }
 .ir-buddy { flex: 0 1 auto; height: min(100%, 40cqh); aspect-ratio: 1; min-width: 0; }
 .ir-buddy .kart { width: 100%; height: 100%; }
 .ir-buddy .kart img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
-.ir-torches { flex: none; display: grid; grid-template-columns: repeat(4, auto); gap: 1.4cqh 2.6cqw; align-content: end; max-height: 100%; }
+.ir-torches { flex: none; display: grid; grid-template-columns: repeat(4, auto); gap: 1.4cqh 2.6cqw; align-content: end; max-height: 100%; padding: 1.8cqh 2.4cqw; border-radius: 16px; background: rgba(20, 16, 56, .62); }
 .ir-torches .tch { width: clamp(17px, min(10.4cqh, 8.4cqw), 58px); }
 .x-step { display: block; margin-top: .3em; font-size: 1.12em; }
 .ir-torches .tch.last::after { content: none; }
