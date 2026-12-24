@@ -7,7 +7,7 @@ import { MISS, LEVEL_LABEL, factText } from '../core/facts.js';
 import { dexCounts, trainerTitle, regionSpecies } from '../core/game.js';
 import { roster, buddyOf, parseKey } from '../core/levels.js';
 import { teamSheet } from './teamPicker.js';
-import { quizReady, quizNextIn, papa2Won } from '../core/battle.js';
+import { quizReady, quizNextIn } from '../core/battle.js';
 import { limitReached, cardsToday, roundSize, roundsToday, GOAL_ROUNDS } from '../core/playtime.js';
 import { nextUp, quizUseful } from '../core/nextup.js';
 import { VERSION } from '../data/changelog.js';
@@ -29,7 +29,7 @@ import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
 import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareDue, fareUsed, openFare, MYSTERY, ISLE } from './map.js'; // the world map
-import { papaWon } from '../core/extras.js';
+import { isleOpen } from '../core/isle.js';
 import { today } from '../core/store.js';
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
 import { kidMark, kidLine } from './holo.js'; // drawn by a kid
@@ -68,9 +68,8 @@ const jar = (key) => ({
 });
 // The ferry's fare is asked once a day each way: { day, mul, div }.
 const FARE_LOG = jar('kaimon.fare');
-// The Isle of X shows once a trainer has won at Papa's Gym in both lands. The fog lifting
-// off it is shown once on a device for each trainer.
-export const isleUnlocked = (p) => papaWon(p) && papa2Won(p);
+// The Isle of X shows once a trainer has won at Papa's Gym in both lands, and stays from
+// then on (isleOpen). The fog lifting off it is shown once on a device for each trainer.
 const ISLE_SEEN = jar('kaimon.map2.isle');
 
 // Daily boost: the first right answers each day give triple XP. Say how many are
@@ -298,7 +297,7 @@ export function renderHome(root, go, params = {}) {
   // its side Home has two columns, and the map's column is as narrow as a phone.
   const box = root.querySelector('.wm-box'), layoutFor = () => (box.clientWidth >= 600 ? LAYOUTS.wide : LAYOUTS.phone);
   let map = null, L = null;
-  const isle = isleUnlocked(p);
+  const isle = isleOpen(p);
   // The buttons over the map say where the camera is: on a land, or on the whole world.
   const markTabs = (mode, id) => {
     root.querySelectorAll('.wm-tabs [data-land]').forEach((b) => b.setAttribute('aria-pressed', mode === 'land' && b.dataset.land === id));

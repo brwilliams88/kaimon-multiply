@@ -59,9 +59,11 @@ export function chamberDays(p) {
 }
 export const birdCaught = (p) => !!p?.dex?.[ISLE_BIRD]?.caught;
 
-// Boss Papa beaten in both lands opens the island. The map on Home uses the same rule.
-export const isleOpen = (p) => !!p && papaWon(p) && papa2Won(p);
 export const isleTold = (p) => !!p?.tips?.['isle-map']; // the story of the torn map
+// Boss Papa beaten in both lands opens the island. The map on Home uses the same rule. Once
+// a trainer has found it (heard its story, or opened a door), it stays open, even when a
+// grown-up's surprise takes the badges back. The Hundred Tower works the same way.
+export const isleOpen = (p) => !!p && ((papaWon(p) && papa2Won(p)) || isleTold(p) || Object.keys(chamberDays(p)).length > 0);
 
 // For the weekly report: doors opened and "solve for x" rounds done on these days
 // ('2026-12-26', as in p.play). Worked out from the claims, so nothing more is saved.

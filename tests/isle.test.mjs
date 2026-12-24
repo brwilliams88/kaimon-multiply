@@ -61,6 +61,21 @@ test('the island opens when Boss Papa is beaten in both lands, and its story is 
   assert.equal(I.isleOpen(null), false);
 });
 
+test('once the island is found it stays open, even when a grown-up takes the badges back', () => {
+  const R = at(3), sup = { id: 's1', k: 'sup', t: R, d: { id: 's1', take: { badges: true }, scene: [], rules: null } };
+  const early = champ(); A.apply(early, sup);
+  assert.equal(early.battles.boss, 0);
+  assert.equal(I.isleOpen(early), false, 'never found: the two gyms open it as always');
+  const p = champ(); clock(at(1), () => { A.tipDone(p, 'isle-map'); I.clearChamber(p, 1); });
+  A.apply(p, sup);
+  assert.deepEqual([p.battles.boss, p.battles.champs.dpapa], [0, undefined]);
+  assert.equal(I.isleOpen(p), true);
+  assert.equal(I.caveState(p, at(4)).ready, 2);
+  assert.equal(clock(at(4), () => I.clearChamber(p, 2)), true, 'the cave goes on');
+  const door = champ(); clock(at(1), () => I.clearChamber(door, 1)); door.battles.boss = 0;
+  assert.equal(I.isleOpen(door), true, 'an open door is enough');
+});
+
 test('one chamber a day, in order, by the trainer’s own midnight', () => {
   const p = champ();
   assert.deepEqual([I.caveState(p, at(1)).ready, I.caveState(p, at(1)).cleared], [1, 0]);

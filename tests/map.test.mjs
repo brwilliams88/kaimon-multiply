@@ -17,7 +17,7 @@ globalThis.document.body ??= { dataset: {} };
 globalThis.document.documentElement ??= { classList: { add() {}, remove() {}, contains: () => false } };
 
 const M = await import('../js/ui/map.js');
-const { isleUnlocked } = await import('../js/ui/home.js');
+const { isleOpen } = await import('../js/core/isle.js');
 const { answer } = await import('../js/core/actions.js');
 const { papa2Won, PAPA2_KEY } = await import('../js/core/battle.js');
 const { newProfile } = await import('../js/core/store.js');
@@ -410,16 +410,16 @@ test('a far island in the fog shows in the world view, and goes nowhere', () => 
 
 test('the Isle of X: hidden until Papa\'s Gym is won in both lands, then the fog is gone', () => {
   const p = fresh();
-  assert.equal(isleUnlocked(p), false);
+  assert.equal(isleOpen(p), false);
   badges(p, 'mul'); p.battles.boss = 1;
-  assert.equal(isleUnlocked(p), false); // one land is not enough
+  assert.equal(isleOpen(p), false); // one land is not enough
   const q = fresh(); badges(q, 'div'); q.battles.champs[PAPA2_KEY] = 1;
   assert.equal(papa2Won(q), true);
-  assert.equal(isleUnlocked(q), false);
+  assert.equal(isleOpen(q), false);
   badges(p, 'div'); p.battles.champs[PAPA2_KEY] = 1;
-  assert.equal(isleUnlocked(p), true);
+  assert.equal(isleOpen(p), true);
   for (const L of Object.values(M.LAYOUTS)) {
-    const html = M.mapHTML(p, L, { isle: isleUnlocked(p) });
+    const html = M.mapHTML(p, L, { isle: isleOpen(p) });
     assert.doesNotMatch(html, /data-mystery|wm-fog/);
     assert.match(html, /<button class="wm-isle( to-side)?" data-isle inert [^>]*aria-label="Isle of X\. Ride Bridgeon there\."/); // on the world view only
     assert.match(html, /class="wm-name wm-isle-name">Isle of <i class="wm-x">X<\/i></); // its X is a letter (italic, serif), never a times sign
