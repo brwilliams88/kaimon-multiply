@@ -108,8 +108,7 @@ test('Glitcher: never before a badge, once a day, tiny at first, and it grows un
   assert.ok(Math.abs(G.glitcherChance(p, NOW + DAY) - 30 / G.CHANCE.ramp) < 1e-12);
   // A meeting saved under a clock set a year ahead does not hide him until then.
   const q = trainer({ right: 800 }); G.metGlitcher(q, NOW + 365 * DAY);
-  q.play['2026-12-26'] = { a: 40, c: 30 };
-  assert.ok(Math.abs(G.glitcherChance(q, NOW + 2 * DAY) - 30 / G.CHANCE.ramp) < 1e-12, 'a future meeting counts as today');
+  assert.ok(G.glitcherChance(q, NOW + DAY) > 0, 'a meeting on a day that has not come is left out');
   p.dex.glitcher = { seen: 2, caught: 1, shiny: 0 }; assert.ok(Math.abs(G.glitcherChance(p, NOW + DAY) - 7.5 / G.CHANCE.ramp) < 1e-12);
   assert.equal(G.canFlicker(p), false); assert.equal(G.canFlicker(trainer()), true); assert.equal(G.canFlicker(trainer({ badges: 0 })), false);
   const t = trainer(); t.id = 'test-glitch-1'; assert.equal(G.glitcherChance(t, NOW), 0, 'the test trainer means nothing in the real game');

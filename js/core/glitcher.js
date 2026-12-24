@@ -33,10 +33,10 @@ export const lastMet = (p) => Object.keys(p?.got || {}).map((k) => KEY.exec(k)?.
 export const anyBadge = (p) => Object.values(p?.battles?.champs || {}).some(Boolean);
 export const glitcherCaught = (p) => !!p?.dex?.[GLITCHER]?.caught;
 // Right answers since the day he was last met (all of them if he never was).
-// A meeting saved under a clock set far ahead must not hide him until that date: a day that
-// has not come yet counts as today.
+// A meeting saved under a clock set far ahead must not hide him until that date: a meeting
+// on a day that has not come yet is left out of the count.
 export function rightSince(p, now = Date.now()) {
-  const met = lastMet(p), t = today(now), day = met && met > t ? t : met;
+  const t = today(now), day = Object.keys(p?.got || {}).map((k) => KEY.exec(k)?.[1]).filter((d) => d && d <= t).sort().pop() || null;
   return day ? Object.entries(p.play || {}).reduce((n, [d, r]) => n + (d > day ? r.c || 0 : 0), 0) : p.stats?.correct || 0;
 }
 export function glitcherChance(p, now = Date.now()) {
