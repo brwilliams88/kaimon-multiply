@@ -145,3 +145,33 @@ test('20,000 waiting cards in a code: counted once, and quickly', async () => {
   assert.ok(performance.now() - from < 3000, `${Math.round(performance.now() - from)} ms`);
   assert.equal(me().stats.sessions, want); assert.deepEqual(total(), WANT);
 });
+
+test('a restore while a sync is running: the family’s newest play still arrives', async () => {
+  await start(); const code = store.exportBackup();
+  const others = Array.from({ length: 30 }, (_, i) => ({ id: 'dad' + i, profile_id: 'pKai', device: 'dad', t: Date.now(), k: 'a', d: { f: '2x3', ok: 1, ms: 900, x: 12, b: 'kaimo' } }));
+  // At any point of the running sync: after its n-th request.
+  const kept = copy([db.profiles, db.events]);
+  for (let n = 1; n <= 6; n++) {
+    [db.profiles, db.events] = copy(kept);
+    await newDevice(); signIn(); await sync2();
+    others.forEach((e) => db.events.push({ ...e, seq: db.events.length + 1 }));
+    for (let i = 0; i < 1500; i++) db.events.push({ id: `sis${n}-${i}`, seq: db.events.length + 1, profile_id: 'pSis', device: 'dad', t: 1, k: 'open', d: { ms: 1 } }); // a second page to read
+    let done = null, left = n;
+    db.fail = () => { if (--left === 0) done = sync.restoreBackup(code); return false; };
+    const running = sync.syncNow(); while (!done && sync.status().busy) await new Promise((r) => setTimeout(r));
+    db.fail = null; done ||= sync.restoreBackup(code);
+    await running; const p = await done;
+    assert.equal(p, me()); await sync2();
+    assert.deepEqual(total(), [210, 210, 4], `after request ${n}`);
+  }
+});
+
+test('a restore with no sync running is as before; a bad code or a cancelled one changes nothing', async () => {
+  await start(); const code = store.exportBackup();
+  await newDevice();
+  assert.equal((await sync.restoreBackup(code)).id, 'pKai'); assert.equal(store.active().id, 'pKai'); assert.deepEqual(total(), WANT);
+  assert.equal(sync.status().signedIn, false); assert.equal(me().outbox.length, 61);
+  const was = mem['kaimon.save.v1'];
+  await assert.rejects(sync.restoreBackup('nope')); assert.equal(await sync.restoreBackup(code, () => false), null);
+  assert.equal(mem['kaimon.save.v1'], was);
+});

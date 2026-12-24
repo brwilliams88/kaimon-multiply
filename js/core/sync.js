@@ -1,7 +1,7 @@
 // Family sync with Supabase, using plain fetch (no library, works offline-first).
 // Any grown-up's email can start a family. Each family only sees its own rows; guests stay on the device.
 import { coopSnap, mergeCoopSnap } from './coop.js'; // Times Two
-import { allProfiles, profileById, putProfile, newProfile, save, deviceId, syncState, setSyncState, deleteProfile, hiddenProfiles, unhideProfile } from './store.js';
+import { allProfiles, profileById, putProfile, importBackup, newProfile, save, deviceId, syncState, setSyncState, deleteProfile, hiddenProfiles, unhideProfile } from './store.js';
 import { apply, emit, evolveReady } from './actions.js';
 import { mergeMonsSnap, monsSnap } from './levels.js';
 import { catchUp, needsCatchUp, stamp } from './catchup.js'; // after an update: what an older version read past
@@ -477,6 +477,18 @@ export function syncNow() {
     }
   })();
   return syncing;
+}
+
+// Put a trainer back from a backup code. A running sync finishes first: it moves every
+// trainer's place in the family log along, and would do that to the restored one without
+// giving it the play in between. Then a fresh sync brings the restored trainer up to date.
+// wanted() is asked after the wait, so a grown-up can still cancel. Returns the trainer, or null.
+export async function restoreBackup(code, wanted = () => true) {
+  while (syncing) await syncing;
+  if (!wanted()) return null;
+  const p = importBackup(code);
+  syncNow();
+  return p;
 }
 
 // Keep in sync quietly: on start, when the app comes back, when back online, and every few minutes.

@@ -17,8 +17,8 @@ import { openFeedback, openRate, queuedFeedback, myRating } from './feedback.js'
 import { COLLECTED, isOn as analyticsOn, setOn as setAnalytics, startAnalytics } from '../core/analytics.js';
 import { lastDays, partsOfDay, usedToday } from '../core/playtime.js';
 import { bonusTime } from '../core/actions.js';
-import { active, save, exportBackup, importBackup, deleteProfile, allProfiles, hasPin, setPin, checkPin, clearPin } from '../core/store.js';
-import { status as syncStatus, requestCode, verifyCode, signOut, syncNow, joinFamily, leaveFamily, onSyncChange, ensureUpdates, setUpdates, amAdmin, amAdminCached, makerSummary, makerPass } from '../core/sync.js';
+import { active, save, exportBackup, deleteProfile, allProfiles, hasPin, setPin, checkPin, clearPin } from '../core/store.js';
+import { restoreBackup, status as syncStatus, requestCode, verifyCode, signOut, syncNow, joinFamily, leaveFamily, onSyncChange, ensureUpdates, setUpdates, amAdmin, amAdminCached, makerSummary, makerPass } from '../core/sync.js';
 import { goodWorkStamp } from '../core/actions.js';
 import { factId, divId, factText, parseFactId, LEVEL_LABEL, trickFor } from '../core/facts.js';
 import { LANDS, currentLand, regionByKey, regionTag, regionsOf, saveKeyOf, tablesFor } from '../core/lands.js';
@@ -746,11 +746,12 @@ function drawMain(root, go) {
     catch { sheet(`<h2>Backup code</h2><textarea class="field code" readonly>${code}</textarea><div class="sheet-actions"><button class="btn-chunky" data-close>Done</button></div>`); }
   });
   on(root, 'click', '[data-restore]', () => {
-    const sh = sheet(`<h2>Restore from code</h2><textarea class="field code" placeholder="Paste backup code"></textarea><div class="sheet-actions"><button class="btn-chunky btn-primary" data-do>Restore</button><button class="btn-chunky" data-close>Cancel</button></div>`);
-    sh.el.querySelector('[data-do]').addEventListener('click', () => {
-      try { const np = importBackup(sh.el.querySelector('textarea').value); sh.close(); toast(`Restored ${np.name}`); go('home'); }
+    let open = true; // closed while it waits for a sync: nothing is restored
+    const sh = sheet(`<h2>Restore from code</h2><textarea class="field code" placeholder="Paste backup code"></textarea><div class="sheet-actions"><button class="btn-chunky btn-primary" data-do>Restore</button><button class="btn-chunky" data-close>Cancel</button></div>`, { onClose: () => { open = false; } });
+    sh.el.querySelector('[data-do]').addEventListener('click', (e) => busy(e.currentTarget, 'Restoring...', async () => {
+      try { const np = await restoreBackup(sh.el.querySelector('textarea').value, () => open); if (!np) return; sh.close(); toast(`Restored ${np.name}`); go('home'); }
       catch (err) { toast(err.message || 'That backup code is not valid.'); }
-    });
+    }));
   });
   const after = () => (allProfiles().length ? renderMain(root, go) : go('welcome'));
   on(root, 'click', '[data-tm-switch]', (e, el) => { switchProfile(el.dataset.tmSwitch); guTab = 'progress'; renderMain(root, go); window.scrollTo(0, 0); });
