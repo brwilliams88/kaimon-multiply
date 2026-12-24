@@ -67,7 +67,8 @@ const STAR = '<svg viewBox="0 0 48 48" aria-hidden="true"><path class="fb-star-b
 
 const store = {
   read() { try { const x = JSON.parse(localStorage.getItem(OUTBOX) || '[]'); return Array.isArray(x) ? x : []; } catch { return []; } },
-  write(list) { try { if (list.length) localStorage.setItem(OUTBOX, JSON.stringify(list.slice(-20))); else localStorage.removeItem(OUTBOX); } catch { /* private mode */ } outboxChanged(); },
+  // False when the device has no room for it (or in private mode).
+  write(list) { let ok = true; try { if (list.length) localStorage.setItem(OUTBOX, JSON.stringify(list.slice(-20))); else localStorage.removeItem(OUTBOX); } catch { ok = false; } outboxChanged(); return ok; },
 };
 export const queuedFeedback = () => store.read();
 const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -75,11 +76,13 @@ const offline = () => typeof navigator !== 'undefined' && navigator.onLine === f
 const cleanText = (x) => String(x || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
 
 // Screenshots: shrunk on the device to a small JPEG before they're saved or sent.
-const SHOT_MAX = 900000;
-const SHOT_SIDE = 1280;
-// The kid drawing form (ui/sendKaimon.js) uses this too, with a smaller goal. Drawing the
+// The email script takes at most 400,000 characters in one message (BODY_MAX in Code.gs) and
+// the words of a note can take about 15,000, so a picture stays well under.
+export const SHOT = { side: 1280, goal: 280000, max: 300000, tries: 8 };
+const SHOTS_WAITING = 2; // pictures sit in the same storage as saves, so only a few may wait
+// The kid drawing form (ui/sendKaimon.js) uses this too. Drawing the
 // picture again on a canvas also leaves its hidden notes behind, like where it was taken.
-export async function shrinkShot(file, { side = SHOT_SIDE, goal = SHOT_MAX * 0.6, max = SHOT_MAX, tries = 4 } = {}) {
+export async function shrinkShot(file, { side, goal, max, tries } = SHOT) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -131,7 +134,7 @@ export function buildNote({ kind, stars = 0, text = '', love, better, name = '',
     const both = lv && bt ? ('What they love:\n' + lv + '\n\nWhat should be better:\n' + bt).slice(0, TEXT_MAX) : lv || bt;
     mail = { type: 'feedback', kind: mk, stars: 0, text: both, love: lv, better: bt, name: n, from: base.reply_email || '', version: VERSION, where, os, browser, place: pl, device: dev, v: 1 };
     // A screenshot rides along with the email only (never the table).
-    if (/^[A-Za-z0-9+/]+=*$/.test(shot) && shot.length < SHOT_MAX) mail.shot = shot;
+    if (/^[A-Za-z0-9+/]+=*$/.test(shot) && shot.length < SHOT.max) mail.shot = shot;
   } else {
     rows = [{ ...base, kind, stars: s || null, text: t || null }];
     // The mailer knows love, idea, bug and review (a rating goes as a review).
@@ -171,6 +174,7 @@ export async function sendMail(body, { raw = false } = {}) {
 
 // Try one note. Returns true when it is safely saved somewhere (the table, or at least the mail).
 const MAX_TRIES = 8;
+const noShot = new Set(); // notes whose picture could not go or wait
 async function deliver(item) {
   item.tries = (item.tries || 0) + 1;
   if (!item.db) {
@@ -178,7 +182,13 @@ async function deliver(item) {
     try { const r = await sendRows(item.rows || (item.row ? [item.row] : [])); if (r) item.db = true; } catch { /* offline */ }
   }
   if (!item.mailed) {
-    try { const r = await sendMail(item.mail); if (r) item.mailed = true; } catch { /* offline */ }
+    // Kept by an older version, bigger than the script takes: the words still go.
+    if (item.mail?.shot?.length >= SHOT.max) { delete item.mail.shot; noShot.add(item.id); }
+    try {
+      const r = await sendMail(item.mail);
+      if (r) item.mailed = true;
+      if (r === 'drop' && !IS_PREVIEW && item.mail?.shot) noShot.add(item.id); // the words are in the table, the picture is not
+    } catch { /* offline */ }
   }
   // The table has it and the mail keeps failing: stop trying after a while.
   return (item.db && item.mailed) || (item.db && item.tries >= MAX_TRIES) || item.tries >= MAX_TRIES * 4;
@@ -226,11 +236,19 @@ export function myRating() {
 const minorOf = (v) => { const m = /^(\d+)\.(\d+)/.exec(String(v || '')); return m ? +m[1] * 1000 + +m[2] : 0; };
 export const bigUpdateSince = (rated, now = VERSION) => minorOf(now) > minorOf(rated);
 
-// Save first, then try to send. Returns 'sent' or 'queued'.
+// Did this note's screenshot stay behind? The thank-you says so.
+export const shotLost = (id) => noShot.has(id);
+// Save first, then try to send. Returns 'sent' or 'queued'. note.id is filled in.
 export async function submitNote(note) {
   const item = buildNote(note);
+  note.id = item.id;
   if (note.kind === 'rating') saveMyRating(item);
-  store.write([...store.read(), item]);
+  const list = store.read();
+  const drop = () => { delete item.mail.shot; noShot.add(item.id); };
+  if (note.shot && !item.mail.shot) noShot.add(item.id);
+  if (item.mail.shot && list.filter((x) => x.mail?.shot).length >= SHOTS_WAITING) drop();
+  // No room for the picture: the words still wait here.
+  if (!store.write([...list, item]) && item.mail.shot) { drop(); store.write([...list, item]); }
   if (offline()) return 'queued';
   await flushFeedback();
   return store.read().some((x) => x.id === item.id && !x.db) ? 'queued' : 'sent';
@@ -289,7 +307,7 @@ function formHTML(mode, prompt, keep = {}, again = false) {
   </form>`;
 }
 
-function thanksHTML(rate, queued, stars, sentBoxes = 0, again = false) {
+function thanksHTML(rate, queued, stars, sentBoxes = 0, again = false, lost = false) {
   const head = rate ? (again ? 'Rating updated!' : stars >= 4 ? 'Yay, thank you!' : 'Thank you!') : 'Thank you!';
   const notes = sentBoxes > 1 ? 'both notes' : 'your note';
   const body = queued
@@ -301,6 +319,7 @@ function thanksHTML(rate, queued, stars, sentBoxes = 0, again = false) {
     ${uiImg('kaizo-feedback', 'fb-thanks-kaizo')}
     <h2>${head}</h2>
     <p>${body}</p>
+    ${lost ? `<p class="fb-lost" role="alert">The screenshot could not come along, but your words are safe. If it shows something important, try sending it again later.</p>` : ''}
     <div class="fb-actions">
       <button type="button" class="btn-chunky btn-primary btn-xl" data-close>Done</button>
       ${rate ? '' : '<button type="button" class="btn-chunky btn-xl fb-more" data-more>Send more</button>'}
@@ -399,10 +418,10 @@ async function open(mode, { place = '', prompt = false, back = null, backLabel }
         shotIn.value = '';
         if (!f) return;
         add.classList.add('busy');
-        let b64 = '';
-        try { b64 = await shrinkShot(f); } catch { b64 = ''; }
+        let b64 = null;
+        try { b64 = await shrinkShot(f); } catch { b64 = null; }
         add.classList.remove('busy');
-        if (!b64) { err.textContent = 'That picture didn’t work. Try another one.'; err.hidden = false; return; }
+        if (!b64) { err.textContent = b64 === '' ? 'That picture is too big to send. Try a smaller one, or send your note without it.' : 'That picture didn’t work. Try another one.'; err.hidden = false; return; }
         err.hidden = true; sfx.tap(); show(b64);
       });
       form.querySelector('[data-shot-x]').addEventListener('click', () => { sfx.tap(); show(''); });
@@ -436,12 +455,13 @@ async function open(mode, { place = '', prompt = false, back = null, backLabel }
         : { love: val('[data-box="love"]'), better: val('[data-box="better"]'), shot: st.shot || '' };
       const count = rate ? 1 : boxes.filter((b) => b.value.trim()).length;
       let state = 'queued';
+      Object.assign(note, { name, email, place: place || (prompt ? 'prompt' : '') });
       try {
-        state = await submitNote({ ...note, name, email, place: place || (prompt ? 'prompt' : '') });
+        state = await submitNote(note);
       } catch { state = 'queued'; }
       sent = true; drafts[mode] = null;
       sfx.correct?.();
-      form.outerHTML = thanksHTML(rate, state === 'queued', st.stars, count, !!mine);
+      form.outerHTML = thanksHTML(rate, state === 'queued', st.stars, count, !!mine, shotLost(note.id));
       el.scrollTop = 0;
       // "Send more": a fresh, empty form for the next little note. The name and
       // email stay, so a grown-up doesn't have to type them again.

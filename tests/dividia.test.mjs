@@ -98,6 +98,22 @@ test('Next up stays in the land, and starts where Multara is Gold', () => {
   assert.equal(N.suggestions(p)[0].kind, 'boss');
 });
 
+test('a brand new trainer starts with the easy tables, in both lands, whatever the first game asked', () => {
+  for (const land of ['mul', 'div']) {
+    const key = (n) => (land === 'div' ? 'd' + n : n), p = trainer();
+    St.setLand(p, land);
+    assert.deepEqual([N.nextUp(p).table, N.nextUp(p).first], [key(1), true]);
+    // A first game: one or two cards from many tables.
+    for (const [a, b] of [[3, 2], [3, 4], [7, 2], [6, 3], [4, 5]]) answer(p, land === 'div' ? `${a * b}/${a}` : `${a}x${b}`, a !== 3, 3000, 'pad');
+    assert.deepEqual(N.suggestions(p).slice(0, 3).map((s) => s.table), [1, 2, 10].map(key));
+    for (let turn = 0; turn < 4; turn++) assert.equal(N.nextUp(p, { turn }).table, [1, 2, 1, 10].map(key)[turn]);
+    // Only the 3s and 7s turned on: the 3s come first.
+    const q = trainer(); St.setLand(q, land);
+    q.settings[land === 'div' ? 'divTables' : 'tables'] = [key(7), key(3)];
+    assert.equal(N.nextUp(q).table, key(3));
+  }
+});
+
 test('quests, the Lightning Round and Catch Party ask divide facts in Dividia', () => {
   const p = trainer();
   let seen = 0;

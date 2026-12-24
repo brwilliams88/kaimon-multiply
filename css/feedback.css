@@ -46,6 +46,7 @@
 .fb-send:disabled:active { transform: none; box-shadow: var(--press); }
 .fb-later { align-self: center; padding: 8px 14px; border: 0; background: none; font-weight: 600; font-size: 17px; color: #1E6FD9; border-radius: 10px; }
 .fb-later:active { background: #EEF2F8; }
+.sheet .fb-lost { margin: 0; padding: 10px 14px; background: #FFF8DC; border: 2px solid #F2D27A; border-radius: 14px; font-size: 16px; line-height: 1.35; text-align: left; }
 .sheet .fb-note { margin: 0; font-size: 14px; color: var(--ink-2); text-align: center; }
 
 /* Thank you */

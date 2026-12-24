@@ -1,7 +1,7 @@
 // Next up: the one thing a trainer should do now, picked from game state.
 // Screens turn the answer into words and art; this file only decides.
 // Pure: it reads the profile (and the date) and never changes it.
-import { tableTier, levelOf, levelRank, LEVELS, RULES, factsForTables, trickyFacts, tableOfFact, twinGold } from './facts.js';
+import { tableTier, levelOf, levelRank, LEVELS, RULES, factsForTables, trickyFacts, tableOfFact, twinGold, TEACH_ORDER } from './facts.js';
 import { tablesFor, sortTables, numberOf, currentLand, landOfFact } from './lands.js';
 import { champReady, bossUnlocked, quizReady, quizFacts } from './battle.js';
 import { limitReached } from './playtime.js';
@@ -69,12 +69,16 @@ export function tableWeakness(p, table, now = Date.now()) {
   return { table, weak: !!why, why, weakness: score, acc, slow: slowFrac, facts, answers: a };
 }
 
-// The region to start next: the lowest one. In Dividia, the one with the most facts a
-// trainer already has at Gold in Multara, so dividing starts with what they know.
-function firstNew(p, tables) {
+// Regions in the order the game teaches: 1s, 2s, 10s, 5s, then the rest. In Dividia the
+// ones with the most facts a trainer already has at Gold in Multara come before that, so
+// dividing starts with what they know.
+function teachOrder(p, tables) {
   const ahead = (t) => factsForTables([t]).filter((id) => twinGold(p, id)).length;
-  return tables.map((t) => ({ t, n: ahead(t) })).sort((x, y) => y.n - x.n)[0]?.t;
+  return tables.map((t) => ({ t, n: ahead(t), i: TEACH_ORDER.indexOf(numberOf(t)) })).sort((x, y) => y.n - x.n || x.i - y.i).map((x) => x.t);
 }
+const firstNew = (p, tables) => teachOrder(p, tables)[0];
+// A new trainer: fewer than a table's worth of facts at Bronze in this land.
+const firstSteps = (p, land = currentLand(p)) => Object.entries(p.facts || {}).filter(([id, r]) => landOfFact(id) === land && levelRank(levelOf(r)) >= levelRank('bronze')).length < 10;
 
 // Every good thing to do now, best first. Each has a score; higher is better.
 //   boss    95       every badge won, Boss Papa never beaten
@@ -84,6 +88,9 @@ function firstNew(p, tables) {
 //                    skipped when they all sit in tables that are already weak
 //   region  66, 64.. tables started but with no medal yet (lowest first)
 //   region  62       the next table not started yet (66 if none are started)
+//   region  69 to 67 a new trainer (firstSteps): the first 3 tables in the order the game
+//                    teaches, so a first game with mixed facts never sends a new kid
+//                    to the 3s before the 1s and 2s
 //   quiz    58       weekly Pop Quiz, after 20+ facts tried, never while a gym is ready
 //   shine   50, 48   the two lowest medal tables, toward their next medal
 //   master  10       every fact is a Star
@@ -117,6 +124,9 @@ export function suggestions(p, now = Date.now()) {
   going.forEach((t, i) => add({ kind: 'region', table: t, score: 66 - i * 2, ...medalProgress(p, t) }));
   const fresh = firstNew(p, open.filter((t) => !started(t)));
   if (fresh) add({ kind: 'region', table: fresh, fresh: true, score: going.length ? 62 : 66, ...medalProgress(p, fresh) });
+  if (triedCount(p) && firstSteps(p)) {
+    teachOrder(p, open).slice(0, 3).forEach((t, i) => add({ kind: 'region', table: t, ...(started(t) ? {} : { fresh: true }), score: 69 - i, ...medalProgress(p, t) }));
+  }
 
   const shine = tables.map((t) => ({ table: t, ...medalProgress(p, t) })).filter((m) => m.tier && !m.top)
     .sort((x, y) => levelRank(x.tier) - levelRank(y.tier) || x.frac - y.frac || numberOf(x.table) - numberOf(y.table)).slice(0, 2);

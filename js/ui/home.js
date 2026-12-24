@@ -7,7 +7,7 @@ import { MISS, LEVEL_LABEL, factText } from '../core/facts.js';
 import { dexCounts, trainerTitle, regionSpecies } from '../core/game.js';
 import { roster, buddyOf, parseKey } from '../core/levels.js';
 import { teamSheet } from './teamPicker.js';
-import { quizReady, quizNextIn, papa2Won } from '../core/battle.js';
+import { quizReady, quizNextIn } from '../core/battle.js';
 import { limitReached, cardsToday, roundSize, roundsToday, GOAL_ROUNDS } from '../core/playtime.js';
 import { nextUp, quizUseful } from '../core/nextup.js';
 import { VERSION } from '../data/changelog.js';
@@ -29,7 +29,7 @@ import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
 import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareDue, fareUsed, openFare, MYSTERY, ISLE } from './map.js'; // the world map
-import { papaWon } from '../core/extras.js';
+import { isleOpen } from '../core/isle.js';
 import { today } from '../core/store.js';
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
 import { kidMark, kidLine } from './holo.js'; // drawn by a kid
@@ -68,9 +68,8 @@ const jar = (key) => ({
 });
 // The ferry's fare is asked once a day each way: { day, mul, div }.
 const FARE_LOG = jar('kaimon.fare');
-// The Isle of X shows once a trainer has won at Papa's Gym in both lands. The fog lifting
-// off it is shown once on a device for each trainer.
-export const isleUnlocked = (p) => papaWon(p) && papa2Won(p);
+// The Isle of X shows once a trainer has won at Papa's Gym in both lands, and stays from
+// then on (isleOpen). The fog lifting off it is shown once on a device for each trainer.
 const ISLE_SEEN = jar('kaimon.map2.isle');
 
 // Daily boost: the first right answers each day give triple XP. Say how many are
@@ -298,7 +297,7 @@ export function renderHome(root, go, params = {}) {
   // its side Home has two columns, and the map's column is as narrow as a phone.
   const box = root.querySelector('.wm-box'), layoutFor = () => (box.clientWidth >= 600 ? LAYOUTS.wide : LAYOUTS.phone);
   let map = null, L = null;
-  const isle = isleUnlocked(p);
+  const isle = isleOpen(p);
   // The buttons over the map say where the camera is: on a land, or on the whole world.
   const markTabs = (mode, id) => {
     root.querySelectorAll('.wm-tabs [data-land]').forEach((b) => b.setAttribute('aria-pressed', mode === 'land' && b.dataset.land === id));
@@ -460,6 +459,9 @@ function wardrobeNews(p) {
   return { items: ids.map(wearItem).filter(Boolean), fresh };
 }
 
+// Drawn by a kid: said with the first catch, as in a battle.
+const kidSaid = (s) => (kidLine(s) ? `<p class="kid-said">${kidMark()}<span>${esc(kidLine(s))}</span></p>` : '');
+
 function kairoWaiting(p, go) {
   if (document.querySelector('.sheet-wrap') || p.dex[MYTHIC_ID]?.caught) return;
   const m = byId(MYTHIC_ID);
@@ -482,7 +484,7 @@ function kairoWaiting(p, go) {
     sh.el.querySelector('.celebrate').innerHTML = `${kairoCaught(m)}
       <h2>You caught Kairo!</h2>
       <p>The mythic Kaimon, Kaidex #${String(m.num).padStart(3, '0')}. Some say a trainer named Kai dreamed it up.</p>
-      ${kidLine(m) ? `<p class="kid-said">${kidMark()}<span>${esc(kidLine(m))}</span></p>` : '' /* drawn by a kid: said with the first catch, as in a battle */}
+      ${kidSaid(m)}
       <button class="btn-chunky btn-primary" data-dex>See it in the Kaidex</button>`;
     sh.el.querySelector('[data-dex]').addEventListener('click', () => { sh.close(); go('kaidex'); });
   });
@@ -580,7 +582,8 @@ function evolutionMoments(p) {
       from: x.from, to: x.to.species,
       kicker: kairo ? 'A whole year with Kairo... and it&#8217;s glowing!' : `What? ${esc(x.from.name)} is evolving!`,
       title: `${esc(x.from.name)} evolved into ${esc(x.to.species.name)}!`,
-      text: kairo ? `Kaidex #060, the very last page. Kairo grew up right alongside you. Lv ${x.to.level}!` : `All those right answers paid off. Lv ${x.to.level}!`,
+      text: kairo ? `Kaidex #${x.to.species.num}, the very last page. Kairo grew up right alongside you. Lv ${x.to.level}!` : `All those right answers paid off. Lv ${x.to.level}!`,
+      extra: kidSaid(x.to.species), // Kairos
       btn: kairo ? 'Amazing!' : 'Awesome!',
       onClose: () => setTimeout(() => show(i + 1), 250),
     });

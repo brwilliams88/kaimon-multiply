@@ -126,7 +126,7 @@
 .save-ask-yes { background: var(--sun); }
 
 /* ---------- the card in the 2.0 welcome ---------- */
-.w2-save { display: grid; justify-items: center; gap: 16px; width: min(100%, 520px); max-height: 100%; padding: 18px; border: 3px solid var(--ink); border-radius: 28px; background: #fff; box-shadow: 0 6px 0 var(--ink); overflow-y: auto; }
+.w2-save { display: grid; justify-items: center; gap: 14px; width: min(100%, 520px); max-height: 100%; padding: 18px; border: 3px solid var(--ink); border-radius: 28px; background: #fff; box-shadow: 0 6px 0 var(--ink); overflow-y: auto; }
 .w2-save .in2-tag { margin: 0; }
 .w2-save-head { display: flex; align-items: center; gap: 10px; }
 .w2-save-head img { width: 56px; height: 56px; flex: none; }
@@ -134,4 +134,19 @@
 .w2-save .btn-chunky { width: 100%; }
 @media (min-width: 700px) { .w2-save { padding: 26px; gap: 22px; } .w2-save .sv-why { gap: 18px; } .w2-save .sv-why b { font-size: 23px; } .w2-save .sv-why small { font-size: 19px; } .w2-save .sv-ic { width: 62px; height: 62px; } }
 @media (max-height: 700px) { .w2-save-line { font-size: 15px; } .w2-save { gap: 10px; padding: 12px 14px; } .w2-save .sv-why { gap: 8px; } .w2-save .sv-ic { width: 40px; height: 40px; } .w2-save-head img { width: 44px; height: 44px; } .w2-save .sv-why small { font-size: 14.5px; line-height: 1.2; } }
-@media (max-height: 620px) { .w2-save .sv-why small { display: none; } .w2-save .sv-why li { min-height: 0; } }
+/* A small phone: the three reasons side by side, and a slimmer Teacher K, so it all fits. */
+@media (max-height: 620px) and (max-width: 699px) {
+  .w2-save { gap: 7px; padding: 8px 10px 10px; }
+  .w2-save .in2-tag { padding: 1px 12px; font-size: 14px; }
+  .w2-save-head { gap: 8px; }
+  .w2-save-head img { width: 38px; height: 38px; }
+  .w2-save-line { font-size: 14.5px; line-height: 1.22; }
+  .w2-save .sv-why { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .w2-save .sv-why li { min-height: 0; flex-direction: column; gap: 3px; text-align: center; }
+  .w2-save .sv-why b { font-size: 14px; line-height: 1.1; text-wrap: balance; }
+  .w2-save .sv-why small { display: none; }
+  .w2-save .sv-ic { width: 32px; height: 32px; }
+  .w2-save .btn-chunky { min-height: 44px; padding: 6px 14px; font-size: 18px; }
+  .w2-in:has(.w2-save) .w2-k { grid-template-columns: 78px minmax(0, 1fr); }
+  .w2-in:has(.w2-save) .w2-say { padding: 6px 12px; }
+}

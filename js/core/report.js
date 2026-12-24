@@ -2,11 +2,12 @@
 // local time. Pure functions of the trainer's saved progress, so every family
 // device builds the same report. Used by the Grown-ups panel and the email.
 import { byId } from '../data/creatures.js';
-import { dexCounts, dayCatches } from './game.js';
+import { dexCounts, dayCatches, JOINERS } from './game.js';
 import { regionByKey, numberOf, regionTag, landOfFact } from './lands.js';
 import { parseFactId, factText, factTextFull, trickFor, LEVEL_LABEL } from './facts.js';
 import { insights, tipText, headLine, talkText, TALK_TIP, PRACTICE, twinGaps, twinText } from './insights.js';
 import { NAMES } from './welcome2.js';
+import { isleWeek } from './isle.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -161,6 +162,13 @@ export function briefWords(b, period = 'week') {
   };
 }
 
+// One line about the Cave of X, under "Getting stronger". '' for a week without it. Same
+// words as isleText_ in Code.gs.
+export function isleText(x) {
+  const did = [x?.doors && `opened ${x.doors} door${x.doors === 1 ? '' : 's'}`, x?.runs && `played ${x.runs} round${x.runs === 1 ? '' : 's'}`].filter(Boolean);
+  return did.length ? `Tried algebra: ${did.join(' and ')} in the Cave of X.` : '';
+}
+
 export function weeklyReport(p, weekStart, now = Date.now()) {
   const start = mondayOf(weekStart ?? now);
   const days = weekDays(start);
@@ -244,7 +252,7 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   const kn = {};
   let caught = 0;
   for (const d of days) { const r = dayCatches(p, dayKey(d)); caught += r.k; for (const [id, n] of Object.entries(r.kn)) kn[id] = (kn[id] || 0) + n; }
-  if (!caught) for (const [id, e] of Object.entries(dex)) if (e.caught && e.last && inWeek(byId(id)?.region === 'papa' ? e.first || e.last : e.last)) { kn[id] = kn[id] || 1; }
+  if (!caught) for (const [id, e] of Object.entries(dex)) if (e.caught && e.last && inWeek(JOINERS.includes(id) ? e.first || e.last : e.last)) { kn[id] = kn[id] || 1; }
   if (!caught) caught = Object.values(kn).reduce((t, n) => t + n, 0);
   const caughtList = Object.entries(kn).map(([id, n]) => ({ ...species(id), n })).filter((x) => x.id)
     .sort((a, b) => b.n - a.n || a.num - b.num).slice(0, 8);
@@ -286,6 +294,8 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
     dex: { caught: dexN.caught, total: dexN.total },
     battles,
     bestStreak,
+    // The Cave of X this week: { doors, runs }. An email script from before 2.0 skips it.
+    isle: isleWeek(p, keys),
     // null until the trainer divides this week.
     division: divTables.length ? {
       tables: divTables,
@@ -315,7 +325,7 @@ export function reportText(r) {
   if (r.brief) {
     const w = briefWords(r.brief);
     if (w.lands.length) L.push('', ...w.lands.map((x) => `${x.label}: ${x.text}`));
-    L.push('', 'Getting stronger', ...[...w.stronger, ...w.heart.map((h) => h.text + '.')].map((x) => '  ' + x));
+    L.push('', 'Getting stronger', ...[...w.stronger, ...w.heart.map((h) => h.text + '.'), isleText(r.isle)].filter(Boolean).map((x) => '  ' + x));
     L.push('', 'Work on next');
     if (w.twin) L.push(`  ${w.twin.title}. ${w.twin.why} ${w.twin.act}`);
     if (w.tip && !(w.twin && r.brief.tip.k === 'keep')) L.push(`  ${w.tip.title}. ${w.tip.why} ${w.tip.act}`);

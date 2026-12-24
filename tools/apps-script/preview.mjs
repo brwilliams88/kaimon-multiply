@@ -51,6 +51,8 @@ ev(at(13, 17, 5), 'catch', { n: 'gearpus', s: 0 });
 ev(at(14, 17), 'catch', { n: 'flurrypup', s: 0 });
 ev(at(11, 17), 'battle', { o: 'champ', tb: 7, w: 1 });
 ev(at(14, 17), 'battle', { o: 'grunt', tb: 8, w: 1 });
+ev(at(13, 18), 'prize', { r: 'x:ch:1:2026-11-13', g: [] });
+ev(at(14, 18), 'prize', { r: 'x:ch:2:2026-11-14', g: [] });
 
 const report = weeklyReport(p, WEEK, at(15, 9, 30));
 const data = T.cleanReport_(JSON.parse(JSON.stringify(report)), 'Kai', WEEK);

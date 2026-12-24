@@ -553,6 +553,7 @@ function cleanReport_(r, trainer, week) {
     insights: cleanInsights_(r.insights),
     division: cleanDivision_(r.division),
     brief: cleanBrief_(r.brief),
+    isle: { doors: int_((r.isle || {}).doors, 5), runs: int_((r.isle || {}).runs, 7) },
   };
 }
 // The 30-second read (r.brief in js/core/report.js): both lands, what is getting stronger,
@@ -596,6 +597,13 @@ function twinText_(t) {
     why: 'They are the same fact, turned around.' + (t.more ? ' ' + t.more + ' more division fact' + (t.more === 1 ? ' is' : 's are') + ' like this.' : ''),
     act: 'Ask: ' + x.b + ' times what makes ' + x.a + '? It\u2019s ' + x.ans + ', so ' + fx_(t.f) + ' = ' + x.ans + '.',
   };
+}
+// One line about the Cave of X. Same words as isleText() in js/core/report.js.
+function isleText_(x) {
+  var did = [];
+  if (x && x.doors) did.push('opened ' + x.doors + ' door' + (x.doors === 1 ? '' : 's'));
+  if (x && x.runs) did.push('played ' + x.runs + ' round' + (x.runs === 1 ? '' : 's'));
+  return did.length ? 'Tried algebra: ' + did.join(' and ') + ' in the Cave of X.' : '';
 }
 // Same words as briefWords() in js/core/report.js.
 var LAND_WORD = { mul: 'Multiplying', div: 'Dividing' };
@@ -952,13 +960,14 @@ function landsCard_(w) {
       + '<div style="font-size:16px;line-height:22px;color:' + INK2 + ';"><b style="color:' + INK + ';">' + x.cards + '</b> card' + (x.cards === 1 ? '' : 's') + ' &middot; <b style="color:' + INK + ';">' + x.minutes + '</b> min &middot; <b style="color:' + INK + ';">' + x.accuracy + '%</b> right</div></td></tr>';
   }).join('') + '</table>', { pad: '16px 20px' });
 }
-function strongerCard_(w, head) {
+function strongerCard_(w, head, isle) {
   var out = h2_('Getting stronger');
   if (head) out += '<div style="font-size:17px;font-weight:700;line-height:23px;padding-bottom:4px;">' + esc_(head) + '</div>';
   w.stronger.forEach(function (s, i) { out += p_(facts_(esc_(s)), i ? 4 : 0); });
   if (w.heart.length) out += '<div style="padding-top:10px;">' + w.heart.map(function (h) {
     return '<div style="font-size:16px;line-height:25px;color:' + INK2 + ';"><b style="color:' + INK + ';">' + h.n + ' of 100</b> ' + (h.land === 'div' ? 'division' : 'times table') + ' facts by heart' + (h.more > 0 ? ' ' + chip_('+' + h.more + ' this week', true) : '') + '</div>';
   }).join('') + '</div>';
+  if (isle) out += p_(esc_(isle).replace('of X', 'of&nbsp;X'), 8);
   return card_(out, { bg: '#F4FCF2', pad: '18px 22px' });
 }
 function nextCard_(b, w) {
@@ -1031,7 +1040,7 @@ function renderReportEmail_(d, opt) {
     var w = d.brief ? briefWords_(d.brief) : null;
     if (w) {
       if (d.division) rows.push(landsCard_(w));
-      rows.push(strongerCard_(w, d.insights && headLine_(d.insights.head, d.insights.period)));
+      rows.push(strongerCard_(w, d.insights && headLine_(d.insights.head, d.insights.period), isleText_(d.isle)));
       rows.push(nextCard_(d.brief, w));
       if (w.trend.length) rows.push(trendCard_(w));
       if (d.insights && d.insights.talk) rows.push(card_(talkHTML_(d.insights.talk, d.trainer, img, false), { pad: '18px 22px' }));
@@ -1126,7 +1135,7 @@ function reportText_(d) {
     L.push('');
     w.lands.forEach(function (x) { L.push(x.label + ': ' + x.text); });
     L.push('', 'Getting stronger');
-    w.stronger.concat(w.heart.map(function (h) { return h.text + '.'; })).forEach(function (s) { L.push('  ' + s); });
+    w.stronger.concat(w.heart.map(function (h) { return h.text + '.'; }), isleText_(d.isle) || []).forEach(function (s) { L.push('  ' + s); });
     L.push('', 'Work on next');
     if (w.twin) L.push('  ' + w.twin.title + '. ' + w.twin.why + ' ' + w.twin.act);
     if (w.tip && !(w.twin && d.brief.tip.k === 'keep')) L.push('  ' + w.tip.title + '. ' + w.tip.why + ' ' + w.tip.act);
@@ -1186,7 +1195,7 @@ function sendTestEmails() {
     medals: { bronze: 4, silver: 2, gold: 1, star: 0, total: 7 }, caught: 6,
     caughtList: [{ id: 'gearpus', num: 37, name: 'Gearpus', type: 'metal', n: 2 }, { id: 'puddlepup', num: 10, name: 'Puddlepup', type: 'water', n: 1 }],
     newEntries: [{ id: 'puddlepup', num: 10, name: 'Puddlepup', type: 'water' }], dex: { caught: 23, total: 60 },
-    battles: { played: 3, won: 2 }, bestStreak: 14, prev: { minutes: 52, cards: 130, accuracy: 84 }, change: { minutes: 22, cards: 54, accuracy: 5 },
+    battles: { played: 3, won: 2 }, bestStreak: 14, isle: { doors: 2, runs: 0 }, prev: { minutes: 52, cards: 130, accuracy: 84 }, change: { minutes: 22, cards: 54, accuracy: 5 },
     insights: { v: 1, period: 'week', head: { k: 'up', pct: 89, prev: 84 }, trend: { up: [8] },
       heart: { n: 42, prev: 36 }, tips: [{ k: 'misses', t: 7, n: 10, of: 21, f: '7x8', fn: 5 }, { k: 'acc-up', pct: 89, prev: 84 }],
       talk: { k: 'way', f: '6x9', src: 'tricky' } },

@@ -126,6 +126,29 @@ test('the Kaidex can reach 110 of 110', () => {
   assert.equal(byId('halfzilla').region, 'papa');
 });
 
+test('XYbuddy caught on two offline devices counts once too', () => {
+  fresh();
+  const at = (d, h) => new Date(2026, 11, d, h).getTime(), p = trainer(true);
+  for (const t of [at(22, 9), at(22, 10), at(23, 9)]) apply(p, { id: 'xy' + t, k: 'catch', t, d: { n: 'xybuddy', s: 0, g: 0, lv: 41 } });
+  assert.equal(G.totalCatches(p), 1);
+  assert.deepEqual([22, 23].map((d) => G.dayCatches(p, '2026-12-' + d).k), [1, 0]);
+  const r = weeklyReport(p, at(22, 12), at(24, 12));
+  assert.deepEqual([r.caught, r.caughtList.map((x) => [x.id, x.n])], [1, [['xybuddy', 1]]]);
+  assert.equal(questProgress(p, { kind: 'catch', goal: 3 }, '2026-12-22'), 1);
+});
+
+test('a join from an earlier day that arrives late never takes away from today’s quest', () => {
+  fresh();
+  const at = (d, h) => new Date(2026, 11, d, h).getTime(), p = trainer(true), q = { kind: 'catch', goal: 3 };
+  const got = (n, t) => apply(p, { id: n + t, k: 'catch', t, d: { n, s: 0, g: 0, lv: 45 } });
+  got('puddlepup', at(23, 9)); got('puddlepup', at(23, 10)); got('papazilla', at(23, 11));
+  assert.equal(questProgress(p, q, '2026-12-23'), 3);
+  got('papazilla', at(22, 9));
+  assert.equal(questProgress(p, q, '2026-12-23'), 3);
+  got('papazilla', at(23, 12));
+  assert.equal(questProgress(p, { ...q, goal: 9 }, '2026-12-23'), 3, 'still once a day');
+});
+
 test('a join written down twice or more counts once: totals, the report and the quest', () => {
   fresh();
   const { dayCatches, totalCatches } = G;
@@ -142,6 +165,6 @@ test('a join written down twice or more counts once: totals, the report and the 
   assert.equal(r.caught, 4);
   assert.deepEqual(r.caughtList.map((x) => [x.id, x.n]), [['puddlepup', 2], ['papazilla', 1], ['halfzilla', 1]]);
   assert.equal(questProgress(p, { kind: 'catch', goal: 3 }, '2026-12-22'), 1);
-  assert.equal(questProgress(p, { kind: 'catch', goal: 3 }, '2026-12-23'), 1);
+  assert.equal(questProgress(p, { kind: 'catch', goal: 3 }, '2026-12-23'), 2, 'both joined on this day');
   assert.deepEqual(copy(p), saved, 'counting changes nothing');
 });
