@@ -106,7 +106,9 @@ test('every file that talks to a server is on this list, and the feedback sheet 
   const read = (f) => readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
   const files = ['core', 'ui', 'data'].flatMap((d) => readdirSync(new URL(`../js/${d}/`, import.meta.url)).filter((f) => f !== 'changelog.js').map((f) => `${d}/${f}`));
   // update.js only asks this site for version.json. The others are covered above or below.
-  assert.deepEqual(files.filter((f) => /\bfetch\(|sendBeacon|XMLHttpRequest|WebSocket/.test(read(f))).sort(), ['core/analytics.js', 'core/mailer.js', 'core/sync.js', 'core/update.js', 'ui/feedback.js']);
+  assert.deepEqual(files.filter((f) => /\bfetch\(|sendBeacon|XMLHttpRequest|WebSocket/.test(read(f))).sort(), ['core/analytics.js', 'core/logCheck.js', 'core/mailer.js', 'core/sync.js', 'core/update.js', 'ui/feedback.js']);
+  // logCheck.js only reads the family log, for the new icon help.
+  assert.doesNotMatch(read('core/logCheck.js'), /method|body:|rpc/i);
   const fb = read('ui/feedback.js');
   for (const fn of ['sendRows', 'sendMail']) { const body = fb.slice(fb.indexOf(`async function ${fn}(`)); assert.ok(body.indexOf('IS_PREVIEW') > 0 && body.indexOf('IS_PREVIEW') < body.indexOf('fetch('), fn); }
 });

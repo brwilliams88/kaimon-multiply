@@ -35,39 +35,50 @@ export function backupSig(p) {
     Object.values(p.pals || {}).map((x) => `${x.id}${x.gone ? '-' : ''}:${x.n}:${sum(x.facts, (r) => r.a)}:${kaimon(x.dex)}`).join(',')].map((v) => v || 0).join('|');
 }
 
-// One trainer. sync: { signedIn, lastSync, error } (sync.js status). backups: { id: sig } for
-// the codes a grown-up says they saved. why, when something would be lost:
+// One trainer. sync: { signedIn, lastSync, error } (sync.js status). Safe has to be proven:
+//   backups  { id: sig } the codes a grown-up says they saved
+//   marks    { id: why } trainers with play that may be only here (onlyHere.js)
+//   proofs   { id: sig } trainers just compared with the family log (logCheck.js)
+// why, when something would be lost:
+//   'marked'    in family sync, but some play may never have reached it
 //   'device'    saved only on this device
 //   'signedout' a family trainer, but nobody is signed in here, so we can't tell
 //   'waiting'   some play has not gone up to the family yet
 //   'stamps'    all in the family, except Good Work Stamp notes and photos (they never sync)
+//   'unproven'  looks fine, but not compared with the family log since the last play
 // by, when nothing would be lost: 'code' | 'sync'
-export function trainerSafety(p, sync, backups = {}) {
+export function trainerSafety(p, sync, { backups = {}, marks = {}, proofs = {} } = {}) {
   const friends = Object.values(p.pals || {}).filter((x) => !x.gone).map((x) => x.n);
   const base = { id: p.id, name: p.name, friends: [] };
   if (backups[p.id] === backupSig(p)) return { ...base, safe: true, by: 'code' };
-  const why = !p.family ? 'device'
+  const why = marks[p.id] ? 'marked'
+    : !p.family ? 'device'
     : !sync.signedIn ? 'signedout'
     : p.outbox?.length || p.firstSnap || !sync.lastSync || sync.error ? 'waiting'
-    : p.trophies?.length ? 'stamps' : null;
+    : p.trophies?.length ? 'stamps'
+    : proofs[p.id] !== backupSig(p) ? 'unproven' : null;
   if (!why) return { ...base, safe: true, by: 'sync' };
   return { ...base, safe: false, why, friends: why === 'stamps' ? [] : friends }; // friends go up with their host
 }
+// Can finishing family sync make this trainer safe? For the others only a backup code can.
+export const syncHelps = (t) => ['device', 'signedout', 'waiting'].includes(t.why);
 
 // What the new icon help shows on this device.
 //   'auto'  the device changes the icon by itself: never a word about removing the app
 //   'first' something would be lost: the safe paths, and no steps
 //   'steps' everyone is safe: the steps
-export function iconPlan({ platform, profiles, sync, backups }) {
+export function iconPlan({ platform, profiles, sync, backups, marks, proofs }) {
   if (platform !== 'iphone' && platform !== 'ipad') return { kind: 'auto', trainers: [], lost: [] };
-  const trainers = profiles.map((p) => trainerSafety(p, sync, backups));
+  const trainers = profiles.map((p) => trainerSafety(p, sync, { backups, marks, proofs }));
   const lost = trainers.filter((t) => !t.safe);
   return { kind: lost.length ? 'first' : 'steps', trainers, lost };
 }
+// The address to open in Safari: the easy one for the real game, this page's own anywhere else.
+export const addressToOpen = ({ live, host, path, easy }) => (live ? easy : (host + path.replace(/index\.html$/, '')).replace(/\/$/, ''));
 export const needsPin = ({ hasPin, unlocked }) => !!hasPin && !unlocked;
 
 export const listNames = (a) => (a.length < 2 ? a[0] || '' : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 export function lossText(t) {
   const also = t.friends.length ? ` Times Two friends too: ${listNames(t.friends)}.` : '';
-  return { device: 'Saved only on this device.', signedout: 'A family trainer, but this device is signed out of family sync.', waiting: 'Some play is still waiting to go to your family.', stamps: 'Good Work Stamp notes and photos are saved only on this device.' }[t.why] + also;
+  return { marked: 'Some play may be saved only on this device. Family sync can’t bring it all back.', unproven: 'We couldn’t check that everything is in your family sync.', device: 'Saved only on this device.', signedout: 'A family trainer, but this device is signed out of family sync.', waiting: 'Some play is still waiting to go to your family.', stamps: 'Good Work Stamp notes and photos are saved only on this device.' }[t.why] + also;
 }

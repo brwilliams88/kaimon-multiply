@@ -3,12 +3,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SINCE, backupSig, iconPlan, listNames, lossText, needsPin, older, planWelcome, trainerSafety } from '../js/core/welcome2.js';
+import { SINCE, addressToOpen, backupSig, iconPlan, listNames, lossText, needsPin, older, planWelcome, syncHelps, trainerSafety } from '../js/core/welcome2.js';
 
 const T = (id, over = {}) => ({ id, name: id.toUpperCase(), family: false, outbox: [], stats: { answers: 50, correct: 40 }, xp: 480, dex: { kaimo: { caught: 1 } }, trophies: [], pals: {}, ...over });
 const SYNC = { signedIn: true, lastSync: 1000, error: null }, OFF = { signedIn: false, lastSync: 0, error: null };
-const plan = (profiles, sync = SYNC, over = {}) => iconPlan({ platform: 'iphone', profiles, sync, backups: {}, ...over });
+const proven = (ps) => Object.fromEntries(ps.map((p) => [p.id, backupSig(p)]));
+// Everyone here was just compared with the family log, unless a test says otherwise.
+const plan = (profiles, sync = SYNC, over = {}) => iconPlan({ platform: 'iphone', profiles, sync, backups: {}, proofs: proven(profiles), ...over });
 const why = (pl) => pl.lost.map((t) => [t.name, t.why]);
+
+import { SHORT_TEXT } from '../js/core/urls.js';
 
 // ---------- who gets the welcome ----------
 test('only trainers who had played before 2.0 get it, whichever version they came from', () => {
@@ -74,11 +78,28 @@ test('stamp notes and photos never sync, so they need a backup code', () => {
 });
 test('a saved backup code counts until the trainer plays on', () => {
   const a = T('a', { pals: { x: { id: 'x', n: 'Leo', facts: {}, dex: {} } } }), backups = { a: backupSig(a) };
-  assert.deepEqual(trainerSafety(a, OFF, backups), { id: 'a', name: 'A', friends: [], safe: true, by: 'code' });
+  assert.deepEqual(trainerSafety(a, OFF, { backups }), { id: 'a', name: 'A', friends: [], safe: true, by: 'code' });
   const later = [{ stats: { answers: 51, correct: 40 } }, { dex: { kaimo: { caught: 2 } } }, { trophies: [{ t: 1 }] }, { xp: 500 },
     { pals: { x: { id: 'x', n: 'Leo', facts: { '2x2': { a: 1 } }, dex: {} } } }, { pals: { ...a.pals, y: { id: 'y', n: 'Mia' } } }];
-  for (const more of later) assert.equal(trainerSafety({ ...a, ...more }, OFF, backups).safe, false, JSON.stringify(more));
-  assert.equal(trainerSafety(T('b'), OFF, backups).safe, false); // someone else's code
+  for (const more of later) assert.equal(trainerSafety({ ...a, ...more }, OFF, { backups }).safe, false, JSON.stringify(more));
+  assert.equal(trainerSafety(T('b'), OFF, { backups }).safe, false); // someone else's code
+});
+test('synced but not compared with the family log, or not since the last play, is not safe', () => {
+  const a = T('a', { family: true });
+  assert.deepEqual(why(plan([a], SYNC, { proofs: {} })), [['A', 'unproven']]);
+  assert.deepEqual(why(plan([{ ...a, stats: { answers: 51, correct: 41 } }], SYNC, { proofs: proven([a]) })), [['A', 'unproven']]);
+});
+test('a marked trainer is never safe by family sync, only by a fresh code', () => {
+  const a = T('a', { family: true, pals: { x: { id: 'x', n: 'Leo', facts: {}, dex: {} } } }), marks = { a: 'full' };
+  const pl = plan([a], SYNC, { marks });
+  assert.deepEqual(why(pl), [['A', 'marked']]); assert.deepEqual(pl.lost[0].friends, ['Leo']); assert.equal(syncHelps(pl.lost[0]), false);
+  assert.equal(plan([a], SYNC, { marks, backups: proven([a]) }).kind, 'steps');
+  assert.equal(plan([{ ...a, xp: 999 }], SYNC, { marks, backups: proven([a]) }).kind, 'first');
+});
+test('the address to open: the easy one on the live game, this page anywhere else', () => {
+  assert.equal(addressToOpen({ live: true, host: 'brwilliams88.github.io', path: '/kaimon-multiply/', easy: SHORT_TEXT }), 'playkaimon.com');
+  assert.equal(addressToOpen({ live: false, host: 'test.example', path: '/index.html', easy: SHORT_TEXT }), 'test.example');
+  assert.equal(addressToOpen({ live: false, host: 'test.example', path: '/copy/', easy: SHORT_TEXT }), 'test.example/copy');
 });
 test('no trainers at all: nothing to lose', () => assert.equal(plan([], OFF).kind, 'steps'));
 
