@@ -84,7 +84,7 @@ export function triangleSVG(card, { hide = false } = {}) {
   const cls = (k) => (k === miss ? 'tri-new' : 'tri-n');
   return `<svg class="tri" viewBox="0 0 132 108" role="img" aria-label="Fact family: ${num('a', a)}, ${num('b', b)} and ${num('total', total)}">
     <path class="tri-bg" d="M66 18 L112 86 H20 Z"/>
-    <text class="tri-op" x="66" y="88">×</text>
+    <text class="tri-op" x="66" y="70">×</text>
     ${dot(66, 24, 22, num('total', total), cls('total'))}${dot(24, 82, 20, num('a', a), cls('a'))}${dot(108, 82, 20, num('b', b), cls('b'))}
   </svg>`;
 }

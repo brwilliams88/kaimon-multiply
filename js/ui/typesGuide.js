@@ -14,9 +14,6 @@ export const typeChip = (t, cls = '') => {
   return `<span class="ty-chip ${cls}" style="--tc:${c.color};--tl:${c.light};--ti:${c.ink}">${typeIcon(t, 'ty-chip-ic')}<span>${esc(c.name)}</span></span>`;
 };
 
-// Both of a Kaimon's types, for its Kaidex page.
-export const typeChips = (species, cls = '') => (species.types || [species.type]).map((t) => typeChip(t, cls)).join('');
-
 function card(t, focus) {
   const c = TYPES[t];
   const strong = strongAgainst(t), weak = weakAgainst(t);

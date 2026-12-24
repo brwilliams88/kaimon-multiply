@@ -110,16 +110,17 @@ const RAW = [
   ['Hundragon', 'legend', 'legend', 'hundragon', 1, 'A dragon with exactly 100 glowing scales, one for every fact.'],
   ['Papazilla', 'papa', 'papa', 'papazilla', 1, 'Boss Papa\u2019s grumpy partner, in a matching black trucker hat. Big, loud, and secretly a softie.'],
   // ---- new in 2.0 ----
-  ['Slip-o-croc', ['leaf', 'dragon'], 1, 'slipocroc', 1, 'A swamp dragon that slides around on its belly. It is shy, so only a strong Buddy can get close.', null,
-    { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true }],
-  ['Octobuddy', 'metal', 8, 'octobuddy', 1, 'A shiny steel octopus that gives the best hugs. With eight arms, there is always one for you.',
-    ['Mega Octobuddy', 'Its eight arms grow into a giant steel shield that keeps the whole team safe.'], { wildOnly: true }],
-  ['XYBUDDY', ['fire', 'wind'], 'legend', 'xybuddy', 1, 'A blazing bird that loves a mystery. Find the missing number and it flies right to you.', null, { land: 'div' }],
-  ['Dividix', 'legend', 'legend', 'dividix', 1, 'A crystal beast that splits into equal parts, so everyone always gets a fair share.', null, { land: 'div' }],
+  ['Slip-o-croc', ['leaf', 'dragon'], 1, 'slipocroc', 1, 'A mossy crocodile that slides down the meadow river on its belly. Its eyes peek out long before it lets you near.', null,
+    { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true, drawnBy: 'Maxwell' }],
+  ['Octobuddy', 'metal', 8, 'octobuddy', 1, 'A small helper robot with gear eyes and eight handy arms. It fixes things and waves hello with all of them.',
+    ['Mega Octobuddy', 'Every arm becomes a different tool, and the little lock on its head pops open with a click.'], { wildOnly: true, drawnBy: 'Sebi' }],
+  ['XYBUDDY', ['fire', 'wind'], 'legend', 'xybuddy', 1, 'The great fire bird from the drawings. They say a Mega Kaiblaze once flew across the sea and became the first one.', null,
+    { land: 'div', minBuddy: 41, drawnBy: 'Maxwell' }],
+  ['Dividix', 'legend', 'legend', 'dividix', 1, 'The twin of Multiplix. It shared one island into ten fair pieces so every Kaimon had a home.', null, { land: 'div' }],
 
   // ---- always last ----
-  ['Kairo', 'mythic', 'mythic', 'mythic', 1, 'Nobody had ever caught it. Some say it was dreamed up by a trainer named Kai, and that it flew around until Kai was ready.'],
-  ['Kairos', 'mythic', 'mythic', 'mythic', 2, 'Kairo, all grown up. It came back from the future to keep training with Kai. Its wings hold every fact Kai ever learned.'],
+  ['Kairo', 'mythic', 'mythic', 'mythic', 1, 'Nobody had ever caught it. Some say it was dreamed up by a trainer named Kai, and that it flew around until Kai was ready.', null, { sketch: 'mythic', drawnBy: 'Kai' }],
+  ['Kairos', 'mythic', 'mythic', 'mythic', 2, 'Kairo, all grown up. It came back from the future to keep training with Kai. Its wings hold every fact Kai ever learned.', null, { sketch: 'kairos', drawnBy: 'Kai' }],
 ];
 
 // Species ids come from the original names and must never change: saves, the Kaidex
@@ -135,8 +136,9 @@ const KEEP_ART = { Kairo: '059', Kairos: '060' };
 //   art     its picture's file name: assets/kaimon/<art>.webp (js/core/art.js)
 // And some have:
 //   variantOf  the id of the Kaimon it is a Dividian form of
-//   drawnBy    who drew the original drawing, and sketch, the drawing's asset name.
-//              Only ever filled in once that artist's grown-up has said yes.
+//   drawnBy    the first name of the kid who drew it, for the back of its card
+//   sketch     the original drawing: assets/sketches/<sketch>.webp. Only once that
+//              artist's grown-up has said the picture may be used.
 //   minBuddy   can only be caught once your Buddy is this level (it may be seen before)
 //   arrive     about the level it arrives at
 //   wildOnly   met in the wild, never on another trainer's team

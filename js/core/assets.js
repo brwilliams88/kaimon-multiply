@@ -98,7 +98,9 @@ export const sceneSrc = (key, thumb = false) => place(thumb ? 'scenes/thumb' : '
 // Where a Kaimon lives, for its Kaidex page (thumb size): its region, the training field
 // for starters, Papa's Gym for Papazilla, the Hundred Tower for legendaries. The mythic
 // line lives nowhere anyone knows, so it gets no scene.
-export function habitatSrc(region) {
+export function habitatSrc(s) {
+  const region = s.region;
+  if (region === 'legend' && s.land === 'div') return null; // nobody knows where Dividia's legendaries live
   if (region === 0) return sceneSrc('training', true);
   if (region === 'papa' || region === 'legend') return sceneSrc(region === 'papa' ? 'papa' : 'tower', true);
   return regionByKey(region) ? sceneSrc(String(region), true) : null;
