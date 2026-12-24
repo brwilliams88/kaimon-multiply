@@ -103,6 +103,7 @@ test('sendNews: one each with its own unsubscribe link, never past the budget, a
 // ---------- one-time invites ----------
 const PASTE = 'Ann@Example.org\nBob Lee <bob@example.org>; cy@example.org , cy@example.org\n"Doe, Jane" <jane@example.org>\nP1@example.com\nnot@an@address\n  <mailto:di@example.org>.\n';
 const INVITED = ['ann', 'bob', 'cy', 'jane', 'di'].map((n) => n + '@example.org');
+const SENT = { NEWS_KEY: 'k', NEWS_LAST: '2.0.0' }; // what a finished sendNews leaves
 const plainObj = (x) => JSON.parse(JSON.stringify(x));
 
 test('invites: a messy paste becomes clean addresses, and logs only ever show a mask', () => {
@@ -146,7 +147,7 @@ test('invites: one email each, never twice, and it still works after sendNews', 
 
 test('invites: the daily budget is shared, and the next run carries on', () => {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()).replace(/-/g, '');
-  const s = script({ NEWS_KEY: 'k', NEWS_INVITES: PASTE, NEWS_DAY: JSON.stringify({ day, n: 78 }) });
+  const s = script({ ...SENT, NEWS_INVITES: PASTE, NEWS_DAY: JSON.stringify({ day, n: 78 }) });
   assert.deepEqual(plainObj(s.t.sendNewsInvites()), { state: 'paused', sent: 2, left: 3, failed: 0, skipped: 0 });
   assert.equal(JSON.parse(s.P.NEWS_DAY).n, 80);
   assert.equal(s.t.sendNewsInvites().sent, 0);
@@ -157,7 +158,7 @@ test('invites: the daily budget is shared, and the next run carries on', () => {
 
 test('invites: a failed send is not written down as sent', () => {
   let bad = true;
-  const s = script({ NEWS_KEY: 'k', NEWS_INVITES: PASTE }, 100, { mail: (m) => { if (bad && m.to === INVITED[1]) throw new Error(`Invalid email: ${m.to}`); } });
+  const s = script({ ...SENT, NEWS_INVITES: PASTE }, 100, { mail: (m) => { if (bad && m.to === INVITED[1]) throw new Error(`Invalid email: ${m.to}`); } });
   assert.deepEqual(plainObj(s.t.sendNewsInvites()), { state: 'done', sent: 4, left: 0, failed: 1, skipped: 0 });
   assert.ok(!s.logs.join().includes(INVITED[1]));
   bad = false;
@@ -166,7 +167,7 @@ test('invites: a failed send is not written down as sent', () => {
 });
 
 test('invites: refused before the release is live, from a trigger, or with a key that shows no list', () => {
-  const opts = { NEWS_KEY: 'k', NEWS_INVITES: PASTE };
+  const opts = { ...SENT, NEWS_INVITES: PASTE };
   const early = script(opts, 100, { log: "export const CHANGELOG = [{ version: '1.2.2', date: '2026-11-28', title: 'Old', items: [] }];" });
   assert.equal(early.t.sendNewsInvites().state, 'not-ready');
   assert.throws(() => early.t.sendNewsInviteTest('me@example.com'));
@@ -197,9 +198,9 @@ test('invites: honest words at the top and the bottom, and no claim that Family 
 });
 
 const JOIN = { NEWS_KEY: 'k', NEWS_LAST: '2.0.0', NEWS_INVITES: PASTE, NEWS_INVITES_JOIN: 'yes' };
-test('invites that join the list: only after sendNews has finished, and preview says so', () => {
-  for (const wait of [{ NEWS_LAST: '1.2.2' }, { NEWS_LAST: '' }, { NEWS_RUN: '{"version":"2.0.0","sent":1}' }]) {
-    const s = script({ ...JOIN, ...wait });
+test('invites: only after sendNews has finished, joining or not, and preview says so', () => {
+  for (const NEWS_INVITES_JOIN of ['yes', '']) for (const wait of [{ NEWS_LAST: '1.2.2' }, { NEWS_LAST: '' }, { NEWS_RUN: '{"version":"2.0.0","sent":1}' }]) {
+    const s = script({ ...JOIN, NEWS_INVITES_JOIN, ...wait });
     assert.equal(s.t.sendNewsInvites().state, 'send-news-first');
     s.t.previewNewsInvites();
     assert.match(s.logs.join('\n'), /NOT YET: run sendNews first/);
@@ -259,4 +260,31 @@ test('the invite test copy is the version that would go out', () => {
 test('the privacy page and README say that Blair adds a few families himself', () => {
   assert.match(text('privacy.html'), /to a few families Blair knows and adds himself\. Every report and news email has a way to stop\./);
   for (const f of ['privacy.html', 'README.md']) assert.doesNotMatch(text(f), /Emails only go to/);
+});
+
+test('invited once, then on the news list by Family Save: one copy, whatever the order', () => {
+  const list = [...people], ann = { email: INVITED[0], token: TOKEN, joined_at: '2026-12-25' };
+  const copies = (s) => s.sent.filter((m) => m.to === ann.email).length;
+  const s = script({ NEWS_KEY: 'k', NEWS_LAST: '1.2.2', NEWS_INVITES: ann.email }, 100, { list });
+  assert.equal(s.t.sendNewsInvites().state, 'send-news-first');
+  list.push(ann); // turned on Family Save
+  assert.equal(s.t.sendNews().state, 'done');
+  assert.equal(s.t.sendNewsInvites().sent, 0);
+  assert.equal(copies(s), 1);
+  const later = [...people], z = script({ NEWS_KEY: 'k', NEWS_LAST: '1.2.2', NEWS_INVITES: ann.email }, 100, { list: later });
+  z.t.sendNews();
+  assert.equal(z.t.sendNewsInvites().sent, 1);
+  later.push(ann);
+  z.t.sendNews(); z.t.sendNewsInvites();
+  assert.equal(copies(z), 1);
+});
+
+test('invites: one Gmail inbox written three ways gets one copy, at the address as pasted', () => {
+  const s = script({ ...SENT, NEWS_INVITES: 'Ann.B.Lee@gmail.com\nannblee+kaimon@gmail.com\nannblee@googlemail.com\na.b@example.org\nab@example.org' });
+  s.t.sendNewsInvites();
+  assert.deepEqual(s.sent.map((m) => m.to), ['ann.b.lee@gmail.com', 'a.b@example.org', 'ab@example.org']);
+  s.P.NEWS_INVITES = 'annblee@gmail.com';
+  assert.equal(s.t.sendNewsInvites().sent, 0);
+  const on = script({ ...SENT, NEWS_INVITES: 'ann.blee@gmail.com' }, 100, { list: [{ ...people[0], email: 'annblee@gmail.com' }] });
+  assert.equal(on.t.sendNewsInvites().sent, 0, 'already on the list under another spelling');
 });
