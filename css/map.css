@@ -281,6 +281,7 @@ i.wa { height: calc(var(--s) * var(--u)); }
 .wm-bird { position: absolute; left: 0; top: 31%; width: calc(30 * var(--u)); height: calc(30 * var(--u)); object-fit: contain; opacity: 0; animation: wmBird 48s linear 6s infinite; }
 .wm-bird.fly { width: calc(54 * var(--u)); height: auto; top: 29%; } /* its own flying picture */
 .wm-wide .wm-bird.fly { width: calc(72 * var(--u)); }
+.wm-stage.world .wm-bird { top: 64%; } .wm-stage.wm-wide.world .wm-bird { top: 41%; } /* in the world view it flies over the lands, under their signs */
 .wm-low { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; opacity: .94; animation: wmCloud 38s ease-in-out infinite alternate; animation-delay: var(--d); }
 .wm-swim { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; transform-origin: 50% 90%; animation: wmSwim 5.6s ease-in-out infinite; animation-delay: var(--d); }
 .wm-pin { animation: wmPinBob 2.8s ease-in-out infinite; }
