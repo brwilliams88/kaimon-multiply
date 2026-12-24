@@ -68,7 +68,7 @@ export function itemUse(p, key) {
   if (key === 'snack') return { can: false, note: 'Use it in a battle when your Kaimon is hurt.' };
   if (key === 'scroll') return { can: false, note: 'It works on practice cards, so there is nothing to tap here.' };
   if (key === 'charm') return { can: false, note: 'It works by itself: miss a card on a streak of 3 or more and you can try again.' };
-  return { can: false, note: 'Keep it safe for the Hundred Tower.' }; // the Tower uses Mega Crystals
+  return { can: false, note: 'Open a Kaimon with a Mega form in your Kaidex to use it.' };
 }
 
 // The item sheet: big art, what it does, how many, and Use when it can be used.

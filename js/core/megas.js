@@ -12,6 +12,9 @@
 // State comes only from 'mega' events, applied in applyMega(). Old saves have no p.megas.
 import { SPECIES } from '../data/creatures.js';
 import { roster } from './levels.js';
+import { regionsOf } from './lands.js';
+import { claimed, grantMegaCrystal } from './items.js';
+import { FLOORS } from './tower.js';
 
 export const CRYSTAL = 'megaCrystal'; // key in p.items, the same one items.js grantMegaCrystal() fills
 export const MEGA_HP = 10;   // extra HP on top of its level HP (levels.js hpForLevel)
@@ -48,6 +51,23 @@ export const megaCount = (p) => MEGA_IDS.filter((id) => megaUnlocked(p, id)).len
 export function megaForm(p, s) {
   if (!s || !megaOn(p, s.id)) return s;
   return { ...s, name: s.mega.name, desc: s.mega.desc, megaForm: true };
+}
+
+// ---------- crystals from Dividia ----------
+// The first win at each Dividia gym gives a Mega Crystal, claimed under a key of its
+// own ('d:mega:7'), so it is given once ever on any device. One crystal is all a Mega
+// form needs, so there are never more crystals than Mega forms: the ones already
+// earned plus the Hundred Tower's own (one per floor, always kept for it) come first.
+export const crystalRoom = (p) => MEGA_IDS.length - megaCount(p) - crystals(p) - FLOORS.filter((f) => !claimed(p, 'tower-' + f.n)).length;
+// Claim every crystal a won gym still owes. Returns the region keys that gave one.
+// Safe to call any time (after a battle, or on Home).
+export function claimGymCrystals(p) {
+  const got = [];
+  for (const r of regionsOf('div')) {
+    if (!p.battles?.champs?.[r.table] || claimed(p, 'd:mega:' + r.n) || crystalRoom(p) <= 0) continue;
+    if (grantMegaCrystal(p, 'd:mega:' + r.n)) got.push(r.key);
+  }
+  return got;
 }
 
 // ---------- events ----------

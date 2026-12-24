@@ -29,7 +29,7 @@ import { $, on, esc, sheet, reducedMotion, soundButton, setFlame, fitText, say, 
 import { shootFx } from './shot.js';
 import { vsHint, matchType, matchTypes } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
 import { pendingPrize } from '../core/surprise.js'; import { byId as wearItem } from '../core/wardrobe.js'; import { hatPic } from './wardrobe.js'; import { trainerLook as lookFor, charLook } from './avatars.js'; // a surprise's Boss Papa prize
-import { canSnack, useSnack, itemCount, claimSurprisePrize } from '../core/items.js'; import { towerCrystal } from '../core/tower.js'; import { itemIcon } from './items.js'; // [systems] Power Snack
+import { canSnack, useSnack, itemCount, claimSurprisePrize } from '../core/items.js'; import { towerCrystal } from '../core/tower.js'; import { claimGymCrystals } from '../core/megas.js'; import { itemIcon } from './items.js'; // [systems] Power Snack
 
 // Special hit-back moves for the big opponents. Papazilla lifts.
 const FOE_MOVES = { papa: 'Dumbbell Drop', legend: 'Hundred Blast', mythic: 'Dream Burst' };
@@ -872,6 +872,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     if (reward) giveBall(p, reward.ball, reward.n);
     if (prize) claimSurprisePrize(p, prize);
     if (won && kind === 'tower') towerCrystal(p, opp.table); // Hundred Tower: a floor's first win gives a Mega Crystal, once ever
+    const crystal = won && region?.land === 'div' && claimGymCrystals(p).length > 0; // Dividia: a first gym win gives a Mega Crystal
     endTime();
     save();
     syncNow();
@@ -906,6 +907,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
           ${bonusXP ? `<span class="br-stat xp"><strong>+${bonusXP}</strong><small>win bonus XP</small></span>` : ''}
         </div>
         ${reward ? `<p class="result-reward br-prize"><span class="br-ball">${glowBall(reward.ball) ? fxImg('shiny-ring', 'br-aura') : ''}${ballIcon(reward.ball)}</span><span>You got a <strong>${BALLS[reward.ball].name}</strong>!</span></p>` : ''}
+        ${crystal ? `<p class="result-reward br-prize"><span class="br-ball">${itemIcon('megaCrystal')}</span><span>You found a <strong>Mega Crystal</strong>!</span></p>` : ''}
         ${prize ? prizeHTML(prize) : ''}
         ${teamLine()}
         ${won ? '' : '<p class="br-kind">Every answer still counts as practice.</p>'}
