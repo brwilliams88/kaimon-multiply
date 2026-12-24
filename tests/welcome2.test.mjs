@@ -121,7 +121,7 @@ test('names read naturally', () => assert.deepEqual([[], ['A'], ['A', 'B'], ['A'
 test('the welcome has no typed division sign, no em dash and no name from a kid', () => {
   for (const f of ['js/core/welcome2.js', 'js/ui/welcome2.js', 'js/ui/iconNotice.js', 'css/welcome2.css']) {
     const src = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-    assert.doesNotMatch(src, /\u2014|Maxwell|Sebi/, f);
+    assert.doesNotMatch(src, /\u2014|Maxwell|Sebby/, f);
     assert.doesNotMatch(src.replace(/door\('div', '÷'/, ''), /÷/, f); // that one goes through signHTML
   }
 });

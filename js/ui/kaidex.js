@@ -137,7 +137,7 @@ export function renderKaidex(root, go) {
         ${FILTERS.map((x) => `<button class="chip${x.f === filter ? ' on' : ''}${doneOf(x.f) && x.f !== 'all' ? ' done' : ''}" role="tab" aria-selected="${x.f === filter}" data-f="${x.f}"${x.rc ? ` style="--rc:${x.rc}"` : ''}>${x.f === 'kids' ? kidMark('chip-kid') : ''}${withSigns(x.label)}</button>`).join('')}
       </div>
       <div class="binder-head"><h2 class="bh-title"></h2><span class="bh-count"></span></div>
-      <div class="kid-note" hidden>${kidMark()}<p><b>Kai, Maxwell and Sebi drew these!</b> Catch one, then flip its card to see the real drawing. Do you draw Kaimon too? Ask a grown-up to send yours: Menu, then Send feedback, then Add a screenshot.</p></div>
+      <div class="kid-note" hidden>${kidMark()}<p><b>Kai, Maxwell and Sebby drew these!</b> Catch one, then flip its card to see the real drawing. Do you draw Kaimon too? Ask a grown-up to send yours: Menu, then Send feedback, then Add a screenshot.</p></div>
       <div class="binder"><div class="binder-view" tabindex="-1"></div></div>
       <nav class="binder-nav" aria-label="Pages">
         <button class="bn-arrow" data-pg="-1" aria-label="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

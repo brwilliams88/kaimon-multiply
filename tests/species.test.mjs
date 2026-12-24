@@ -50,7 +50,7 @@ test('the new Kaimon', () => {
   assert.deepEqual(pick('dividix'), [['legend'], 'legend', 'div', 'legendary', 1, null]);
   assert.equal(byId('xybuddy').minBuddy, 41);
   assert.equal(byId('xybuddy').name, 'XYbuddy');
-  assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebi'], ['xybuddy', 'Maxwell'], ['mythic', 'Kai'], ['kairos', 'Kai']]);
+  assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebby'], ['xybuddy', 'Maxwell'], ['mythic', 'Kai'], ['kairos', 'Kai']]);
   assert.deepEqual(SPECIES.filter((s) => s.sketch).map((s) => s.id), ['slipocroc', 'octobuddy', 'xybuddy', 'mythic', 'kairos'], 'every drawing has its kid');
   for (const s of SPECIES) {
     assert.ok(!s.desc.includes('\u2014') && s.desc.length < 160, s.name);

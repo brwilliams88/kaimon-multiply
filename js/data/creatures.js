@@ -113,7 +113,7 @@ const RAW = [
   ['Slip-o-croc', ['leaf', 'dragon'], 1, 'slipocroc', 1, 'A mossy crocodile that slides down the meadow river on its belly. Its eyes peek out long before it lets you near.', null,
     { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true, sketch: 'slipocroc', drawnBy: 'Maxwell' }],
   ['Octobuddy', 'metal', 8, 'octobuddy', 1, 'A small helper robot with gear eyes and eight handy arms. It fixes things and waves hello with all of them.',
-    ['Mega Octobuddy', 'Every arm becomes a different tool, and the little lock on its head pops open with a click.'], { wildOnly: true, sketch: 'octobuddy', drawnBy: 'Sebi' }],
+    ['Mega Octobuddy', 'Every arm becomes a different tool, and the little lock on its head pops open with a click.'], { wildOnly: true, sketch: 'octobuddy', drawnBy: 'Sebby' }],
 
   // ---- Dividia ----
   // Gift
