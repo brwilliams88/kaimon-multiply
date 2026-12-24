@@ -90,6 +90,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   // [wild] A wild battle (from practice, see play.js): one wild Kaimon against your
   // Buddy. The rest of your team cheers from the side and still gets half the XP.
   const isWild = kind === 'wild' && !!wild;
+  const ask = isWild ? wild.ask || null : null; // the bridge keeps its missing-number cards
   const calm = isWild && calmMode(p); // Calm mode: no speed meter, every hit the same
   const opp = isWild ? wildOpponent(wild.species, wild.lv, wild.table) : opponent(p, kind, table, grunt);
   if (opp.ui?.go) go = opp.ui.go(go); // Hundred Tower hook: every way out goes back to the Tower
@@ -109,7 +110,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   root.style.setProperty('--rl', t.light);
   root.style.setProperty('--ri', t.ink);
   // The arena is the place itself: the Gym Leader's region, or Papa's Gym for Team Papa.
-  root.style.setProperty('--scene', cssUrl(sceneSrc(sceneKey({ kind, table: opp.table }))));
+  root.style.setProperty('--scene', cssUrl(sceneSrc(ask ? 'bridge' : sceneKey({ kind, table: opp.table }))));
 
   const introLine = opp.ui?.intro || (kind === 'champ' ? (CHAMP_LINES[opp.table] || `Welcome to ${region.name}! Can you divide by ${region.n}?`) : kind === 'quiz' ? 'Pop Quiz! These are the facts that keep getting away from you. Let\u2019s catch them today!' : kind === 'boss' ? bossHello() : opp.says ? opp.says.hello : dadJoke('appear', land)); // Hundred Tower hook: opp.ui.intro
 
@@ -470,7 +471,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const id = pickNext(p, pool, S.recent, S.requeue, S.n);
     S.recent.push(id); if (S.recent.length > 3) S.recent.shift();
     S.fact = id;
-    S.card = cardFor(id);
+    S.card = cardFor(id, ask);
     el.q.innerHTML = eqHTML(S.card);
     say(askWords(S.card));
     el.qcard.className = 'q-card';
@@ -534,7 +535,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const ans = S.card.answer;
     const ok = parseInt(S.input, 10) === ans;
     // The Buddy gets the XP; the other two on the team get half (levels.js).
-    const res = answer(p, S.fact, ok, ms, via, crew.slice(1).map((m) => m.key));
+    const res = answer(p, S.fact, ok, ms, via, crew.slice(1).map((m) => m.key), { ask });
     if (res.xp) S.teamXP = (S.teamXP || 0) + Math.round(res.xp * SHARE);
     if (res.evolved.length) S.evolved = [...(S.evolved || []), ...res.evolved];
     onAnswer(S, S.fact, ok);

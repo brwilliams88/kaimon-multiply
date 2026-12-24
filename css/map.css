@@ -15,8 +15,9 @@
 .wm-tab { pointer-events: auto; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 46px; padding: 0 12px 0 8px; border: 3px solid var(--ink); border-radius: 16px; background: #E4F1FC; color: var(--ink-2); box-shadow: 0 4px 0 var(--ink); text-align: left; }
 .wm-tab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .wm-tab strong { flex: 1; font-size: 18px; font-weight: 700; line-height: 1; }
-.wm-tab small { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wm-tab small { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wm-sym { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; background: #fff; border: 2.5px solid var(--ink); color: var(--ink); padding-bottom: 5px; font-size: 27px; font-weight: 700; line-height: 1; }
+@container (max-width: 350px) { .wm-tab { gap: 5px; padding: 0 7px 0 5px; } .wm-tab strong { font-size: 16px; } .wm-tab small { font-size: 12.5px; } }
 .wm-tab[aria-pressed="true"] { background: var(--sun); color: var(--ink); }
 
 /* A spot: a round picture with a ring that fills toward the next medal. */

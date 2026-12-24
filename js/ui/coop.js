@@ -234,7 +234,7 @@ export function renderCoop(root, go, params = {}) {
         </button>
         <button class="tt-mode${pick.game === 'rush' ? ' on' : ''}" data-game="rush" role="radio" aria-checked="${pick.game === 'rush'}">
           <span class="tt-mode-art tt-art-rush" aria-hidden="true" style='background-image:${cssUrl(gymSrc(gymKey(order[mine ? r.step : 0])))}'><span class="tt-mode-badge">${trainerFace(isPapaGym(order[mine ? r.step : 0]) ? 'boss-papa' : champKeyOf(order[mine ? r.step : 0]))}</span></span>
-          <span class="tt-mode-text"><strong>Gym Rush</strong><small>${mine ? `Keep going: next up ${gymLabel(order[r.step])}!` : 'Tag-team every Gym Leader, then Boss Papa.'}</small></span>
+          <span class="tt-mode-text"><strong>Gym Rush${land === 'div' ? ` ${DIV_SIGN}` : ''}</strong><small>${mine ? `${land === 'div' ? 'Every card is division! ' : ''}Keep going: next up ${signText(gymLabel(order[r.step]))}!` : land === 'div' ? 'Every card is division! Tag-team Dividia’s Gym Leaders, then Boss Papa.' : 'Tag-team every Gym Leader, then Boss Papa.'}</small></span>
         </button>
       </div>
       <div class="tt-lens">

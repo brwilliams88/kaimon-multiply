@@ -454,6 +454,7 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-cut-top { position: absolute; left: 12px; right: 12px; top: calc(10px + var(--safe-t)); z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tt-cut-top .tt-vs-gym { position: static; }
 .tt-cut-skip { padding: 6px 14px; border: 2.5px solid var(--ink); border-radius: 99px; background: rgba(255, 255, 255, .92); font-weight: 700; font-size: 15px; box-shadow: 0 3px 0 var(--ink); }
+.tt-cut.ready .tt-cut-skip { visibility: hidden; } /* the last line: Battle! is the only way on */
 .tt-cut-strip { position: absolute; left: 0; right: 0; top: calc(56px + var(--safe-t)); z-index: 3; transition: opacity .4s; }
 .tt-cut.at-in .tt-cut-strip { opacity: 0; }
 /* One stage for every scene. The dialogue box has a fixed height, and everyone

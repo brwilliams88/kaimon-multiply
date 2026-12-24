@@ -186,7 +186,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     const words = ln.t.replace(/\{A\}/g, A.n).replace(/\{B\}/g, B.n);
     text.innerHTML = signText(words);
     text.classList.remove('pop'); void text.offsetWidth; text.classList.add('pop');
-    say(text.textContent);
+    say(words);
     const last = S.line === S.lines.length - 1;
     box.querySelector('.tt-cut-next').hidden = last;
     box.querySelector('[data-start]').hidden = !last;

@@ -13,6 +13,8 @@ import { itemImg, ballImg, typeIcon, trainerFace } from '../core/assets.js';
 import { limitReached } from '../core/playtime.js';
 import { sfx, unlock } from '../core/sound.js';
 import { itemIcon, rewardIcon, rewardName, rewardChip, SPIN_ITEMS } from './items.js';
+import { storyOpen } from './story.js';
+import { storyNext } from '../core/legends.js';
 import { heroHTML, turnOnce, turnWhenSeen } from './heroSpin.js';
 import { esc, signText, on, reducedMotion } from './dom.js';
 
@@ -118,7 +120,13 @@ export function bindQuests(root, go) {
     save(); syncNow();
     refresh(root);
     for (const w of won) root.querySelector(`[data-qkey="${w.key}"]`)?.classList.add('just');
-    setTimeout(() => rewardPop(won), 500);
+    // Dividia's story goes first. The reward waits until its last card is closed.
+    const later = () => {
+      const p2 = active(), home = document.body.dataset.screen === 'home';
+      if (storyOpen() || (home && p2 && storyNext(p2, currentLand(p2)))) setTimeout(later, 500);
+      else rewardPop(won);
+    };
+    setTimeout(later, 500);
   }
 }
 

@@ -462,7 +462,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     document.body.appendChild(host);
     document.documentElement.classList.add('wild-open');
     const out = await new Promise((resolve) => {
-      renderBattle(host, (name, params) => resolve(params || {}), { kind: 'wild', wild: { species: sp, lv: wildLv, table: S.card.table, pool, streak: S.streak } });
+      renderBattle(host, (name, params) => resolve(params || {}), { kind: 'wild', wild: { species: sp, lv: wildLv, table: S.card.table, pool, streak: S.streak, ask: bridge ? ask : null } });
       host.firstElementChild?.classList.add('screen-in');
     });
     S.xp = (S.xp || 0) + ((p.xp || 0) - xp0);
