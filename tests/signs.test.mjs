@@ -138,3 +138,13 @@ test('a name says how wide it really is, so its box can fit it', () => {
   assert.equal(w('Clover Unibud'), w('Unibud') > w('Clover') ? w('Unibud') : w('Clover'));
   assert.ok(Math.abs(w('Moonmonarch') - 6.41) < 0.1, 'as measured in the game font');
 });
+
+test('the version history says the same in the app and in CHANGELOG.md', async () => {
+  const { CHANGELOG, VERSION } = await import('../js/data/changelog.js');
+  const md = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+  const now = CHANGELOG[0], part = md.split(/\n## /).find((s) => s.startsWith(`v${VERSION} `));
+  assert.equal(now.version, VERSION);
+  assert.equal(part.split('\n')[0], `v${now.version} (${now.date}) ${now.title}`);
+  assert.deepEqual(part.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)), now.items);
+  assert.doesNotMatch(now.items.join(' '), /\u2014|pok[eé]mon/i);
+});
