@@ -5,7 +5,7 @@ import { esc, sheet, toast, reducedMotion, $ } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { uiImg, uiSrc } from '../core/assets.js';
 import { sideColor, LEFT_COLOR } from '../core/coop.js';
-import { CHEERS, CHEER_MS, ALONE_MS } from '../core/duo.js';
+import { CHEERS, CHEER_MS, ALONE_MS, ENDED_MS } from '../core/duo.js';
 import { curOf } from '../core/duoPlay.js';
 import { faceOf } from './coop.js';
 
@@ -29,6 +29,11 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
   panel.hidden = true;
   $('.pad-wrap', sec).appendChild(panel);
   sec.classList.add('duo');
+  // A long trainer name, short enough that "’s turn" always shows beside it.
+  // (Gym Rush has less room: the Tag Strike meter sits there too.)
+  const cap = charge ? 7 : 10;
+  const brief = (n) => { const w = String(n).split(' ')[0]; return w.length > cap ? `${w.slice(0, cap - 1)}…` : w; };
+  const turnOf = (n) => (charge && brief(n) !== String(n).split(' ')[0] ? 'Their turn' : `${brief(n)}’s turn`);
   const color = (pl) => (pl.side === 'r' ? sideColor(pl.look) : LEFT_COLOR);
 
   function say(cls, face, big, small) {
@@ -59,8 +64,18 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     sec.classList.toggle('dz-mine', mine);
     sec.classList.toggle('dz-theirs', !mine && !dbl);
     if (dbl) say('dbl', mine ? me : pal, 'Double hit!', charge ? 'Both answer it!' : 'Both of you answer this one');
-    else if (mine) say('mine', me, 'Your turn!', `${esc(pal.n)} is backing you up`);
-    else say('theirs', pal, `${pal.n}’s turn`, charge ? 'Answer too!' : 'Answer too, to back them up');
+    else if (mine) say('mine', me, 'Your turn!', charge ? `${esc(brief(pal.n))} can help` : `${esc(brief(pal.n))} is backing you up`);
+    else say('theirs', pal, turnOf(pal.n), charge ? 'Answer too!' : 'Answer too, to back them up');
+  }
+  // The answer is in and the throw is on: no more "answer now". half: a double hit that only
+  // one of them got. typed: this partner was still typing.
+  function result(half, typed) {
+    if (!live()) return;
+    const mine = G.mine(curOf(G.S)), who = mine ? me : pal;
+    if (half) say('half', who, 'So close!', charge ? 'It takes you both!' : 'Only one of you got it. A Team Throw needs both!');
+    else if (G.S.q.dbl) say('dbl', who, 'Double hit!', 'You both got it!');
+    else if (mine) say('mine', me, 'You got it!', '&nbsp;');
+    else say('theirs', pal, `${brief(pal.n)} got it!`, typed ? 'They were first this time' : '&nbsp;');
   }
   // The turn taker waits for the partner's half of a double hit.
   function waitHalf() {
@@ -97,8 +112,9 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
 
   // ---------- cheers ----------
   let cooling = 0;
+  const soon = () => toast('One cheer at a time!', 1600);
   function cheer(id, btn) {
-    if (!R.cheer(id)) return;
+    if (!R.cheer(id)) return soon();
     sfx.tap();
     btn?.classList.add('sent');
     document.body.classList.add('dz-cooling');
@@ -134,19 +150,25 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
       document.body.appendChild(away);
       away.addEventListener('click', (e) => {
         if (e.target.closest('[data-alone]')) { sfx.tap(); hide(); band.remove(); quiet(); sec.classList.remove('duo', 'dz-mine', 'dz-theirs'); G.alone(); }
-        else if (e.target.closest('[data-leave]')) { sfx.tap(); hide(); stop(); }
+        else { const b = e.target.closest('[data-leave]'); if (b) { sfx.tap(); hide(); stop(b.dataset.leave); } }
       });
     }
-    const since = off ? lineAt : R.peerAt, long = gone || Date.now() - since >= ALONE_MS;
-    const host = R.role === 'host', n = esc(pal.n);
+    const since = off ? lineAt : R.peerAt, quietFor = Date.now() - since, long = gone || quietFor >= ALONE_MS;
+    const host = R.role === 'host', n = esc(pal.n), rush = G.S.g === 'rush';
     const broke = R.why === 'bad';
-    const title = broke ? 'Something went wrong' : gone ? (host ? `${n} had to go` : `${n} stopped the game`) : off ? `Getting you back${DOTS}` : `Waiting for ${n}${DOTS}`;
-    const text = broke ? 'Ask your friend to make a new code. You keep every answer.' : gone ? (host ? 'Your team is safe. You can keep going and play both turns.' : 'You keep everything you caught and every answer.')
-      : off ? 'The internet took a nap. The game waits right here.' : 'The game waits right here. Nothing is lost.';
+    // A host whose app was closed can't bring a Catch Party back, so after a fair wait the
+    // friend hears that it looks over. If the host does come back, the game goes right on.
+    const ended = !host && !broke && (gone || (!off && quietFor >= ENDED_MS));
+    const title = broke ? 'Something went wrong' : gone ? `${n} had to go` : ended ? `It looks like ${n}’s game ended` : off ? `Getting you back${DOTS}` : `Waiting for ${n}${DOTS}`;
+    const text = broke ? 'Ask your friend to make a new code. You keep every answer.'
+      : ended ? (rush ? `You keep every answer. ${n} can send you a new code to keep going.` : `${gone ? 'This game is over. ' : ''}You keep everything you caught and every answer.`)
+        : gone ? 'Your team is safe on this device.'
+          : off ? 'The internet took a nap. The game waits right here.' : host ? 'The game waits right here.' : rush ? 'You keep every answer.' : 'You keep everything you caught.';
+    const home = ended || broke;
     const html = `<div class="dz-away-card" role="dialog" aria-modal="true" aria-label="Waiting">
-      <div class="dz-away-pic" aria-hidden="true">${faceOf(me.look, me.side + ' big')}${gone ? '' : `<span class="dz-glass">${ico('icons/hourglass', 56)}</span>`}<span class="${gone || !off ? 'dz-far' : ''}">${faceOf(pal.look, pal.side + ' big')}</span></div>
+      <div class="dz-away-pic" aria-hidden="true">${faceOf(me.look, me.side + ' big')}${gone || ended ? '' : `<span class="dz-glass">${ico('icons/hourglass', 56)}</span>`}<span class="${gone || !off ? 'dz-far' : ''}">${faceOf(pal.look, pal.side + ' big')}</span></div>
       <h2>${title}</h2><p>${text}</p>
-      ${long ? `<div class="dz-away-acts">${host ? '<button class="btn-chunky btn-primary" data-alone>Keep playing here</button>' : ''}<button class="btn-chunky${host ? '' : ' btn-primary'}" data-leave>${gone && !host ? 'Okay' : 'Stop'}</button></div>` : ''}</div>`;
+      ${long ? `<div class="dz-away-acts">${host ? `<button class="btn-chunky btn-primary" data-alone>Keep playing here</button><p class="dz-fine">You will play both turns. ${n} can’t come back to this game.</p>` : ''}<button class="btn-chunky${host ? '' : ' btn-primary'}" data-leave="${home ? 'home' : 'coop'}">${home ? 'Home' : 'Stop'}</button></div>` : ''}</div>`;
     if (away.dataset.h !== title + long) { away.dataset.h = title + long; away.innerHTML = html; }
     return undefined;
   }
@@ -158,10 +180,11 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
   // ---------- taps ----------
   const click = (e) => {
     const c = e.target.closest('[data-cheer]');
-    if (c) { cheer(c.dataset.cheer, c); c.closest('.sheet-wrap')?.querySelector('[data-close]')?.click(); return; }
-    if (!root.contains(e.target)) return;
+    if (c) { if (document.body.classList.contains('dz-cooling')) return soon(); cheer(c.dataset.cheer, c); c.closest('.sheet-wrap')?.querySelector('[data-close]')?.click(); return undefined; }
+    if (!root.contains(e.target)) return undefined;
     if (e.target.closest('[data-cheers]')) { sfx.tap(); sheet(`<h2>Cheer for ${esc(pal.n)}</h2>${cheersHTML()}<div class="sheet-actions"><button class="btn-chunky" data-close>Close</button></div>`, { cls: 'dz-cheer-sheet' }); }
     if (e.target.closest('[data-force]')) { sfx.tap(); G.act('force'); }
+    return undefined;
   };
   document.addEventListener('click', click);
 
@@ -183,7 +206,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
   queueMicrotask(look);
 
   return {
-    card, spark, rematch, end,
+    card, spark, rematch, end, result,
     quiet: () => { quiet(); },
     // My own answer, right now: true when it was right, so the big moment doesn't ring twice.
     mine(v, c) {
@@ -205,7 +228,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     both() {
       if (!live()) return;
       const mine = G.mine(curOf(G.S));
-      if (!G.S.a[G.me]) say('dbl', mine ? me : pal, 'Double hit!', charge ? 'Your answer now!' : `${esc(pal.n)} is in. Your answer now!`);
+      if (!G.S.a[G.me]) say('dbl', mine ? me : pal, 'Double hit!', charge ? 'Your turn to answer!' : `${esc(brief(pal.n))} answered. Your turn to answer!`);
     },
     // Back after a drop, on a card that is already half answered.
     again() {
@@ -213,10 +236,10 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
       if (G.mine(curOf(G.S))) waitHalf(); else backed(G.S.a[G.me].ok, G.S.q.dbl);
     },
     // My own miss: the band says so, whatever it said before.
-    oops() { if (live()) say('mine', me, 'Your turn!', 'Learn it, type it, keep going'); },
+    oops() { if (live()) say('mine', me, 'Your turn!', charge ? 'Type the answer' : 'Learn it, then type it'); },
     learning() {
       if (!live()) return;
-      say('theirs', pal, `${pal.n}’s turn`, 'Learning this one');
+      say('theirs', pal, turnOf(pal.n), 'Learning this one');
       show(`<div class="dz-wait">${uiImg('kaizo-think', 'dz-think')}<p><b>${esc(pal.n)} is learning it</b><span>One more try${DOTS}</span></p></div><p class="dz-cheer-h">Cheer for ${esc(pal.n)}!</p>${cheersHTML()}`);
     },
     ready() { if (live()) { say('theirs', pal, 'Ready!', `Waiting for ${esc(pal.n)}${DOTS}`); show(`<div class="dz-wait">${ico('icons/hourglass', 64)}<p><b>You’re ready!</b><span>Waiting for ${esc(pal.n)}${DOTS}</span></p></div>`); } },

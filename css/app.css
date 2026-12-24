@@ -1401,7 +1401,8 @@ img.ball-svg, img.ball-img { object-fit: contain; }
 .b-msg:empty { visibility: hidden; }
 .atk-fx { position: absolute; pointer-events: none; z-index: 4; animation: atkHit .62s ease-out forwards; }
 .atk-fx.big { animation-duration: .8s; }
-.atk-fx.quick { animation-duration: .42s; }
+/* Quick mode's class is also the name of Home's big tile, whose white card must not come along. */
+.atk-fx.quick { animation-duration: .42s; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 @keyframes atkHit { 0% { opacity: 0; transform: scale(.3) rotate(-12deg); } 25% { opacity: 1; transform: scale(1.05) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.2) rotate(6deg); } }
 
 /* Title screen: the art, with the logo placed in code so it never covers anyone */

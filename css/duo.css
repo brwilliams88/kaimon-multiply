@@ -43,10 +43,30 @@
 .dz-code-btn .dz-code i:nth-child(4) { animation-delay: .2s; } .dz-code-btn .dz-code i:nth-child(5) { animation-delay: .26s; } .dz-code-btn .dz-code i:nth-child(6) { animation-delay: .32s; }
 @keyframes dz-drop { from { translate: 0 -24px; opacity: 0; } }
 .dz-left { font-size: 15px; font-weight: 600; color: var(--ink-2); }
-.dz-how { align-self: stretch; margin: 2px 0 0; padding: 0; list-style: none; counter-reset: n; display: flex; flex-direction: column; gap: 7px; text-align: left; font-size: 17px; }
-.dz-how li { counter-increment: n; display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 10px; line-height: 1.2; }
-.dz-how li { display: block; position: relative; padding: 4px 0 4px 42px; }
-.dz-how li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 30px; height: 30px; display: grid; place-items: center; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--sun); font-weight: 700; font-size: 16px; box-sizing: border-box; }
+/* Sending the code: one big button, and the code below for a friend who types it. */
+.dz-share .dz-send { width: 100%; min-height: 96px; gap: 12px; padding-inline: 10px; font-size: 26px; white-space: nowrap; border-radius: 24px; }
+.dz-share:not(.sent) .dz-send { animation: dz-nudge 2.6s 1s infinite ease-in-out; }
+@keyframes dz-nudge { 0%, 80%, 100% { rotate: 0deg; } 86% { rotate: -1.2deg; } 92% { rotate: 1.2deg; } }
+.dz-share.sent .dz-send { min-height: 60px; font-size: 21px; background: #fff; }
+.dz-share.sent .tt-h { color: #1E6B2E; }
+.dz-share .dz-tip { margin-top: -4px; font-weight: 600; font-size: 17px; }
+.dz-or { align-self: stretch; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.dz-or::before, .dz-or::after { content: ''; flex: 1; height: 2.5px; border-radius: 2px; background: #D5DEEC; }
+.dz-share .dz-left { margin-top: -6px; }
+.dz-steps { font-size: 16px; line-height: 1.3; }
+.dz-waiting.in { border-width: 2.5px; box-shadow: none; background: #F1FBF3; font-size: 17px; }
+.dz-fine { margin: 0; font-size: 14.5px !important; font-weight: 600; color: var(--ink-2); line-height: 1.25; }
+.dz-keep .dz-here { width: 100%; }
+.dz-keep .dz-get { padding-inline: 10px; font-size: 21px; }
+.dz-next { font-size: 18px; }
+.dz-farrun { background: #FFF6D6; }
+.dz-joining { display: flex; align-items: center; gap: 10px; align-self: center; margin: 0; padding: 7px 16px 7px 10px; background: #FFF6D6; border: 2.5px solid var(--ink); border-radius: 18px; font-weight: 700; font-size: 16px; line-height: 1.2; }
+.dz-joining img { width: 36px; height: 36px; flex: none; object-fit: contain; }
+.dz-have { gap: 10px; background: #F7FAFF; box-shadow: 0 4px 0 var(--ink); }
+.dz-have h2 { margin: 0; font-size: 19px; }
+.dz-have p { font-size: 16px; line-height: 1.3; }
+.dz-caught.mine { background: #FFF8E1; }
+.dz-caught .res-h .tt-face { flex: none; }
 .dz-waiting { align-self: center; display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 20px 8px 12px; background: var(--paper); border: 3px solid var(--ink); border-radius: 99px; box-shadow: 0 4px 0 var(--ink); font-weight: 700; font-size: 18px; }
 .dz-waiting .dz-ico, .dz-glass .dz-ico, .dz-wait .dz-ico[src*=hourglass] { animation: dz-glass 2.4s infinite cubic-bezier(.6, 0, .4, 1); }
 @keyframes dz-glass { 0%, 55% { rotate: 0deg; } 85%, 100% { rotate: 180deg; } }
@@ -55,18 +75,19 @@
 .dz-qr-in { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px; text-align: center; font-size: 15px; }
 .dz-qr-in p { margin: 0; }
 .dz-qr-in svg { width: min(64vw, 240px); border: 3px solid var(--ink); border-radius: 16px; }
-.dz-type { gap: 12px; padding: 16px 12px 12px; }
+.dz-type { gap: 12px; padding: 16px 8px 8px; }
+.screen.dz-step-join { padding-inline: calc(12px + var(--safe-l)) calc(12px + var(--safe-r)); }
 .dz-type .dz-help { min-height: 24px; font-size: 16px; font-weight: 600; color: var(--ink-2); line-height: 1.25; }
 .dz-type.bad .dz-help { padding: 8px 12px; color: var(--ink); background: #FFE8E1; border: 2.5px solid var(--coral-ink); border-radius: 16px; }
 .dz-type.bad .dz-slots { animation: tt-shake .35s; }
 .dz-type.bad .dz-help b { display: block; }
-.dz-keys { align-self: stretch; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px 5px; }
+.dz-keys { align-self: stretch; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 9px 5px; }
 .dz-key { height: 54px; padding: 0; border: 2.5px solid var(--ink); border-radius: 13px; background: #fff; font-weight: 700; font-size: 25px; box-shadow: 0 4px 0 var(--ink); display: grid; place-items: center; touch-action: manipulation; }
 .dz-key.num { background: #FFF3B8; }
-.dz-key.del { background: #EEF2F8; }
-.dz-key.del svg { width: 26px; }
+.dz-key.del { background: #EEF2F8; grid-column: span 4; }
+.dz-key.del svg { width: 30px; }
 .dz-key:active, .dz-key.down { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-.dz-paste { padding: 6px; }
+.dz-paste { min-height: 46px; padding: 6px 16px; }
 .dz-look { padding: 34px 16px; }
 .dz-turnkey { animation: dz-key 1.6s infinite ease-in-out; }
 @keyframes dz-key { 0%, 100% { rotate: -12deg; } 50% { rotate: 14deg; } }
@@ -92,7 +113,7 @@
 .dz-band .tt-face { width: 38px; height: 38px; border-width: 2.5px; }
 .dz-band-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
 .dz-band-text b { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-band-text small { font-size: 13.5px; font-weight: 600; }
+.dz-band-text small { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dz-band-text small.pop { align-self: flex-start; padding: 0 8px; border-radius: 99px; background: var(--sun); color: var(--ink); text-shadow: none; animation: dz-pop .35s cubic-bezier(.2, 1.8, .4, 1); }
 .dz-both { display: flex; flex: none; }
 .dz-both .tt-face + .tt-face { margin-left: -12px; }
@@ -100,6 +121,9 @@
 .dz-band.mine .dz-band-text { text-shadow: 0 1.5px 0 rgba(20, 33, 61, .45); }
 .dz-band.theirs { background: #fff; border-style: dashed; box-shadow: none; }
 .dz-band.theirs .dz-band-text small { color: var(--ink-2); }
+.dz-band.half { background: #FFF3D6; }
+.dz-band.half .dz-band-text b { font-size: 18px; }
+.dz-band.half .dz-band-text small { white-space: normal; font-size: 12.5px; line-height: 1.02; }
 .dz-band.dbl { background: repeating-linear-gradient(115deg, #FFD23F 0 18px, #FFE27A 18px 36px); animation: dz-bump .4s cubic-bezier(.2, 1.7, .4, 1); }
 @keyframes dz-bump { from { scale: .94; } }
 .dz-cheer-btn { flex: none; width: 48px; height: 42px; display: grid; place-items: center; padding: 0; border: 2.5px solid var(--ink); border-radius: 14px; background: #FFF3D6; box-shadow: 0 3px 0 var(--ink); }
@@ -167,11 +191,50 @@
   .dz-keys { gap: 11px 8px; }
   .dz-card { padding: 28px 26px; }
 }
+@media (max-width: 389px) { .dz-keys { gap: 9px 4px; } .screen.dz-step-join { padding-inline: 9px; } }
 @media (max-width: 350px) {
   .dz-code i { width: 37px; height: 50px; font-size: 30px; }
   .dz-code { gap: 4px; } .dz-code i.gap { margin-left: 10px; }
-  .dz-key { height: 46px; font-size: 21px; }
+  .dz-keys { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px 4px; }
+  .dz-key { height: 44px; font-size: 22px; }
+  .dz-key.del { grid-column: span 5; }
+  .screen.dz-step-join { padding-inline: 8px; gap: 8px; }
+  .dz-type { gap: 7px; padding: 10px 5px 4px; }
+  .dz-type .tt-h { font-size: 22px; }
+  .dz-step-join .tt-logo { height: 46px; } .dz-step-join .icon-btn { width: 44px; height: 44px; }
+  .screen.dz-step-join { padding-block: 8px 6px; } .dz-type .dz-help { min-height: 0; font-size: 14.5px; }
+  .dz-share .dz-send { font-size: 23px; gap: 8px; }
+}
+@media (max-width: 389px) { .coop-rush.duo .dz-both .tt-face:first-child { display: none; } .coop-rush.duo .dz-both .tt-face + .tt-face { margin-left: 0; } }
+/* Short phones: the band is one line. Its big words say whose turn it is. The row with both
+   teams goes: the band says who is up, and the dots are in the Kaimon's own box. */
+@media (max-height: 700px) and (max-width: 500px) and (orientation: portrait) {
+  .duo .dz-band { min-height: 44px; padding-block: 2px; }
+  .dz-panel { gap: 6px; padding: 8px 10px; }
+  .dz-cheer-h { display: none; }
+  .dz-wait .dz-ico { width: 48px; height: 48px; } .dz-wait .dz-think { width: 56px; height: 56px; }
+  .dz-wait b { font-size: 21px; } .dz-wait span { font-size: 15px; }
+  .dz-cheer { padding: 7px 2px 6px; font-size: 13px; } .dz-cheer .dz-ico { width: 38px; height: 38px; }
+  .coop-rush.duo .tt-teams { display: none; }
+}
+@media (max-width: 350px) {
+  .duo .dz-band { gap: 6px; padding-inline: 5px; }
+  .duo .dz-band .tt-face { width: 30px; height: 30px; }
+  .duo .dz-band-text b { font-size: 18px; }
+  .duo .dz-band-text small { font-size: 12px; }
+  .duo .dz-charge { padding: 2px 4px; } .duo .dz-charge small { font-size: 0; } .duo .dz-charge small::after { content: 'Strike'; font-size: 10.5px; }
+  .duo .dz-charge i { width: 8px; height: 8px; border-width: 1.5px; } .duo .dz-charge > span { gap: 2px; }
+  .duo .dz-cheer-btn { width: 44px; height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dz *, .dz-band, .dz-panel, .dz-panel *, .dz-away *, .dz-away, .dz-dots b, .dz-hit { animation: none !important; }
+}
+@media (max-width: 389px) {
+  .dz-farrun .tt-partner-text strong { white-space: normal; overflow: visible; font-size: 17px; line-height: 1.15; }
+  .dz-keep .dz-get { font-size: 18px; }
+}
+@media (max-width: 389px) and (max-height: 700px) { .screen.dz-step-join { padding-block: 8px; } }
+@media (max-width: 350px) {
+  .dz-step-join .tt-logo { height: 38px; }
+  .dz-send { font-size: 22px; padding-inline: 10px; }
 }

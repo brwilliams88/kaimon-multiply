@@ -286,12 +286,15 @@ export function trainerChipSheet(go) {
   });
 }
 
-export function renderNewTrainer(root, go) {
+// They came with a friend's link, and go to that game right after (app.js, duo.js).
+const joiningHTML = () => `<p class="dz-joining">${uiImg('icons/two-phones')}<span>Make your trainer, then you will join your friend’s game.</span></p>`;
+
+export function renderNewTrainer(root, go, { join = false } = {}) {
   let look = { char: 'kai', color: 'green' };
   root.innerHTML = `
     <section class="screen newtrainer">
       <button class="icon-btn back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <h1 class="screen-title">New trainer</h1>
+      <h1 class="screen-title">New trainer</h1>${join ? joiningHTML() : ''}
       <form class="nt-form" autocomplete="off">
         <label class="field-label" for="tname">Trainer name</label>
         <input id="tname" class="field" maxlength="16" placeholder="Your name" autocapitalize="words" required>
@@ -320,12 +323,12 @@ const STARTER_INFO = {
   kipbun: 'A soft little bunny with glowing ear gems. Quick and clever.',
 };
 
-export function renderMeetPartner(root, go) {
+export function renderMeetPartner(root, go, { join = false } = {}) {
   const p = active();
   let pick = null;
   const draw = () => {
     root.innerHTML = `
-    <section class="screen meet">
+    <section class="screen meet">${join ? joiningHTML() : ''}
       <div class="mentor">
       <div class="mentor-pic">${trainerBody('teacher-k', 'talking')}</div>
       <div class="speech">

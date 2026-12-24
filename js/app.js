@@ -75,7 +75,7 @@ let joinCode = null;
 try {
   const j = takeJoin(location.search);
   if (j.rest !== location.search) history.replaceState(history.state, '', location.pathname + j.rest + location.hash);
-  joinCode = duoOn() ? j.code : null;
+  joinCode = j.code;
 } catch { /* a strange address never blocks the game */ }
 
 let navCount = 0;
@@ -95,7 +95,13 @@ function go(name, params = {}) {
     return;
   }
   // A join link (?join=KX7M2P): the first time a trainer gets Home, go to that code instead.
-  if (name === 'home' && joinCode && active()?.starter) { const code = joinCode; joinCode = null; return go('coopDuo', { step: 'join', code }); }
+  // A brand-new trainer goes there before the guided first game: the friend is waiting.
+  if ((name === 'home' || (name === 'play' && params.guide)) && joinCode && active()?.starter) {
+    const code = joinCode; joinCode = null;
+    if (duoOn()) return go('coopDuo', { step: 'join', code });
+    setTimeout(() => toast('Two-device play is off on this device, so your friend’s link can’t open. A grown-up can turn it on in Grown-ups.', 6500), 900);
+  }
+  if (joinCode && duoOn() && (name === 'newTrainer' || name === 'meetPartner')) params = { ...params, join: true };
   const from = document.body.dataset.screen;
   const fromY = window.scrollY || 0;
   if (from === 'home' && FROM_HOME.has(name)) homePlace = { to: name, y: fromY };
@@ -179,7 +185,7 @@ startOfflineUI();
 
 // Several trainers on one device: start on "Who's playing?". One trainer: straight in.
 const firstUp = () => go(!active() || allProfiles().length > 1 ? 'welcome' : (active().starter ? 'home' : 'meetPartner'));
-if (joinCode && !allProfiles().length) joinPage(document.getElementById('app'), joinCode, firstUp); // no trainers in this browser
+if (joinCode && duoOn() && !allProfiles().length) joinPage(document.getElementById('app'), joinCode, () => go('newTrainer')); // no trainers in this browser
 else firstUp();
 completeLinkSignIn().then((email) => { if (email) { toast(`Signed in. ${SAVE_NAME} is on.`); if (!active() || allProfiles().length > 1) go('welcome'); } }).catch((e) => toast(kindError(e)));
 startAutoSync();
