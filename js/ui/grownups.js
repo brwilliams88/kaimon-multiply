@@ -17,6 +17,7 @@ import { howToPlay } from './howToPlay.js';
 import { installHelpHTML, canPromptInstall, promptInstall, isInstalled } from './install.js';
 import { openPlayElsewhere } from './playElsewhere.js';
 import { openFeedback, openRate, queuedFeedback, myRating } from './feedback.js';
+import { openSendKaimon, sendKaimonPanel } from './sendKaimon.js';
 import { COLLECTED, isOn as analyticsOn, setOn as setAnalytics, startAnalytics } from '../core/analytics.js';
 import { lastDays, partsOfDay, usedToday } from '../core/playtime.js';
 import { bonusTime } from '../core/actions.js';
@@ -56,13 +57,13 @@ function pinPad(title, sub, onDone, extra = '') {
     </section>`, onDone };
 }
 
-function runPinPad(root, go, title, sub, onDone, extra) {
+function runPinPad(root, go, title, sub, onDone, extra, backTo = 'home') {
   const pp = pinPad(title, sub, onDone, extra);
   root.innerHTML = pp.html;
   let val = '';
   const dots = [...root.querySelectorAll('.pin-dots span')];
   const show = () => dots.forEach((d, i) => d.classList.toggle('on', i < val.length));
-  on(root, 'click', '[data-back]', () => go('home'));
+  on(root, 'click', '[data-back]', () => go(backTo));
   on(root, 'click', '[data-pk]', async (e, el) => {
     const k = el.dataset.pk;
     if (k === 'del') val = val.slice(0, -1); else if (val.length < 4) val += k;
@@ -76,25 +77,27 @@ export function renderGrownups(root, go, params = {}) {
   guTab = guTabs().some(([id]) => id === params.tab) ? params.tab : 'progress';
   saveFirst = !!params.save || saveLeads();
   freshSaveVisit();
+  const backTo = params.draw ? 'kaidex' : 'home'; // draw: from the Kaidex, to send in a kid's drawing
   if (!hasPin()) {
     let first = null;
     const ask = (sub) => runPinPad(root, go, 'Set a parent PIN', sub, async (v) => {
       if (!first) { first = v; ask('Type the same 4 digits again.'); return; }
       if (v !== first) { first = null; toast('Those didn\u2019t match. Try again.'); ask('Choose 4 digits only grown-ups know.'); return; }
       await setPin(v); unlockedUntil = Date.now() + 10 * 60 * 1000; toast('Parent PIN set'); renderGrownups(root, go, { ...params, tab: guTab });
-    });
-    ask(params.save ? 'First, choose 4 digits only grown-ups know. Then save your progress.' : 'Choose 4 digits only grown-ups know. It guards settings and the Good Work Stamp.');
+    }, '', backTo);
+    ask(params.draw ? 'First, choose 4 digits only grown-ups know. Then send the drawing.' : params.save ? 'First, choose 4 digits only grown-ups know. Then save your progress.' : 'Choose 4 digits only grown-ups know. It guards settings and the Good Work Stamp.');
     return;
   }
   if (Date.now() > unlockedUntil) {
-    runPinPad(root, go, 'Grown-ups only', params.save ? 'Enter the parent PIN, then save your progress.' : 'Enter the parent PIN.', async (v) => {
+    runPinPad(root, go, 'Grown-ups only', params.draw ? 'Enter the parent PIN, then send the drawing.' : params.save ? 'Enter the parent PIN, then save your progress.' : 'Enter the parent PIN.', async (v) => {
       if (await checkPin(v)) { unlockedUntil = Date.now() + 10 * 60 * 1000; renderGrownups(root, go, { ...params, tab: guTab }); }
       else { toast('That PIN isn\u2019t right.'); }
-    }, '<button class="link-btn" data-forgot>Forgot the PIN?</button>');
+    }, '<button class="link-btn" data-forgot>Forgot the PIN?</button>', backTo);
     on(root, 'click', '[data-forgot]', () => forgotPin(root, go, params));
     return;
   }
   renderMain(root, go);
+  if (params.draw) openSendKaimon();
 }
 
 function forgotPin(root, go, params) {
@@ -547,6 +550,8 @@ function drawMain(root, go) {
           ${queuedFeedback().length ? `<p class="note" data-fb-wait>${queuedFeedback().length === 1 ? 'One note is' : queuedFeedback().length + ' notes are'} waiting to send. ${queuedFeedback().length === 1 ? 'It goes by itself' : 'They go by themselves'} when the device is back online.</p>` : ''}
         </div>
 
+        ${sendKaimonPanel()}
+
         <div class="panel">
           <h2>Privacy</h2>
           <p class="step-title">Mic</p>
@@ -606,6 +611,7 @@ function drawMain(root, go) {
   on(root, 'click', '[data-install]', async () => { if (await promptInstall()) renderMain(root, go); });
   on(root, 'click', '[data-elsewhere]', () => openPlayElsewhere());
   on(root, 'click', '[data-feedback]', () => openFeedback({ place: 'grownups' }));
+  on(root, 'click', '[data-sendkaimon]', () => openSendKaimon());
   on(root, 'click', '[data-rate]', () => openRate({ place: 'grownups' }));
   root.querySelector('[data-analytics]')?.addEventListener('change', (e) => {
     setAnalytics(e.target.checked);

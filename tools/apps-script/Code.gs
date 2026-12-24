@@ -12,6 +12,7 @@
  *   { type: 'owner', to, trainer, pid, device, token }  the signed-in grown-up's own email: no "say yes" needed
  *   { type: 'status', to: [..], pid, device }       who said yes
  *   { type: 'report', to: [..], trainer, pid, device, week, test, report, image }
+ *   { type: 'feedback', kind: 'drawing', drawing: { name, n, op, type, line, yes }, shot, name, from, text, version, os, device }  a kid's own Kaimon, to the maker
  *   { type: 'feedback', kind, text, stars, name, from, version, where, os, browser, place, device }  to the maker
  * Replies are JSON: { ok: true, ... } or { ok: false, error }.
  *
@@ -20,7 +21,7 @@
  *   i:<email>          last yes email (time) t:<token>        a yes link waiting
  *   w:<pid>|<week>     weekly report sent    n:<day>:<device> emails today
  *   g:<day>            emails today, all     secret           signs stop links
- *   o:<day>:<device>   owner checks today
+ *   o:<day>:<device>   owner checks today    k:<day>:<device> kid drawings today
  */
 
 var APP_URL = 'https://brwilliams88.github.io/kaimon-multiply/';
@@ -41,6 +42,7 @@ var IMAGE_MAX_BYTES = 140000; // trainer picture (PNG)
 var BODY_MAX = 400000;
 var FEEDBACK_DEVICE_DAILY = 5; // feedback notes a device can send per day
 var FEEDBACK_MAX = 2000;       // characters
+var DRAWING_DEVICE_DAILY = 3;  // kid drawings a device can send per day (PER_DAY in js/core/drawing.js)
 var OWNER_DEVICE_DAILY = 30;   // sign-in checks a device can ask for per day
 // What saving with an email is called (the same as SAVE_NAME in js/core/names.js). News.gs uses it too.
 var SAVE_NAME = 'Family Save';
@@ -141,7 +143,7 @@ var FEEDBACK_OS = { iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromebo
 var FEEDBACK_BROWSERS = { safari: 'Safari', chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', samsung: 'Samsung Internet', other: 'another browser' };
 // mixed / mixedbug: one Send from the game's two boxes (what they love, and what
 // should be better), sent as one email so it counts once against the daily limit.
-var FEEDBACK_KINDS = { love: 'Something they love', idea: 'An idea', bug: 'A bug', mixed: 'Love and an idea', mixedbug: 'Love and a bug', review: 'A rating', other: 'Feedback' };
+var FEEDBACK_KINDS = { love: 'Something they love', idea: 'An idea', bug: 'A bug', mixed: 'Love and an idea', mixedbug: 'Love and a bug', review: 'A rating', drawing: 'A kid\u2019s own Kaimon', other: 'Feedback' };
 
 function cleanFeedback_(b) {
   var kind = FEEDBACK_KINDS.hasOwnProperty(b.kind) ? b.kind : 'other';
@@ -162,8 +164,18 @@ function cleanFeedback_(b) {
     place: [part(pl.city, 60), part(pl.region, 60), /^[A-Z]{2}$/.test(cc) ? cc : ''].filter(function (x) { return x; }).join(', '),
     // An optional screenshot: a small JPEG the app already shrank (base64, no prefix).
     shot: /^[A-Za-z0-9+\/]+=*$/.test(String(b.shot || '')) && String(b.shot).length < SHOT_MAX ? String(b.shot) : '',
+    mon: kind === 'drawing' ? cleanDrawing_(b.drawing) : null,
   };
 }
+// The Kaimon a kid drew. Null unless every part is there and a grown-up said yes.
+function cleanDrawing_(d) {
+  d = d && typeof d === 'object' ? d : {};
+  var part = function (x, n) { return String(x || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); };
+  var m = { name: part(d.name, 20), n: int_(d.n, 10, 0), op: d.op === 'div' ? 'div' : d.op === 'mul' ? 'mul' : '', type: DRAWING_TYPES.hasOwnProperty(d.type) ? d.type : '', line: part(d.line, 120) };
+  return d.yes === true && m.name && m.n && m.op && m.type ? m : null;
+}
+var DRAWING_TYPES = { dragon: 'Dragon', leaf: 'Grass', water: 'Water', fire: 'Fire', wind: 'Flying', spark: 'Electric', stone: 'Rock', frost: 'Ice', metal: 'Steel', shadow: 'Shadow', cosmic: 'Cosmic' };
+var DRAWING_YES = 'I am this child\u2019s grown-up. It is OK to use this drawing and first name in Kaimon.'; // YES_TEXT in js/core/drawing.js
 var SHOT_MAX = 900000; // about 650 KB of picture
 
 function feedback_(b) {
@@ -173,10 +185,12 @@ function feedback_(b) {
   if (!validDevice_(device)) return { ok: false, error: 'bad-request' };
   var f = cleanFeedback_(b);
   if (!f.text && !f.stars) return { ok: false, error: 'empty' };
+  var drawing = f.kind === 'drawing';
+  if (drawing && (!f.mon || !f.shot || !f.who || !f.from)) return { ok: false, error: 'bad-drawing' };
   var ok = locked_(function (P) {
-    var k = 'f:' + day_() + ':' + device, n = +P.getProperty(k) || 0;
+    var k = (drawing ? 'k:' : 'f:') + day_() + ':' + device, n = +P.getProperty(k) || 0;
     tidy_(P);
-    if (n >= FEEDBACK_DEVICE_DAILY || !spend_(P, device, 1, false)) return false;
+    if (n >= (drawing ? DRAWING_DEVICE_DAILY : FEEDBACK_DEVICE_DAILY) || !spend_(P, device, 1, false)) return false;
     P.setProperty(k, String(n + 1));
     return true;
   });
@@ -188,16 +202,17 @@ function feedback_(b) {
 function feedbackMail_(f, to, opt) {
   var lines = [FEEDBACK_KINDS[f.kind] + (f.stars ? ' (' + f.stars + ' of 5 stars)' : '') + (f.who ? ' from ' + f.who : ''), '', f.text || '(no words, just stars)', '',
     '---', 'Version ' + f.version + (f.where ? ', from ' + f.where : ''),
-    'Device: ' + ([f.os, f.browser].filter(function (x) { return x; }).join(', ') || 'not known'), 'Place: ' + (f.place || 'not known'),
+    'Device: ' + ([f.os, f.browser].filter(function (x) { return x; }).join(', ') || 'not known'), f.mon ? '' : 'Place: ' + (f.place || 'not known'),
     f.from ? 'They’d like a reply: ' + f.from : 'No reply address given.'];
-  var msg = { to: to, name: 'Kaimon Math feedback', subject: ((opt && opt.test) ? '[Test] ' : '') + 'Kaimon Math: ' + FEEDBACK_KINDS[f.kind] + (f.stars ? ' ' + new Array(f.stars + 1).join('★') : '') + (f.who ? ' from ' + f.who : ''),
+  var msg = { to: to, name: 'Kaimon Math feedback', subject: ((opt && opt.test) ? '[Test] ' : '') + 'Kaimon Math: ' + FEEDBACK_KINDS[f.kind] + (f.stars ? ' ' + new Array(f.stars + 1).join('★') : '') + (f.mon ? ', ' + f.mon.name + ',' : '') + (f.who ? ' from ' + f.who : ''),
     body: lines.join('\n'), htmlBody: renderFeedbackEmail_(f, opt) };
   if (f.from) msg.replyTo = f.from;
   if (f.shot) {
-    var blob = Utilities.newBlob(Utilities.base64Decode(f.shot), 'image/jpeg', 'kaimon-screenshot.jpg');
+    var file = f.mon ? 'kaimon-drawing.jpg' : 'kaimon-screenshot.jpg';
+    var blob = Utilities.newBlob(Utilities.base64Decode(f.shot), 'image/jpeg', file);
     msg.inlineImages = { shot: blob };
-    msg.attachments = [blob.copyBlob().setName('kaimon-screenshot.jpg')];
-    msg.body += '\n\nA screenshot is attached.';
+    msg.attachments = [blob.copyBlob().setName(file)];
+    msg.body += f.mon ? '\n\nThe drawing is attached.' : '\n\nA screenshot is attached.';
   }
   return msg;
 }
@@ -205,7 +220,7 @@ function feedbackMail_(f, to, opt) {
 function renderFeedbackEmail_(f, opt) {
   opt = opt || {};
   var base = opt.base || ASSET_BASE, app = opt.appUrl || APP_URL;
-  var chip = { love: ['Love', '#E5487A'], idea: ['Idea', '#2D7FF9'], bug: ['Bug', GRASS], mixed: ['Love + idea', '#7A4FD0'], mixedbug: ['Love + bug', '#7A4FD0'], review: ['Rating', '#C98A00'], other: ['Feedback', INK2] }[f.kind];
+  var chip = { love: ['Love', '#E5487A'], idea: ['Idea', '#2D7FF9'], bug: ['Bug', GRASS], mixed: ['Love + idea', '#7A4FD0'], mixedbug: ['Love + bug', '#7A4FD0'], review: ['Rating', '#C98A00'], drawing: ['Drawing', '#7A4FD0'], other: ['Feedback', INK2] }[f.kind];
   var stars = '';
   if (f.stars) {
     for (var i = 1; i <= 5; i++) stars += '<span style="font-size:34px;line-height:38px;color:' + (i <= f.stars ? '#FFC93C' : '#D5DCE8') + ';text-shadow:0 2px 0 ' + (i <= f.stars ? '#B8860B' : '#B8C2D3') + ';">&#9733;</span>';
@@ -221,7 +236,18 @@ function renderFeedbackEmail_(f, opt) {
     + '<div style="font-size:26px;font-weight:700;line-height:32px;padding-top:8px;">' + esc_(FEEDBACK_KINDS[f.kind]) + (f.who ? ' from ' + esc_(f.who) : '') + '</div>'
     + stars + '</td></tr></table></td></tr>');
   var said = function (head, color, text) { return '<div style="font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:' + color + ';padding-bottom:6px;">' + head + '</div><div style="font-size:18px;line-height:27px;">' + esc_(text).replace(/\n/g, '<br>') + '</div>'; };
-  if (f.love && f.better) {
+  if (f.mon) {
+    var ty = TYPE_COLORS[f.mon.type];
+    rows.push(card_('<img src="' + (opt.shot || 'cid:shot') + '" alt="The drawing" style="display:block;margin:0 auto;max-width:100%;height:auto;border:3px solid ' + INK + ';border-radius:14px;">'
+      + '<div style="font-size:30px;line-height:36px;font-weight:700;text-align:center;padding-top:14px;">' + esc_(f.mon.name) + '</div>'
+      + '<div style="font-size:17px;font-weight:700;text-align:center;padding-bottom:10px;">Drawn by ' + esc_(f.who) + '</div>'
+      + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+      + row('Loves', signs_((f.mon.op === 'div' ? '\u00f7' : '\u00d7') + f.mon.n) + ' (it ' + (f.mon.op === 'div' ? 'divides' : 'multiplies') + ')')
+      + row('Type', '<span style="display:inline-block;padding:1px 12px;border:2px solid ' + INK + ';border-radius:99px;background:' + ty[1] + ';color:' + ty[2] + ';font-weight:700;">' + DRAWING_TYPES[f.mon.type] + '</span>')
+      + (f.mon.line ? row('What it does', esc_(f.mon.line)) : '')
+      + row('The yes', 'The grown-up checked: \u201c' + DRAWING_YES + '\u201d')
+      + '</table>', { bg: '#FFFDF4' }));
+  } else if (f.love && f.better) {
     // Both boxes: two cards, so each part reads on its own.
     rows.push(card_(said('What they love', '#E5487A', f.love), { bg: '#FFFDF4' }));
     rows.push(card_(said('What should be better', f.kind === 'mixedbug' ? GRASS : '#2D7FF9', f.better), { bg: '#FFFDF4' }));
@@ -229,18 +255,18 @@ function renderFeedbackEmail_(f, opt) {
     rows.push(card_(f.text ? said('What they said', '#2D7FF9', f.text)
       : '<div style="font-size:16px;color:' + INK2 + ';">No words, just stars.</div>', { bg: '#FFFDF4' }));
   }
-  if (f.shot) rows.push(card_('<div style="font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#2D7FF9;padding-bottom:8px;">Their screenshot</div>'
+  if (f.shot && !f.mon) rows.push(card_('<div style="font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#2D7FF9;padding-bottom:8px;">Their screenshot</div>'
     + '<img src="cid:shot" alt="Screenshot" style="display:block;max-width:100%;height:auto;border:2px solid ' + INK + ';border-radius:12px;">', { bg: '#FFFFFF' }));
   rows.push(card_('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
     + row('Name', f.who ? esc_(f.who) : '<span style="color:' + INK2 + ';">Not given</span>')
     + row('Device', esc_([f.os, f.browser].filter(function (x) { return x; }).join(', ') || 'Not known'))
     + row('Version', 'v' + esc_(f.version) + (f.where ? ' &middot; from ' + esc_(f.where) : ''))
-    + row('Place', esc_(f.place || 'Not known'))
+    + (f.mon ? '' : row('Place', esc_(f.place || 'Not known')))
     + row('Reply', f.from ? '<a href="mailto:' + esc_(f.from) + '?subject=' + encodeURIComponent('Re: your Kaimon Math note') + '" style="color:#1E6FD9;font-weight:700;">' + esc_(f.from) + '</a>' : '<span style="color:' + INK2 + ';">No reply email given</span>')
     + '</table>'));
   if (f.from) rows.push('<tr><td align="center" style="padding:20px 0 4px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" style="background:' + CORAL + ';border:3px solid ' + INK + ';border-radius:18px;box-shadow:0 4px 0 ' + INK + ';">'
     + '<a href="mailto:' + esc_(f.from) + '?subject=' + encodeURIComponent('Re: your Kaimon Math note') + '" style="display:inline-block;padding:12px 26px;font-family:' + FONT + ';font-size:18px;font-weight:700;color:#FFFFFF;text-decoration:none;">Reply</a></td></tr></table></td></tr>');
-  rows.push('<tr><td align="center" style="padding:16px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';">Every note is also saved in the <a href="' + app + 'admin.html" style="color:' + INK2 + ';">dashboard</a>.</td></tr>');
+  rows.push('<tr><td align="center" style="padding:16px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';">' + (f.mon ? 'Drawings only come by email. They are not saved in the dashboard.' : 'Every note is also saved in the <a href="' + app + 'admin.html" style="color:' + INK2 + ';">dashboard</a>.') + '</td></tr>');
   return shell_('Kaimon Math feedback', (f.stars ? f.stars + ' stars. ' : '') + (f.text || '').slice(0, 90), rows.join(''));
 }
 
@@ -394,7 +420,7 @@ function tidy_(P) {
   var all = P.getProperties();
   Object.keys(all).forEach(function (k) {
     var v = all[k];
-    if (/^(n|g|gi|f|ir|o):/.test(k) && k.indexOf(day) < 0) P.deleteProperty(k);
+    if (/^(n|g|gi|f|ir|o|k):/.test(k) && k.indexOf(day) < 0) P.deleteProperty(k);
     else if (k.indexOf('t:') === 0) { try { if (now - JSON.parse(v).at > TOKEN_DAYS * 86400000) P.deleteProperty(k); } catch (e) { P.deleteProperty(k); } }
     else if (/^(w|i):/.test(k) && now - (+v || 0) > 60 * 86400000) P.deleteProperty(k);
   });
@@ -992,9 +1018,12 @@ function page_(o) {
 
 // ---------------------------------------------------------------- samples
 
+// A small made-up drawing for the [Test] copy.
+var SAMPLE_JPG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAC0APADASIAAhEBAxEB/8QAGwABAAMBAQEBAAAAAAAAAAAAAAQFBgMCAQf/xABDEAACAQMCAwYDBQMHDQAAAAAAAQIDBBEFIRIxQQYiUWFxgRORoRQjsdHwFTLBQlJTVJKT8RYkMzZEcoKDorKzwuH/xAAZAQEAAwEBAAAAAAAAAAAAAAAAAQIEAwX/xAAgEQEBAQACAgMBAQEAAAAAAAAAAQIDERIhEzFBUSIE/9oADAMBAAIRAxEAPwDZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFTrlxcWbtbi3qqPelTlTksxllZy9+nD9fZvpMlt6i2BC0/U6N+uGPcrKOZU309H1XmvFZwTQWWXqgACAAAAAAAAAAAACNe39CxgpV5PMs8MIrMpen5vbdAk7SQUukXlzqGoVqlaahTpU0o0oLbvN7t9WuHGfPkt83Ql79xOs3N6oAAgAAAAAAAAAAAAACv12m6mkXGMdxKo8+EWpP6IsDzOEakJQnFSjJYcWsprwCZevbFJtNSjKUZLlKMnFr0aLzTtcTxSv3Gm0tqzeIy/3ukX9H5bIoacZwgoVP8ASQ7k8vPeWz+qPRjzu4vT1+TizzZ7bcGW07VatjinU4q1ulhQWOKHhw5xt5N+nLD0tCtTuKMatGanCSymjVnU1O48vk4tcd606AAs5gAAAAADzOcacJTnJRjFZcm8JLxM9qGtVLj7uzc6NLfM2sSn6eC+T9Mb11qZndXxx65L1lO1HWqds3SteCtWWVLvd2m/PHN56fVbZz05zqzdSrUlUm+cpPL/APi3ey2PKSSSSwlySEpKEXKTwkssy75Lr09Ti4M8U7/Wh7N03GwqVHjFWtKUfZKO/vFluRtNoyt9OtqU4KE404qaWP3sb/XJJNcnU6eVq+VtAASqAAAAAAAAAAAAAAAAyGpUlR1S6gouMXNTin14km3/AGuL9Ijlp2jpqN9b1FnNSlKL/wCFrH/e/oVZj5Z1p7H/ADa8uOB0tbmtZVnVtpRjOSxJSWYy9V+vxI9WtToxzUkor8Sba6Xd3OJVf81pPD3WajW3TkuvPPoRma+4nl3xyeOvafX7V2tvTjx29d1XHPCkuHi8OL+OOvjsQH2o1O579jpydNbPuyqb+qx5bFpbaTZW0lONFTqLH3lTvSyuu/J+mCaaPlk/HlXj7vpm41+1U4qSbw1lZjST+TPvxe1X876UjRgj5r/E/HGdh2k1e2jGd5p/FSgsTk6coN9M55LfyJ1p2uta6UalvXhUw21FKSXhvtz26dfctCLc6bZ3cuKvbwlPKfGu7LK81uT8s/Yj41Ne3tbUJxdxwqEXmFOPKPn5vz+SWWcCZcaPc0N7af2in/Mm0prl15PrzwV9OtCo3FNqcdpQksSi/NHDU1fdenw74+vHPp0PtKkq9ejRcXJVKkYyiuscri+mT4TdEpqpq9Liz93TnUWPHaP4SZHHO9Rfn148drVAA2vFAAAAAAAAAAAAAAAAAABV9oLedawjKnGU5UqkZ8EIuTlnMXy8OLPsZK5qXP2tWdvBOu3hxi1Jxfg+nru/bDxpO1OruwtFb0JONzXW0otZhHq/fkvfwOehaVHTrZSqQX2ma77znC8F+ufsU3Mz/Vjrjk3J45vUfdK0alYqNWr97d471RtvHkvz5/gWYBntt91eToABCQAAAAAIOpaXb6jHM1wVorEKsecfz/x5E4Ey2e4jrtieK6srz7JecKfScnhNdGn4Pxfu1uans9a1aLuqlanOlKUo0+CUcfu5ec9VmTW22w1XTqeo2kqckviRTdOXLhl+XiQ+yupzUp6Vdt/Got/DcpJ7LZw9t/HbPgaMTOv9Se1d8m+vC3uNMAC7iAAAAAAAAAAAAAAAAHmc404SnOSjGKy5N4SXiein7U3btdFqqLalWapJpJ8+efZNCCm0yX7a16vqFXenRx8OEunNR238G/U0hWdnbf7PpFHMeGVTNSW+c55P5YLMz8mu9O2J1AiahqNvp1FVLhvvPEYx3lL0JZiO01SU9Zqxk8qnGMY+Swn+LY48eWuqb14xqdN1a21LjVByjOHOE0k8ePoTj8/0ipKlqtpKDw3VjH2bw/oz9AJ5MTF9GNeUAAclwiahqNvp1FVLhvvPEYx3lL0JZiO01SU9Zqxk8qnGMY+Swn+LZ048eWuqpvXjGp03VrbUuNUHKM4c4TSTx4+hOPz/AEipKlqtpKDw3VjH2bw/oz9AJ5MTF9GNeUDO9o6crK7ttVt2o1IzUZLlxPms457ZT35YNERdSt/tWn3FFR45Sg+FZxmS3X1wVxrx12nU7ixtLmneWtK4ovMKkVJeXk/NcjsZzsXdurp9W2k23QnlbLCjLfHzUvmaM1WdVwAAQAAAAAAAAAAAAAAZXtzVmqNnST7kpSk1jm1hL8WaoyXbr/Yf+Z/6k5+0X6XlClGhQp0YNuNOKim+eEsHQAxNQVGuaKtTUatKShcQXCnJvhlHwfhz/XS3BbOrm9xFks6qi0XQHYV3cXM4zqx2goN4W279f16XoA1q6vdJJJ1AAFUhUa5oq1NRq0pKFxBcKcm+GUfB+HP9dLcFs6ub3EWSzqqLRdAdhXdxczjOrHaCg3hbbv1/XpegDWrq90kknUAAVSzvZRO212/tKcn8KMZbPGXwyST+TZrzI9nf9atR9Kn/AJEa421mAAQAAAAAAAAAAAAAAZ/tnQdTSYVYwTdKqm5bZjFpr8eE0BwvbaN5Z1reeEqsHHLjnD6PHk9yZ6orNGqxraTayimkqajv4x2f4E0z3ZevUpSudPrvE6Mm1HnjfElnljOPmzQmXc61Y75vcAAUWcbq6oWdH4tzUVOGcZe+X6HqhWp3FGNWjNTpzWVJHy5t4XVvUoVVmFSOH5efqZujc3nZyrKhc05V7Ny7k1slnw8+fd/xd858p6+1ber7+mpBX22tafcxzG5hBpJuNR8DWem/P2PdbV9PoxUp3dJpvHclxv5LJHjf4nuJkpRhFynJRjFZbbwkjjaXtvew47atGolzxzXqua5GfutUutbf2PTaM4UpPFSpLwfjjkufr9C906yhp9nC3pvixvKWMOT8S1z4z39qzXd9fSUADmuHOvVjQoVK003GnFyaXPCWToUvam8dvp6owlideXC+eeFc/wCC9y2Z5XpFvU7c+w9BqF3cSgsNxhGe2dstr6xNWV+h2L07S6NCaSqY4qmEv3nvvjnjlnyLA1291mgACEgAAAAAAAAAAAAAAAMp2ntq1jqFLV7SOelV4yk+Sb8mtvbxZcWlzTvLancUW+CaysrDXiifcUKV1QnRrwU6c1iUX1MhUp3PZa9/lVtOrS2fVP8AhL6NfSu8+c9fa2deNaYHOhWp3FGNWjNTpzWVJHQyu4ealOFaDhVhGcHzjJZT9j0AKet2Z06rw8EalHHPgnnPzyfKPZjT6cm5/FqrGOGc8L12wXIL/Jr+q+Of45W9vRtaSp29ONOC6RXPzfi/M6gFFgA+SlGEXKclGMVltvCSA+VakaNKdSo8QhFyk/BIz2k06mua67+rBq1t393tjdPMVz575fP6o8169z2kvPsdjmnZwealRrn5v+C9/TU2FjQ0+1jb20eGEd23zk/F+Zpxjxnd+3DWvL1EkAF1QAAAAAAAAAAAAAAAAAADncUKV1QnRrwU6c1iUX1OgAxlzp+pdnasq9lJ3Fo23wtN8Kxzkl6c14dM4LPT9ds77hhx/BrPbgntl7cn13fr5GgKPUey1jeZnQX2Wr4013Xy5x9umOfUjWZr7TNXP0ngzb07tBpc2rWo7qhBZXeUlwrOFwvdbdI/M8vtLd2vcvtPcaj3S3p7ejT8zleHX46Tkn60wKGPauzcVx0a6ljdJJpP1yff8q7H+iuP7MfzK/Hr+J88/wBXoMyu1FxcP4VpYcVaX7q4nP12STex6+B2k1NxbTtKUnlb/D4cbb/yi04dfqLyT8W1/q9np+VWqcVT+jhvLp8ufUpYU9U7Sz/q1muu6jJZ/wCprHpt0LXT+yVnaz47mbupJ5Sa4Yrl06/PG/IvoQjThGEIqMYrCilhJeB1znOfpzurpwsLGhp9rG3to8MI7tvnJ+L8ySASgAAAAAAAAAAAAAAAAAAAAAAAAAAAAARP2Vp/9Qtf7mP5D9laf/ULX+5j+RLAHmEI04RhCKjGKwopYSXgegAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/9k=';
+
 // Run from the editor (pick sendTestEmails, then Run) to get one of every email
 // with [Test] in the subject, at the FEEDBACK_TO address: invite, weekly report,
-// quiet week, two feedback notices, and (from News.gs) news, the weekly digest
+// quiet week, two feedback notices, a kid's drawing, and (from News.gs) news, the weekly digest
 // and the sign-in code email.
 function sendTestEmails() {
   var to = cleanEmail_(props_().getProperty('FEEDBACK_TO') || '');
@@ -1025,7 +1054,8 @@ function sendTestEmails() {
   mails.forEach(function (m) { MailApp.sendEmail({ to: to, subject: m.subject + stamp, htmlBody: m.htmlBody, body: 'Sample email from Kaimon Math.', name: 'Kaimon Math' }); });
   // Feedback notices, as they arrive from the game: a note with a name and reply email, and a rating.
   [{ kind: 'idea', text: 'Can the Kaidex show which region each Kaimon lives in?\nAnd maybe a map sticker for each one.', stars: 0, name: 'Mia', from: to, version: '0.5.38', where: 'menu', os: 'ipad', browser: 'safari', place: { city: 'Mountain View', region: 'California', country: 'US' } },
-   { kind: 'review', text: 'Kai loves the battles. The music is a bit loud.', stars: 4, version: '0.5.38', where: 'prompt', os: 'iphone', browser: 'safari' }].forEach(function (b) {
+   { kind: 'review', text: 'Kai loves the battles. The music is a bit loud.', stars: 4, version: '0.5.38', where: 'prompt', os: 'iphone', browser: 'safari' },
+   { kind: 'drawing', text: 'A sample drawing.', name: 'Mia', from: to, version: '2.0.0', where: 'drawing', os: 'ipad', shot: SAMPLE_JPG, drawing: { name: 'Cookiepup', n: 7, op: 'mul', type: 'fire', line: 'It bakes 7 cookies at a time.', yes: true } }].forEach(function (b) {
     var m = feedbackMail_(cleanFeedback_(b), to, { test: true });
     m.subject += stamp;
     MailApp.sendEmail(m);
