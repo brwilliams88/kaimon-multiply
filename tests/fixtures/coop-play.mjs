@@ -87,6 +87,7 @@ export const GAMES = {
   'rush, a trainer, Multara, lots of misses': { game: 'rush', partner: 'pro', seed: 6, miss: 2, gyms: 4 },
   'rush, a trainer, Dividia': { game: 'rush', partner: 'pro', land: 'div', seed: 7, before: 2 },
   'rush, a friend, Multara, all the way': { game: 'rush', seed: 8, miss: 9, gyms: 12, hostReach: 0.9 },
+  'catch, a trainer, Dividia, long, missed packs': { game: 'catch', partner: 'pro', land: 'div', len: 'long', seed: 9, miss: 2 },
 };
 export async function playAll() { const out = {}; for (const [k, o] of Object.entries(GAMES)) out[k] = await play(o); return out; }
 if (process.argv[1]?.endsWith('coop-play.mjs')) { console.log(JSON.stringify(await playAll(), null, 0)); void realTimeout; process.exit(0); }

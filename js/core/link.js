@@ -8,6 +8,7 @@
 // onState: 'connecting' | 'on' | 'retry' | 'closed'. A dropped line comes back by itself,
 // waiting a little longer each time. Messages sent while it is down wait and go out after.
 import { IS_PREVIEW } from './env.js';
+import { MAX_FRAME } from './duoGate.js';
 
 // The same project and public key as sync.js (it keeps them private to itself).
 const SERVER = 'wss://qabevoqmalqjvesqzuse.supabase.co';
@@ -83,7 +84,7 @@ export function openLink({ room, me, onMsg = () => {}, onState = () => {}, onPee
     ws = sock;
     const mine = (fn) => (e) => { if (ws === sock && !dead) fn(e); }; // an old socket has no say
     sock.onopen = mine(() => { joinRef = null; joinRef = put('phx_join', WIRE.join(me)); });
-    sock.onmessage = mine((e) => { let f; try { f = JSON.parse(e.data); } catch { return log('not JSON', e.data); } take(f); });
+    sock.onmessage = mine((e) => { if (typeof e.data !== 'string' || e.data.length > MAX_FRAME) return log('too big', e.data?.length); let f; try { f = JSON.parse(e.data); } catch { return log('not JSON', e.data); } take(f); });
     sock.onclose = mine((e) => { log('closed', e?.code); retry(); });
     sock.onerror = mine(() => log('socket error'));
     clearTimeout(joinT);

@@ -33,10 +33,11 @@ export const factOf = (land, f) => { if (!landFacts.has(land)) landFacts.set(lan
 const wildFrom = (id, at) => { const s = byId(id); return s && s.region === at && !['legendary', 'mythic'].includes(s.rarity) ? s : null; };
 
 // The team's finish, the same on every device that plays it: the record and maybe a crate.
-export function finishFor(prof, partner, rec) {
+// played: false when this trainer did not play enough of it for a crate.
+export function finishFor(prof, partner, rec, played = true) {
   recordGame(prof, partner, rec);
   let crate = null;
-  if (crateDue(prof)) { crate = Math.random() < 0.5 ? 'super' : 'snack'; if (crate === 'super') giveBall(prof, 'super', 1); else giveItem(prof, 'snack', 1); }
+  if (played && crateDue(prof)) { crate = Math.random() < 0.5 ? 'super' : 'snack'; if (crate === 'super') giveBall(prof, 'super', 1); else giveItem(prof, 'snack', 1); }
   return crate;
 }
 
@@ -45,7 +46,7 @@ export function catchGame({ host, A, B, len, land, duo = false }) {
   const players = [A, B];
   for (const pl of players) Object.assign(pl, { sc: { recent: [], requeue: [], n: 0 }, extra: 0, run: 0, right: 0, answered: 0, catches: [], firsts: [], rares: [], best: 0, misses: [], xp: 0, stretch: 0, packs: 0, backs: 0 });
   const S = {
-    g: 'catch', id: 'c' + Date.now().toString(36), land, len, duo, full: FULL, ph: 'intro', cur: 0, turn: 0, card: 0,
+    g: 'catch', id: 'c' + Date.now().toString(36), play: 'p' + Date.now().toString(36), land, len, duo, full: FULL, ph: 'intro', cur: 0, turn: 0, card: 0,
     streak: 0, best: 0, power: 0, throws: 0, pts: 0, catches: [], q: null, r: null, a: [null, null], bk: null, to: 0, last: false, gifts: [], fin: null,
   };
   const startedAt = Date.now();
@@ -157,7 +158,7 @@ export function catchGame({ host, A, B, len, land, duo = false }) {
       pl.catches.push(sp.id);
       S.catches.push({ id: sp.id, by: pl.side, team, isNew: !!res?.isNew, shiny: !!res?.shiny });
       if (sp.rarity === 'rare') pl.rares.push(sp.id);
-      if (team) giveCatch(other(), sp); // a Team Throw catch goes to both
+      if (team && other().prof !== pl.prof) giveCatch(other(), sp); // a Team Throw catch goes to both trainers
     } else {
       if (isHere(pl)) escaped(pl.prof, sp.id);
       if (!q.team && Math.random() < 0.5) linger = { species: sp, lv: q.lv, cur: S.cur };
@@ -174,7 +175,7 @@ export function catchGame({ host, A, B, len, land, duo = false }) {
     pl.run = 0;
     S.streak = 0;
     pl.misses.push(S.q.f);
-    if (!S.q.pack && isHere(pl)) escaped(pl.prof, S.q.sp);
+    if (isHere(pl)) escaped(pl.prof, S.q.sp);
     S.r = { ok: false };
     S.ph = 'learn';
     return 'miss';

@@ -26,9 +26,10 @@ export const CHARGE = { max: 5, each: 0.1 };
 export const strikePower = (charge) => TAG_STRIKE + CHARGE.each * Math.min(CHARGE.max, charge || 0);
 
 // Extra time or a crate after a stretch of Gym Rush, the same on every device that plays it.
-export function rushSession(prof, ms, best, answered) {
+// won: a gym was beaten or a run ended in this sitting, so a crate can be due.
+export function rushSession(prof, ms, best, answered, won) {
   if (answered) session(prof, ms, best);
-  if (crateDue(prof)) { if (Math.random() < 0.5) giveBall(prof, 'super', 1); else giveItem(prof, 'snack', 1); }
+  if (won && crateDue(prof)) { if (Math.random() < 0.5) giveBall(prof, 'super', 1); else giveItem(prof, 'snack', 1); }
 }
 
 export function rushGame({ host, A, B, len, land, saved = null, team2 = null, duo = false }) {
@@ -49,7 +50,7 @@ export function rushGame({ host, A, B, len, land, saved = null, team2 = null, du
     saveRun(host, run);
     save();
   }
-  const S = { g: 'rush', id: run.id, land, duo, ph: 'intro', run, foe: [], fi: 0, gym: null, who: '', streak: 0, cards: 0, strike: false, charge: 0, q: null, r: null, a: [null, null], bk: null, rdy: [false, false], to: 0, sup: false, beat: null, fin: null };
+  const S = { g: 'rush', id: run.id, play: 'p' + Date.now().toString(36), land, duo, ph: 'intro', run, foe: [], fi: 0, gym: null, who: '', streak: 0, cards: 0, strike: false, charge: 0, q: null, r: null, a: [null, null], bk: null, rdy: [false, false], to: 0, sup: false, beat: null, fin: null };
   let n = 0;
 
   const cur = () => players[run.cur];
@@ -202,7 +203,7 @@ export function rushGame({ host, A, B, len, land, saved = null, team2 = null, du
   function stop() {
     const ms = Date.now() - startedAt, any = A.answered + B.answered + A.backs + B.backs;
     if (any) { session(host, ms, run.best || 0); if (B.k === 'pro') session(B.prof, ms, run.best || 0); }
-    rushSession(host, ms, run.best || 0, 0);
+    rushSession(host, ms, run.best || 0, 0, !!any && !!S.fin);
     save();
   }
   function solo() {

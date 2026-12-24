@@ -11,7 +11,7 @@ import { creatureArt } from '../core/art.js';
 import { byId } from '../data/creatures.js';
 import { currentLand } from '../core/lands.js';
 import { withSigns, DIV_SIGN } from './equation.js';
-import { $, on, esc, signText, sheet, toast, reducedMotion, wait } from './dom.js';
+import { $, on, esc, num, signText, sheet, toast, reducedMotion, wait } from './dom.js';
 import {
   QUICK_LOOKS, NAME_MAX, cleanName, savePal, pals, partnersFor, playerFor, timeLeft, records, gamesWith, friendLevel, nextFriendLevel,
   sideColor, LEFT_COLOR, initials, CATCH_LENGTHS, RUSH_LENGTHS, savedRun, rushOrder, rushGame, isPapaGym, gymKey, gymLabel, coopOpen, livePals, clearRunsWith, whoNow, coopName,
@@ -118,8 +118,8 @@ export function recordsSheet(p, game = 'catch') {
     const rows = list.map((r, i) => {
       const w = whoNow(p, r.w?.[0]);
       const d = new Date(r.t).toLocaleDateString([], { month: 'short', day: 'numeric' });
-      const what = game !== 'catch' ? (r.won ? 'Beat Boss Papa!' : `${r.gy || 0} gym${r.gy === 1 ? '' : 's'}${r.gy ? `, to ${signText(gymLabel(rushOrder(game === 'rushd' ? 'div' : 'mul')[Math.max(0, (r.gy || 1) - 1)]))}` : ''}`) : `${(r.pts || 0).toLocaleString()} points${r.st ? ` · ${'★'.repeat(r.st)}` : ''}`;
-      return `<li class="tt-rec${i === 0 ? ' top' : ''}"><b class="tt-rec-n">${i + 1}</b>${teamPatchHTML(me, w, { size: 'sm', label: false })}<span class="tt-rec-text"><strong>${esc(me.n)} + ${esc(w.n)}</strong><small>${what} · ${d}</small></span></li>`;
+      const what = game !== 'catch' ? (r.won ? 'Beat Boss Papa!' : `${num(r.gy)} gym${r.gy === 1 ? '' : 's'}${r.gy ? `, to ${signText(gymLabel(rushOrder(game === 'rushd' ? 'div' : 'mul')[Math.max(0, (r.gy || 1) - 1)]))}` : ''}`) : `${num(r.pts).toLocaleString()} points${r.st ? ` · ${'★'.repeat(Math.max(0, Math.min(3, num(r.st))))}` : ''}`;
+      return `<li class="tt-rec${i === 0 ? ' top' : ''}"><b class="tt-rec-n">${i + 1}</b>${teamPatchHTML(me, w, { size: 'sm', label: false })}<span class="tt-rec-text"><strong>${esc(me.n)} + ${esc(w.n)}</strong><small>${what} · ${esc(d)}</small></span></li>`;
     }).join('');
     return `<h2>Team Records</h2>
       <div class="tt-seg" role="tablist" aria-label="Game">

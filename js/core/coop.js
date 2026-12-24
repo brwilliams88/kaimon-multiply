@@ -80,17 +80,26 @@ export function palProfile(p, pal) {
 }
 
 // ---------- team records ----------
-export const teams = (p) => p.teams || (p.teams = []);
+export const teams = (p) => (Array.isArray(p.teams) ? p.teams : (p.teams = []));
+// One record as it is safe to show. A record can come from another device or an old save,
+// so every field is made what it should be, and one that makes no sense is left out.
+const within = (x, hi) => { const n = typeof x === 'number' && Number.isFinite(x) ? Math.floor(x) : 0; return Math.max(0, Math.min(hi, n)); };
+const who1 = (w) => (w && typeof w === 'object' ? { k: w.k === 'pal' ? 'pal' : 'pro', id: typeof w.id === 'string' ? w.id : '', n: typeof w.n === 'string' && w.n.trim() ? w.n.slice(0, 16) : 'Friend', look: w.look && typeof w.look === 'object' && !Array.isArray(w.look) ? w.look : null } : null);
+export function cleanRecord(r) {
+  if (!r || typeof r !== 'object' || !['catch', 'rush', 'rushd'].includes(r.g) || !Number.isFinite(r.t) || Math.abs(r.t) > 8e15) return null;
+  const w = (Array.isArray(r.w) ? r.w : []).slice(0, 1).map(who1).filter(Boolean);
+  return { ...(typeof r.r === 'string' ? { r: r.r } : {}), g: r.g, t: r.t, pts: within(r.pts, 9999999), end: r.end ? 1 : 0, w, ...(r.g === 'catch' ? { st: within(r.st, 3), c: within(r.c, 999) } : { gy: within(r.gy, RUSH_ORDER.length), ...(r.won ? { won: 1 } : {}) }) };
+}
 // Friendship with one partner: how many Times Two games they played together.
 export const FRIEND_LEVELS = [[10, 'Best Pals'], [5, 'Super Pals'], [3, 'Good Pals'], [1, 'Pals']];
-export function gamesWith(p, partnerId) { return teams(p).filter((r) => r.w?.some((x) => x.id === partnerId) && r.end).length; }
+export function gamesWith(p, partnerId) { return teams(p).filter((r) => r?.end && Array.isArray(r.w) && r.w.some((x) => x?.id === partnerId)).length; }
 export function friendLevel(n) { const f = FRIEND_LEVELS.find(([k]) => n >= k); return f ? f[1] : null; }
 export function nextFriendLevel(n) { const f = [...FRIEND_LEVELS].reverse().find(([k]) => n < k); return f ? { at: f[0], name: f[1], left: f[0] - n } : null; }
 
 // Top records per game, best first. Catch Party ('catch') by points, Gym Rush by how far
 // ('rush' in Multara, 'rushd' in Dividia).
 export function records(p, game, n = 10) {
-  const list = teams(p).filter((r) => r.g === game && r.end);
+  const list = teams(p).filter((r) => r?.g === game && r.end).map(cleanRecord).filter(Boolean);
   const score = (r) => game !== 'catch' ? (r.gy || 0) * 10000 + (r.pts || 0) : r.pts || 0;
   return list.sort((a, b) => score(b) - score(a) || a.t - b.t).slice(0, n);
 }
@@ -387,7 +396,7 @@ export function recordGame(host, partner, rec) {
   if (partner.k === 'pro') emit(partner.prof, 'team', { ...rec, w: [w({ k: 'pro', id: host.id, n: host.name, look: host.look || null })] });
 }
 // Team Crate: every 3rd finished Times Two game gives the host one item.
-export function crateDue(p) { const n = teams(p).filter((r) => r.end).length; return n > 0 && n % 3 === 0; }
+export function crateDue(p) { const n = teams(p).filter((r) => r?.end).length; return n > 0 && n % 3 === 0; }
 
 export const dayKey = today;
 export const isKnown = (prof, id) => levelRank(levelOf(prof.facts[id])) >= 2;

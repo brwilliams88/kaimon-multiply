@@ -139,8 +139,9 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     }
     const since = off ? lineAt : R.peerAt, long = gone || Date.now() - since >= ALONE_MS;
     const host = R.role === 'host', n = esc(pal.n);
-    const title = gone ? (host ? `${n} had to go` : `${n} stopped the game`) : off ? `Getting you back${DOTS}` : `Waiting for ${n}${DOTS}`;
-    const text = gone ? (host ? 'Your team is safe. You can keep going and play both turns.' : 'You keep everything you caught and every answer.')
+    const broke = R.why === 'bad';
+    const title = broke ? 'Something went wrong' : gone ? (host ? `${n} had to go` : `${n} stopped the game`) : off ? `Getting you back${DOTS}` : `Waiting for ${n}${DOTS}`;
+    const text = broke ? 'Ask your friend to make a new code. You keep every answer.' : gone ? (host ? 'Your team is safe. You can keep going and play both turns.' : 'You keep everything you caught and every answer.')
       : off ? 'The internet took a nap. The game waits right here.' : 'The game waits right here. Nothing is lost.';
     const html = `<div class="dz-away-card" role="dialog" aria-modal="true" aria-label="Waiting">
       <div class="dz-away-pic" aria-hidden="true">${faceOf(me.look, me.side + ' big')}${gone ? '' : `<span class="dz-glass">${ico('icons/hourglass', 56)}</span>`}<span class="${gone || !off ? 'dz-far' : ''}">${faceOf(pal.look, pal.side + ' big')}</span></div>
