@@ -11,9 +11,11 @@ import { syncNow } from '../core/sync.js';
 import { towerOpen, towerDone, towerLockedLine } from '../core/tower.js';
 import { sfx } from '../core/sound.js';
 import { esc, sheet, wait, reducedMotion } from './dom.js';
+import { heroHTML, turnOnce } from './heroSpin.js';
 
 // The Mega Crystal: the crystal art in Mega gold, with a soft glow behind it.
-export const crystalIcon = (cls = '') => `<span class="mc-ic ${cls}" aria-hidden="true">${itemImg('evolution-crystal', 'mc-img')}</span>`;
+// spin: this one can turn in 3D (heroSpin.js).
+export const crystalIcon = (cls = '', spin = false) => `<span class="mc-ic ${cls}" aria-hidden="true">${spin ? heroHTML('crystal-mega', 'mc-img') : itemImg('evolution-crystal', 'mc-img')}</span>`;
 const glow = (cls = '') => `<img class="evo-glow ${cls}" src="${fxSrc('evolve-glow')}" alt="" draggable="false" decoding="async">`;
 const megaSpecies = () => MEGA_IDS.map((id) => SPECIES.find((s) => s.id === id));
 
@@ -68,7 +70,7 @@ export function megaSheet(p, s, { onChange, onClose } = {}) {
       <button class="btn-chunky btn-primary" data-close>Done</button>`;
   } else if (st === 'ready') {
     body = `<p class="ms-desc">${esc(s.name)} is ready. A Mega Crystal will wake up its Mega form for good. In battles it gets ${MEGA_HP} more HP and stronger hits.</p>
-      <p class="ms-have">${crystalIcon()}You have <strong>${crystals(p)}</strong> Mega Crystal${crystals(p) === 1 ? '' : 's'}</p>
+      <p class="ms-have">${crystalIcon('', true)}You have <strong>${crystals(p)}</strong> Mega Crystal${crystals(p) === 1 ? '' : 's'}</p>
       <button class="btn-chunky btn-primary btn-xl ms-go" data-muse>${crystalIcon()}Mega Evolve!</button>`;
   } else if (st === 'need') {
     body = `<p class="ms-desc">${esc(s.name)} has a Mega form. You need a Mega Crystal to wake it up.</p>
@@ -89,7 +91,8 @@ export function megaSheet(p, s, { onChange, onClose } = {}) {
     <p class="ms-kicker">${unlocked ? 'Mega form' : 'Mega Evolution'}</p>
     <h2 class="ms-name">${esc(unlocked ? s.mega.name : known ? s.name : '???')}</h2>
     <div class="ms-body">${body}</div>
-  </div>`, { cls: 'mega-sheet-wrap', x: true, onClose });
+  </div>`, { cls: 'mega-sheet-wrap', x: true, onClose: () => { spin.end(); onClose?.(); } });
+  const spin = turnOnce(sh.el.querySelector('.ms-have .sp3'), { wait: 450, late: 900 }); // the crystal you are about to use
 
   const sw = sh.el.querySelector('[data-mswitch]');
   sw?.addEventListener('change', () => {
@@ -104,6 +107,7 @@ export function megaSheet(p, s, { onChange, onClose } = {}) {
     // Save first: the crystal is used even if the app closes during the moment.
     megaEvolve(p, s.id); save(); syncNow();
     onChange?.();
+    spin.end();
     const stage = sh.el.querySelector('.ms-stage');
     const toArt = sh.el.querySelector('.ms-to');
     sh.el.querySelector('.ms-body').innerHTML = `<p class="ms-desc ms-wait">What? ${esc(s.name)} is glowing!</p>`;

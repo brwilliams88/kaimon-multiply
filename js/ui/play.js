@@ -18,6 +18,7 @@ import { partnerOf } from '../core/game.js';
 import { DUP_XP, arrivalLevel } from '../core/levels.js';
 import { bridgePool, bridgeCount, legendVisit, legendFlyby, BRIDGE_NEED } from '../core/legends.js';
 import { FAIR, wantsPack, shareWords } from '../core/fairshare.js';
+import { heroHTML, holdSpin, warmSpin } from './heroSpin.js';
 import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
 import { wantsBattle, WILD } from '../core/wild.js'; // [wild] wild levels and wild battles
 import { renderBattle } from './battle.js';
@@ -242,6 +243,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       el.front.classList.remove('catching');
       if (el.inner.classList.contains('flipped')) flip(false);
     }
+    if (!S.pack && !S.wildBattle) warmSpin(ballForStreak(p, S.streak + 1)); // the ball a right answer throws
     setInput('');
     el.hint.textContent = '';
     el.val.dataset.ph = '?';
@@ -380,7 +382,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
           <img class="catch-fx beam" src="${fxSrc('capture-beam')}" alt="" aria-hidden="true">
           <img class="catch-fx swirl" src="${fxSrc('capture-swirl')}" alt="" aria-hidden="true">
           <img class="catch-fx burst" src="${fxSrc('capture-burst')}" alt="" aria-hidden="true">
-          <div class="throw-ball">${glowBall(ball) ? fxImg('shiny-ring', 'ball-aura') : ''}<img class="ball-svg ball-img" src="${ballSrc(ball)}" alt="" draggable="false"></div>
+          <div class="throw-ball">${glowBall(ball) ? fxImg('shiny-ring', 'ball-aura') : ''}${heroHTML(ball, 'ball-svg ball-img', true)}</div>
         </div>
         <p class="catch-msg" aria-live="polite">${powerLabel(pw)} throw! ${BALLS[ball].name}!</p>`);
       S.skip = false;
@@ -535,7 +537,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     const caught = roll.caught;
     const zone = $('.catch-zone', el.front);
     const msg = $('.catch-msg', el.front);
-    const ballEl = $('.throw-ball .ball-img', zone);
+    const ballEl = $('.throw-ball img.ball-img', zone), spin = holdSpin($('.throw-ball .sp3', zone));
     const q = quick(p);
     const shakes = q ? Math.min(roll.shakes, 1) : roll.shakes;
     zone.classList.toggle('quick', q);
@@ -545,9 +547,14 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     zone.classList.add('trainer-in');
     await nap(q ? 200 : 320);
     sfx.throw();
-    zone.style.setProperty('--spin', '-' + (360 + Math.round(pw * 540)) + 'deg');
+    // With its strip ready the ball turns once in 3D on the way, front again as it lands.
+    // Without it, it spins flat.
+    zone.style.setProperty('--spin', spin.ready ? '-14deg' : '-' + (360 + Math.round(pw * 540)) + 'deg');
+    zone.classList.toggle('spun', spin.ready);
     zone.classList.add('thrown');
+    if (spin.ready) spin.turn({ ms: q ? 260 : 380 });
     await nap(q ? 300 : 420);
+    spin.end();
     // The ball pops open and pulls the Kaimon in with a beam of light, then snaps shut.
     if (ballEl) ballEl.src = ballSrc(ball, true);
     zone.classList.add('absorbed');
@@ -812,6 +819,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (S.phase !== 'ask') return;
     sfx.tap();
     S.pick = b.dataset.ball;
+    warmSpin(S.pick === 'free' ? S.freeKind : S.pick);
     root.querySelectorAll('[data-ball]').forEach((x) => { const on = x.dataset.ball === S.pick; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
     const name = root.querySelector('.belt-name');
     if (name) {

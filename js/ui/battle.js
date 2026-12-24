@@ -23,6 +23,7 @@ import { ballIcon } from './home.js';
 import { teamSheet } from './teamPicker.js';
 import { trainerArt, trainerFull, playerArt, CHAMP_LINES } from './trainerArt.js';
 import { fxImg, poseSwap, glowBall, kairoArrive, kairoCaught, legendThrow } from './moments.js';
+import { heroHTML, holdSpin, turnOnce, warmSpin } from './heroSpin.js';
 import { sceneSrc, cssUrl, sceneKey, fxSrc, typeIcon, badgeImg, ballSrc, trainerFace } from '../core/assets.js';
 import { quick } from '../core/prefs.js';
 import { limitReached } from '../core/playtime.js';
@@ -576,6 +577,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       anim(el.foeMon, 'shake', 420);
       drawHp(el.foeHp, opp.team, S.foe, true);
       const last = S.foe === opp.team.length - 1;
+      if (last && kind === 'champ' && foe.hp / foe.max < 0.5 && !p.battles.champs[opp.table]) warmSpin(`badge-${opp.table}`, 190); // nearly won
       if (last && foe.hp > 0 && foe.hp / foe.max < 0.4) setPinch(true);
       if (last && foe.hp > 0 && foe.hp / foe.max < 0.5 && !S.joked && opp.team[S.foe].species.type !== 'papa') { S.joked = true; joke(dadJoke('appear', land)); }
       if (hit.crit) el.msg.textContent = hit.special ? `${move}! Critical hit!` : 'Critical hit!';
@@ -703,6 +705,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         if (!ov.isConnected) return;
         sfx.tap();
         const k = b.dataset.wp;
+        warmSpin(k);
         if (b.dataset.free !== '1') giveBall(p, k, -1);
         ov.remove();
         resolve(k);
@@ -724,32 +727,36 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     th.className = 'so-trainer' + (q ? ' quick' : '');
     th.innerHTML = playerArt(p, 'throw');
     el.fx.appendChild(th);
+    // The ball is made now, so its 3D strip can be in place when it leaves the hand.
+    const b = document.createElement('span');
+    b.className = 'so-ball wild-ball';
+    b.innerHTML = heroHTML(kindOfBall, '', true);
+    const pic = b.querySelector('img'), spin = holdSpin(b.querySelector('.sp3'));
     await nap(q ? 100 : 160);
     const t = spot(th), s = spot(mon);
     const size = Math.max(34, Math.min(64, s.w * 0.28));
     const from = { x: t.x - t.w * 0.4, y: t.y - t.h * 0.34 }, to = { x: s.x, y: s.y + s.h * 0.05 };
-    const b = document.createElement('img');
-    b.className = 'so-ball wild-ball';
-    b.src = ballSrc(kindOfBall);
-    b.alt = '';
     b.style.cssText = `width:${size}px;height:${size}px;left:${-size / 2}px;top:${-size / 2}px`;
     el.fx.appendChild(b);
     const dur = q ? 260 : 380, peak = Math.min(from.y, to.y) - s.ah * 0.15;
+    const roll3d = spin.ready; // one turn in 3D and a small lean, or else the flat spin
     const fly = b.animate([
       { transform: `translate(${from.x}px, ${from.y}px) rotate(0deg) scale(.8)` },
-      { transform: `translate(${(from.x + to.x) / 2}px, ${peak}px) rotate(-320deg) scale(1)`, offset: 0.5 },
-      { transform: `translate(${to.x}px, ${to.y}px) rotate(-640deg) scale(1)` },
+      { transform: `translate(${(from.x + to.x) / 2}px, ${peak}px) rotate(${roll3d ? -14 : -320}deg) scale(1)`, offset: 0.5 },
+      { transform: `translate(${to.x}px, ${to.y}px) rotate(${roll3d ? 0 : -640}deg) scale(1)` },
     ], { duration: dur, easing: 'cubic-bezier(.3, .1, .6, 1)', fill: 'forwards' });
+    if (roll3d) spin.turn({ turns: to.x < from.x ? -1 : 1, ms: dur - 40 });
     setTimeout(() => th.classList.add('out'), dur * 0.6);
     await nap(dur);
+    spin.end();
     th.remove();
     fly.cancel();
     b.style.transform = `translate(${to.x}px, ${to.y}px)`;
     // Pop! It opens and pulls the Kaimon in, then snaps shut and drops.
-    b.src = ballSrc(kindOfBall, true);
+    pic.src = ballSrc(kindOfBall, true);
     mon.classList.add('wild-in');
     await nap(q ? 200 : 320);
-    b.src = ballSrc(kindOfBall);
+    pic.src = ballSrc(kindOfBall);
     // Drop to the ground with the Web Animations API, so it always starts where it is.
     const land = `translate(${to.x}px, ${s.y + s.h * 0.34}px)`;
     b.animate([{ transform: b.style.transform }, { transform: land }], { duration: 180, easing: 'ease-in' });
@@ -775,7 +782,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       await nap(380);
     } else {
       sfx.escape();
-      b.src = ballSrc(kindOfBall, true);
+      pic.src = ballSrc(kindOfBall, true);
       b.animate([{ transform: land, opacity: 1 }, { transform: `${land} translateY(-30%) scale(1.15)`, opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' });
       mon.classList.remove('wild-in');
       anim(mon, 'so-pop', 340);
@@ -875,7 +882,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         <div class="cer">
           <div class="cer-rays" aria-hidden="true"></div>
           <div class="cer-prize">
-            <div class="cer-badge" aria-hidden="true"><img class="cer-burst" src="${fxSrc('badge-burst')}" alt="" draggable="false">${badgeImg(opp.table, 'cer-badge-img')}</div>
+            <div class="cer-badge" aria-hidden="true"><img class="cer-burst" src="${fxSrc('badge-burst')}" alt="" draggable="false">${heroHTML(`badge-${opp.table}`, 'cer-badge-img')}</div>
             <h2 class="cer-title"><small>You earned the</small><strong>${esc(region.badge)}!</strong></h2>
             <div class="cer-case" role="img" aria-label="Badge case: ${have} of ${cases.length} badges">
               ${cases.map((r) => `<span class="cer-slot${r.table === opp.table ? ' new' : p.battles.champs[r.table] ? ' won' : ''}">${badgeImg(r.table)}${r.table === opp.table ? fxImg('capture-burst', 'cer-slot-fx') : ''}</span>`).join('')}
@@ -890,10 +897,12 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         </div>`;
       el.arena.appendChild(ov);
       setTimeout(() => sfx.badge(), rm ? 0 : 380);
+      const spin = turnOnce($('.cer-badge .sp3', ov), { wait: 650, ms: 1500 }); // it drops in, rocks once to each side, and rests
       const btn = $('[data-continue]', ov);
       setTimeout(() => btn.focus({ preventScroll: true }), rm ? 0 : 500);
       btn.addEventListener('click', () => {
         sfx.tap();
+        spin.end();
         ov.classList.add('gone');
         setTimeout(() => { ov.remove(); resolve(); }, rm ? 0 : 200);
       }, { once: true });
@@ -968,7 +977,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
           ${bonusXP ? `<span class="br-stat xp"><strong>+${bonusXP}</strong><small>win bonus XP</small></span>` : ''}
         </div>
         ${reward ? `<p class="result-reward br-prize"><span class="br-ball">${glowBall(reward.ball) ? fxImg('shiny-ring', 'br-aura') : ''}${ballIcon(reward.ball)}</span><span>You got a <strong>${BALLS[reward.ball].name}</strong>!</span></p>` : ''}
-        ${crystal ? `<p class="result-reward br-prize"><span class="br-ball">${itemIcon('megaCrystal')}</span><span>You found a <strong>Mega Crystal</strong>!</span></p>` : ''}
+        ${crystal ? `<p class="result-reward br-prize"><span class="br-ball">${heroHTML('crystal-mega')}</span><span>You found a <strong>Mega Crystal</strong>!</span></p>` : ''}
         ${prize ? prizeHTML(prize) : ''}
         ${teamLine()}
         ${won ? '' : '<p class="br-kind">Every answer still counts as practice.</p>'}
@@ -979,6 +988,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         </div>
       </div>`;
     el.arena.appendChild(ov);
+    if (crystal) turnOnce(ov.querySelector('.br-prize .sp3'), { wait: 1000, late: 900 });
     on(ov, 'click', '[data-again]', () => go(limitReached(p) ? 'home' : 'battle', { kind, table: opp.stage || opp.table }));
     on(ov, 'click', '[data-then]', (e, b) => go(limitReached(p) ? 'home' : 'battle', { kind: b.dataset.then, table: rival }));
     on(ov, 'click', '[data-home]', () => reward?.mythic ? mythicMoment(ov) : go('home'));

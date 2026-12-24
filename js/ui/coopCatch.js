@@ -21,6 +21,7 @@ import { lessonHTML } from './trickArt.js';
 import { ballIcon } from './home.js';
 import { ballSrc, sceneSrc, cssUrl, sceneKey, fxSrc, typeIcon, itemImg, trainerFace, trainerBody, uiSrc } from '../core/assets.js';
 import { fxImg, glowBall } from './moments.js';
+import { heroHTML, holdSpin, warmSpin } from './heroSpin.js';
 import { quick } from '../core/prefs.js';
 import { $, on, esc, sheet, wait, toast, soundButton, reducedMotion, setFlame, say, wirePad, guideKeys } from './dom.js';
 import {
@@ -154,6 +155,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     el.front.classList.remove('catching', 'has-belt');
     if (el.inner.classList.contains('flipped')) flip(false);
     el.back.innerHTML = '';
+    warmSpin(T.team ? 'mega' : ballForStreak(host, T.streak + 1));
     setInput('');
     el.hint.textContent = '';
     T.phase = 'ask';
@@ -259,7 +261,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
           <img class="catch-fx beam" src="${fxSrc('capture-beam')}" alt="" aria-hidden="true">
           <img class="catch-fx swirl" src="${fxSrc('capture-swirl')}" alt="" aria-hidden="true">
           <img class="catch-fx burst" src="${fxSrc('capture-burst')}" alt="" aria-hidden="true">
-          <div class="throw-ball">${glowBall(ball) ? fxImg('shiny-ring', 'ball-aura') : ''}<img class="ball-svg ball-img" src="${ballSrc(ball)}" alt="" draggable="false"></div>
+          <div class="throw-ball">${glowBall(ball) ? fxImg('shiny-ring', 'ball-aura') : ''}${heroHTML(ball, 'ball-svg ball-img', true)}</div>
         </div>
         <p class="catch-msg" aria-live="polite">${team ? `Team Throw! ${esc(pl.n)} and ${esc(other().n)}!` : `${powerLabel(pw)} throw! ${BALLS[ball].name}!`}</p>`;
       await animateCatch(roll, res, pw, ball);
@@ -302,7 +304,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
   const nap = (ms) => new Promise((res) => { if (T.skip) return res(); const t = setTimeout(res, ms); T.wake = () => { clearTimeout(t); res(); }; });
   async function animateCatch(roll, result, pw, ball) {
     const zone = $('.catch-zone', el.front), msg = $('.catch-msg', el.front);
-    const ballEl = $('.throw-ball .ball-img', zone);
+    const ballEl = $('.throw-ball img.ball-img', zone), spin = holdSpin($('.throw-ball .sp3', zone));
     const q = quick(host);
     const shakes = q ? Math.min(roll.shakes, 1) : roll.shakes;
     zone.classList.toggle('quick', q);
@@ -310,9 +312,13 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     zone.classList.add('trainer-in');
     await nap(q ? 200 : 320);
     sfx.throw();
-    zone.style.setProperty('--spin', (T.cur ? '' : '-') + (360 + Math.round(pw * 540)) + 'deg');
+    // One turn in 3D on the way (see play.js). The right player throws the other way.
+    zone.style.setProperty('--spin', (T.cur ? '' : '-') + (spin.ready ? 14 : 360 + Math.round(pw * 540)) + 'deg');
+    zone.classList.toggle('spun', spin.ready);
     zone.classList.add('thrown');
+    if (spin.ready) spin.turn({ turns: T.cur ? -1 : 1, ms: q ? 260 : 380 });
     await nap(q ? 300 : 420);
+    spin.end();
     if (ballEl) ballEl.src = ballSrc(ball, true);
     zone.classList.add('absorbed');
     await nap(q ? 120 : 220);
