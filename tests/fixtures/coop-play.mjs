@@ -10,7 +10,7 @@ import { setStage, makeClock, seeded } from './stage.mjs';
 
 const realTimeout = globalThis.setTimeout;
 const DAY = 86400000;
-const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 12);
+const hash = (s) => createHash('sha256').update(s.replace(/\s+/g, ' ').replace(/> | </g, (x) => x.trim())).digest('hex').slice(0, 12);
 const clock = makeClock();
 const { page, body } = setStage({ clock });
 const C = await import('../../js/core/coop.js');

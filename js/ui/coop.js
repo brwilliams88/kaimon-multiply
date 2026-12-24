@@ -61,8 +61,11 @@ export function coopTileHTML(p) {
 const FROM_LINES = ['Your turn!', 'Tag, you’re it!', 'Go get ’em!', 'All yours!', 'You got this!'];
 const TO_LINES = ['I got this!', 'Let’s go!', 'Watch this!', 'My turn!', 'Tag! I’m in!'];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-export function handoff(host, { from, to, title = 'TAG!', said = null, sub = '', button = '', intro = false } = {}) {
-  return new Promise((resolve) => {
+export function handoff(host, { from, to, title = 'TAG!', said = null, sub = '', button = '', intro = false, watch = false } = {}) {
+  // watch: the other device taps the button (two-device play). Resolves true when it was
+  // tapped here; close() takes the scene away and resolves false.
+  let shut;
+  const out = new Promise((resolve) => {
     const calm = reducedMotion();
     const ov = document.createElement('div');
     ov.className = 'tt-handoff tt-tag' + (calm ? ' calm' : '') + (intro ? ' intro' : '');
@@ -80,23 +83,29 @@ export function handoff(host, { from, to, title = 'TAG!', said = null, sub = '',
       </div>
       <div class="tt-tag-foot">
         ${sub ? `<p class="tt-tag-sub">${sub}</p>` : ''}
-        <button class="btn-chunky btn-xl tt-ho-go" style="--tc:${color(to)}" disabled data-ho-go>${faceOf(to.look, 'b')}<span>${button || `Go, ${esc(to.n)}!`}</span></button>
+        ${watch ? `<p class="dz-watch">${faceOf(to.look, 'b')}<span>Waiting for ${esc(to.n)}<i class="dz-dots" aria-hidden="true"><b></b><b></b><b></b></i></span></p>` : `<button class="btn-chunky btn-xl tt-ho-go" style="--tc:${color(to)}" disabled data-ho-go>${faceOf(to.look, 'b')}<span>${button || `Go, ${esc(to.n)}!`}</span></button>`}
       </div>`;
     host.appendChild(ov);
     requestAnimationFrame(() => ov.classList.add('open'));
     setTimeout(() => { ov.classList.add('hi5'); sfx.tag?.(); }, calm ? 0 : 430);
     const btn = ov.querySelector('[data-ho-go]');
+    let done = false;
+    shut = () => { if (done) return; done = true; ov.remove(); resolve(false); };
+    if (watch) return;
     setTimeout(() => { btn.disabled = false; btn.classList.add('awake'); }, calm ? 400 : 1100);
     const go = () => {
-      if (btn.disabled) return;
+      if (btn.disabled || done) return;
       sfx.tap();
       ov.classList.add('closing');
-      setTimeout(() => { ov.remove(); resolve(); }, calm ? 0 : 260);
+      done = true;
+      setTimeout(() => { ov.remove(); resolve(true); }, calm ? 0 : 260);
     };
     btn.addEventListener('click', go);
     const onKey = (e) => { if (!ov.isConnected) return document.removeEventListener('keydown', onKey); if (e.key === 'Enter' && !btn.disabled) { e.preventDefault(); document.removeEventListener('keydown', onKey); go(); } };
     document.addEventListener('keydown', onKey);
   });
+  out.close = () => shut?.();
+  return out;
 }
 
 // ---------- Team Records ----------
