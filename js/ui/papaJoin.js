@@ -52,19 +52,24 @@ export async function showPapaJoins(p) {
 }
 
 // On Home: trainers whose wins are from before this, and a show that was cut short. Waits
-// for a quiet moment, and for family sync to catch up first, so a Kaimon that already
-// joined on another device isn't given again.
-const opened = Date.now();
-const synced = (p) => { const s = status(); return !p.family || !s.signedIn || navigator.onLine === false || (!s.busy && (s.lastSync >= opened || !!s.error)); };
+// for a quiet moment. Just before giving, a family trainer syncs, so a Kaimon that already
+// joined on another device isn't given again. A sync that was already running may have read
+// the family log before that, so it gets a new one. No internet or a slow one: it is given
+// anyway, and an extra copy is only ever counted once (dayCatches in game.js).
+const freshSync = async () => { if (status().busy) await syncNow(); await syncNow(); };
+const caughtUp = (p) => (!p.family || !status().signedIn || navigator.onLine === false ? null
+  : Promise.race([freshSync(), new Promise((r) => setTimeout(r, 12000))]).catch(() => {}));
 let timer = 0;
-export function papaSoon(ms = 1700, tries = 0) {
+export function papaSoon(ms = 1700, ready = '') {
   clearTimeout(timer);
-  timer = setTimeout(() => {
+  timer = setTimeout(async () => {
     const p = active();
     if (!p || document.body.dataset.screen !== 'home') return;
     if (!papaReady(p).length && !papaToShow(p).length) return;
     const busy = storyOpen() || document.querySelector('.sheet-wrap, .coach, .sup-scene, .overlay, .tt-intro, .w2');
-    if (busy || (!synced(p) && tries < 8)) return papaSoon(1500, busy ? tries : tries + 1);
+    if (busy) return papaSoon(1500);
+    // Then look at everything again: the sync may have brought it, or the trainer moved on.
+    if (papaReady(p).length && ready !== p.id) { const wait = caughtUp(p); if (wait) { await wait; return papaSoon(0, p.id); } }
     if (papaJoins(p).length) { save(); syncNow(); }
     showPapaJoins(p);
   }, ms);

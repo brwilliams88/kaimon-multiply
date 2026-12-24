@@ -93,6 +93,25 @@ export function dexCounts(profile, list = SPECIES) {
   return { seen, caught, total };
 }
 
+// Papazilla and Halfzilla join a trainer once, but the saved log can hold the join twice or
+// more: two devices that were offline at the third win each wrote it down (papaJoin.js).
+// Nothing saved is changed. Every number of catches a person sees goes through these two,
+// which count each of them once, on the first day it was written down.
+const JOINERS = SPECIES.filter((s) => s.region === 'papa').map((s) => s.id);
+export function dayCatches(profile, day) {
+  const r = profile.play?.[day] || {}, kn = { ...r.kn };
+  let k = r.k || 0;
+  for (const id of JOINERS) {
+    if (!kn[id]) continue;
+    const first = Object.keys(profile.play).filter((d) => profile.play[d]?.kn?.[id]).sort()[0];
+    const n = day === first ? 1 : 0;
+    k = Math.max(0, k - (kn[id] - n));
+    if (n) kn[id] = n; else delete kn[id];
+  }
+  return { k, kn };
+}
+export const totalCatches = (profile) => Math.max(0, JOINERS.reduce((t, id) => t - Math.max(0, (profile.dex?.[id]?.caught || 0) - 1), profile.stats?.catches || 0));
+
 // The Buddy: any Kaimon you own, the starter until you pick another (levels.js).
 // partnerOf stays as its old name so older modules keep working.
 export function partnerOf(profile) {

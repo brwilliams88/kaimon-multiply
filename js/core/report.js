@@ -2,7 +2,7 @@
 // local time. Pure functions of the trainer's saved progress, so every family
 // device builds the same report. Used by the Grown-ups panel and the email.
 import { byId } from '../data/creatures.js';
-import { dexCounts } from './game.js';
+import { dexCounts, dayCatches } from './game.js';
 import { regionByKey, numberOf, regionTag, landOfFact } from './lands.js';
 import { parseFactId, factText, factTextFull } from './facts.js';
 import { insights, tipText, headLine, talkText, heartText, TALK_TIP } from './insights.js';
@@ -150,8 +150,8 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   const dex = p.dex || {};
   const kn = {};
   let caught = 0;
-  for (const r of recs) { caught += r.k || 0; for (const [id, n] of Object.entries(r.kn || {})) kn[id] = (kn[id] || 0) + n; }
-  if (!caught) for (const [id, e] of Object.entries(dex)) if (e.caught && e.last && inWeek(e.last)) { kn[id] = kn[id] || 1; }
+  for (const d of days) { const r = dayCatches(p, dayKey(d)); caught += r.k; for (const [id, n] of Object.entries(r.kn)) kn[id] = (kn[id] || 0) + n; }
+  if (!caught) for (const [id, e] of Object.entries(dex)) if (e.caught && e.last && inWeek(byId(id)?.region === 'papa' ? e.first || e.last : e.last)) { kn[id] = kn[id] || 1; }
   if (!caught) caught = Object.values(kn).reduce((t, n) => t + n, 0);
   const caughtList = Object.entries(kn).map(([id, n]) => ({ ...species(id), n })).filter((x) => x.id)
     .sort((a, b) => b.n - a.n || a.num - b.num).slice(0, 8);

@@ -13,7 +13,9 @@ const { applySnapshot } = await import('../js/core/sync.js');
 const { catchUp, OLD_KINDS } = await import('../js/core/catchup.js');
 const { surplus } = await import('../js/core/logCheck.js');
 const { newProfile } = await import('../js/core/store.js');
-const { dexCounts } = await import('../js/core/game.js');
+const G = await import('../js/core/game.js'); const { dexCounts } = G;
+const { weeklyReport } = await import('../js/core/report.js');
+const { questProgress } = await import('../js/core/quests.js');
 const { myTeam, opponent } = await import('../js/core/battle.js');
 const L = await import('../js/core/levels.js');
 const { SPECIES, byId } = await import('../js/data/creatures.js');
@@ -122,4 +124,24 @@ test('the Kaidex can reach 110 of 110', () => {
   J.papaJoins(p);
   assert.deepEqual(dexCounts(p), { seen: 110, caught: 110, total: 110 });
   assert.equal(byId('halfzilla').region, 'papa');
+});
+
+test('a join written down twice or more counts once: totals, the report and the quest', () => {
+  fresh();
+  const { dayCatches, totalCatches } = G;
+  const at = (d, h) => new Date(2026, 11, d, h).getTime(), p = trainer(true);
+  const got = (n, t) => apply(p, { id: n + t, k: 'catch', t, d: { n, s: 0, g: 0, lv: 45 } });
+  got('puddlepup', at(21, 9)); got('puddlepup', at(21, 10));
+  got('papazilla', at(22, 9)); got('papazilla', at(22, 9) + 1); got('papazilla', at(23, 9)); // three devices
+  got('halfzilla', at(23, 10));
+  const saved = copy(p);
+  assert.equal(p.stats.catches, 6, 'the saved count stays as it is');
+  assert.equal(totalCatches(p), 4);
+  assert.deepEqual(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'].map((d) => dayCatches(p, d).k), [2, 1, 1, 0]);
+  const r = weeklyReport(p, at(22, 12), at(24, 12));
+  assert.equal(r.caught, 4);
+  assert.deepEqual(r.caughtList.map((x) => [x.id, x.n]), [['puddlepup', 2], ['papazilla', 1], ['halfzilla', 1]]);
+  assert.equal(questProgress(p, { kind: 'catch', goal: 3 }, '2026-12-22'), 1);
+  assert.equal(questProgress(p, { kind: 'catch', goal: 3 }, '2026-12-23'), 1);
+  assert.deepEqual(copy(p), saved, 'counting changes nothing');
 });
