@@ -47,7 +47,7 @@ export const megaCount = (p) => MEGA_IDS.filter((id) => megaUnlocked(p, id)).len
 // The form that battles: a Mega copy of the species (same id, so saves, teams and
 // the Kaidex never see a new Kaimon), or the species itself.
 export function megaForm(p, s) {
-  if (!s || !megaOn(p, s.id)) return s;
+  if (!s?.mega || !megaOn(p, s.id)) return s;
   return { ...s, name: s.mega.name, desc: s.mega.desc, megaForm: true };
 }
 
@@ -56,7 +56,7 @@ export function megaForm(p, s) {
 // at once) costs nothing, so every device ends up with the same count.
 // { n: id, on: 0|1 } switches the form; the newest switch wins.
 export function applyMega(p, d, t) {
-  if (!d || !MEGA_IDS.includes(d.n)) return;
+  if (!d?.n) return; // a Mega from a newer version is saved too
   const M = p.megas || (p.megas = {});
   const m = M[d.n] || (M[d.n] = {});
   if (d.u) {
@@ -76,7 +76,6 @@ export function mergeMegaSnap(p, megas) {
   if (!megas) return;
   const M = p.megas || (p.megas = {});
   for (const [id, r] of Object.entries(megas)) {
-    if (!MEGA_IDS.includes(id)) continue;
     const m = M[id] || (M[id] = {});
     if (r.at && !(m.at <= r.at)) m.at = r.at;
     if (r.on !== undefined && (r.ot || 0) >= (m.ot || 0)) { m.on = r.on; m.ot = r.ot || 0; }

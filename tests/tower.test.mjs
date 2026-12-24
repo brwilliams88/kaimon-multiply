@@ -124,7 +124,8 @@ test('event apply: wins give XP; the Mega Crystal comes only from towerCrystal (
   assert.equal(p.battles.wins, 2);
   assert.equal(T.towerCrystal(p, 7), null, 'unknown floors give nothing');
   apply(p, ev('battle', { o: 'tower', tb: 7, w: 1 }));
-  assert.equal(p.tower.floors[7], undefined, 'unknown floors are ignored');
+  assert.equal(p.tower.floors[7].w, 1, 'a floor from a newer version is saved');
+  assert.equal(T.towerState(p).floors.length, 3, 'but never shown');
 });
 
 test('event merge: two devices clearing the same floor end with one crystal', () => {
@@ -271,8 +272,10 @@ test('mega apply: unlock uses one crystal, switching is free, newest switch wins
   assert.equal(M.megaOn(p, 'triblaze'), true);
   apply(p, ev('mega', { n: 'kaimo', u: 1 }));
   apply(p, ev('mega', { n: 'mythic', u: 1 }));
-  assert.equal(p.megas.kaimo, undefined);
-  assert.equal(p.megas.mythic, undefined);
+  assert.ok(p.megas.kaimo.at && p.megas.mythic.at, 'a Mega from a newer version is saved');
+  assert.equal(M.megaState(p, byId('kaimo')), 'none', 'but never shown');
+  assert.equal(M.megaForm(p, byId('kaimo')), byId('kaimo'));
+  assert.equal(M.megaCount(p), 1);
   p.items.megaCrystal = 0;
   apply(p, ev('mega', { n: 'octomech', u: 1 }, 500));
   assert.equal(M.crystals(p), 0, 'never below zero');
@@ -292,7 +295,8 @@ test('mega snapshot merge', () => {
   M.mergeMegaSnap(p, { kaiblaze: { at: 5, on: 0, ot: 6 }, mossfawn: { at: 1 } });
   assert.equal(M.megaUnlocked(p, 'kaiblaze'), true);
   assert.equal(M.megaOn(p, 'kaiblaze'), false);
-  assert.equal(p.megas.mossfawn, undefined);
+  assert.equal(p.megas.mossfawn.at, 1, 'a Mega from a newer version is saved');
+  assert.equal(M.megaCount(p), 1, 'but not counted');
   M.mergeMegaSnap(p, { kaiblaze: { at: 3, on: 1, ot: 9 } });
   assert.equal(p.megas.kaiblaze.at, 3);
   assert.equal(M.megaOn(p, 'kaiblaze'), true);

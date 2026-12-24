@@ -1,7 +1,17 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '1.2.2';
+export const VERSION = '1.2.3';
 
 export const CHANGELOG = [
+  {
+    version: '1.2.3',
+    date: '2026-12-23',
+    title: "Small fixes",
+    quiet: true,
+    items: [
+      "Family sync is sturdier. If a sync fails partway, the next one picks up where it stopped and never counts an answer twice.",
+      "Behind-the-scenes work on something new. Nothing changes in the game yet.",
+    ],
+  },
   {
     version: '1.2.2',
     date: '2026-11-28',
