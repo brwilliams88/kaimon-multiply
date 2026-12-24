@@ -30,7 +30,7 @@ test('every region, Papa\'s Gym twice and the tower are on the map, in order', (
 });
 
 test('spots fit the window, are big enough to tap and never overlap', () => {
-  const narrowest = { phone: 320, wide: 560 };
+  const narrowest = { phone: 320, wide: 600 }; // Home gives a map narrower than 600 the phone layout
   for (const L of Object.values(M.LAYOUTS)) {
     const px = narrowest[L.id] / L.view; // one unit on the narrowest screen that gets this layout
     assert.ok(L.hit[0] * px >= 44 && L.hit[1] * px >= 44, L.id);
@@ -213,7 +213,7 @@ test('the ferry is how a trainer travels, and the bridge is a place to play', ()
     assert.match(html, /data-bridge[^>]*aria-label="Missing Number Bridge\. A place to play: find the hidden number\."/);
     assert.match(M.mapHTML({ ...p, land: 'div' }, L), /data-ferry[^>]*Sail to Multara/);
     // The ferry ties up in the sea between the plates, and its button is big enough to tap.
-    const f = L.ferry, narrow = (L.id === 'phone' ? 320 : 560) / L.view;
+    const f = L.ferry, narrow = (L.id === 'phone' ? 320 : 600) / L.view;
     for (const land of ['mul', 'div']) assert.ok(f[land][0] > L.land - 30 && f[land][0] < L.land + L.gap + 30, `${L.id} ${land}`);
     assert.ok(f.hit * narrow >= 44 && f.div[0] > f.mul[0]);
   }

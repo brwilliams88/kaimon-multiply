@@ -139,15 +139,17 @@
 .wm-post small { display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 700; line-height: 1; color: var(--ink-2); }
 .wm-you { flex: none; width: 30px; height: 30px; margin: -2px -5px -2px 1px; border: 2.5px solid var(--ink); border-radius: 50%; overflow: hidden; background: #fff; }
 .wm-you svg, .wm-you img { width: 100%; height: 100%; display: block; }
+.wm-post:not(.here) .wm-you { display: none; }
 .wm-globe:active .wm-post { box-shadow: 0 1px 0 var(--ink); margin-top: 3px; }
 @container (max-width: 350px) { .wm-post { gap: 5px; padding: 4px 8px 4px 4px; } .wm-post strong { font-size: 15.5px; } .wm-post small { font-size: 11px; } .wm-you { display: none; } .wm-post .wm-crest { width: 34px; height: 34px; margin: -4px 0 -6px; } .wm-post .wm-crest b { font-size: 22px; } }
 @container (min-width: 600px) { .wm-post { gap: 10px; padding: 7px 18px 7px 7px; } .wm-post strong { font-size: 24px; } .wm-post small { font-size: 15px; } .wm-post small .wm-shield { width: 13px; height: 15px; } .wm-you { width: 38px; height: 38px; } .wm-post .wm-crest { width: 56px; height: 56px; margin: -8px 0 -12px; } .wm-post .wm-crest b { font-size: 36px; -webkit-text-stroke-width: 5.5px; } }
 .wm-stage.world .wm-globe { opacity: 1; pointer-events: auto; }
 .wm-stage.world :is(.wm-spot, .wm-pin, .wm-peeks) { opacity: 0; }
 /* In the world view the bridge and the ferry keep their names at a size that can be read. */
-.wm-stage.world .wm-bridge { min-height: calc(52px * var(--zw)); transform: translateX(-50%) scale(calc(.86 / var(--zw))); padding-bottom: calc(var(--r) * 1.9 * var(--zw) / .86 * var(--u)); }
+.wm-stage.world .wm-bridge { min-height: 52px; transform: translateX(-50%) scale(calc(.86 / var(--zw))); padding-bottom: calc(var(--r) * 1.9 * var(--zw) / .86 * var(--u)); }
 .wm-stage.world .wm-bridge .wm-sign { display: none; }
-.wm-stage.world .wm-ferry { scale: calc(.86 / var(--zw)); transform-origin: 50% 0; padding-top: calc(var(--fh) * 1.45 * var(--zw) / .86 * var(--u)); min-height: calc(52px * var(--zw)); }
+.wm-stage.world .wm-ferry { scale: calc(1 / var(--zw)); transform-origin: 50% 0; padding-top: calc(var(--fh) * 1.45 * var(--zw) * var(--u)); }
+.wm-stage.world .wm-sail { scale: .86; transform-origin: 50% 0; }
 .wm-stage.world .wm-sail b { display: none; }
 .wm-stage.world .wm-ferry-art > * { scale: 1.45; }
 .wm-dress { opacity: .96; }

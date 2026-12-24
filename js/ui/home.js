@@ -270,7 +270,9 @@ export function renderHome(root, go, params = {}) {
   });
 
   // ---------- the world map ----------
-  const box = root.querySelector('.wm-box'), wide = matchMedia('(min-width: 600px)');
+  // The map picks its layout from its own width, not the screen's: on a tablet lying on
+  // its side Home has two columns, and the map's column is as narrow as a phone.
+  const box = root.querySelector('.wm-box'), layoutFor = () => (box.clientWidth >= 600 ? LAYOUTS.wide : LAYOUTS.phone);
   let map = null, L = null;
   // The buttons over the map say where the camera is: on a land, or on the whole world.
   const markTabs = (mode, id) => {
@@ -279,7 +281,7 @@ export function renderHome(root, go, params = {}) {
   };
   const drawMap = () => {
     map?.destroy();
-    L = wide.matches ? LAYOUTS.wide : LAYOUTS.phone;
+    L = layoutFor();
     box.innerHTML = mapHTML(p, L, { face: avatarSVG(trainerLook(p)), glow: !!params.glow });
     // The first time this device shows the painted map, it opens on the whole world for a moment.
     const intro = !params.guide && !map && firstLook();
@@ -295,9 +297,11 @@ export function renderHome(root, go, params = {}) {
     say(landById(id).name);
   };
   drawMap();
-  // Turning the device can change the layout.
-  const turned = () => { if (root.isConnected) drawMap(); else wide.removeEventListener('change', turned); };
-  wide.addEventListener('change', turned);
+  // Turning the device or resizing the window can change the layout.
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => { if (!root.isConnected) ro.disconnect(); else if (layoutFor() !== L) drawMap(); });
+    ro.observe(box);
+  }
   on(root, 'click', '[data-land]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.land); });
   on(root, 'click', '[data-zoom]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.zoom); });
   // The world button zooms out. Pressed again, it goes back to the trainer's land.

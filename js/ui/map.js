@@ -336,11 +336,14 @@ function spotHTML(p, q, here, glow) {
 const crest = (l) => `<span class="wm-crest wm-crest-${l.id}">${art('crest-' + l.id, 'wm-crest-pic')}<b>${signHTML(l.sym)}</b></span>`;
 const SHIELD = '<svg class="wm-shield" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 1.2 14.5 3.4V8.6C14.5 12.6 11.8 15.5 8 16.8 4.2 15.5 1.5 12.6 1.5 8.6V3.4Z" fill="#FFD23F" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 
-// A land's sign in the world view. The whole land is the button.
+const globeLabel = (says, here) => `${says}${here ? ' You are here.' : ''} Zoom in.`;
+// A land's sign in the world view. The whole land is the button. The trainer's face is on
+// the land they are in (bindMap moves it when they travel).
 function globeHTML(p, L, id, face) {
   const l = LANDS.find((x) => x.id === id), c = landCount(p, id), here = currentLand(p) === id;
-  return `<button class="wm-globe" data-zoom="${id}" inert style="${box(landX(L, id), L.top[id], L.land, L.landH)}" aria-label="${l.name}. ${c.won} of ${c.total} badges.${here ? ' You are here.' : ''} Zoom in.">
-    <span class="wm-post${here ? ' here' : ''}">${crest(l)}<span class="wm-post-text"><strong>${l.name}</strong><small>${SHIELD}${c.won} of ${c.total} badges</small></span>${here && face ? `<span class="wm-you" aria-hidden="true">${face}</span>` : ''}</span></button>`;
+  const says = `${l.name}. ${c.won} of ${c.total} badges.`;
+  return `<button class="wm-globe" data-zoom="${id}" data-says="${says}" inert style="${box(landX(L, id), L.top[id], L.land, L.landH)}" aria-label="${globeLabel(says, here)}">
+    <span class="wm-post${here ? ' here' : ''}">${crest(l)}<span class="wm-post-text"><strong>${l.name}</strong><small>${SHIELD}${c.won} of ${c.total} badges</small></span>${face ? `<span class="wm-you" aria-hidden="true">${face}</span>` : ''}</span></button>`;
 }
 
 // The camera as CSS, one transform for each layer. The sea moves a little less than the
@@ -459,7 +462,12 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
     stage.classList.toggle('world', m === 'world');
     stage.dataset.at = id;
     stage.querySelectorAll('[data-land-spots]').forEach((n) => { n.inert = m === 'world' || n.dataset.landSpots !== id; });
-    stage.querySelectorAll('[data-zoom]').forEach((n) => { n.inert = m !== 'world'; });
+    stage.querySelectorAll('[data-zoom]').forEach((n) => {
+      n.inert = m !== 'world';
+      const here = n.dataset.zoom === id;
+      n.firstElementChild.classList.toggle('here', here);
+      n.setAttribute('aria-label', globeLabel(n.dataset.says, here));
+    });
     const moving = !(cut || same || reducedMotion());
     stage.classList.toggle('glide', moving);
     stage.classList.toggle('sail', moving && id !== was); // a crossing takes a moment longer: the ferry sails it
