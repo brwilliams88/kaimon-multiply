@@ -15,9 +15,12 @@ import { sfx } from '../core/sound.js';
 import { sheet, esc, toast } from './dom.js';
 import { hintHTML } from './trickArt.js';
 import { cardFor } from '../core/facts.js';
+import { spinHTML, bindSpin } from './spin.js';
 
 // Item art. The Mega Crystal is the crystal art with a gold tint.
 const MEGA = new Set(['megaCrystal', 'mega']);
+// Items that turn in 3D, and the name of their spin.
+export const SPIN_ITEMS = { evolve: 'crystal-evolve', megaCrystal: 'crystal-mega' };
 // Teacher K's hint (saved key 'scroll'): her own face art with a speech bubble
 // and a light bulb, so it reads as "an idea from Teacher K". Drawn here in the
 // sticker style (navy ink, one hard shadow tone, a glossy highlight) around the
@@ -77,14 +80,16 @@ export function openItem(p, key, { go, back, onUse } = {}) {
   if (BALLS[key]) return null; // balls are explained in the Bag itself
   const info = itemInfo(key);
   const u = itemUse(p, key);
+  const spins = SPIN_ITEMS[key];
   const sh = sheet(`<div class="item-sheet item-${key}">
-    <div class="is-art" aria-hidden="true"><span class="is-glow"></span>${itemIcon(key, 'is-img')}</div>
+    <div class="is-art"${spins ? '' : ' aria-hidden="true"'}><span class="is-glow"></span>${spins ? spinHTML(spins, { label: info.name, cls: 'is-img' }) : itemIcon(key, 'is-img')}</div>
     <h2>${esc(info.name)}</h2>
     <p class="is-count">You have <strong>${itemCount(p, key)}</strong></p>
     <p class="is-line">${esc(info.does)}</p>
     ${u.can ? '' : `<p class="is-note">${esc(u.note)}</p>`}
     <div class="sheet-actions">${u.can ? `<button class="btn-chunky btn-primary" data-use>${esc(u.label)}</button><button class="btn-chunky" data-close>Not now</button>` : '<button class="btn-chunky btn-primary" data-close>Okay</button>'}</div>
-  </div>`, { back, backLabel: 'Back' });
+  </div>`, { back, backLabel: 'Back', onClose: () => spin.destroy() });
+  const spin = bindSpin(sh.el.querySelector('.sp3'), { hello: true });
   sh.el.querySelector('[data-use]')?.addEventListener('click', () => {
     if (key === 'lantern' && lightLantern(p)) {
       save(); syncNow(); sfx.levelUp();

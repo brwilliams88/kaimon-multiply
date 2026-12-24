@@ -14,7 +14,8 @@ import { badgeImg, itemImg, ballImg, uiImg, ITEMS } from '../core/assets.js';
 import { JACKETS } from './avatars.js';
 import { lookOf } from './wardrobe.js';
 import { patchSVG } from './patchArt.js';
-import { openItem, hintArt } from './items.js';
+import { openItem, hintArt, SPIN_ITEMS } from './items.js';
+import { spinHTML, bindSpin } from './spin.js';
 import { esc, on, sheet } from './dom.js';
 import { sfx } from '../core/sound.js';
 
@@ -40,7 +41,7 @@ export const jacketColor = (p) => {
 function badgeBtn(b, i) {
   const label = b.won ? `${b.badge}, ${b.tag}, earned` : `${b.tag} badge, not yet`;
   return `<button class="trc-badge${b.won ? ' won' : ''}" data-badge="${b.table}" style="--rc:${b.color}" aria-label="${esc(label)}">
-    <span class="trc-bimg">${badgeImg(b.table, 'trc-bi')}</span><span class="trc-tag" aria-hidden="true">${withSigns(b.tag)}</span></button>`;
+    <span class="trc-bimg">${b.won ? spinHTML(`badge-${b.table}`, { cls: 'trc-bi' }) : badgeImg(b.table, 'trc-bi')}</span><span class="trc-tag" aria-hidden="true">${withSigns(b.tag)}</span></button>`;
 }
 function papaBtn(p) {
   const won = papaWon(p);
@@ -114,13 +115,14 @@ function badgeSheet(p, key) {
   }
   const b = landBadges(p, regionByKey(key).land).find((x) => String(x.table) === String(key));
   const ready = !!tableTier(p, b.table);
-  sheet(`<div class="badge-detail${b.won ? ' won' : ''}" style="--rc:${b.color}"><span class="bd-art">${badgeImg(b.table)}</span>
+  const sh = sheet(`<div class="badge-detail${b.won ? ' won' : ''}" style="--rc:${b.color}"><span class="bd-art">${b.won ? spinHTML(`badge-${b.table}`, { label: b.badge }) : badgeImg(b.table)}</span>
     <h2>${esc(b.badge)}</h2>
     <p class="bd-where">${esc(b.leader)} · ${esc(b.region)} · ${withSigns(b.tag)}</p>
     ${b.won
       ? `<p>You won it from ${esc(b.leader)}${p.battles.champs[b.table] > 1 ? ` (${p.battles.champs[b.table]} wins)` : ''}. It sewed this patch on your License:</p><span class="bd-patch">${patchSVG(b.type, '', b.land)}<b>${esc(patchName(b))}</b></span>`
       : `<p>${ready ? `You have a Bronze medal on the ${withSigns(b.tag)}, so you can battle ${esc(b.leader)} now! Win to get this badge and its patch.` : `Get a Bronze medal on the ${withSigns(b.tag)}, then beat ${esc(b.leader)} to win this badge.`}</p>`}
-    <button class="btn-chunky btn-primary" data-close>Got it</button></div>`, { x: true });
+    <button class="btn-chunky btn-primary" data-close>Got it</button></div>`, { x: true, onClose: () => spin.destroy() });
+  const spin = bindSpin(sh.el.querySelector('.sp3'), { hello: true });
 }
 function medalLine(t, tier) { // t: '7s' or '÷7s'
   if (!tier) return `Get every ${t} card right on ${RULES.bronzeDays} different days to win a Bronze medal.`;
@@ -152,10 +154,17 @@ function bagArt(r, cls = 'bag-art') {
   if (r.art && HAS_ITEM_ART.has(r.art)) return itemImg(r.art, cls);
   return itemImg('bag', `${cls} bag-generic`);
 }
+// Balls and crystals in the Bag turn in 3D. A ball is its own button. A crystal's row
+// already opens its sheet on a tap, so there it only turns when it is dragged. An empty
+// spot is just the dim picture.
+function bagPic(r) {
+  const name = r.kind === 'ball' ? r.key : SPIN_ITEMS[r.key];
+  return name ? spinHTML(name, { cls: 'bag-art', label: r.kind === 'ball' && r.count ? r.name : '' }) : bagArt(r);
+}
 function bagRowHTML(r) {
   const n = r.count === Infinity ? '∞' : '×' + r.count;
   return `<div class="bag-item${r.count ? '' : ' none'}" data-bag="${esc(r.key)}">
-    <span class="bag-pic">${bagArt(r)}</span>
+    <span class="bag-pic">${bagPic(r)}</span>
     <div class="bag-txt"><strong>${esc(r.name)}</strong><p>${esc(r.does)}</p><p class="bag-earn"><span>Get more</span> ${esc(r.earn)}</p></div>
     <span class="bag-n" aria-label="${r.count === Infinity ? 'Never runs out' : `You have ${r.count}`}">${n}</span>
   </div>`;
@@ -175,7 +184,11 @@ function bagHTML(p) {
 }
 const BALL_KEYS = new Set(['capture', 'super', 'mega', 'legend']);
 function bagSheet(p, { go, draw }) {
-  const sh = sheet(`<h2>Item Bag</h2>${bagHTML(p)}`, { x: true, cls: 'trc-bag-sheet' });
+  const sh = sheet(`<h2>Item Bag</h2>${bagHTML(p)}`, { x: true, cls: 'trc-bag-sheet', onClose: () => spins.forEach((x) => x.destroy()) });
+  // Only the first ball says hello, so a kid finds out that they turn.
+  const spins = [...sh.el.querySelectorAll('.bag-item:not(.none) .sp3')].map((n, i) => (n.matches('button')
+    ? bindSpin(n, { hello: i === 0 && 'bag' })
+    : bindSpin(n, { surface: n.closest('.bag-pic'), tap: false })));
   sh.el.addEventListener('click', (e) => {
     const key = e.target.closest('[data-bag]')?.dataset.bag;
     if (!key || BALL_KEYS.has(key)) return; // balls are explained right in the Bag
@@ -185,7 +198,21 @@ function bagSheet(p, { go, draw }) {
   });
 }
 
+// Won badges lean with a sideways drag or the arrow keys. A tap still opens the badge's sheet.
+const live = new WeakSet();
+function wireSpins(root) {
+  root.querySelectorAll('.trc-badge.won .sp3').forEach((n, i) => {
+    if (live.has(n)) return;
+    live.add(n);
+    bindSpin(n, { surface: n.closest('button'), tap: false, hello: i === 0 && 'case' });
+  });
+}
+
 export function wireTrophyCase(root, p, { go, draw }) {
+  // The trainer page draws itself again after a change, so wire the new badges each time.
+  wireSpins(root);
+  const again = new MutationObserver(() => { if (root.querySelector('.trc')) wireSpins(root); else again.disconnect(); });
+  again.observe(root, { childList: true });
   on(root, 'click', '.trc [data-badge]', (e, el) => { sfx.tap(); badgeSheet(p, el.dataset.badge); });
   on(root, 'click', '.trc [data-medal]', (e, el) => { sfx.tap(); medalSheet(p, el.dataset.medal); });
   on(root, 'click', '.trc [data-towercup]', (e, el) => { sfx.tap(); towerSheet(p, +el.dataset.towercup, go); });
