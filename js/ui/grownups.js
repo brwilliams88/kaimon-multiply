@@ -1,4 +1,5 @@
 import { coopOpen, livePals, savePal, clearRunsWith } from '../core/coop.js'; // Times Two friends
+import { duoOn, setDuoOn } from '../core/duo.js';
 import { touch, setSetting, setLand, switchProfile, hideProfile, hiddenProfiles } from '../core/store.js';
 import { renameSheet } from './renameSheet.js';
 import { IS_PREVIEW } from '../core/env.js';
@@ -434,6 +435,7 @@ function drawMain(root, go) {
           <label class="row"><span>Sound<small class="row-note">Also in the kids' Menu and on the speaker button in the game. Plays even when the phone is on silent.</small></span><input type="checkbox" class="switch" data-set="sound" ${s.sound ? 'checked' : ''}></label>
           <div class="row"><span class="note" data-soundmsg>No sound on an iPhone? Turn the volume up with the side buttons, then tap Test sound.</span><button class="btn-chunky btn-sm" data-soundtest>Test sound</button></div>
           <label class="row"><span>Music<small class="row-note">Plays on Home and in battles, never during practice cards. Sound effects stay on. Turning Sound off silences both.</small></span><input type="checkbox" class="switch" data-set="music" ${s.music !== false ? 'checked' : ''}></label>
+          <label class="row"><span>Two-device play<small class="row-note">In Times Two, a friend on their own device can join with a code your child sends them. They see each other's trainer name, look and answers in the game. There is no chat and no way to meet strangers. Off hides it on this device.</small></span><input type="checkbox" class="switch" data-duo-switch ${duoOn() ? 'checked' : ''} aria-label="Two-device play"></label>
           <label class="row"><span>Voice answers <span class="beta-tag">Beta</span><small class="row-note">Kids turn on Mic mode with the mic button and say the answer. The phone asks to use the microphone the first time each day. On iPhone, the mic has its own volume: if sounds seem quiet after using it, press volume up while a sound plays.</small></span><input type="checkbox" class="switch" data-set="voice" ${s.voice ? 'checked' : ''}></label>
           ${calmModeRow(s) /* [systems] Calm mode: hides the Lightning Round timer */}
           <p class="note">${voiceSupported() ? 'Voice works on this device. Kids tap the mic button to turn Mic mode on, then say each answer.' : 'Voice isn’t available here. On iPad and iPhone it may work in Safari but not from the home screen icon; the number pad always works.'}</p>
@@ -613,6 +615,7 @@ function drawMain(root, go) {
   on(root, 'click', '[data-feedback]', () => openFeedback({ place: 'grownups' }));
   on(root, 'click', '[data-sendkaimon]', () => openSendKaimon());
   on(root, 'click', '[data-rate]', () => openRate({ place: 'grownups' }));
+  root.querySelector('[data-duo-switch]')?.addEventListener('change', (e) => { setDuoOn(e.target.checked); toast(e.target.checked ? 'Two-device play is on' : 'Two-device play is off on this device'); });
   root.querySelector('[data-analytics]')?.addEventListener('change', (e) => {
     setAnalytics(e.target.checked);
     if (e.target.checked) startAnalytics();

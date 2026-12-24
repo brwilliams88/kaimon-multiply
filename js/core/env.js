@@ -6,6 +6,9 @@
 //   emails           no reports, invites or feedback (mailer.js, ui/feedback.js)
 //   news list        never changed                  (sync.js)
 //   family sync      may read, never writes         (sync.js api, syncNow, joinFamily)
+// One exception, for trying two-device play (duo.js, link.js): a test copy may open rooms
+// whose names start with "test:", so it never meets a real game. Messages there pass
+// through and are not stored.
 // A grown-up can copy the family's progress into the test copy once (copyFamilyHere
 // in sync.js). From then on the copy is its own: nothing goes back.
 export const LIVE_HOST = 'brwilliams88.github.io';

@@ -3,7 +3,10 @@
 //
 // Who plays: the trainer signed in on this device (the host, left side) and a
 // partner (right side): another trainer on this device ('pro', their answers count
-// for their own trainer) or a friend ('pal', a light record kept with the host).
+// for their own trainer), a friend ('pal', a light record kept with the host) or a
+// friend on their own device ('far', js/core/duo.js: nothing about them is kept here).
+//
+// The rules of the two games as they run are in catchGame.js and rushGame.js.
 //
 // Everything here is an event on the host (and on a partner trainer where it is
 // theirs), so it syncs with the family like the rest of the game. Without family
@@ -185,6 +188,10 @@ export function partnersFor(host) {
 export function playerFor(host, who, side) {
   if (who.k === 'host') return { k: 'host', id: host.id, n: host.name, look: host.look || null, prof: host, side };
   if (who.k === 'pro') { const q = profileById(who.id); return q ? { k: 'pro', id: q.id, n: q.name, look: q.look || null, prof: q, side } : null; }
+  // far: a friend on their own device (two-device play). Only a name and a look are here:
+  // their answers, levels and catches live on their device. The empty record is for picking
+  // a card when their device has not said which one it wants.
+  if (who.k === 'far') return { k: 'far', id: who.id, n: who.n, look: who.look || null, prof: palProfile(host, { id: who.id, n: who.n, facts: {}, dex: {} }), side };
   const x = pals(host)[who.id];
   return x ? { k: 'pal', id: x.id, n: x.n, look: x.look, prof: palProfile(host, x), pal: x, side } : null;
 }
@@ -223,7 +230,7 @@ export function palTables(pal, extra = 0, land = 'mul') {
   return out;
 }
 // Both games play in the host's land.
-export const poolFor = (pl, extra = 0, land = 'mul') => factsForTables(pl.k === 'pal' ? palTables(pl.pal, extra, land) : tablesFor(pl.prof, land));
+export const poolFor = (pl, extra = 0, land = 'mul') => factsForTables(pl.k === 'pal' ? palTables(pl.pal, extra, land) : pl.k === 'far' ? palTables({ facts: {} }, 0, land) : tablesFor(pl.prof, land));
 
 // A stretch card: a fact just past what this player knows (new to them, or not
 // solid yet). Each player's own stretch cards bring the rarer Kaimon, so a newer

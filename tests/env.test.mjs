@@ -106,7 +106,12 @@ test('every file that talks to a server is on this list, and the feedback sheet 
   const read = (f) => readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
   const files = ['core', 'ui', 'data'].flatMap((d) => readdirSync(new URL(`../js/${d}/`, import.meta.url)).filter((f) => f !== 'changelog.js').map((f) => `${d}/${f}`));
   // update.js only asks this site for version.json. The others are covered above or below.
-  assert.deepEqual(files.filter((f) => /\bfetch\(|sendBeacon|XMLHttpRequest|WebSocket/.test(read(f))).sort(), ['core/analytics.js', 'core/logCheck.js', 'core/mailer.js', 'core/sync.js', 'core/update.js', 'ui/feedback.js']);
+  assert.deepEqual(files.filter((f) => /\bfetch\(|sendBeacon|XMLHttpRequest|WebSocket/.test(read(f))).sort(), ['core/analytics.js', 'core/link.js', 'core/logCheck.js', 'core/mailer.js', 'core/sync.js', 'core/update.js', 'ui/feedback.js']);
+  // link.js is two-device play: on a test copy it only ever opens rooms that start with
+  // test: (duo.js roomFor, tests/duo.test.mjs), and nothing sent there is stored.
+  assert.match(read('core/duo.js'), /roomFor = \(code, preview = IS_PREVIEW\) => \(preview \? 'test:tt:' : 'tt:'\) \+ code/);
+  assert.match(read('core/duo.js'), /room: roomFor\(c\), me/);
+  assert.equal(files.filter((f) => /openLink\(/.test(read(f))).join(), 'core/link.js');
   // logCheck.js only reads the family log, for the new icon help.
   assert.doesNotMatch(read('core/logCheck.js'), /method|body:|rpc/i);
   const fb = read('ui/feedback.js');
