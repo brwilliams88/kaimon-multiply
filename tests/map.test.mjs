@@ -190,6 +190,25 @@ test('the map draws every spot as a labelled button, with no broken numbers or l
   assert.doesNotMatch(M.tabsHTML(p), /data-world/); // the welcome deck's picture of the map has no zoom button
 });
 
+test('the ferry is how a trainer travels, and the bridge is a place to play', () => {
+  assert.deepEqual(M.ferryWords('mul'), { to: 'div', name: 'S.S. Equals', go: 'Sail to Dividia', label: 'S.S. Equals, the ferry. Sail to Dividia.' });
+  assert.equal(M.ferryWords('div').to, 'mul');
+  assert.equal(M.ferryWords('div').go, 'Sail to Multara');
+  assert.match(M.BRIDGE.label, /^Missing Number Bridge\. A place to play/);
+  assert.match(M.BRIDGE.ferry, /S\.S\. Equals/);
+  const p = fresh();
+  for (const L of Object.values(M.LAYOUTS)) {
+    const html = M.mapHTML(p, L);
+    assert.match(html, /data-ferry[^>]*aria-label="S\.S\. Equals, the ferry\. Sail to Dividia\."/);
+    assert.match(html, /data-bridge[^>]*aria-label="Missing Number Bridge\. A place to play: find the hidden number\."/);
+    assert.match(M.mapHTML({ ...p, land: 'div' }, L), /data-ferry[^>]*Sail to Multara/);
+    // The ferry ties up in the sea between the plates, and its button is big enough to tap.
+    const f = L.ferry, narrow = (L.id === 'phone' ? 320 : 560) / L.view;
+    for (const land of ['mul', 'div']) assert.ok(f[land][0] > L.land - 30 && f[land][0] < L.land + L.gap + 30, `${L.id} ${land}`);
+    assert.ok(f.hit * narrow >= 44 && f.div[0] > f.mul[0]);
+  }
+});
+
 test('names break into two even lines', () => {
   const html = M.mapHTML(fresh(), M.LAYOUTS.phone);
   for (const t of ['Mossy<br>Meadow', 'Hundred<br>Tower', 'Papa&#39;s<br>Gym 2', '>Frostpeak<']) assert.ok(html.includes(t) || html.includes(t.replace('&#39;', "'")), t);

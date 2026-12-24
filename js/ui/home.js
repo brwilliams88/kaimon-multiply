@@ -28,7 +28,7 @@ import { shareGame, shareIcon } from './share.js';
 import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
-import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, bridgeTable } from './map.js'; // the world map
+import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords } from './map.js'; // the world map
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
 import { questsCard, bindQuests, boltLockedNote } from './quests.js'; // [systems] daily quests, Lightning Round
 import { boltUnlocked, boltBest, calmMode } from '../core/lightning.js'; // [systems] Lightning Round in the Menu
@@ -313,12 +313,17 @@ export function renderHome(root, go, params = {}) {
       tower: () => { sfx.tap(); keepPlace(); go('tower'); }, // Hundred Tower hook
     });
   });
-  // The Missing Number Bridge. A trainer's very first game is always the guided one.
+  // The S.S. Equals is how a trainer travels: one tap and it sails to the other land.
+  on(root, 'click', '[data-ferry]', () => { unlock(); sfx.throw?.(); pickLand(ferryWords(currentLand(p)).to); });
+  // The Missing Number Bridge is a place to play. A trainer's very first game is always the guided one.
   on(root, 'click', '[data-bridge]', () => {
     unlock(); sfx.tap();
-    if (timesUp()) return;
-    if (wantsFirstGame(p)) go('play', { table: bridgeTable(p) });
-    else go('play', { ask: MISS }); // a mix of the trainer's multiply facts with a number hidden
+    openBridge(() => {
+      sfx.tap();
+      if (timesUp()) return;
+      if (wantsFirstGame(p)) go('play', { table: bridgeTable(p) });
+      else go('play', { ask: MISS }); // a mix of the trainer's multiply facts with a number hidden
+    });
   });
   on(root, 'click', '[data-menu]', () => { unlock(); sfx.tap(); homeMenu(p, go); });
   on(root, 'click', '[data-balls]', () => { unlock(); sfx.tap(); ballsHelp(p); });

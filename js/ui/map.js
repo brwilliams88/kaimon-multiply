@@ -39,36 +39,37 @@ const INK = '#14213D';
 // land, and the keyboard order.
 const at = (list) => Object.fromEntries(list);
 const PHONE = {
-  id: 'phone', view: 390, H: 482, land: 321, landH: 481.5, gap: 50, k: 321 / 1024, r: 15, hit: [92, 58], bar: 60,
+  id: 'phone', view: 390, H: 482, land: 321, landH: 481.5, gap: 70, k: 321 / 1024, r: 15, hit: [88, 58], bar: 60,
   top: { mul: 34, div: 26 },
   mul: at([['m1', [185, 1262]], ['m2', [480, 1292]], ['m3', [800, 1290]], ['m4', [815, 958]], ['m5', [500, 968]], ['m6', [200, 958]], ['m7', [190, 660]], ['m8', [505, 672]], ['m9', [800, 682]], ['m10', [815, 398]], ['papa', [510, 412]], ['tower', [200, 418]]]),
-  div: at([['d1', [215, 1296]], ['d2', [510, 1322]], ['d3', [845, 1302]], ['d4', [845, 982]], ['d5', [510, 992]], ['d6', [170, 982]], ['d7', [170, 678]], ['d8', [510, 692]], ['d9', [845, 688]], ['d10', [722, 392]], ['papa2', [300, 398]]]),
-  ends: { mul: [958, 1046], div: [44, 1112] }, // where the bridge lands on each plate
+  div: at([['d1', [195, 1290]], ['d2', [510, 1368]], ['d3', [850, 1358]], ['d4', [850, 1030]], ['d5', [520, 1030]], ['d6', [190, 890]], ['d7', [412, 700]], ['d8', [855, 752]], ['d9', [875, 440]], ['d10', [556, 440]], ['papa2', [190, 488]]]),
+  ends: { mul: [958, 1046], div: [40, 1070] }, // where the bridge lands on each plate
   // What moves, by land: [kind, x, y, size in units, delay in seconds].
   amb: {
     mul: [['spark', 800, 192, 10, 0], ['spark', 708, 262, 7, 1.4], ['spark', 884, 300, 8, 2.3], ['comet', 700, 150, 15, 0], ['bolt', 496, 842, 12, 0], ['gear', 622, 508, 13, 0], ['puff', 492, 492, 11, 0], ['puff', 492, 492, 11, 2.4], ['glow', 827, 575, 30, 0], ['flag', 517, 196, 12, 0], ['spark', 203, 146, 8, 0.8]],
-    div: [['puff', 512, 792, 13, 0], ['puff', 512, 792, 13, 2.6], ['fall', 160, 560, 9, 0], ['fall', 196, 566, 9, 0.5], ['fall', 228, 560, 9, 1], ['mist', 195, 632, 26, 0], ['drone', 300, 190, 13, 0], ['drone', 300, 190, 10, -5.5], ['bee', 170, 826, 4.6, 0], ['bee', 170, 826, 4.6, -2.2], ['cloudlet', 850, 545, 24, 0], ['hand', 722, 222, 9, 0], ['lamp', 603, 1120, 16, 0], ['glow', 258, 1170, 30, 0], ['spark', 262, 1150, 8, 1], ['boat', 660, 1408, 15, 0]],
+    div: [['puff', 520, 776, 13, 0], ['puff', 520, 776, 13, 2.6], ['fall', 462, 572, 9, 0], ['fall', 488, 578, 9, 0.5], ['fall', 512, 572, 9, 1], ['mist', 488, 642, 26, 0], ['drone', 195, 262, 13, 0], ['drone', 195, 262, 10, -5.5], ['bee', 190, 700, 4.6, 0], ['bee', 190, 700, 4.6, -2.2], ['cloudlet', 878, 250, 24, 0], ['hand', 583, 232, 8, 0], ['lamp', 600, 1128, 16, 0], ['glow', 248, 1118, 30, 0], ['spark', 252, 1100, 8, 1], ['boat', 500, 1452, 15, 0]],
   },
-  // The sea's own pieces, in world units: the ferry's two stops, where Bridgeon comes up, glints.
-  ferry: [[300, 468], [404, 472], 40], bridgeon: [346, 304, 40], signDx: -6,
-  glints: [[340, 250], [352, 420], [150, 62], [20, 468], [478, 172], [586, 262], [478, 366], [592, 366], [650, 468]],
-  dress: [['compass', 20, 548, 86], ['islet-1', 470, 560, 62], ['islet-2', 330, -82, 50]],
-  clouds: [['cloud-3', 348, 150, 34], ['cloud-4', 664, 478, 52], ['cloud-3', 8, 474, 30]],
+  // The sea's own pieces, in world units. ferry: where the S.S. Equals ties up at each land
+  // and how wide it is. bridgeon: where Bridgeon's back comes up, under the bridge.
+  ferry: { mul: [330, 424], div: [378, 424], w: 38, hit: 56 }, bridgeon: [352, 398, 34],
+  glints: [[344, 250], [150, 62], [20, 468], [410, 227], [494, 176], [498, 343], [607, 377], [438, 477], [667, 481]],
+  dress: [['compass', 20, 548, 86], ['islet-1', 490, 560, 62], ['islet-2', 340, -82, 50]],
+  clouds: [['cloud-3', 358, 150, 34], ['cloud-4', 684, 478, 52], ['cloud-3', 8, 474, 30]],
 };
 const WIDE = {
-  id: 'wide', view: 760, H: 510, land: 640, landH: 426.7, gap: 70, k: 640 / 1536, r: 19, hit: [128, 72], bar: 60,
+  id: 'wide', view: 760, H: 510, land: 640, landH: 426.7, gap: 90, k: 640 / 1536, r: 19, hit: [124, 72], bar: 60,
   top: { mul: 80, div: 52 },
   mul: at([['m1', [225, 846]], ['m2', [590, 884]], ['m3', [930, 886]], ['m4', [1290, 888]], ['m5', [1280, 586]], ['m6', [930, 572]], ['m7', [590, 598]], ['m8', [235, 556]], ['m9', [240, 302]], ['m10', [600, 322]], ['papa', [935, 322]], ['tower', [1310, 336]]]),
-  div: at([['d1', [235, 896]], ['d2', [595, 906]], ['d3', [950, 902]], ['d4', [1320, 912]], ['d5', [1325, 586]], ['d6', [955, 582]], ['d7', [600, 592]], ['d8', [230, 592]], ['d9', [285, 292]], ['d10', [762, 292]], ['papa2', [1225, 292]]]),
-  ends: { mul: [1462, 655], div: [62, 765] },
+  div: at([['d1', [240, 934]], ['d2', [590, 958]], ['d3', [945, 950]], ['d4', [1310, 958]], ['d5', [1310, 644]], ['d6', [955, 632]], ['d7', [615, 642]], ['d8', [265, 588]], ['d9', [345, 284]], ['d10', [765, 330]], ['papa2', [1210, 332]]]),
+  ends: { mul: [1462, 655], div: [60, 755] },
   amb: {
     mul: [['spark', 603, 150, 12, 0], ['spark', 520, 232, 8, 1.4], ['spark', 690, 250, 9, 2.3], ['comet', 500, 110, 18, 0], ['bolt', 1266, 444, 13, 0], ['gear', 322, 404, 15, 0], ['puff', 242, 380, 13, 0], ['puff', 242, 380, 13, 2.4], ['glow', 268, 198, 36, 0], ['flag', 958, 104, 14, 0], ['spark', 1316, 40, 9, 0.8]],
-    div: [['puff', 1338, 380, 16, 0], ['puff', 1338, 380, 16, 2.6], ['fall', 578, 458, 11, 0], ['fall', 608, 464, 11, 0.5], ['fall', 636, 458, 11, 1], ['mist', 606, 532, 32, 0], ['drone', 1240, 118, 13, 0], ['drone', 1240, 118, 11, -5.5], ['bee', 1000, 440, 5.4, 0], ['bee', 1000, 440, 5.4, -2.2], ['cloudlet', 300, 120, 30, 0], ['hand', 777, 148, 10, 0], ['lamp', 507, 696, 18, 0], ['glow', 285, 790, 36, 0], ['spark', 288, 768, 9, 1], ['boat', 770, 968, 17, 0]],
+    div: [['puff', 1318, 376, 16, 0], ['puff', 1318, 376, 16, 2.6], ['fall', 598, 456, 11, 0], ['fall', 622, 462, 11, 0.5], ['fall', 646, 456, 11, 1], ['mist', 622, 542, 32, 0], ['drone', 1225, 96, 14, 0], ['drone', 1225, 96, 11, -5.5], ['bee', 1000, 452, 5.4, 0], ['bee', 1000, 452, 5.4, -2.2], ['cloudlet', 350, 108, 30, 0], ['hand', 780, 133, 10, 0], ['lamp', 522, 712, 18, 0], ['glow', 277, 772, 36, 0], ['spark', 280, 752, 9, 1], ['boat', 770, 978, 17, 0]],
   },
-  ferry: [[628, 462], [748, 470], 46], bridgeon: [676, 292, 50],
-  glints: [[672, 150], [690, 480], [10, 70], [630, 70], [912, 198], [1062, 204], [880, 330], [1040, 462], [1236, 330]],
-  dress: [['compass', 70, 640, 96], ['islet-1', 1180, 612, 84], ['islet-2', 700, -120, 70]],
-  clouds: [['cloud-3', 676, 140, 44], ['cloud-4', 1300, 498, 70], ['cloud-3', 16, 500, 40]],
+  ferry: { mul: [654, 436], div: [716, 442], w: 46, hit: 70 }, bridgeon: [682, 398, 44],
+  glints: [[684, 150], [700, 490], [10, 70], [630, 70], [938, 164], [1051, 190], [909, 302], [1197, 319], [1047, 462]],
+  dress: [['compass', 70, 640, 96], ['islet-1', 1200, 612, 84], ['islet-2', 710, -120, 70]],
+  clouds: [['cloud-3', 686, 140, 44], ['cloud-4', 1330, 498, 70], ['cloud-3', 16, 500, 40]],
 };
 export const LAYOUTS = { phone: PHONE, wide: WIDE };
 export const landX = (L, land) => (land === 'div' ? L.land + L.gap : 0); // where a land's plate starts on the strip
@@ -174,6 +175,19 @@ export function placeState(p, key) {
     line: !st.open ? 'To open it, beat Boss Papa and catch the Kaimon that comes after.' : `${st.caught} of ${st.floors.length} legendaries caught.` };
 }
 
+// The two things in the sea between the lands. The S.S. Equals is how a trainer travels:
+// one tap and it sails to the other land. The Missing Number Bridge is a place to play.
+export function ferryWords(land) {
+  const to = LANDS.find((l) => l.id !== land) || LANDS[1];
+  return { to: to.id, name: 'S.S. Equals', go: `Sail to ${to.name}`, label: `S.S. Equals, the ferry. Sail to ${to.name}.` };
+}
+export const BRIDGE = {
+  name: 'Missing Number Bridge', what: 'Find the hidden number.',
+  line: 'A place to play, not a way across. One number hides in each of your times facts.',
+  ferry: 'To cross the sea, sail on the S.S. Equals.', btn: 'Play',
+  label: 'Missing Number Bridge. A place to play: find the hidden number.',
+};
+
 // What a screen reader says for a spot.
 export function spotLabel(p, key, here = false) {
   const r = regionByKey(key), tail = here ? ' Next up is here.' : '';
@@ -246,14 +260,22 @@ const ambient = (L, land) => `<div class="wm-amb" data-amb="${land}">${L.amb[lan
 // The sea between and around the lands: glints, low clouds, the S.S. Equals going back and
 // forth, Bridgeon's back coming up beside the bridge, and a few far things for the world view.
 function seaLife(L) {
-  const [a, b, fs] = L.ferry, [bx, by, bs] = L.bridgeon;
-  const ferry = art('ferry', 'wm-bob');
+  const [bx, by, bs] = L.bridgeon, f = L.ferry;
   const back = art('bridgeon', 'wm-rise');
   return `${L.glints.map(([x, y], i) => art('glint', 'wa wa-glint', `--x:${x};--y:${y};--s:${7 + (i % 3) * 2};--d:${f1((i * 1.7) % 6)}s`)).join('')}
     ${L.clouds.map(([name, x, y, w], i) => art(name, 'wm-low', `${box(x - w / 2, y - w / 4, w)};--d:${-i * 9}s`)).join('')}
-    ${back ? `<span class="wm-bridgeon" style="${box(bx - bs / 2, by - bs * 0.7, bs)}">${back}</span>` : ''}
-    ${ferry ? `<span class="wm-ferry" style="${box(a[0] - fs / 2, a[1] - fs * 0.9, fs)};--dx:${f1(b[0] - a[0])};--dy:${f1(b[1] - a[1])}">${ferry}</span>` : ''}`;
+    ${back ? `<span class="wm-bridgeon" style="${box(bx - bs / 2, by - bs * 0.36, bs)}">${back}</span>` : ''}
+    <span class="wm-ferry-art" style="${ferryBox(L, f.w)}">${art('ferry', 'wm-bob') || FERRY_DRAWN}</span>`;
 }
+// The S.S. Equals sits at the trainer's land and crosses when the land changes (map.css
+// moves it by --dx, --dy). Its picture is in the moving layer; its button is below.
+const FERRY_DRAWN = `<svg class="wm-bob" viewBox="-40 -32 80 52"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M8-15V-27H17V-15" fill="#FF6B4A"/><rect x="-26" y="-16" width="52" height="12" rx="6" fill="#fff"/><path d="M-13-4V3M13-4V3" fill="none"/><rect x="-30" y="2" width="60" height="14" rx="7" fill="#FFD23F"/></g></svg>`;
+const ferryBox = (L, w) => { const f = L.ferry; return `${box(f.mul[0] - w / 2, f.mul[1] - f.w * 0.9, w)};--dx:${f1(f.div[0] - f.mul[0])};--dy:${f1(f.div[1] - f.mul[1])}`; };
+function ferryHTML(L, land) {
+  const f = L.ferry, w = ferryWords(land);
+  return `<button class="wm-ferry" data-ferry style="${ferryBox(L, f.hit)};--fh:${f1(f.w * 0.88)}" aria-label="${w.label}"><span class="wm-sail"><b>${w.name}</b><span class="wm-go"><span data-sail>${w.go}</span>${GO_ARROW}</span></span></button>`;
+}
+const GO_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H18M13 6.5 18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // Far things that only show in the world view: a compass and two tiny islets.
 const dressing = (L) => L.dress.map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('');
 
@@ -279,7 +301,7 @@ export function peekers(p, land, here) {
 // ---------- drawing: spots ----------
 const LOCK = '<span class="wm-lock"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="currentColor"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0V10.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>';
 // A coin: a white ring that fills toward the next medal, around the region's color.
-const coin = (frac) => `<svg class="wm-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#fff" stroke="${INK}" stroke-width="4"/>${frac > 0 ? `<circle class="wm-fill" cx="30" cy="30" r="23.4" pathLength="100" stroke-dasharray="${Math.max(4, Math.round(frac * 100))} 100" transform="rotate(-90 30 30)"/>` : ''}<circle class="wm-core" cx="30" cy="30" r="19.6"/></svg>`;
+const coin = (frac) => `<svg class="wm-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#fff" stroke="${INK}" stroke-width="4"/>${frac > 0 ? `<circle class="wm-fill" cx="30" cy="30" r="23.4" pathLength="100" stroke-dasharray="${Math.max(4, Math.round(frac * 100))} 100" transform="rotate(-90 30 30)"/>` : ''}<circle class="wm-core" cx="30" cy="30" r="19.6"/><path class="wm-shine" d="M15.5 24.5a15.6 15.6 0 0 1 29 0c-5-3.2-24-3.2-29 0Z"/></svg>`;
 const xy = (q) => `--x:${q.x};--y:${q.y}`;
 const colors = (type) => { const t = TYPES[type]; return `--rc:${t.color};--rl:${t.light};--ri:${t.ink}`; };
 const PLACE_MARK = { papa: 'P', papa2: 'P', tower: '100' };
@@ -307,11 +329,16 @@ function spotHTML(p, q, here, glow) {
     <span class="wm-cap"><span class="wm-pic">${coin(s.frac)}<b class="wm-n">${r.land === 'div' ? `<small>${DIV_SIGN_SMALL}</small>` : ''}${r.n}${r.land === 'div' ? '' : '<small>s</small>'}</b>${s.tier ? itemImg('medal-' + s.tier, 'wm-medal') : ''}</span><span class="wm-name">${twoLines(r.name)}</span></span></button>`;
 }
 
+// A land's crest: a painted medal with the land's sign drawn on it by the game (the ÷ is
+// always the drawn one). With no painting, a plain round badge in the land's color.
+const crest = (l) => `<span class="wm-crest wm-crest-${l.id}">${art('crest-' + l.id, 'wm-crest-pic')}<b>${signHTML(l.sym)}</b></span>`;
+const SHIELD = '<svg class="wm-shield" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 1.2 14.5 3.4V8.6C14.5 12.6 11.8 15.5 8 16.8 4.2 15.5 1.5 12.6 1.5 8.6V3.4Z" fill="#FFD23F" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+
 // A land's sign in the world view. The whole land is the button.
 function globeHTML(p, L, id, face) {
   const l = LANDS.find((x) => x.id === id), c = landCount(p, id), here = currentLand(p) === id;
   return `<button class="wm-globe" data-zoom="${id}" inert style="${box(landX(L, id), L.top[id], L.land, L.landH)}" aria-label="${l.name}. ${c.won} of ${c.total} badges.${here ? ' You are here.' : ''} Zoom in.">
-    <span class="wm-post">${here && face ? `<span class="wm-you" aria-hidden="true">${face}</span>` : ''}<span class="wm-sym">${signHTML(l.sym)}</span><span class="wm-post-text"><strong>${l.name}</strong><small>${c.won} of ${c.total} badges</small></span></span></button>`;
+    <span class="wm-post${here ? ' here' : ''}">${crest(l)}<span class="wm-post-text"><strong>${l.name}</strong><small>${SHIELD}${c.won} of ${c.total} badges</small></span>${here && face ? `<span class="wm-you" aria-hidden="true">${face}</span>` : ''}</span></button>`;
 }
 
 // The camera as CSS, one transform for each layer. The sea moves a little less than the
@@ -340,7 +367,8 @@ export function mapHTML(p, L, { face = '', glow = false } = {}) {
     <div class="wm-world" style="transform:${css.world}">
       <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${dressing(L)}${bridgeArt(L)}</div>
       ${spots('mul')}
-      <button class="wm-bridge" data-bridge style="--x:${f1(b.mid[0] + (L.signDx || 0))};--y:${b.mid[1]}" aria-label="Missing Number Bridge. Find the hidden number."><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span><span class="wm-name">Missing Number Bridge</span></button>
+      <button class="wm-bridge" data-bridge style="--x:${f1(b.mid[0] + (L.signDx || 0))};--y:${b.mid[1]}" aria-label="${BRIDGE.label}"><span class="wm-name">Missing<br class="wm-br"> Number<br>Bridge</span><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span></button>
+      ${ferryHTML(L, land)}
       ${spots('div')}
       ${globeHTML(p, L, 'mul', face)}${globeHTML(p, L, 'div', face)}
       <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div')}</div>
@@ -350,15 +378,16 @@ export function mapHTML(p, L, { face = '', glow = false } = {}) {
 }
 
 // The buttons over the map, laid out like the world: Multara, the whole world, Dividia.
-// world: false leaves the middle button out (the welcome deck's picture of the map).
-const WORLD_ICON = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11.5" fill="#6CCBF4" stroke="currentColor" stroke-width="2.6"/><path d="M6.2 9.5c2.400-1.200 4.800-.9 5.900.9 1 1.700-.3 3.100-2 3.700-1.800.7-1.700 2.900-3.300 3.100-1.500.2-3-2.300-2.900-4.300.1-1.400.9-2.700 2.300-3.400ZM16.500 13.500c1.600-1 4.500-.8 5.500.9.900 1.600-.2 4.100-2 5.300-1.500 1-3.300.6-3.800-1-.4-1.300-1.300-1.800-1.300-3 0-.9.700-1.700 1.600-2.200ZM14.500 5.200c1.300-.8 3.200-.5 4.100.5.700.800.100 1.900-1.100 2.200-1.300.3-2.800-.2-3.300-1.100-.3-.6-.2-1.300.3-1.600Z" fill="#8FD694" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+// Each land has its crest. world: false leaves the middle button out (the welcome deck's
+// picture of the map).
 export function tabsHTML(p, { world = false } = {}) {
   const land = currentLand(p);
   const tab = (l) => {
     const c = landCount(p, l.id);
-    return `<button class="wm-tab" data-land="${l.id}" aria-pressed="${l.id === land}" aria-label="${l.name}. ${c.won} of ${c.total} badges."><span class="wm-sym">${signHTML(l.sym)}</span><strong>${l.name}</strong><small>${c.won}/${c.total}</small></button>`;
+    return `<button class="wm-tab wm-tab-${l.id}" data-land="${l.id}" aria-pressed="${l.id === land}" aria-label="${l.name}. ${c.won} of ${c.total} badges.">${crest(l)}<span class="wm-tab-text"><strong>${l.name}</strong><small>${SHIELD}${c.won}/${c.total}</small></span></button>`;
   };
-  return `<div class="wm-tabs${world ? ' has-world' : ''}" role="group" aria-label="Pick a land">${tab(LANDS[0])}${world ? `<button class="wm-out" data-world aria-pressed="false" aria-label="The whole world. Zoom out.">${WORLD_ICON}</button>` : ''}${tab(LANDS[1])}</div>`;
+  const compass = art('compass', 'wm-out-pic') || '<svg class="wm-out-pic" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="#6CCBF4" stroke="currentColor" stroke-width="2.6"/><path d="M14 4 17 14 14 24 11 14Z" fill="#fff" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  return `<div class="wm-tabs${world ? ' has-world' : ''}" role="group" aria-label="Pick a land">${tab(LANDS[0])}${world ? `<button class="wm-out" data-world aria-pressed="false" aria-label="The whole world. Zoom out.">${compass}</button>` : ''}${tab(LANDS[1])}</div>`;
 }
 
 // ---------- sheets ----------
@@ -387,6 +416,16 @@ export function openSpot(p, key, act) {
   on(sh.el, 'click', '[data-do]', (e, el) => { sh.close(); act[el.dataset.do](r?.table); });
 }
 
+// The Missing Number Bridge's sheet: what it is, and one button to play. play() starts it.
+export function openBridge(play) {
+  const src = sceneSrc('bridge', true);
+  const sh = sheet(`<div class="wms wms-bridge" style="${colors('legend')}"><div class="wms-top"><img class="wms-art" src="${src}" alt="" draggable="false"><span class="wm-sign wms-sign" aria-hidden="true">6 × <i>?</i> = 42</span></div>
+    <h2>${BRIDGE.name}</h2><p class="wms-what">${BRIDGE.what}</p><p>${BRIDGE.line}</p>
+    <button class="btn-chunky btn-primary wms-go" data-do="play">${BRIDGE.btn}</button>
+    <p class="wms-note">${art('ferry', 'wms-ferry')}<span>${BRIDGE.ferry}</span></p></div>`, { cls: 'wms-sheet', x: true });
+  on(sh.el, 'click', '[data-do]', () => { sh.close(); play(); });
+}
+
 // Things that cover Home while they are open: sheets, stories, the welcome, battle cards.
 const COVERS = '.sheet-wrap, .overlay, .sup-scene, .story, .w2, .tt-intro, dialog[open]';
 
@@ -413,18 +452,22 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   const show = (m, id = at, { cut = false, opening = false } = {}) => {
     if (dead) return;
     if (!opening) introDone();
-    const same = m === mode && id === at && stage.classList.contains('glide');
+    const same = m === mode && id === at && stage.classList.contains('glide'), was = at;
     mode = m; at = id;
     stage.classList.toggle('world', m === 'world');
     stage.dataset.at = id;
     stage.querySelectorAll('[data-land-spots]').forEach((n) => { n.inert = m === 'world' || n.dataset.landSpots !== id; });
     stage.querySelectorAll('[data-zoom]').forEach((n) => { n.inert = m !== 'world'; });
-    stage.classList.toggle('glide', !(cut || same || reducedMotion()));
+    const moving = !(cut || same || reducedMotion());
+    stage.classList.toggle('glide', moving);
+    stage.classList.toggle('sail', moving && id !== was); // a crossing takes a moment longer: the ferry sails it
     stage.classList.remove('drag');
+    const ferry = stage.querySelector('[data-ferry]'), words = ferryWords(id);
+    if (ferry) { ferry.setAttribute('aria-label', words.label); ferry.querySelector('[data-sail]').textContent = words.go; }
     paint(camera(L, m, id));
     onMode(m, id);
   };
-  layer.world.addEventListener('transitionend', (e) => { if (e.target === layer.world) stage.classList.remove('glide'); });
+  layer.world.addEventListener('transitionend', (e) => { if (e.target === layer.world) stage.classList.remove('glide', 'sail'); });
 
   // Where a point of the screen is in the world.
   const worldPoint = (e) => {
