@@ -24,11 +24,13 @@ export function resetWaiting(now = Date.now()) {
 
 // Asking again keeps the first time. False when this device can't keep the record.
 // The clock may have been set back, asked, and then put right again. So the wait never starts
-// before the newest play on this device: put right or not, it lasts the full day.
+// before the newest play on this device: put right or not, it lasts the full day. One answer
+// saved under a clock far in the future must not make the wait endless, so the start is never more
+// than a week past what the clock says now.
 export function startReset(now = Date.now()) {
   if (resetWaiting(now)) return true;
   const known = allProfiles().map((p) => Math.max(+p.updatedAt || 0, ...Object.values(p.facts || {}).map((r) => +r?.last || +r?.lastMiss || 0)));
-  try { localStorage.setItem(KEY, JSON.stringify({ at: Math.max(clock(now), ...known) })); } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify({ at: Math.min(Math.max(clock(now), ...known), clock(now) + 7 * DAY) })); } catch { return false; }
   return true;
 }
 export const cancelReset = () => { if (read().at) drop(); };

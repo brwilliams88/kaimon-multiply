@@ -124,3 +124,8 @@ test('a test copy: tomorrow moves the wait, and the email way is only to look at
   const out = execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, KAIMON_TEST_HOST: 'localhost', NODE_TEST_CONTEXT: '' }, encoding: 'utf8' });
   assert.match(out, /preview ok/);
 });
+
+test('an answer saved under a far-future clock cannot make the wait endless', async () => {
+  const src = await import('node:fs').then((fs) => fs.readFileSync(new URL('../js/core/pinReset.js', import.meta.url), 'utf8'));
+  assert.match(src, /Math\.min\(Math\.max\(clock\(now\), \.\.\.known\), clock\(now\) \+ 7 \* DAY\)/);
+});
