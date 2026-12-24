@@ -219,8 +219,9 @@ test('the crystal key is the one items.js grantMegaCrystal() fills', () => {
   assert.equal(M.crystals({ items: { megaCrystal: 2 } }), 2);
 });
 
-test('mega list: the 8 fully evolved Kaimon with Mega art', () => {
-  assert.equal(M.MEGA_IDS.length, 8);
+test('mega list: the first 8 fully evolved Kaimon, then Octobuddy', () => {
+  assert.equal(M.MEGA_IDS.length, 9);
+  assert.equal(M.MEGA_IDS.at(-1), 'octobuddy');
   for (const id of M.MEGA_IDS) { const s = byId(id); assert.equal(s.stage, s.stages); assert.ok(s.mega.name.startsWith('Mega ')); }
   assert.ok(!M.MEGA_IDS.includes('mythic') && !M.MEGA_IDS.includes('kairos'));
   assert.equal(M.hasMega(byId('kaimo')), false);
@@ -333,5 +334,5 @@ test('Kairo keeps its own mythic stats on a team with Megas', () => {
   const k = byId('mythic');
   assert.equal(maxHpFor(k), 120);
   assert.equal(M.megaForm(p, k), k);
-  assert.ok(SPECIES.find((s) => s.id === 'kairos').num === 60);
+  assert.ok(SPECIES.at(-1).id === 'kairos');
 });

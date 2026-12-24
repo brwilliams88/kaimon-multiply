@@ -6,7 +6,7 @@ import { regionByKey, regionsOf, landOfKey, tablesFor, regionTag, currentLand } 
 import { eqHTML } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, sighting, session } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
-import { pickEncounter, ballForStreak, rollCatch, mythicCameo, BALLS, dexState } from '../core/game.js';
+import { pickEncounter, shyPeek, ballForStreak, rollCatch, mythicCameo, BALLS, dexState } from '../core/game.js';
 import { powerFor, powerLabel, GRUNTS } from '../core/battle.js';
 import { dadJoke } from '../data/dadjokes.js';
 import { trainerArt } from './trainerArt.js';
@@ -261,7 +261,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
 
   async function maybeMythic() {
     const who = mythicCameo(p);
-    if (!who) return;
+    if (!who) return maybeShy();
     await wait(900);
     if (S.phase !== 'ask') return;
     const future = who === 'kairos';
@@ -273,6 +273,19 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     sfx.mythic();
     if (future && (p.dex[FUTURE_ID]?.seen || 0) === 1) setTimeout(() => toast('Something huge flew past! It looked like it came from the future. Check your Kaidex.', 4200), 1400);
     else if (!future && p.mythic.sightings === 1) setTimeout(() => toast('Something flew past! Check the last page of your Kaidex.', 3800), 1400);
+  }
+
+  // A shy Kaimon that isn't ready to be caught (Slip-o-croc) slides past now and then.
+  async function maybeShy() {
+    const s = shyPeek(p, S.card.table);
+    if (!s) return;
+    await wait(900);
+    if (S.phase !== 'ask') return;
+    seen(p, s.id);
+    save();
+    el.fly.innerHTML = creatureArt(s, { mode: 'seen' });
+    el.fly.classList.remove('future', 'go'); void el.fly.offsetWidth; el.fly.classList.add('go');
+    toast(`Something slipped past! It only comes close to a Buddy at Lv ${s.minBuddy}.`, 3400);
   }
 
   async function submit(via = 'pad') {

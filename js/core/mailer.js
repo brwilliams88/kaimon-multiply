@@ -85,9 +85,17 @@ registerOutbox('mail', { count: () => readOutbox().length, flush: flushMailOutbo
 // Which emails said yes. Returns { confirmed: [], pending: [], stopped: [] }.
 export const recipientStatus = (p) => post({ type: 'status', to: p.settings.reportTo || [], pid: p.id });
 
+// The email script draws each Kaimon from its picture's number (1 to 60). Kairo's
+// Kaidex number is higher than its picture's now, and new Kaimon have no number, so
+// send picture numbers and leave out the ones the script can't draw yet.
+export const forEmail = (r) => {
+  const mons = (list) => (list || []).filter((x) => /^\d+$/.test(x.art)).map((x) => ({ ...x, num: +x.art }));
+  return { ...r, caughtList: mons(r.caughtList), newEntries: mons(r.newEntries) };
+};
+
 // Send one report. image: a data: URL (PNG) of the trainer, or null.
 export function sendReport(p, report, image, { test = false } = {}) {
-  return post({ type: 'report', to: p.settings.reportTo || [], trainer: p.name, pid: p.id, week: report.week, test, report, image: image || null }, 40000);
+  return post({ type: 'report', to: p.settings.reportTo || [], trainer: p.name, pid: p.id, week: report.week, test, report: forEmail(report), image: image || null }, 40000);
 }
 
 // Friendly words for errors from post().

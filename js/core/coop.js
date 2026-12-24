@@ -14,7 +14,7 @@ import { today, allProfiles, profileById } from './store.js';
 import { emit } from './actions.js';
 import { applyAnswer, factsForTables, cardKind, levelOf, levelRank } from './facts.js';
 import { SPECIES, byId, REGIONS } from '../data/creatures.js';
-import { pickEncounter } from './game.js';
+import { pickEncounter, regionSpecies, canCatch } from './game.js';
 import { myTeam, maxHpFor, opponent, HIT_BACK } from './battle.js';
 import { limitReached } from './playtime.js';
 
@@ -204,9 +204,10 @@ export const poolFor = (pl, extra = 0) => factsForTables(pl.k === 'pal' ? palTab
 // solid yet). Each player's own stretch cards bring the rarer Kaimon, so a newer
 // player catches rares as often as a stronger one.
 export const isStretch = (prof, id) => { const k = cardKind(prof, id); return k === 'new' || k === 'unknown'; };
-const regional = (t) => SPECIES.filter((s) => s.region === t && s.rarity !== 'legendary' && s.rarity !== 'mythic');
+const regional = (t) => regionSpecies(t).filter((s) => s.rarity !== 'legendary' && s.rarity !== 'mythic');
 export function coopEncounter(prof, table, { stretch = false, rare = false } = {}, r = Math.random) {
-  const pool = regional(table);
+  // A friend has no Buddy of their own, so shy Kaimon stay away from them.
+  const pool = regional(table).filter((s) => (prof.pal ? !s.minBuddy : canCatch(prof, s)));
   if (rare) {
     const top = pool.filter((s) => s.rarity === 'rare');
     if (top.length) return top[Math.floor(r() * top.length)];

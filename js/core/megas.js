@@ -1,4 +1,4 @@
-// Mega Evolution. Eight fully evolved Kaimon have a Mega form (art in assets/kaimon/mega/).
+// Mega Evolution. Some fully evolved Kaimon have a Mega form (art in assets/kaimon/mega/).
 // A Mega Crystal, earned by answering (the first win on each Hundred Tower floor, and
 // any other grant path, like grantMegaCrystal() in items.js), wakes up one Kaimon's Mega form
 // for good. After that the trainer can switch it on or off; while it's on, that Kaimon
@@ -11,14 +11,13 @@
 //
 // State comes only from 'mega' events, applied in applyMega(). Old saves have no p.megas.
 import { SPECIES } from '../data/creatures.js';
-import { MEGA_ART } from './art.js';
 import { roster } from './levels.js';
 
 export const CRYSTAL = 'megaCrystal'; // key in p.items, the same one items.js grantMegaCrystal() fills
 export const MEGA_HP = 10;   // extra HP on top of its level HP (levels.js hpForLevel)
 export const MEGA_POWER = 4; // extra damage on every right answer
 
-export const MEGA_IDS = SPECIES.filter((s) => s.mega && MEGA_ART.has(s.num) && s.stage === s.stages).map((s) => s.id);
+export const MEGA_IDS = SPECIES.filter((s) => s.mega && s.stage === s.stages).map((s) => s.id);
 export const hasMega = (s) => !!s && MEGA_IDS.includes(s.id);
 export const crystals = (p) => Math.max(0, p.items?.[CRYSTAL] || 0);
 

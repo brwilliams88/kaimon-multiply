@@ -39,7 +39,7 @@ export const MATCH_TYPES = ['dragon', 'leaf', 'water', 'fire', 'wind', 'spark', 
 
 // The Tower's legendaries battle as a type too. Papazilla, Kairo and Kairos have
 // no type match: never strong, never weak.
-export const LEGEND_MATCH = { multiplix: 'stone', aurorix: 'cosmic', hundragon: 'dragon' };
+export const LEGEND_MATCH = { multiplix: 'stone', aurorix: 'cosmic', hundragon: 'dragon', dividix: 'stone' };
 
 // The type a Kaimon battles as, or null for no type match.
 export function matchType(species) {

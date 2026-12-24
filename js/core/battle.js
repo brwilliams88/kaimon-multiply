@@ -6,6 +6,7 @@ import { roster, buddyOf, current, ownedList, hpForLevel, powerForLevel } from '
 import { towerOpponent, towerReward } from './tower.js'; // Hundred Tower hook
 import { megaForm, MEGA_HP, MEGA_POWER } from './megas.js'; // Mega hook
 import { matchup } from '../data/types.js'; // type matchups
+import { regionSpecies } from './game.js';
 import { gymNeedsBronze } from './surprise.js'; // a surprise's gym rule
 
 export const MY_HP = 40;      // a Lv 5 Kaimon (HP grows with level: levels.js)
@@ -29,7 +30,8 @@ export function powerFor(ms) {
 }
 export const powerLabel = (pw) => pw >= 0.9 ? 'Perfect' : pw >= 0.6 ? 'Great' : 'Nice';
 
-const regional = (t) => SPECIES.filter((s) => s.region === t);
+// The Kaimon a trainer from that region may bring.
+const regional = (t) => regionSpecies(t).filter((s) => !s.wildOnly);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // Your battle team: your Buddy leads, then the two you picked on the trainer page

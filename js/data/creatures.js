@@ -34,8 +34,11 @@ export const REGIONS = [
   { table: 10, name: 'Starfall Summit', type: 'cosmic', badge: 'Star Badge',   champion: 'Commander Nova' },
 ];
 
-// [num, name, type, region(table|0 flagship|'legend'|'mythic'), line, stage, desc, mega?]
-// [name, type, region(table|0 starter|'legend'|'papa'|'mythic'), line, stage, desc, mega?]. Kaidex numbers are assigned in order.
+// [name, type or [type, type], region, line, stage, desc, mega?, extra?]
+// region: a table number, a Dividia region key ('d7'), 0 for starters, or 'legend',
+// 'papa' or 'mythic'. Kaidex numbers are assigned in order, so #001 to #058 can never
+// move: a new Kaimon always goes after Papazilla, and Kairo and Kairos stay last.
+// extra: any of the fields listed at SPECIES below.
 const RAW = [
   ['Kaizo', 'dragon', 0, 'kaimo', 1, 'A round baby dragon with stubby wings and a gold gem on its forehead. The face of every Kaimon game.'],
   ['Kaizen', 'dragon', 0, 'kaimo', 2, 'Its wings have grown strong enough to glide. The gem glows brighter with every fact you learn.'],
@@ -106,6 +109,15 @@ const RAW = [
   ['Aurorix', 'legend', 'legend', 'aurorix', 1, 'A sky serpent made of northern lights that only appears on clear nights over Frostpeak.'],
   ['Hundragon', 'legend', 'legend', 'hundragon', 1, 'A dragon with exactly 100 glowing scales, one for every fact.'],
   ['Papazilla', 'papa', 'papa', 'papazilla', 1, 'Boss Papa\u2019s grumpy partner, in a matching black trucker hat. Big, loud, and secretly a softie.'],
+  // ---- new in 2.0 ----
+  ['Slip-o-croc', ['leaf', 'dragon'], 1, 'slipocroc', 1, 'A swamp dragon that slides around on its belly. It is shy, so only a strong Buddy can get close.', null,
+    { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true }],
+  ['Octobuddy', 'metal', 8, 'octobuddy', 1, 'A shiny steel octopus that gives the best hugs. With eight arms, there is always one for you.',
+    ['Mega Octobuddy', 'Its eight arms grow into a giant steel shield that keeps the whole team safe.'], { wildOnly: true }],
+  ['XYBUDDY', ['fire', 'wind'], 'legend', 'xybuddy', 1, 'A blazing bird that loves a mystery. Find the missing number and it flies right to you.', null, { land: 'div' }],
+  ['Dividix', 'legend', 'legend', 'dividix', 1, 'A crystal beast that splits into equal parts, so everyone always gets a fair share.', null, { land: 'div' }],
+
+  // ---- always last ----
   ['Kairo', 'mythic', 'mythic', 'mythic', 1, 'Nobody had ever caught it. Some say it was dreamed up by a trainer named Kai, and that it flew around until Kai was ready.'],
   ['Kairos', 'mythic', 'mythic', 'mythic', 2, 'Kairo, all grown up. It came back from the future to keep training with Kai. Its wings hold every fact Kai ever learned.'],
 ];
@@ -113,17 +125,39 @@ const RAW = [
 // Species ids come from the original names and must never change: saves, the Kaidex
 // and family sync are keyed by them. A renamed Kaimon keeps its old id here.
 const KEEP_ID = { Kaizo: 'kaimo', Kairo: 'mythic' };
-export const SPECIES = RAW.map(([name, type, region, line, stage, desc, mega], i) => ({
-  num: i + 1, name, type, region, line, stage, desc,
-  id: KEEP_ID[name] || name.toLowerCase(),
-  mega: mega ? { name: mega[0], desc: mega[1] } : null,
-}));
+// Pictures are named by the number a Kaimon had when they were drawn, and are never
+// renamed: Kairo and Kairos keep theirs though their Kaidex numbers move up.
+const KEEP_ART = { Kairo: '059', Kairos: '060' };
+// Fields every species has:
+//   num, name, id, region, line, stage, stages, desc, rarity, evolveAt, mega ({ name, desc } or null)
+//   types   1 or 2 type keys; `type` is always types[0], the one it attacks with
+//   land    'mul' (Multara) or 'div' (Dividia)
+//   art     its picture's file name: assets/kaimon/<art>.webp (js/core/art.js)
+// And some have:
+//   variantOf  the id of the Kaimon it is a Dividian form of
+//   drawnBy    who drew the original drawing, and sketch, the drawing's asset name.
+//              Only ever filled in once that artist's grown-up has said yes.
+//   minBuddy   can only be caught once your Buddy is this level (it may be seen before)
+//   arrive     about the level it arrives at
+//   wildOnly   met in the wild, never on another trainer's team
+export const SPECIES = RAW.map(([name, type, region, line, stage, desc, mega, extra = {}], i) => {
+  const types = [].concat(type);
+  const num = i + 1, id = extra.id || KEEP_ID[name] || name.toLowerCase();
+  return {
+    num, name, type: types[0], types, region, line, stage, desc, id,
+    land: String(region).startsWith('d') ? 'div' : 'mul',
+    art: KEEP_ART[name] || (num <= 58 ? String(num).padStart(3, '0') : id),
+    mega: mega ? { name: mega[0], desc: mega[1] } : null,
+    ...extra,
+  };
+});
 
 // Stage count per line, and rarity per species.
 const lineSize = {};
 for (const s of SPECIES) lineSize[s.line] = Math.max(lineSize[s.line] || 0, s.stage);
 for (const s of SPECIES) {
   s.stages = lineSize[s.line];
+  if (s.rarity) continue; // set by hand above
   if (s.region === 'legend' || s.region === 'papa') s.rarity = 'legendary';
   else if (s.region === 'mythic') s.rarity = 'mythic';
   else if (s.stages === 1) s.rarity = 'uncommon';

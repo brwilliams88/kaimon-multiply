@@ -46,7 +46,7 @@ export function weekLabel(key) {
 }
 
 const pct = (right, all) => (all ? Math.round((right / all) * 100) : null);
-const species = (id) => { const s = byId(id); return s ? { id, num: s.num, name: s.name, type: s.type } : null; };
+const species = (id) => { const s = byId(id); return s ? { id, num: s.num, art: s.art, name: s.name, type: s.type } : null; };
 
 // Minutes, cards and accuracy for a week (used for the week before, too).
 function basics(p, days) {
