@@ -236,18 +236,25 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .catch-zone.escaped .catch-art { transform: scale(1) translateY(-10px); opacity: 1; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
 .catch-zone.escaped .throw-ball { opacity: 0; transition: opacity .2s; }
 
-/* The sky a fly-by crosses: the whole width of the screen, behind the card, from a little above
-   the card's top edge. It ends at the screen's edges, so a Kaimon that has flown past is out
-   of sight and never makes the page wider. */
-.fly-lane { position: fixed; left: 0; right: 0; z-index: 0; height: 320px; margin-top: -40px; overflow: hidden; pointer-events: none; }
-.mythic-fly { position: absolute; top: 48px; left: 0; width: 110px; height: 110px; opacity: 0; pointer-events: none; z-index: 0; filter: drop-shadow(0 0 18px #FF6B9A); }
+/* The sky a fly-by crosses: the whole width of the screen. The card fills most screens, so it
+   flies in front, along the top bar, above the question and far from the number pad (taps go
+   through it). It ends at the screen's edges, so a Kaimon that has flown past is out of sight
+   and never makes the page wider. */
+.fly-lane { position: fixed; left: 0; right: 0; z-index: 5; height: 122px; margin-top: -76px; overflow: hidden; pointer-events: none; }
+.mythic-fly { --rise: -8px; position: absolute; top: 10px; left: 0; width: 88px; height: 88px; opacity: 0; pointer-events: none; filter: drop-shadow(0 0 8px #FF6B9A); }
+/* A tall tablet has open sky above the card: bigger, and behind the card. */
+@media (min-width: 700px) and (min-height: 1000px) {
+  .fly-lane { z-index: 0; height: 320px; margin-top: -40px; }
+  .mythic-fly { --rise: -10px; top: 48px; width: 110px; height: 110px; filter: drop-shadow(0 0 18px #FF6B9A); }
+  .mythic-fly.go { --dip: 60px; }
+}
 .mythic-fly.go { animation: fly 2.8s ease-in-out forwards; }
 @keyframes fly {
-  0% { transform: translate(-140px, 60px) scale(.7); opacity: 0; }
+  0% { transform: translate(-140px, var(--dip, 6px)) scale(.7); opacity: 0; }
   15% { opacity: .9; }
-  50% { transform: translate(calc(50vw - 55px), -10px) scale(1); }
+  50% { transform: translate(calc(50vw - 50%), var(--rise)) scale(1); }
   85% { opacity: .9; }
-  100% { transform: translate(calc(100vw + 40px), 40px) scale(.7); opacity: 0; }
+  100% { transform: translate(calc(100vw + 40px), calc(var(--dip, 6px) * .67)) scale(.7); opacity: 0; }
 }
 
 .pad-wrap { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'ans mic' 'pad pad'; gap: 12px; width: min(100%, 620px); justify-self: center; }
@@ -1378,7 +1385,8 @@ img.ball-svg, img.ball-img { object-fit: contain; }
 @container (max-height: 340px) { .learn-msg { display: none; } }
 
 /* Mythic cameo: Kairo, or (after six months) Kairos from the future */
-.mythic-fly.future { width: 150px; height: 150px; filter: drop-shadow(0 0 22px #9C6BFF); }
+.mythic-fly.future { width: 102px; height: 102px; filter: drop-shadow(0 0 8px #9C6BFF); }
+@media (min-width: 700px) and (min-height: 1000px) { .mythic-fly.future { width: 150px; height: 150px; filter: drop-shadow(0 0 22px #9C6BFF); } }
 
 /* Battles happen in the place itself */
 .arena { background: var(--rl) var(--scene) center 62% / cover no-repeat; }
