@@ -1,13 +1,14 @@
 // Kaimon core battle rules. Every move is an answer: a right answer attacks,
 // a wrong answer lets the other side hit back. Subject packs only supply the cards.
 import { SPECIES, byId, MYTHIC_ID } from '../data/creatures.js';
-import { regionByKey, numberOf, regionTag, tablesFor, sortTables } from './lands.js';
+import { regionByKey, regionsOf, numberOf, regionTag, tablesFor, sortTables } from './lands.js';
 import { tableTier, levelRank, levelOf, factsForTables } from './facts.js';
 import { roster, buddyOf, current, ownedList, hpForLevel, powerForLevel } from './levels.js';
 import { towerOpponent, towerReward } from './tower.js'; // Hundred Tower hook
 import { megaForm, MEGA_HP, MEGA_POWER } from './megas.js'; // Mega hook
 import { matchup } from '../data/types.js'; // type matchups
 import { regionSpecies } from './game.js';
+import { RIVAL, RIVAL_NAME, PAPA2 } from '../data/dividia.js';
 import { gymNeedsBronze } from './surprise.js'; // a surprise's gym rule
 
 export const MY_HP = 40;      // a Lv 5 Kaimon (HP grows with level: levels.js)
@@ -71,6 +72,8 @@ export function myTeam(profile) {
 // Boss Papa belongs to Multara and always asks its tables.
 export function opponent(profile, kind, table, grunt) {
   if (kind === 'tower') return towerOpponent(profile, table); // Hundred Tower hook: table is the floor
+  if (kind === 'rival') return rivalOpponent(profile, table);
+  if (kind === 'champ' && table === 'd1') return littleLeader(profile);
   if (kind === 'champ') {
     const r = regionByKey(table);
     const beaten = profile.battles.champs[table] || 0;
@@ -90,7 +93,7 @@ export function opponent(profile, kind, table, grunt) {
       tables: [table],
     };
   }
-  const tables = kind === 'boss' ? tablesFor(profile, 'mul') : tablesFor(profile);
+  const tables = kind === 'boss' ? tablesFor(profile, 'mul') : kind === 'dboss' ? tablesFor(profile, 'div') : tablesFor(profile);
   const local = new Set(tables.flatMap(regional));
   // Teacher K's Pop Quiz: once a week, built from the facts that keep getting away.
   if (kind === 'quiz') {
@@ -115,6 +118,7 @@ export function opponent(profile, kind, table, grunt) {
       tables,
     };
   }
+  if (kind === 'dboss') return papa2(profile, tables);
   // Boss Papa: two big regional Kaimon, then Papazilla.
   const finals = SPECIES.filter((s) => s.stage === 3 && local.has(s));
   const a = pick(finals.length ? finals : SPECIES.filter((s) => s.stage === 3 && typeof s.region === 'number' && s.region > 0));
@@ -123,6 +127,47 @@ export function opponent(profile, kind, table, grunt) {
     kind, table: null, name: 'Boss Papa', title: 'Papa\u2019s Gym, the final gym', rematch: profile.battles.boss > 0,
     team: [{ species: a, lv: 30, hp: 60, max: 60 }, { species: b, lv: 32, hp: 60, max: 60 }, { species: byId('papazilla'), lv: 40, hp: 80, max: 80 }],
     tables,
+  };
+}
+
+// ---------- Dividia's special battles ----------
+const foe = (id, lv, hp, extra = {}) => ({ species: byId(id), lv, hp, max: hp, ...extra });
+const megaFoe = (id, lv, hp) => { const s = byId(id); return { species: { ...s, name: s.mega.name, megaForm: true }, lv, hp, max: hp }; };
+// The first gym is the friendliest: small Kaimon, then a Mega Octobuddy at Lv 9.
+function littleLeader(profile) {
+  const r = regionByKey('d1'), beaten = profile.battles.champs.d1 || 0, up = beaten ? 8 : 0;
+  return {
+    kind: 'champ', table: 'd1', name: r.champion, title: `${regionTag('d1')} Gym Leader · ${r.name}`, rematch: beaten > 0,
+    team: [foe('wholet', 5 + up, 36 + up), foe('splitten', 7 + up, 36 + up), megaFoe('octobuddy', 9 + up, 48 + up)], tables: ['d1'],
+  };
+}
+// The rival battles you once you have 3, 6 and 9 Dividia badges, with the facts of the
+// gyms you have already won.
+export const RIVAL_AT = [3, 6, 9];
+export const rivalKey = (n) => 'drival' + n;
+export const divBadges = (p) => regionsOf('div').filter((r) => p.battles?.champs?.[r.table]).map((r) => r.table);
+export const rivalReady = (p) => RIVAL_AT.find((n) => divBadges(p).length >= n && !p.battles?.champs?.[rivalKey(n)]) || null;
+function rivalOpponent(profile, n) {
+  n = RIVAL[n] ? +n : 3;
+  const R = RIVAL[n], won = divBadges(profile);
+  return {
+    kind: 'rival', table: rivalKey(n), stage: n, name: RIVAL_NAME, title: 'Your rival', rematch: !!profile.battles.champs[rivalKey(n)],
+    team: R.team.map(([id, lv, hp]) => foe(id, lv, hp)), tables: won.length ? won : tablesFor(profile, 'div'), says: R,
+  };
+}
+// Papa's Gym, the second location. It opens with every Dividia badge. When Halfzilla is
+// beaten it splits in two, then in four (split: how many small ones come out together).
+export const PAPA2_KEY = 'dpapa';
+export const papa2Open = (p) => tablesFor(p, 'div').every((t) => p.battles?.champs?.[t]);
+export const papa2Won = (p) => (p.battles?.champs?.[PAPA2_KEY] || 0) > 0;
+function papa2(profile, tables) {
+  const big = SPECIES.filter((s) => s.land === 'div' && regionByKey(s.region) && s.stage === 3).sort(() => Math.random() - 0.5);
+  const mine = big.filter((s) => tables.includes(s.region));
+  const [a, b] = [...mine, ...big.filter((s) => !mine.includes(s))];
+  return {
+    kind: 'dboss', table: PAPA2_KEY, name: 'Boss Papa', title: 'Papa’s Gym, the second location', rematch: papa2Won(profile),
+    team: [foe(a.id, 30, 55), foe(b.id, 32, 55), foe('halfzilla', 42, 48), foe('halfzilla', 21, 28, { split: 2 }), foe('halfzilla', 10, 20, { split: 4 })],
+    tables, says: PAPA2,
   };
 }
 
@@ -197,6 +242,8 @@ export const gymOpen = (profile, table) => (!gymNeedsBronze(profile) && !!profil
 export function rewardFor(profile, kind, table) {
   if (kind === 'tower') return towerReward(profile, table); // Hundred Tower hook
   if (kind === 'boss') return profile.battles.boss ? { ball: 'mega', n: 1 } : { ball: 'legend', n: 1, mythic: !profile.dex?.[MYTHIC_ID]?.caught };
+  if (kind === 'dboss') return papa2Won(profile) ? { ball: 'mega', n: 1 } : { ball: 'legend', n: 1 };
+  if (kind === 'rival') return { ball: 'mega', n: 1 };
   if (kind === 'champ') return profile.battles.champs[table] ? { ball: 'super', n: 1 } : { ball: 'mega', n: 1 };
   if (kind === 'quiz') return { ball: 'mega', n: 1 };
   return { ball: 'super', n: 1 };

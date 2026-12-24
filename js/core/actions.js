@@ -211,7 +211,9 @@ export const bonusTime = (p, m) => emit(p, 'bonus', { m });
 // extra: more about it, like a wild battle's Kaimon (n), its level (lv) and if it was caught (c).
 export function battle(p, kind, table, won, team, extra = null) {
   const b = buddyOf(p).key;
-  const d = { o: kind, tb: table, w: won ? 1 : 0, b, x: won ? XP[kind] || 0 : 0 };
+  // The rival and Papa's second gym are saved like a Gym Leader, under keys of their own
+  // ('drival3', 'dpapa'), so every version keeps those wins.
+  const d = { o: kind === 'rival' || kind === 'dboss' ? 'champ' : kind, tb: table, w: won ? 1 : 0, b, x: won ? XP[kind] || 0 : 0 };
   if (team?.length) d.s = team.filter((k) => k && k !== b);
   if (extra) Object.assign(d, extra);
   const ev = emit(p, 'battle', d);

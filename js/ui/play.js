@@ -7,7 +7,8 @@ import { eqHTML } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, sighting, session } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
 import { pickEncounter, shyPeek, ballForStreak, rollCatch, mythicCameo, BALLS, dexState } from '../core/game.js';
-import { powerFor, powerLabel, GRUNTS } from '../core/battle.js';
+import { powerFor, powerLabel, GRUNTS, rivalReady, papa2Open, papa2Won } from '../core/battle.js';
+import { RIVAL_NAME } from '../data/dividia.js';
 import { dadJoke } from '../data/dadjokes.js';
 import { trainerArt } from './trainerArt.js';
 import { lessonHTML } from './trickArt.js';
@@ -568,6 +569,10 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     // Team Papa sometimes jumps out at the end of a practice.
     const ambush = !guide && S.answered >= 8 && Math.random() < 0.3 && !limitReached(p);
     const grunt = 1 + Math.floor(Math.random() * 6);
+    // Dividia: a rival battle or Papa's second gym that is waiting shows up here until it is won.
+    const rival = land === 'div' && !limitReached(p) ? rivalReady(p) : null;
+    const invite = rival ? { kind: 'rival', table: rival, head: `${esc(RIVAL_NAME)} is waving at you!`, text: `You have ${rival} Dividia badges. Time for a rival battle!` }
+      : land === 'div' && papa2Open(p) && !papa2Won(p) && !limitReached(p) ? { kind: 'dboss', head: 'Papa’s second gym is open!', text: 'You won every Dividia badge. Boss Papa is waiting.' } : null;
     const uniq = [];
     for (const c of S.catches) { const u = uniq.find((x) => x.id === c.id); if (!u) uniq.push({ ...c }); else { u.isNew ||= c.isNew; u.shiny ||= c.shiny; } }
     const ups = [];
@@ -635,9 +640,13 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
               ${ups.length ? `<div class="res-facts">${shown.map((l, i) => `<span class="res-fact lvl-${l.level}" style="--i:${i}">${itemImg('medal-' + l.level, 'res-fact-medal')}<b>${factText(l.id)}</b><small>${LEVEL_LABEL[l.level]}</small></span>`).join('')}${ups.length > shown.length ? `<span class="res-fact more">+${ups.length - shown.length} more</span>` : ''}</div>`
                 : `<p class="res-empty">${uiImg('kaizo-think', 'res-empty-kaizo')}<span>Get facts right and fast on different days to move them up: Bronze, Silver, Gold, then Star.</span></p>`}
             </section>
-            ${ambush ? `<div class="ambush">
+            ${invite ? `<div class="ambush">
+              <span class="ambush-av">${trainerArt({ kind: invite.kind })}</span>
+              <div class="ambush-text"><strong>${invite.head}</strong><p>${invite.text}</p></div>
+              <button class="btn-chunky" data-invite>Battle!</button>
+            </div>` : ambush ? `<div class="ambush">
               <span class="ambush-av">${trainerArt({ kind: 'grunt', grunt })}</span>
-              <div class="ambush-text"><strong>${esc(GRUNTS[grunt - 1])} jumps out!</strong><p>${esc(dadJoke('appear'))}</p></div>
+              <div class="ambush-text"><strong>${esc(GRUNTS[grunt - 1])} jumps out!</strong><p>${esc(dadJoke('appear', land))}</p></div>
               <button class="btn-chunky" data-ambush>Battle!</button>
             </div>` : ''}
           </div>
@@ -655,6 +664,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     on(root, 'click', '[data-home]', () => go('home', guide ? { guide: 'next' } : {}));
     if (G) G.results();
     if (wear.length) wireUnlockCard(root.querySelector('.res-wd'), p, wear, { onOpen: () => go('trainer', { wardrobe: true }) });
+    on(root, 'click', '[data-invite]', () => go('battle', { kind: invite.kind, table: invite.table }));
     on(root, 'click', '[data-ambush]', () => go('battle', { kind: 'grunt', grunt }));
   }
 

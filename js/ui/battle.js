@@ -14,6 +14,8 @@ import { WILD, wildOpponent, wildHitBack, throwNow, rollWildCatch, runLine } fro
 import { SHARE, DUP_XP } from '../core/levels.js';
 import { syncNow } from '../core/sync.js';
 import { dadJoke, DAD_JOKES } from '../data/dadjokes.js';
+import { DIV_GYMS } from '../data/dividia.js';
+import { papa2Open, rivalReady, RIVAL_AT, rivalKey } from '../core/battle.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
 import { sfx, setSound, unlock } from '../core/sound.js';
@@ -35,9 +37,10 @@ import { canSnack, useSnack, itemCount, claimSurprisePrize } from '../core/items
 const FOE_MOVES = { papa: 'Dumbbell Drop', legend: 'Hundred Blast', mythic: 'Dream Burst' };
 // The ball each side throws. Yours is a Capture Ball; Gym Leaders use Super Balls,
 // Boss Papa a Mega Ball.
-const FOE_BALL = { champ: 'super', quiz: 'super', boss: 'mega', grunt: 'capture' };
+const FOE_BALL = { rival: 'super', dboss: 'mega', champ: 'super', quiz: 'super', boss: 'mega', grunt: 'capture' };
 // What each Gym Leader says when they hand over their badge. Kind, never sore.
 const GIFT_LINES = {
+  ...Object.fromEntries(Object.entries(DIV_GYMS).map(([k, g]) => [k, g.gift])), // Dividia
   1: 'You beat me! Your ones were mighty too.',
   2: 'What a battle, matey! You sailed right through the twos.',
   3: 'Whew, that was hot! Your threes are on fire.',
@@ -67,7 +70,7 @@ const duelPose = (kind, won) => kind === 'quiz' ? (won ? 'stamp' : 'point') : wo
 // When you win, the other trainer gets a short beat: they stand tall (Boss Papa laughs
 // with his dumbbell), then the loss sinks in. Two existing frames, no new art.
 const duelThem = (opp, kind, won) => won && kind !== 'quiz'
-  ? poseSwap(trainerFull(opp, kind === 'boss' ? 'won' : 'base'), trainerFull(opp, 'lost'), 'duel-swap')
+  ? poseSwap(trainerFull(opp, kind === 'boss' || kind === 'dboss' ? 'won' : 'base'), trainerFull(opp, 'lost'), 'duel-swap')
   : trainerFull(opp, duelPose(kind, won));
 
 // The name gets the whole top line so long names fit; the team balls sit under the bar, beside the HP number.
@@ -77,6 +80,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   const p = active();
   // A locked gym never starts a battle, whatever the way in. Back to Home.
   if (kind === 'champ' && !gymOpen(p, table)) { queueMicrotask(() => go('home')); return; }
+  if ((kind === 'dboss' && !papa2Open(p)) || (kind === 'rival' && rivalReady(p) !== +table && !p.battles.champs[rivalKey(table)])) { queueMicrotask(() => go('home')); return; }
   setSound(p.settings.sound);
   unlock();
   // [wild] A wild battle (from practice, see play.js): one wild Kaimon against your
@@ -94,14 +98,16 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     fact: null, shownAt: 0, input: '', phase: 'intro', mustType: null, listening: false, startedAt: Date.now(), raf: 0,
   };
   const region = kind === 'tower' ? null : regionByKey(opp.table);
-  const t = opp.ui?.type ? TYPES[opp.ui.type] : region ? TYPES[region.type] : kind === 'quiz' ? TYPES.dragon : TYPES.papa;
+  const isPapa = kind === 'boss' || kind === 'dboss';
+  const land = String(opp.tables[0]).startsWith('d') ? 'div' : 'mul'; // the land its cards come from
+  const t = opp.ui?.type ? TYPES[opp.ui.type] : region ? TYPES[region.type] : kind === 'quiz' ? TYPES.dragon : kind === 'rival' ? TYPES.leaf : TYPES.papa;
   root.style.setProperty('--rc', t.color);
   root.style.setProperty('--rl', t.light);
   root.style.setProperty('--ri', t.ink);
   // The arena is the place itself: the Gym Leader's region, or Papa's Gym for Team Papa.
   root.style.setProperty('--scene', cssUrl(sceneSrc(sceneKey({ kind, table: opp.table }))));
 
-  const introLine = opp.ui?.intro || (kind === 'champ' ? (CHAMP_LINES[opp.table] || `Welcome to ${region.name}! Can you divide by ${region.n}?`) : kind === 'quiz' ? 'Pop Quiz! These are the facts that keep getting away from you. Let\u2019s catch them today!' : kind === 'boss' ? bossHello() : dadJoke('appear')); // Hundred Tower hook: opp.ui.intro
+  const introLine = opp.ui?.intro || (kind === 'champ' ? (CHAMP_LINES[opp.table] || `Welcome to ${region.name}! Can you divide by ${region.n}?`) : kind === 'quiz' ? 'Pop Quiz! These are the facts that keep getting away from you. Let\u2019s catch them today!' : kind === 'boss' ? bossHello() : opp.says ? opp.says.hello : dadJoke('appear', land)); // Hundred Tower hook: opp.ui.intro
 
   // What this battle is for, shown at the top of the intro.
   function stakeHTML() {
@@ -109,6 +115,8 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     if (kind === 'champ') return `${badgeImg(opp.table, 'vsi-badge')}<span><small>${opp.rematch ? 'Rematch' : 'Win the'}</small><strong>${esc(region.badge)}</strong></span>`;
     // Papa's Gym is a CrossFit gym, so its sign is a chalkboard with today's workout.
     const papaMark = '<span class="pg-mark" aria-hidden="true">P</span>';
+    if (kind === 'rival') return `${ballIcon('mega')}<span><small>${opp.rematch ? 'Rematch' : 'Win a Mega Ball'}</small><strong>Rival battle</strong></span>`;
+    if (kind === 'dboss') return `${papaMark}<span><small>${opp.says.stake}</small><strong>Papa’s Gym</strong><em>Today’s workout: every ÷, fair and square</em></span>`;
     if (kind === 'boss') return `${papaMark}<span><small>The final gym</small><strong>Papa’s Gym</strong><em>Today’s workout: 3 Kaimon, every table</em></span>`;
     if (kind === 'quiz') return `${ballIcon('mega')}<span><small>Win a Mega Ball</small><strong>Pop Quiz</strong></span>`;
     return `${papaMark}<span><small>Ambush!</small><strong>Team Papa</strong><em>Today’s workout: beat 1 Kaimon</em></span>`;
@@ -126,7 +134,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       <header class="play-top">
         <button class="icon-btn" data-exit aria-label="Leave battle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
         ${isWild ? `<div class="vs-chip wild-chip-top"><span class="vs-av wild-av">${creatureArt(opp.team[0].species)}</span><span><strong>Wild ${esc(opp.name)}</strong><small class="wild-turns" aria-live="polite"></small></span></div>`
-        : `<div class="vs-chip"><span class="vs-av">${trainerArt(opp)}</span><span><strong>${esc(opp.name)}</strong><small>${esc(opp.ui?.chip || (opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.kind === 'boss' ? 'The final gym' : opp.kind === 'quiz' ? 'Pop Quiz' : 'Team Papa'))}</small></span></div>`}
+        : `<div class="vs-chip"><span class="vs-av">${trainerArt(opp)}</span><span><strong>${esc(opp.name)}</strong><small>${esc(opp.ui?.chip || (opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.kind === 'boss' ? 'The final gym' : opp.says ? opp.title : opp.kind === 'quiz' ? 'Pop Quiz' : 'Team Papa'))}</small></span></div>`}
         ${soundButton(p.settings.sound)}
         <div class="streak" data-tier="0" aria-live="polite" title="Streak: right answers in a row" aria-label="Streak"><span class="streak-flame" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fl-out" d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" stroke="#14213D" stroke-width="1.5" stroke-linejoin="round"/><path class="fl-in" d="M12.1 10.6c.4 1.7-.6 2.6-1.3 3.5-.5.6-.9 1.3-.9 2.1a2.2 2.2 0 0 0 4.4 0c0-1.3-.7-2.1-1.2-2.8-.2.7-.5 1-1 1.2.2-1.4 0-2.7 0-4z"/></svg></span><span class="streak-num">0</span></div>
       </header>
@@ -231,7 +239,8 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     drawSnack();
   }
   function drawMons() {
-    el.foeMon.innerHTML = creatureArt(opp.team[S.foe].species);
+    const many = opp.team[S.foe].split;
+    el.foeMon.innerHTML = many ? `<span class="split-pack n${many}">${creatureArt(opp.team[S.foe].species).repeat(many)}</span>` : creatureArt(opp.team[S.foe].species);
     el.meMon.innerHTML = creatureArt(mine[S.me].species);
     drawHp(el.foeHp, opp.team, S.foe, true);
     drawHp(el.meHp, mine, S.me, true);
@@ -324,7 +333,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   }
   // Team Papa and Boss Papa can't help themselves: a dad joke from the corner.
   function joke(text, ms = 4200) {
-    if (kind !== 'boss' && kind !== 'grunt') return;
+    if (!isPapa && kind !== 'grunt') return;
     const top = $('.play-top', root);
     top.querySelector('.b-joke')?.remove();
     const b = document.createElement('p');
@@ -451,7 +460,16 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   async function foeNext() {
     const sp = opp.team[S.foe].species;
     drawMons();
-    if (sp.id === 'papazilla') {
+    const many = opp.team[S.foe].split;
+    if (many) { // Halfzilla: beaten, so it splits into smaller ones
+      el.msg.textContent = `${sp.name} split into ${many} small ones!`;
+      sfx.special();
+      callout(`Split into ${many}!`, { type: 'papa', big: true });
+      await anim(el.foeMon, 'so-pop', quick(p) ? 260 : 420);
+      await nap(quick(p) ? 160 : 320);
+      return;
+    }
+    if (sp.type === 'papa') {
       el.msg.textContent = `${opp.name} sends out ${sp.name}!`;
       setPinch(true); // the music gets heavier for the last fight
       el.arena.classList.add('papa-in');
@@ -463,12 +481,12 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       if (!reducedMotion() && !S.skip) anim(el.arena, 'stomp', 380);
       await nap(300);
       el.arena.classList.remove('papa-in');
-      joke(pickOf(PAPAZILLA_LINES));
+      joke(sp.id === 'papazilla' ? pickOf(PAPAZILLA_LINES) : 'Halfzilla, come on out! He never shares. He just splits!');
       return;
     }
     el.msg.textContent = `${opp.name} sends out ${sp.name}!`;
     await sendOut('foe');
-    if (kind === 'boss') joke(dadJoke('appear'));
+    if (isPapa) joke(dadJoke('appear', land));
   }
 
   async function submit(via = 'pad') {
@@ -519,7 +537,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       drawHp(el.foeHp, opp.team, S.foe, true);
       const last = S.foe === opp.team.length - 1;
       if (last && foe.hp > 0 && foe.hp / foe.max < 0.4) setPinch(true);
-      if (last && foe.hp > 0 && foe.hp / foe.max < 0.5 && !S.joked && opp.team[S.foe].species.id !== 'papazilla') { S.joked = true; joke(dadJoke('appear')); }
+      if (last && foe.hp > 0 && foe.hp / foe.max < 0.5 && !S.joked && opp.team[S.foe].species.type !== 'papa') { S.joked = true; joke(dadJoke('appear', land)); }
       if (hit.crit) el.msg.textContent = hit.special ? `${move}! Critical hit!` : 'Critical hit!';
       if (S.snack) { await nap(q ? 160 : 220); feedSnack(); } // [systems] Power Snack
       await nap(q ? 240 : 320);
@@ -882,11 +900,14 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const line = opp.ui ? (won ? opp.ui.win : opp.ui.lose) : kind === 'champ'
       ? (won ? (opp.rematch ? `You won the rematch! ${region.badge} polished.` : `You did it! You earned the ${region.badge}!`) : `Great battle! Practice your ${regionTag(opp.table)} and come back.`)
       : kind === 'quiz' ? (won ? 'A+! Those tricky facts didn’t stand a chance. See you at next week’s quiz!' : 'Good try! Every miss is a fact you’re about to learn. You can take the quiz again anytime this week.')
-      : kind === 'boss' ? (won ? bossLoses() : dadJoke('papaWins')) : dadJoke(won ? 'kidWins' : 'papaWins');
+      : kind === 'rival' ? (won ? opp.says.win : opp.says.lose)
+      : kind === 'boss' ? (won ? bossLoses() : dadJoke('papaWins')) : dadJoke(won ? (kind === 'dboss' ? 'bossLoses' : 'kidWins') : 'papaWins', land);
 
     const rm = reducedMotion();
     const COLORS = ['#FFD23F', '#FF6B4A', '#3FA34D', '#2D7FF9', '#FF6B9A', 'var(--rc)'];
-    const bossWin = won && kind === 'boss';
+    const bossWin = won && isPapa;
+    const rival = won && region?.land === 'div' ? rivalReady(p) : null; // 3, 6 or 9 badges: the rival is right outside
+    const papaNext = won && region?.land === 'div' && !rival && firstBadge && papa2Open(p);
     const confetti = won && !rm ? `<div class="br-confetti">${Array.from({ length: bossWin ? 36 : 22 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${((i * 53) % 90) / 100}s;--r:${(i * 71) % 360}deg;--s:${0.8 + ((i * 29) % 50) / 100};--c:${COLORS[i % COLORS.length]}"></i>`).join('')}</div>` : '';
     const ov = document.createElement('div');
     ov.className = 'overlay result br ' + (won ? 'won' : 'lost') + (bossWin ? ' boss-win' : '');
@@ -913,11 +934,13 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         ${won ? '' : '<p class="br-kind">Every answer still counts as practice.</p>'}
         <div class="sheet-actions">
           ${won ? '' : '<button class="btn-chunky btn-primary" data-again>Try again</button>'}
-          <button class="btn-chunky ${won ? 'btn-primary' : ''}" data-home>${opp.ui?.homeLabel?.(won) || (reward?.mythic ? 'Wait... what is that?' : 'Home')}</button>
+          ${rival ? '<button class="btn-chunky btn-primary" data-then="rival">Your rival wants to battle!</button>' : papaNext ? '<button class="btn-chunky btn-primary" data-then="dboss">Papa’s second gym is open!</button>' : ''}
+          <button class="btn-chunky ${won && !rival && !papaNext ? 'btn-primary' : ''}" data-home>${opp.ui?.homeLabel?.(won) || (reward?.mythic ? 'Wait... what is that?' : 'Home')}</button>
         </div>
       </div>`;
     el.arena.appendChild(ov);
-    on(ov, 'click', '[data-again]', () => go(limitReached(p) ? 'home' : 'battle', { kind, table: opp.table }));
+    on(ov, 'click', '[data-again]', () => go(limitReached(p) ? 'home' : 'battle', { kind, table: opp.stage || opp.table }));
+    on(ov, 'click', '[data-then]', (e, b) => go(limitReached(p) ? 'home' : 'battle', { kind: b.dataset.then, table: rival }));
     on(ov, 'click', '[data-home]', () => reward?.mythic ? mythicMoment(ov) : go('home'));
   }
 

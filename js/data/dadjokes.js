@@ -59,10 +59,62 @@ export const DAD_JOKES = {
   ],
 };
 
+// In Dividia every joke is about sharing, halves, slices and leftovers.
+export const DIV_JOKES = {
+  appear: [
+    "I'd share my pizza with you, but I only ordered one. Slice, that is. Of eight.",
+    "What did one half say to the other half? You complete me!",
+    "Mama said to share my snacks. So I shared a picture of them.",
+    "Why was the pizza so good at math? It always knew its slices!",
+    "I cut my sandwich in half. Now I have two sandwiches. That's gym math!",
+    "Knock knock. Who's there? Leftovers. Leftovers who? Exactly. I ate them.",
+    "Why did the cookie go to school? It wanted to be a smart cookie, not a broken one!",
+    "I'm on a sharing diet. You share, I eat.",
+    "What's half of a dad joke? A da. Get it? No? Now you know half of it.",
+    "I asked for equal rest days. Seven days, one papa. That's seven each!",
+    "Why did the banana split? It saw me coming!",
+    "I did half my workout. The half with the snack break.",
+  ],
+  kidWins: [
+    "Fine! You win, and I'll share my feelings. They are sad ones.",
+    "You divided my team and conquered it. That's two things!",
+    "I guess we can split the win. No? You get the whole thing? Fair.",
+    "Ouch! My pride just got cut into equal parts.",
+    "You didn't leave me any leftovers. Not even a crumb of a point!",
+    "Okay, okay, take half my snack. The smaller half. Wait, halves are the same size?!",
+    "That was so fast, I only saw half of it.",
+    "I'm going home to eat a whole pie. I mean one slice. A very big slice.",
+  ],
+  papaWins: [
+    "Ha! I win! I'd share the trophy, but it only has one handle.",
+    "Victory pizza for everyone! And by everyone, I mean me.",
+    "You got half of them right! That means only half to go. Oops, that was nice of me.",
+    "Winner gets the leftovers! It's cold broccoli. Actually, you can have it.",
+    "Want a tip? Think of your times facts, backwards. Ugh, I shared something!",
+    "Ha ha! That's how the cookie crumbles. Into equal pieces!",
+  ],
+  boss: [
+    "Share? Team Papa does not share. Not even the snacks.",
+    "Welcome to my second gym! It's half the size and twice the jokes.",
+    "I cut this workout into ten equal parts. Then I ate a snack between each one.",
+    "One truck, one papa, one giant squirt gun. Nothing to divide here!",
+    "My protein shake serves four. Four what? Four Papas!",
+    "Halfzilla never shares. He just splits!",
+  ],
+  bossLoses: [
+    "You win. Fine. I'll share ONE snack. Do not tell Team Papa.",
+    "Halved! Quartered! Beaten! Is this what fair feels like?",
+    "Okay, you showed me. Sharing makes the team stronger. But I'm keeping the hat.",
+    "You divided and conquered my second gym. I'm not even mad. I'm half mad.",
+  ],
+};
+
 const recent = [];
 
-export function dadJoke(kind) {
-  const list = DAD_JOKES[kind] || DAD_JOKES.appear;
+// land: 'div' for the Dividia ones.
+export function dadJoke(kind, land = 'mul') {
+  const all = land === 'div' ? DIV_JOKES : DAD_JOKES;
+  const list = all[kind] || all.appear;
   const pool = list.filter((j) => !recent.includes(j));
   const pick = (pool.length ? pool : list)[Math.floor(Math.random() * (pool.length || list.length))];
   recent.push(pick);

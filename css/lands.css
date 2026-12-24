@@ -20,3 +20,7 @@
 .face.back .card-q:has(.times.long) { font-size: min(clamp(30px, 12cqh, 96px), 15cqw); }
 /* Small phones: the triangle and Teacher K's line are the lesson; the counting row gives them its room. */
 @container (max-height: 340px) { .hint-scroll:has(.fam) > p, .hint-scroll:has(.fam) > .ladder { display: none; } }
+
+/* Halfzilla split into small ones (Papa's second gym). */
+.split-pack { display: grid; width: 100%; height: 100%; place-items: center; grid-template-columns: 1fr 1fr; }
+.mon .split-pack .kart { width: 100%; height: auto; aspect-ratio: 1; }
