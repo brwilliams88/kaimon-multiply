@@ -46,6 +46,8 @@ export const spinSrc = (name, size) => `assets/spin/${name}-${size}.webp`;
 
 export const uiSrc = (name) => `assets/ui/${name}.webp`;
 export const uiImg = (name, cls = '') => img(uiSrc(name), `ui-img ${cls}`);
+// The painted sticker icons (assets/ui/icons). Decoration beside words, so no alt text.
+export const iconImg = (name, size, cls = '', lazy = false) => `<img class="ui-icon ${cls}" src="${uiSrc(`icons/${name}`)}" alt="" aria-hidden="true" width="${size}" height="${size}"${lazy ? ' loading="lazy"' : ''} draggable="false" decoding="async">`;
 export const fxSrc = (name) => `assets/fx/${name}.webp`;
 
 // Trainers. Gym Leaders by table; six Team Papa grunts; Boss Papa.
@@ -102,6 +104,7 @@ export function sceneKey({ table, kind } = {}) {
   if (kind === 'dboss' || (kind === 'grunt' && landOfKey(table) === 'div')) return 'papa2'; // Papa's Gym in Dividia
   if (kind === 'boss' || kind === 'grunt') return 'papa';
   if (kind === 'rival') return 'ferry';
+  if (kind === 'isle') return 'cave-lair'; // the Cave of X
   if (kind === 'legend' || kind === 'tower') return 'tower'; // Hundred Tower hook
   if (kind === 'quiz') return 'training';
   if (table && regionByKey(table)) return String(table);

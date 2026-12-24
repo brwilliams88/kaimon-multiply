@@ -42,8 +42,11 @@ test('each legendary of Dividia can be met by its own rule, and by battle', () =
   assert.equal(L.legendFlyby(p, div, always).id, 'xybuddy');
   p.bridge = 60; assert.equal(L.legendVisit(p, br, always).id, 'bridgeon');
   p.battles.champs.dpapa = 1; assert.equal(L.legendVisit(p, { land: 'div', table: 'd1' }, always).id, 'dividix');
+  // XYbuddy is caught in the Cave of X only (isle.test.mjs): here it flies past, however strong the Buddy is.
   p.mons = { kaimo: { 0: { a: 150 * 44 * 43, e: 0, c: 1 } } };
-  assert.equal(L.legendVisit(p, div, always).id, 'xybuddy');
+  assert.equal(L.legendVisit(p, div, always).id, 'dividix');
+  assert.equal(L.legendFlyby(p, div, always).id, 'xybuddy');
+  p.dex.xybuddy = { seen: 1, caught: 1, shiny: 0 };
   assert.equal(L.legendFlyby(p, div, always), null);
   for (const id of ['dividix', 'xybuddy', 'bridgeon']) assert.ok(wantsBattle(byId(id), 40, 99));
 });

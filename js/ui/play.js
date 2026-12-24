@@ -310,7 +310,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     save();
     el.fly.innerHTML = creatureArt(s, { mode: 'seen' });
     el.fly.classList.remove('future', 'go'); void el.fly.offsetWidth; el.fly.classList.add('go');
-    toast(`Something slipped past! It only comes close to a Buddy at Lv ${s.minBuddy}.`, 3400);
+    toast(s.minBuddy ? `Something slipped past! It only comes close to a Buddy at Lv ${s.minBuddy}.` : `${s.name} flew past! Nobody has ever caught it.`, 3400);
   }
 
   async function submit(via = 'pad') {
