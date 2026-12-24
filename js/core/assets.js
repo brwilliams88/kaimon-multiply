@@ -137,6 +137,10 @@ export const gymImg = (key, cls = '') => img(gymSrc(key, true), `gym-img ${cls}`
 // Inside each gym: the battle hall (Times Two's Gym Rush). Papa's Gym uses its own scene.
 export const gymInsideSrc = (key) => (key === 'papa' || key === 'papa2' ? sceneSrc(key) : place('scenes/gyms/inside', key));
 
+// Painted pieces of the world map (js/ui/map.js): 'mul-phone', 'mul-wide', 'd1' to 'd10', 'papa2', 'bridge',
+// 'ferry'. null while a piece isn't painted, and the map draws a shape instead.
+export const mapSrc = (name) => (hasArt('map', name) ? `assets/map/${name}.webp` : null);
+
 export const LOGO = 'assets/brand/logo.webp';
 export const CARD_BACK = 'assets/brand/card-back.webp';
 export const titleSrc = (wide) => `assets/title/${wide ? 'wide' : 'phone'}.webp`;
