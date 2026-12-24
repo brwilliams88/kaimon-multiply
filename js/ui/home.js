@@ -43,6 +43,7 @@ import { showSurprise } from './surprise.js';
 import { hatCheck } from '../core/wardrobe.js';
 import { onSyncChange } from '../core/sync.js';
 import { NAMES } from '../core/welcome2.js';
+import { saveChipHTML, toSavePanel } from './saveNudge.js';
 
 // The painted map's opening look (the whole world, then the trainer's land) plays once
 // on a device. The flag stays on this device.
@@ -186,10 +187,10 @@ export function renderHome(root, go, params = {}) {
   root.innerHTML = `
     <section class="screen home home2">
       <header class="topbar">
-        <button class="trainer-chip" data-trainer aria-label="Your trainer page">
+        <div class="home-who"><button class="trainer-chip" data-trainer aria-label="Your trainer page">
           <span class="trainer-av">${avatarSVG(trainerLook(p))}</span>
           <span class="trainer-text"><strong>${esc(p.name)}${p.stats.stars ? ` <span class="stars" title="Good Work Stamps">★${p.stats.stars}</span>` : ''}</strong><small>${trainerTitle(p)}</small></span>
-        </button>
+        </button>${params.guide ? '' : saveChipHTML(p)}</div>
         <button class="icon-btn menu-btn" data-menu aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 H19 M5 12 H19 M5 17 H19" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </header>
       ${previewBanner()}
@@ -362,6 +363,7 @@ export function renderHome(root, go, params = {}) {
   on(root, 'click', '[data-coop]', () => { unlock(); sfx.tap(); if (timesUp()) return; keepPlace(); go('coop'); }); // Times Two
   on(root, 'click', '[data-quiz]', () => { unlock(); sfx.tap(); if (timesUp()) return; keepPlace(); go('battle', { kind: 'quiz' }); });
   on(root, 'click', '[data-trainer]', () => { sfx.tap(); trainerChipSheet(go); }); // trainer page or Switch trainer
+  on(root, 'click', '[data-savechip]', () => { unlock(); sfx.tap(); toSavePanel(go); }); // not saved yet: the parent PIN, then the Save panel
   bindQuests(root, go); // [systems] daily quests
 
   try {

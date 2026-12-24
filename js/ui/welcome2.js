@@ -17,6 +17,10 @@ import { signHTML, eqHTML } from './equation.js';
 import { LAYOUTS, bindMap, mapHTML, tabsHTML } from './map.js';
 import { iconCardDue, iconCardShown, showIconNotice } from './iconNotice.js';
 import { isInstalled } from './install.js';
+import { reasonsHTML } from './savePanel.js';
+import { toSavePanel } from './saveNudge.js';
+import { askDue, chipDue, noteAsked } from '../core/familySave.js';
+import { SAVE_BTN } from '../core/names.js';
 import { esc, reducedMotion, say } from './dom.js';
 
 // ---------- who still has it coming ----------
@@ -142,6 +146,16 @@ const iconCard = (p, go, close) => ({
   },
 });
 
+// Only for a trainer with real progress that is not saved yet.
+const saveCard = (p, go, close) => ({
+  pose: 'talking', words: ['Save your progress', 'You have earned a lot! Show a grown-up this card.'], btn: 'Next', quiet: true,
+  pic: `<div class="w2-save"><p class="in2-tag">For grown-ups</p>${reasonsHTML()}<button class="btn-chunky btn-primary" data-save>${SAVE_BTN}</button></div>`,
+  bind({ pic, replay }) {
+    if (!replay) noteAsked(p);
+    pic.querySelector('[data-save]').addEventListener('click', () => { sfx.tap(); close(); toSavePanel(go); });
+  },
+});
+
 // A door: the land itself, as painted on the map, with its medal on the frame.
 const door = (land, sym, scene, name, does, line) => {
   const place = mapSrc(`${land}-phone`), sea = mapSrc('sea'), medal = mapSrc(`crest-${land}`);
@@ -200,7 +214,7 @@ export function openWelcome2(p, go, { replay = false, onSkip } = {}) {
     if (replay && back?.isConnected) back.focus({ preventScroll: true });
   };
   const skip = () => { sfx.tap(); close(); if (!replay) onSkip?.(); };
-  const cards = [nameCard(), landsCard(p), numberCard(), kaimonCard(), ...((replay ? isInstalled() : iconCardDue()) ? [iconCard(p, go, close)] : []), goCard(p, go, close)];
+  const cards = [nameCard(), landsCard(p), numberCard(), kaimonCard(), ...((replay ? chipDue(p) : askDue(p)) ? [saveCard(p, go, close)] : []), ...((replay ? isInstalled() : iconCardDue()) ? [iconCard(p, go, close)] : []), goCard(p, go, close)];
 
   const words = (pose, [head, line]) => {
     $('.w2-teacher').src = trainerSrc('teacher-k', pose);

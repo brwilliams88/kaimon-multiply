@@ -35,6 +35,7 @@ import { quick } from '../core/prefs.js';
 import { $, on, esc, sheet, wait, toast, soundButton, reducedMotion, setFlame, say, wirePad, guideKeys } from './dom.js';
 import { secondChance, lanternGlow, offerHint, openScroll } from './items.js'; import { hintedMs, hintPlan, hintDue } from '../core/items.js'; import { hintWorthy } from '../core/facts.js'; import { afterRound } from './quests.js'; import { calmMode } from '../core/lightning.js'; // [systems] items, quests, Calm mode
 import { firstGameGuide, finishFirstGame, wantsFirstGame, GUIDE_FACTS } from './firstGame.js';
+import { saveAskHTML, wireSaveAsk } from './saveNudge.js'; // not saved yet: Teacher K asks, once in a while
 
 // The belt's streak ball wears a little flame (it comes from your streak, and it's free).
 const FLAME = '<svg viewBox="0 0 24 24"><path d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" fill="#FF8A3D" stroke="#14213D" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -694,6 +695,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
               </div>
               <div class="res-pips" aria-hidden="true">${results.map((r, i) => `<i class="${r ? 'ok' : 'miss'}" style="--i:${i}"></i>`).join('')}</div>
             </div>
+            ${guide ? '' : saveAskHTML(p)}
             <div class="res-card res-buddy${leveled ? ' up' : ''}">
               <span class="res-buddy-art">${leveled ? `<img class="res-glow" src="${fxSrc('evolve-glow')}" alt="" aria-hidden="true" draggable="false">` : ''}${creatureArt(buddy.species)}</span>
               <span class="res-buddy-text">
@@ -739,6 +741,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
           <button class="btn-chunky btn-primary btn-xl res-again" data-again>Play again<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M13 6.5 L18.5 12 L13 17.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`}
         </div>
       </section>`;
+    wireSaveAsk(root, go);
     afterRound(p, root); // [systems] quest and milestone rewards
     if (newBadges.length || wear.length) setTimeout(() => sfx.levelUp(), 250);
     else if (party) setTimeout(() => sfx.win(), 250);

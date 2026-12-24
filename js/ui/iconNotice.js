@@ -14,6 +14,7 @@ import { SHORT_TEXT } from '../core/urls.js';
 import { ICON_MATH } from '../core/assets.js';
 import { NAMES, addressToOpen, backupSig, iconPlan, listNames, lossText, needsPin, syncHelps } from '../core/welcome2.js';
 import { isInstalled, platform } from './install.js';
+import { SAVE_BTN, SAVE_NAME, SIGN_IN_LINE } from '../core/names.js';
 import { sheet, esc, toast } from './dom.js';
 
 const KEY = 'kaimon.iconNotice';     // 'done' once this device has been told (same key as the 0.5.0 notice)
@@ -49,7 +50,7 @@ function stepsHTML(plan, pf) {
   const codes = plan.trainers.filter((t) => t.by === 'code'), synced = plan.trainers.filter((t) => t.by === 'sync');
   const names = esc(listNames(plan.trainers.map((t) => t.name)));
   const back = [
-    synced.length ? `<li>Open the new icon. Tap <b>Family device? Sign in</b> and use <b>${esc(st.email || 'your family sync email')}</b>.</li>` : '',
+    synced.length ? `<li>Open the new icon. Tap <b>${SIGN_IN_LINE}</b> and use <b>${esc(st.email || `your ${SAVE_NAME} email`)}</b>.</li>` : '',
     codes.length ? `<li>${synced.length ? 'Then' : 'Open the new icon and make a trainer with any name. Then'} go to <b>Grown-ups</b>, <b>Family</b>, <b>Restore from code</b>. Paste the code for ${esc(listNames(codes.map((t) => t.name)))}${codes.length > 1 ? ', one at a time' : ''}.</li>` : '',
   ].join('');
   return `${TAG}${ICON}<h2>Get the new icon</h2>
@@ -73,12 +74,12 @@ function firstHTML(plan, copied) {
     ${OLD_OK}
     <div class="in-warn"><p><b>Please don’t remove the app yet.</b> A new icon means adding the app again, and removing the old one would erase:</p>
     <ul class="in2-lost">${plan.lost.map(row).join('')}</ul></div>
-    <p>${allFam ? `Want the new icon? First ${plan.lost.every((t) => t.why === 'waiting') ? 'let family sync finish' : 'turn on family sync'}, or save a backup code for each trainer above.` : 'Want the new icon? First save a backup code for each trainer above.'} The steps show up here once everyone is safe.</p>
-    ${fam ? '<button class="btn-chunky btn-primary" data-sync>Open family sync</button>' : ''}${again ? '<button class="btn-chunky" data-again>Check again</button>' : ''}
+    <p>${allFam ? `Want the new icon? First ${plan.lost.every((t) => t.why === 'waiting') ? `let ${SAVE_NAME} finish` : `turn on ${SAVE_NAME}`}, or save a backup code for each trainer above.` : 'Want the new icon? First save a backup code for each trainer above.'} The steps show up here once everyone is safe.</p>
+    ${fam ? '<button class="btn-chunky btn-primary" data-sync>${SAVE_BTN}</button>' : ''}${again ? '<button class="btn-chunky" data-again>Check again</button>' : ''}
     <button class="btn-chunky${fam ? '' : ' btn-primary'}" data-close>Keep the old icon</button>`;
 }
 
-const checkHTML = () => `${TAG}${ICON}<h2>The new icon</h2>${OLD_OK}<p role="status">Checking that every trainer is safe in your family sync...</p>
+const checkHTML = () => `${TAG}${ICON}<h2>The new icon</h2>${OLD_OK}<p role="status">Checking that every trainer is safe in your ${SAVE_NAME}...</p>
   <button class="btn-chunky btn-primary" data-close>Keep the old icon</button>`;
 
 // go: the app's screen changer. unlocked: the grown-up already typed the PIN.
@@ -132,7 +133,7 @@ export function showIconNotice({ go, unlocked = false, onLeave } = {}) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.pk) return press(b.dataset.pk);
-    if ('sync' in b.dataset) { sh.close(); onLeave?.(); go?.('grownups', { tab: 'family' }); return; }
+    if ('sync' in b.dataset) { sh.close(); onLeave?.(); go?.('grownups', { tab: 'family', save: true }); return; }
     if ('again' in b.dataset) { check = ''; proofs = {}; draw(); return; }
     if (b.dataset.code) {
       const id = b.dataset.code, code = codeFor(id);

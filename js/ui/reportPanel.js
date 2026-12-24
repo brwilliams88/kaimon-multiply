@@ -11,6 +11,7 @@ import { signHTML, withSigns } from './equation.js';
 import { reportLands, reportWithBothLands } from './twoLands.js';
 import { itemImg, ballImg, uiImg } from '../core/assets.js';
 import { avatarSVG, trainerLook, lookImage } from './avatars.js';
+import { SAVE_NAME } from '../core/names.js';
 import { esc, on, toast, sheet, busy } from './dom.js';
 
 // A PNG of the trainer for the email (the server only accepts PNG).
@@ -104,13 +105,13 @@ function mailHTML(p) {
   return `
     <label class="row wr-onrow"><span>Email a weekly report<small class="row-note">Sunday mornings, last week's report goes to the grown-ups below. It sends from a family device the first time the game is open after 9 am, in your own time zone.</small></span><input type="checkbox" class="switch" data-wr-on ${s.reportOn ? 'checked' : ''} aria-label="Email a weekly report"></label>
     ${p.family
-      ? `<p class="note">${esc(p.name)} syncs with your family, so this list is on every family device. Only one device sends each week.</p>`
+      ? `<p class="note">${esc(p.name)} is in ${SAVE_NAME}, so this list is on every family device. Only one device sends each week.</p>`
       : '<p class="note">Turning this on sends this week’s summary from this device to be emailed. The summary is not kept on a server. Only the email addresses are kept, so we know who said yes.</p>'}
     <div class="wr-to-list">
       ${to.map((e) => `<div class="wr-to"><span class="wr-to-who"><span class="wr-to-e">${esc(e)}</span>${tag(e)}</span><span class="wr-to-act">${ready && st[e] && !['confirmed', 'stopped', 'queued'].includes(st[e]) ? `<button class="btn-chunky btn-sm" data-wr-resend="${esc(e)}">Resend</button>` : ''}<button class="btn-chunky btn-sm btn-danger-soft" data-wr-del="${esc(e)}" aria-label="Remove ${esc(e)}">Remove</button></span></div>`).join('')}
     </div>
     ${to.length < MAX_RECIPIENTS ? `<form class="wr-add" data-wr-form novalidate><input class="field" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Grown-up's email" aria-label="Grown-up's email" data-wr-email><button class="btn-chunky btn-primary" data-wr-add>Add</button></form>` : ''}
-    <p class="note">${to.length ? `${to.length} of ${MAX_RECIPIENTS} emails.` : `Add up to ${MAX_RECIPIENTS} emails.`} Each person first gets one email and taps Yes before any report comes.</p>
+    <p class="note">${to.length ? `${to.length} of ${MAX_RECIPIENTS} emails.` : `Add up to ${MAX_RECIPIENTS} emails.`} Anyone you add first gets one email and taps Yes before any report comes.</p>
     ${ready
       ? `<div class="btn-row"><button class="btn-chunky" data-wr-test ${to.length ? '' : 'disabled'}>Send a test report</button></div>`
       : `<div class="wr-notset"><p class="note"><b>The email sender is not set up yet.</b> You can copy this week's report and paste it into a message.</p><button class="btn-chunky" data-wr-copy>Copy report</button></div>`}

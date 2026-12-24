@@ -31,6 +31,7 @@ import { startAnalytics } from './core/analytics.js'; // anonymous usage counts 
 import { maybeAskRating } from './ui/feedback.js';
 import { noteClassVisit } from './core/classBeta.js';
 import { NAMES } from './core/welcome2.js';
+import { SAVE_NAME } from './core/names.js';
 
 const SCREENS = {
   welcome: renderWelcome,
@@ -153,7 +154,7 @@ startOfflineUI();
 
 // Several trainers on one device: start on "Who's playing?". One trainer: straight in.
 go(!active() || allProfiles().length > 1 ? 'welcome' : (active().starter ? 'home' : 'meetPartner'));
-completeLinkSignIn().then((email) => { if (email) { toast('This device is signed in for family sync'); if (!active() || allProfiles().length > 1) go('welcome'); } }).catch((e) => toast(kindError(e)));
+completeLinkSignIn().then((email) => { if (email) { toast(`Signed in. ${SAVE_NAME} is on.`); if (!active() || allProfiles().length > 1) go('welcome'); } }).catch((e) => toast(kindError(e)));
 startAutoSync();
 
 // Weekly report emails: once a week, when the app opens, send last week's report

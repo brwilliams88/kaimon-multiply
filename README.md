@@ -59,7 +59,7 @@ It was made for Kai, an 8 year old learning his times tables and division, and s
 
 - **Grown-ups area** behind a parent PIN. See the last 7 days at a glance, one thing to practice next, one piece of good news, all 100 facts by medal and a "Talk about it" question to try with your child. Pick which tables are in play, set a daily time limit and give a **Good Work Stamp** for great math done off screen.
 - **Weekly email.** Optional. A short summary each Sunday morning for up to 5 grown-ups. Each person taps Yes in a first email before any report comes.
-- **Family sync.** Optional. Start a family from Grown-ups with a grown-up's email and a one-time code, and the same trainers stay in step on every family phone, tablet and Chromebook.
+- **Family Save.** Optional. Start a family from Grown-ups with a grown-up's email and a one-time code, and the same trainers stay in step on every family phone, tablet and Chromebook.
 - **Play on another device.** A QR code and link to open the game on another phone, tablet or Chromebook.
 - **Share with a class.** A page for teachers and families with a QR code, privacy in plain words and a one-page letter to print. Find it in Grown-ups, on the Help tab.
 - **No ads, no purchases, no cost.** The game is free and runs for $0.
@@ -72,7 +72,7 @@ The short version, from the [Privacy page](https://brwilliams88.github.io/kaimon
 - **No account needed.** Progress stays on your device. Friends can play as guests, and guest progress never leaves the device.
 - **Emails only go to grown-ups who sign up**, and every email has a way to stop. Emails typed in for weekly reports are never added to the news list.
 - **Usage counts, with an off switch.** To see if the game is fun and working, it sends simple counts to a private dashboard, like a random number made for the device (not linked to any email), trainer names, the kind of device, a rough city and play totals. Never emails, names of real people, photos or exact locations. A grown-up can turn this off in Grown-ups, on the Help tab.
-- **Family sync** stores the family's trainers and progress so every family device stays in step. Each family can only see its own trainers.
+- **Family Save** stores the family's trainers and progress so every family device stays in step. Each family can only see its own trainers.
 
 ## Install on a phone, tablet or Chromebook
 
@@ -89,7 +89,7 @@ The [Install page](https://brwilliams88.github.io/kaimon-multiply/install.html) 
 - **Run like a real product.** A short brief with firm product rules (mostly answering, every reward from answering, original creatures only), a roadmap in phases, playtests with Kai, and every change a player could notice shipped as its own version.
 - **Claude as the team.** The game was written with Claude Code. Parallel agents each built one feature in their own git worktree, checked their work with automated screenshots at phone and iPad sizes, and handed back to a coordinator that merged and shipped.
 - **Art made offline** with OpenAI's image model, once, at build time, in one friendly anime style. Nothing is generated while you play. Sound and music are made in code with the Web Audio API.
-- **$0 to run.** Hosted free on **GitHub Pages**. Family sync and usage counts use **Supabase** on its free plan, and weekly emails go out through **Google Apps Script**.
+- **$0 to run.** Hosted free on **GitHub Pages**. Family Save and usage counts use **Supabase** on its free plan, and weekly emails go out through **Google Apps Script**.
 
 ## For developers
 
