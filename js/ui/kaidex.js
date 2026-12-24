@@ -12,6 +12,7 @@ import { esc, nameFit, signText, on, sheet, reducedMotion, toast } from './dom.j
 import { sfx } from '../core/sound.js';
 import { megaEntryHTML, bindMegaEntry } from './mega.js'; // Mega hook
 import { megaUnlocked } from '../core/megas.js';
+import { JOIN_WINS } from '../core/papaJoin.js';
 import { withSigns } from './equation.js';
 import { holoCardHTML, bindHolo, typesOf, typeChips, sketchKey, sketchSrc, creditLine, canMotion } from './holo.js';
 
@@ -52,7 +53,7 @@ function foundIn(s) {
   if (regionByKey(s.region)) return `Shows up while practicing the ${regionTag(s.region)}`;
   if (s.region === 'legend') return s.land === 'div' ? LEGEND_FOUND[s.id] : 'Guards a floor of the Hundred Tower';
   if (s.region === 'gift') return s.stage === 1 ? 'Teacher K gave it to you in Dividia' : 'Splitten grows into it';
-  if (s.region === 'papa') return s.land === 'div' ? 'Boss Papa’s Kaimon at his second gym' : 'Boss Papa’s own Kaimon';
+  if (s.region === 'papa') return `Joins you when you beat Boss Papa ${JOIN_WINS} times at ${s.land === 'div' ? 'his second gym' : 'Papa’s Gym'}`;
   if (s.id === FUTURE_ID) return 'Kairo grows into it, a year after it’s caught';
   if (s.id === MYTHIC_ID) return 'Lands for the trainer who beats Boss Papa';
   return 'Nobody knows';
@@ -343,9 +344,10 @@ function showEntry(p, s, onBuddy) {
           ['Found', signText(foundIn(s))],
         ];
         if (st === 'caught' && e.caught > 0) {
-          rows.push(['Caught', `<strong>${e.caught}</strong> time${e.caught === 1 ? '' : 's'}${e.shiny ? ` · <button class="shiny-word" data-showshiny>${shinyStar()}${e.shiny} shiny</button>` : ''}`]);
-          rows.push(['First caught', day(e.first || firstDayGuess(p))]);
-          if (e.last && e.caught > 1) rows.push(['Last caught', ago(e.last)]);
+          if (s.region === 'papa') rows.push(['Joined you', day(e.first || firstDayGuess(p))]); // it joins once (papaJoin.js)
+          else rows.push(['Caught', `<strong>${e.caught}</strong> time${e.caught === 1 ? '' : 's'}${e.shiny ? ` · <button class="shiny-word" data-showshiny>${shinyStar()}${e.shiny} shiny</button>` : ''}`]);
+          if (s.region !== 'papa') rows.push(['First caught', day(e.first || firstDayGuess(p))]);
+          if (e.last && e.caught > 1 && s.region !== 'papa') rows.push(['Last caught', ago(e.last)]);
         } else if (st === 'caught') {
           // Owned without a catch: the starter, or a form you evolved into.
           const from = [...R.all.values()].find((x) => x.id === s.id)?.from?.[0];
@@ -354,7 +356,7 @@ function showEntry(p, s, onBuddy) {
           rows.push(['Seen', `${e.seen || 1} time${(e.seen || 1) === 1 ? '' : 's'}`]);
         }
         if (e.esc) rows.push(['Got away', `${e.esc} time${e.esc === 1 ? '' : 's'}`]);
-        return `<dl class="entry-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="entry-hint">${esc(r[1])}</p>`;
+        return `<dl class="entry-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="entry-hint">${esc(s.region === 'papa' ? 'It still helps Boss Papa in his battles' : r[1])}</p>`;
       })()}
       ${line.length > 1 ? `<div class="entry-line">${line.map((x, i) => { const xs = dexState(p, x.id, R); const at = i ? line[i - 1].evolveAt : null; return `${i ? `<span class="line-arrow" aria-label="${at ? `evolves at level ${at}` : 'evolves'}">›${at ? `<small>Lv ${at}</small>` : ''}</span>` : ''}<div class="line-step${x.num === s.num ? ' cur' : ''}">${creatureArt(x, { mode: xs === 'caught' ? 'full' : xs })}<span>${esc(shownName(x, xs))}</span></div>`; }).join('')}</div>` : ''}
       ${megaEntryHTML(p, s, st)}`; // Mega hook

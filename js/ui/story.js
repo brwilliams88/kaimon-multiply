@@ -43,7 +43,7 @@ const cardSrc = (n) => (hasArt('story', n) ? `assets/story/${n}.webp` : DRAWN[n]
 // ---------- one full-screen card at a time ----------
 let open = null;
 export const storyOpen = () => !!open;
-function stage(label) {
+export function stage(label) {
   const back = document.activeElement;
   const el = document.createElement('div');
   el.className = 'story';
@@ -67,7 +67,7 @@ function stage(label) {
   } };
 }
 // Show html and wait for one of its [data-act] buttons. Escape counts as escKey.
-function ask(el, html, escKey) {
+export function ask(el, html, escKey) {
   el.innerHTML = html;
   el.querySelector('.btn-primary')?.focus({ preventScroll: true });
   return new Promise((done) => {

@@ -1,5 +1,7 @@
 // Flashcard battles. Every move is an answer: right answers attack, wrong answers
 // let the other side hit back. Rewards come only from answering.
+import { papaJoins, papaJoinLine } from '../core/papaJoin.js';
+import { showPapaJoins } from './papaJoin.js';
 import { active, save } from '../core/store.js';
 import { TYPES, byId, MYTHIC_ID } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
@@ -127,6 +129,9 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     return `${papaMark}<span><small>Ambush!</small><strong>Team Papa</strong><em>Today’s workout: beat 1 Kaimon</em></span>`;
   }
 
+  // Papa's Gym: how close his Kaimon is to joining you (papaJoin.js).
+  const joinLine = isPapa ? papaJoinLine(p, kind === 'dboss' ? 'papa2' : 'papa') : '';
+
   // [types] One short type tip on the VS screen. Tap it for the Types guide.
   function typesHintHTML() {
     const h = vsHint(mine, opp.team);
@@ -172,6 +177,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
                 </div>
               </div>
               <div class="vsi-actions">
+                ${joinLine ? `<p class="vsi-join">${esc(joinLine)}</p>` : ''}
                 ${typesHintHTML()}
                 <button class="btn-chunky btn-primary btn-xl" data-start>Battle!</button>
                 <button class="link-btn vsi-later" data-leave>Not now</button>
@@ -941,6 +947,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     if (prize) claimSurprisePrize(p, prize);
     if (won && kind === 'tower') towerCrystal(p, opp.table); // Hundred Tower: a floor's first win gives a Mega Crystal, once ever
     const crystal = won && region?.land === 'div' && claimGymCrystals(p).length > 0; // Dividia: a first gym win gives a Mega Crystal
+    const joined = won && isPapa ? papaJoins(p) : []; // the third win over Boss Papa: his Kaimon joins too (papaJoin.js)
     endTime();
     save();
     syncNow();
@@ -985,14 +992,14 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         <div class="sheet-actions">
           ${won ? '' : '<button class="btn-chunky btn-primary" data-again>Try again</button>'}
           ${rival ? '<button class="btn-chunky btn-primary" data-then="rival">Your rival wants to battle!</button>' : papaNext ? '<button class="btn-chunky btn-primary" data-then="dboss">Papa’s second gym is open!</button>' : ''}
-          <button class="btn-chunky ${won && !rival && !papaNext ? 'btn-primary' : ''}" data-home>${opp.ui?.homeLabel?.(won) || (reward?.mythic ? 'Wait... what is that?' : 'Home')}</button>
+          <button class="btn-chunky ${won && !rival && !papaNext ? 'btn-primary' : ''}" data-home>${opp.ui?.homeLabel?.(won) || (reward?.mythic ? 'Wait... what is that?' : joined.length ? 'Wait... who is that?' : 'Home')}</button>
         </div>
       </div>`;
     el.arena.appendChild(ov);
     if (crystal) turnOnce(ov.querySelector('.br-prize .sp3'), { wait: 1000, late: 900 });
     on(ov, 'click', '[data-again]', () => go(limitReached(p) ? 'home' : 'battle', { kind, table: opp.stage || opp.table }));
     on(ov, 'click', '[data-then]', (e, b) => go(limitReached(p) ? 'home' : 'battle', { kind: b.dataset.then, table: rival }));
-    on(ov, 'click', '[data-home]', () => reward?.mythic ? mythicMoment(ov) : go('home'));
+    on(ov, 'click', '[data-home]', async () => { if (reward?.mythic) return mythicMoment(ov); if (joined.length) await showPapaJoins(p); go('home'); });
   }
 
   // A surprise's prize: what came back, with Kairo flying in to cheer.
