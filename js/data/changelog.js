@@ -6,6 +6,7 @@ export const CHANGELOG = [
     version: '2.0.0',
     date: '2026-12-23',
     title: "Kaimon Math: a whole new land",
+    big: true, // the news email leads with its story (newsStory_ in tools/apps-script/News.gs)
     items: [
       "Kaimon Multiply is now Kaimon Math! There is a new title picture and a new icon, and all your trainers, Kaimon and progress are still here.",
       "New land: Dividia! Ten islands of dividing, with ten new gyms and ten new badges. Play in either land, any time.",

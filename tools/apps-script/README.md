@@ -121,8 +121,8 @@ node tools/apps-script/preview.mjs
 ```
 
 This writes `preview.html` (both lands), `preview-multiply.html` (one land), `preview-empty.html`
-(a test report in a week with no play) and `preview-invite.html` next to
-this file, using the same template code as the script and the game's own
+(a test report in a week with no play), `preview-invite.html` and `preview-release.html`
+(the big release news email) next to this file, using the same template code as the script and the game's own
 `weeklyReport()` on sample play. Open them through the local test server so the
 pictures in `assets/email/` load.
 
@@ -164,6 +164,34 @@ after launch, then monthly. It sends at most 80 a day and always leaves 20 of Gm
 quota for reports and invites, then carries on the next day. The very first news
 email shows the top 4 updates and "lots more". `sendNews` sends right away. Every
 news email has its own Unsubscribe button.
+
+### Launch day: the 2.0 news email
+
+The entry for 2.0.0 in `js/data/changelog.js` is marked `big: true`, so its news email leads
+with a story and pictures instead of the list. The words are in `newsStory_` in `News.gs`,
+the pictures in `assets/email/news-2.0/`. Today the news list has one address (the maker's).
+
+**Before you publish 2.0:** open **Triggers** (the clock) in the Apps Script project. If
+`newsDaily` is there, delete it for now. It sends by itself at 10 am when an email is due,
+with whichever `News.gs` is pasted in, and does not wait for you to say so.
+
+1. Publish 2.0 and check that the live game says v2.0.0. The words come from `News.gs`, but
+   the version list and the pictures load from the live site.
+2. Paste in the new `Code.gs`, then the new `News.gs`. **Save**.
+3. Run `previewNews`. It sends nothing. The log should say
+   `Would send "Kaimon Multiply grew up. Meet Kaimon Math"` and to how many people. If it
+   says 0 updates or a different subject, stop.
+4. Run `sendNewsTest`. One [Test] copy goes to `FEEDBACK_TO`, your own address.
+   (`sendTestEmails` in Code.gs sends every other test email too, so don't use it here.)
+5. Open it on a phone. Look at the pictures, tap **Play Kaimon Math**, and read it to the
+   end. The Unsubscribe link in a test copy is a dummy.
+6. Only when you are happy: run `sendNews`. **This is the one that sends to the whole list.**
+   It has no "are you sure?". Run `newsStatus` after it to see that it is done.
+7. If you deleted the trigger, run `scheduleNews` once to turn the daily check back on.
+
+For a later big release: add `big: true` to its changelog entry, add its story to
+`newsStory_`, put its pictures in a new folder in `assets/email/`, and run
+`node tools/apps-script/preview.mjs` to look at `preview-release.html`.
 
 The digest's charts are drawn when it is sent, with Apps Script's built-in Charts
 service, and attached as pictures (no outside services).
