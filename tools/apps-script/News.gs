@@ -33,14 +33,15 @@
  *
  * Invites: the newest big release, sent to families the maker knows play. With
  * NEWS_INVITES_JOIN = yes they also go on the news list, until they unsubscribe. Without it,
- * each gets one note and nothing more. By hand only, never from a trigger.
+ * each gets one note and nothing more. By hand only, never from a trigger, and only once
+ * sendNews has finished for that release, so nobody gets two copies.
  *   previewNewsInvites()    logs how many would get it and why others are skipped. Sends nothing.
  *   sendNewsInviteTest()    one [Test] copy to FEEDBACK_TO.
  *   sendNewsInvites()       sends. Past the daily cap, run it again the next day.
  *   clearNewsInvites()      deletes the pasted addresses. Who got one is remembered as hashes.
  * Script Properties: NEWS_INVITES (the addresses, pasted any way, up to about 300),
  * NEWS_INVITES_JOIN ("yes" adds them to the news list; needs the migration
- * 20261224230000_news_add.sql first, and waits until sendNews has finished).
+ * 20261224230000_news_add.sql first).
  * Kept by the script: NEWS_INVITES_SALT, NEWS_INVITES_SENT.
  */
 
@@ -680,10 +681,16 @@ function inviteSent_(P) {
   var x = newsJson_(P.getProperty('NEWS_INVITES_SENT')) || {};
   return { s: x.s || [], p: x.p || [] };
 }
+// One Gmail inbox can be written many ways (dots, +tags). Only for telling people apart: mail
+// always goes to the address as it was pasted.
+function inviteKey_(e) {
+  var m = /^([^@]+)@(gmail|googlemail)\.com$/.exec(e);
+  return m ? m[1].split('+')[0].replace(/\./g, '') + '@gmail.com' : e;
+}
 function inviteHash_(P, e) {
   var salt = P.getProperty('NEWS_INVITES_SALT');
   if (!salt) return ''; // nothing was ever sent
-  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + e).slice(0, 6)
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + inviteKey_(e)).slice(0, 6)
     .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
 }
 
@@ -695,24 +702,27 @@ function invitePlan_() {
 
 // Who would get one now, and why the others don't.
 function inviteList_(P) {
-  var got = inviteParse_(P.getProperty('NEWS_INVITES')), done = inviteSent_(P), on = {}, skip = [], todo = [];
+  var got = inviteParse_(P.getProperty('NEWS_INVITES')), done = inviteSent_(P), on = {}, seen = {}, skip = [], todo = [];
   var people = newsRecipients_();
   // A wrong NEWS_KEY looks like an empty list, and then nobody could be skipped.
   if (!people.length) throw new Error('The news list came back empty. Check NEWS_KEY before sending invites.');
-  people.forEach(function (r) { on[r.email] = r.token; });
+  people.forEach(function (r) { on[inviteKey_(r.email)] = r.token; });
   got.emails.forEach(function (e) {
-    var h = inviteHash_(P, e);
-    if (h && done.s.indexOf(h) >= 0) skip.push([e, 'already got one']);
-    else if (on[e] && done.p.indexOf(h) < 0) skip.push([e, 'on the news list, so sendNews covers it']);
-    else todo.push({ email: e, token: on[e] || '' });
+    var h = inviteHash_(P, e), k = inviteKey_(e), first = !seen[k];
+    seen[k] = 1;
+    if (!first) skip.push([e, 'the same inbox as another one here']);
+    else if (h && done.s.indexOf(h) >= 0) skip.push([e, 'already got one']);
+    else if (on[k] && done.p.indexOf(h) < 0) skip.push([e, 'on the news list, so sendNews covers it']);
+    else todo.push({ email: e, token: on[k] || '' });
   });
   got.bad.forEach(function (w) { skip.push([w, 'not an email address']); });
   return { todo: todo, skip: skip, twice: got.twice, none: got.none };
 }
 
-// Someone who joins the list before sendNews has finished would get the email twice.
+// Invites always wait for sendNews to finish. Anyone invited before that who joins the news list
+// (invited onto it, or by saving with an email) would get the email twice.
 function inviteWaits_(P, big) {
-  return inviteJoin_(P) && !!(P.getProperty('NEWS_RUN') || newsCmp_(P.getProperty('NEWS_LAST') || '0', big.entry.version) < 0);
+  return !!(P.getProperty('NEWS_RUN') || newsCmp_(P.getProperty('NEWS_LAST') || '0', big.entry.version) < 0);
 }
 
 function previewNewsInvites() {

@@ -8,7 +8,9 @@
 --   opted out before      (updates_optout) returns null and adds nothing
 --   not an address, or the wrong key: returns null
 -- It uses what the live project already has: updates_list, updates_optout, email_hash_ (all
--- made before this folder began) and secret_ok_ (20261116120000).
+-- made before this folder began) and secret_ok_ (20261116120000). Checked on the live project,
+-- Dec 24, 2026: unsubscribe(t) and set_updates(false) both write updates_optout and delete the
+-- row in updates_list, so pasting the same address again never brings back someone who left.
 
 create or replace function public.news_add(key text, address text)
 returns uuid language plpgsql volatile security definer set search_path = '' as $$
