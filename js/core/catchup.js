@@ -42,11 +42,13 @@ export const LATER = [
       if (sum(next) <= division) r.td = next;
     }
   },
+  // 2.0: right missing-number cards (p.bridge). The rebuilt count is the whole family's.
+  function bridgeCards(p, { scratch }) { if (scratch.bridge > (p.bridge || 0)) p.bridge = scratch.bridge; },
 ];
 // 2.0 also saves these, and none of them needs a step here:
 //   settings.divTables  comes with the family's trainer row, and 1.2.3 passes it on as it is
 //   land                which land this device is in: never sent, and Multara until picked
-//   d.q on an answer    only says how the card was asked; nothing is worked out from it
+//   d.q on an answer    says how the card was asked. Only p.bridge comes from it (see above)
 
 const OLD_SPECIES = new Set('kaimo kaizen kaizenith kaiko kaiflare kaiblaze kipbun kiplume kipstar mossfawn fernbuck elderoak unibud puddlepup wavehound tsunamastiff twinfin duoshark kindlekid cinderam triblaze coalbit magmaw zippit gustwing quadrastorm nimbaa voltfoal thundermare stormstallion fivolt pentavolt gemmo quartzadillo hexaguard glimmole flurrypup rimewolf blizzardfang snoozle yetitan bolty gearpus octomech arachnut kittnyx duskprowl ninefang lumoth moonmonarch twinklesaur meteorex supernovasaur saturnail multiplix aurorix hundragon papazilla mythic kairos'.split(' '));
 const OLD_MEGAS = new Set(['kaizenith', 'kaiblaze', 'kipstar', 'elderoak', 'triblaze', 'blizzardfang', 'octomech', 'supernovasaur']);

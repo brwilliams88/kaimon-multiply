@@ -5,7 +5,7 @@ import { TYPES, byId, MYTHIC_ID } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
 import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText } from '../core/facts.js';
 import { regionByKey, regionsOf, regionTag } from '../core/lands.js';
-import { eqHTML } from './equation.js';
+import { eqHTML, withSigns, DIV_SIGN } from './equation.js';
 import { lessonInline } from './trickArt.js';
 import { answer, ball as giveBall, battle as recordBattle, session, caught as catchIt, escaped } from '../core/actions.js';
 import { myTeam, opponent, attack, powerFor, powerLabel, moveName, HIT_BACK, rewardFor, gymOpen } from '../core/battle.js';
@@ -76,6 +76,9 @@ const duelThem = (opp, kind, won) => won && kind !== 'quiz'
 // The name gets the whole top line so long names fit; the team balls sit under the bar, beside the HP number.
 const hpBar = (who) => `<div class="hp hp-${who}"><div class="hp-top"><span class="hp-name"></span><span class="hp-lv"></span></div><div class="hp-bar"><span></span></div><div class="hp-bot"><span class="hp-dots"></span><span class="hp-num"></span></div></div>`;
 
+// Names like "÷2s Gym Leader", with the ÷ drawn (equation.js).
+const opName = (s) => withSigns(esc(s));
+
 export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild = null } = {}) {
   const p = active();
   // A locked gym never starts a battle, whatever the way in. Back to Home.
@@ -116,7 +119,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     // Papa's Gym is a CrossFit gym, so its sign is a chalkboard with today's workout.
     const papaMark = '<span class="pg-mark" aria-hidden="true">P</span>';
     if (kind === 'rival') return `${ballIcon('mega')}<span><small>${opp.rematch ? 'Rematch' : 'Win a Mega Ball'}</small><strong>Rival battle</strong></span>`;
-    if (kind === 'dboss') return `${papaMark}<span><small>${opp.says.stake}</small><strong>Papa’s Gym</strong><em>Today’s workout: every ÷, fair and square</em></span>`;
+    if (kind === 'dboss') return `${papaMark}<span><small>${opp.says.stake}</small><strong>Papa’s Gym</strong><em>Today’s workout: every ${DIV_SIGN}, fair and square</em></span>`;
     if (kind === 'boss') return `${papaMark}<span><small>The final gym</small><strong>Papa’s Gym</strong><em>Today’s workout: 3 Kaimon, every table</em></span>`;
     if (kind === 'quiz') return `${ballIcon('mega')}<span><small>Win a Mega Ball</small><strong>Pop Quiz</strong></span>`;
     return `${papaMark}<span><small>Ambush!</small><strong>Team Papa</strong><em>Today’s workout: beat 1 Kaimon</em></span>`;
@@ -134,7 +137,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       <header class="play-top">
         <button class="icon-btn" data-exit aria-label="Leave battle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
         ${isWild ? `<div class="vs-chip wild-chip-top"><span class="vs-av wild-av">${creatureArt(opp.team[0].species)}</span><span><strong>Wild ${esc(opp.name)}</strong><small class="wild-turns" aria-live="polite"></small></span></div>`
-        : `<div class="vs-chip"><span class="vs-av">${trainerArt(opp)}</span><span><strong>${esc(opp.name)}</strong><small>${esc(opp.ui?.chip || (opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.kind === 'boss' ? 'The final gym' : opp.says ? opp.title : opp.kind === 'quiz' ? 'Pop Quiz' : 'Team Papa'))}</small></span></div>`}
+        : `<div class="vs-chip"><span class="vs-av">${trainerArt(opp)}</span><span><strong>${esc(opp.name)}</strong><small>${opName(opp.ui?.chip || (opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.kind === 'boss' ? 'The final gym' : opp.says ? opp.title : opp.kind === 'quiz' ? 'Pop Quiz' : 'Team Papa'))}</small></span></div>`}
         ${soundButton(p.settings.sound)}
         <div class="streak" data-tier="0" aria-live="polite" title="Streak: right answers in a row" aria-label="Streak"><span class="streak-flame" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fl-out" d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" stroke="#14213D" stroke-width="1.5" stroke-linejoin="round"/><path class="fl-in" d="M12.1 10.6c.4 1.7-.6 2.6-1.3 3.5-.5.6-.9 1.3-.9 2.1a2.2 2.2 0 0 0 4.4 0c0-1.3-.7-2.1-1.2-2.8-.2.7-.5 1-1 1.2.2-1.4 0-2.7 0-4z"/></svg></span><span class="streak-num">0</span></div>
       </header>
@@ -154,7 +157,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
                 <div class="vsi-body">${trainerFull(opp, kind === 'quiz' ? 'quiz' : 'talking')}</div>
                 <div class="vsi-info">
                   <p class="vsi-speech">${esc(introLine)}</p>
-                  <div class="vsi-tag"><small>${esc(opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.title)}</small><strong>${esc(opp.name)}</strong></div>
+                  <div class="vsi-tag"><small>${opName(opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.title)}</small><strong>${esc(opp.name)}</strong></div>
                   <span class="team-row vsi-team">${opp.team.map((m) => `<span class="mini">${creatureArt(m.species, { mode: 'seen' })}</span>`).join('')}</span>
                 </div>
               </div>
@@ -309,13 +312,13 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   }
   // A big, readable callout for the moments that matter: a special move, a perfect
   // answer, Papazilla. It never holds up the battle.
-  function callout(text, { type = null, at = 'foe', crit = false, sub = '', big = false, eff = null, effType = null } = {}) {
+  function callout(text, { type = null, at = 'foe', crit = false, sub = '', big = false, eff = null, effType = null, raw = false } = {}) { // raw: sub is safe html
     el.fx.querySelectorAll('.callout').forEach((n) => n.remove());
     const c = document.createElement('div');
     const t = type && TYPES[type];
     c.className = `callout at-${at}${t ? ' typed' : ''}${crit ? ' crit' : ''}${big ? ' big' : ''}${quick(p) ? ' quick' : ''}`;
     if (t) c.style.cssText = `--tc:${t.color};--ti:${t.ink};--tl:${t.light}`;
-    c.innerHTML = `<span class="co-plate">${t ? typeIcon(type, 'co-ic') : ''}<span class="co-text">${esc(text)}</span></span>${sub ? `<span class="co-sub">${esc(sub)}</span>` : ''}${eff ? effTag(eff, effType) : ''}`; // [types] eff: a matchup tag under it
+    c.innerHTML = `<span class="co-plate">${t ? typeIcon(type, 'co-ic') : ''}<span class="co-text">${esc(text)}</span></span>${sub ? `<span class="co-sub">${raw ? sub : esc(sub)}</span>` : ''}${eff ? effTag(eff, effType) : ''}`; // [types] eff: a matchup tag under it
     el.fx.appendChild(c);
     setTimeout(() => c.remove(), 1100);
   }
@@ -556,7 +559,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       const move = moveName(me.species), effType = matchType(me.species);
       el.msg.textContent = hit.split ? `Split Strike! ${me.species.name} splits into ${ans}!` : hit.special ? `${powerLabel(pw)}! ${me.species.name} used ${move}!` : `${powerLabel(pw)}! ${me.species.name} attacks!`;
       if (hit.special || hit.split) sfx.special();
-      if (hit.split) callout('Split Strike!', { type: me.species.type, big: true, sub: `${factText(S.card.id)} = ${ans} hits at once!`, eff: hit.eff, effType });
+      if (hit.split) callout('Split Strike!', { type: me.species.type, big: true, sub: withSigns(`${factText(S.card.id)} = ${ans} hits at once!`), raw: true, eff: hit.eff, effType });
       if (hit.special) callout(`${move}!`, { type: me.species.type, crit: hit.crit, sub: hit.crit ? 'Critical!' : '', eff: hit.eff, effType });
       else if (hit.crit && !hit.split) callout('Critical!', { crit: true, eff: hit.eff, effType });
       const lunge = anim(el.meMon, 'lunge', q ? 200 : 260);

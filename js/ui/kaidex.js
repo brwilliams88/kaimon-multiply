@@ -12,6 +12,7 @@ import { esc, on, sheet, reducedMotion, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { megaEntryHTML, bindMegaEntry } from './mega.js'; // Mega hook
 import { megaUnlocked } from '../core/megas.js';
+import { withSigns } from './equation.js';
 import { holoCardHTML, bindHolo, typesOf, typeChips, sketchKey, sketchSrc, creditLine, canMotion } from './holo.js';
 
 const num3 = (n) => '#' + String(n).padStart(3, '0');
@@ -130,7 +131,7 @@ export function renderKaidex(root, go) {
         <p class="dex-count"><span class="dc-main"><strong>${c.caught}</strong> of ${c.total} caught</span><span class="dc-sub"><span>${c.seen} seen</span><button class="dc-shiny${shinyTotal ? ' has' : ''}" data-shinyhelp aria-label="${shinyTotal} shiny. What is shiny?">${shinyStar()}${shinyTotal} shiny</button></span></p>
       </header>
       <div class="chips" role="tablist" aria-label="Binder tabs">
-        ${FILTERS.map((x) => `<button class="chip${x.f === filter ? ' on' : ''}${doneOf(x.f) && x.f !== 'all' ? ' done' : ''}" role="tab" aria-selected="${x.f === filter}" data-f="${x.f}"${x.rc ? ` style="--rc:${x.rc}"` : ''}>${x.label}</button>`).join('')}
+        ${FILTERS.map((x) => `<button class="chip${x.f === filter ? ' on' : ''}${doneOf(x.f) && x.f !== 'all' ? ' done' : ''}" role="tab" aria-selected="${x.f === filter}" data-f="${x.f}"${x.rc ? ` style="--rc:${x.rc}"` : ''}>${withSigns(x.label)}</button>`).join('')}
       </div>
       <div class="binder-head"><h2 class="bh-title"></h2><span class="bh-count"></span></div>
       <div class="binder"><div class="binder-view" tabindex="-1"></div></div>

@@ -1,9 +1,9 @@
 import { active, save } from '../core/store.js';
 import { TYPES, byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
-import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText, levelRank, LEVEL_LABEL, tableTier } from '../core/facts.js';
+import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText, MISS, levelRank, LEVEL_LABEL, tableTier } from '../core/facts.js';
 import { regionByKey, regionsOf, landOfKey, tablesFor, regionTag, currentLand } from '../core/lands.js';
-import { eqHTML } from './equation.js';
+import { eqHTML, withSigns } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, sighting, session } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
 import { pickEncounter, shyPeek, ballForStreak, rollCatch, mythicCameo, BALLS, dexState } from '../core/game.js';
@@ -15,6 +15,7 @@ import { lessonHTML } from './trickArt.js';
 import { limitReached, roundsToday, GOAL_ROUNDS } from '../core/playtime.js';
 import { partnerOf } from '../core/game.js';
 import { DUP_XP, arrivalLevel } from '../core/levels.js';
+import { bridgePool, bridgeCount, legendVisit, legendFlyby, BRIDGE_NEED } from '../core/legends.js';
 import { FAIR, wantsPack, shareWords } from '../core/fairshare.js';
 import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
 import { wantsBattle, WILD } from '../core/wild.js'; // [wild] wild levels and wild battles
@@ -36,20 +37,30 @@ import { firstGameGuide, finishFirstGame, wantsFirstGame, GUIDE_FACTS } from './
 // The belt's streak ball wears a little flame (it comes from your streak, and it's free).
 const FLAME = '<svg viewBox="0 0 24 24"><path d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" fill="#FF8A3D" stroke="#14213D" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 
+// On the bridge's results: how far along Bridgeon is.
+function bridgeCard(p) {
+  const n = Math.min(bridgeCount(p), BRIDGE_NEED), here = n >= BRIDGE_NEED;
+  return `<section class="res-card res-sec bridge-goal"><h2 class="res-h">${here ? 'Something is on the bridge!' : 'Something lives here...'}<span class="res-count">${n}/${BRIDGE_NEED}</span></h2>
+    <span class="bar xp-bar"><span style="width:${Math.round((n / BRIDGE_NEED) * 100)}%"></span></span>
+    <p>${here ? 'Keep crossing. It can show up on any card.' : `Get ${BRIDGE_NEED} missing numbers right to meet it.`}</p></section>`;
+}
+
 // table: one region's save key (7 or 'd7'), or nothing for a mixed round in the
-// trainer's land. ask: MISS plays the round as missing-number cards (6 × ? = 42).
+// trainer's land. ask: MISS plays the round as missing-number cards (6 × ? = 42); with no
+// table that is the Missing Number Bridge, over the multiply facts this trainer knows.
 export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
   const p = active();
   // A trainer who has never answered a card (say the app closed during Teacher K's
   // hello) gets the guided first game from any Play button, once.
   if (!guide && !focus && wantsFirstGame(p)) guide = true;
   setSound(p.settings.sound);
-  const land = guide ? 'mul' : table ? landOfKey(table) : currentLand(p);
+  const bridge = !guide && ask === MISS && (!table || landOfKey(table) === 'mul');
+  const land = guide || bridge ? 'mul' : table ? landOfKey(table) : currentLand(p);
   const tables = table ? [table] : tablesFor(p, land);
   // focus 'tricky': a round of the facts that got away lately (from Home's Next up).
   const tricky = focus === 'tricky' ? trickyPool(p) : null;
   // guide: the guided first game with Teacher K (a few very easy cards).
-  const pool = guide ? GUIDE_FACTS : tricky?.length ? tricky : factsForTables(tables);
+  const pool = guide ? GUIDE_FACTS : tricky?.length ? tricky : bridge && !table ? bridgePool(p) : factsForTables(tables);
   const bestBefore = p.stats.bestStreak || 0;
   const goalBefore = roundsToday(p);
   const buddyBefore = partnerOf(p);
@@ -175,12 +186,15 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     const at = S.card.table;
     const lingering = S.linger;
     S.linger = null;
-    let species = lingering || pickEncounter(p, at);
+    // A legendary of Dividia can turn up, once a round at most (core/legends.js).
+    const legend = !guide && !lingering && !S.legend && S.n > 0 ? legendVisit(p, { land, table: at, ask }) : null;
+    if (legend) S.legend = legend.id;
+    let species = lingering || legend || pickEncounter(p, at);
     // [wild] Every wild Kaimon shows its level. Rare and legendary ones (and any far
     // above your Buddy) battle first; at most WILD.perRound of those in one round.
     const buddyLv = partnerOf(p).level;
     let lvl = lingering ? S.lingerLv : arrivalLevel(p, species);
-    if (!lingering && !guide && S.wildCount >= WILD.perRound) {
+    if (!lingering && !legend && !guide && S.wildCount >= WILD.perRound) {
       for (let i = 0; i < 8 && wantsBattle(species, lvl, buddyLv); i++) { species = pickEncounter(p, at); lvl = arrivalLevel(p, species); }
     }
     S.wildLv = lvl;
@@ -196,7 +210,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     root.style.setProperty('--rc', t.color);
     root.style.setProperty('--rl', t.light);
     root.style.setProperty('--ri', t.ink);
-    root.style.setProperty('--scene', cssUrl(sceneSrc(sceneKey({ table: at }))));
+    root.style.setProperty('--scene', cssUrl(sceneSrc(bridge ? 'bridge' : sceneKey({ table: at }))));
     el.front.innerHTML = `
       <div class="card-head"><span class="chip wild-chip" aria-live="polite">${lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `${S.pack ? 'A pack of' : 'Wild'} <strong>${esc(species.name)}</strong>${known ? '' : ' <span class="wild-new">New!</span>'}`}</span><span class="chip card-type" title="${esc(region.name)}">${typeIcon(region.type)}${t.name}</span></div>
       <div class="qplate">${eqHTML(S.card)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
@@ -284,7 +298,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
 
   // A shy Kaimon that isn't ready to be caught (Slip-o-croc) slides past now and then.
   async function maybeShy() {
-    const s = shyPeek(p, S.card.table);
+    const s = shyPeek(p, S.card.table) || legendFlyby(p, { land, table: S.card.table });
     if (!s) return;
     await wait(900);
     if (S.phase !== 'ask') return;
@@ -671,7 +685,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
           <div class="res-col">
             ${newBadges.map((b) => `<div class="res-card res-newmedal">
               <span class="res-newmedal-art" aria-hidden="true"><img class="res-burst" src="${fxSrc('badge-burst')}" alt="" draggable="false">${itemImg('medal-' + b.tier)}</span>
-              <span class="res-newmedal-text"><strong>${LEVEL_LABEL[b.tier]} medal for the ${regionTag(b.t)}!</strong><small>You won a Legend Ball.</small></span>
+              <span class="res-newmedal-text"><strong>${LEVEL_LABEL[b.tier]} medal for the ${withSigns(regionTag(b.t))}!</strong><small>You won a Legend Ball.</small></span>
               <span class="res-newmedal-ball" aria-hidden="true">${ballIcon('legend')}</span>
             </div>`).join('')}
             ${wear.length ? unlockCardHTML(p, wear, { cls: 'res-wd' }) : ''}
@@ -680,9 +694,10 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
               ${uniq.length ? `<div class="res-catches">${uniq.map((c, i) => { const s = byId(c.id); return `<div class="res-catch${c.isNew ? ' new' : ''}" style="--i:${i}">${creatureArt(s, { shiny: c.shiny })}<span${s.name.length > 10 ? ' class="long"' : ''}>${esc(s.name)}</span>${c.isNew ? '<em>New!</em>' : ''}</div>`; }).join('')}</div>`
                 : `<p class="res-empty">${uiImg('kaizo-oops', 'res-empty-kaizo')}<span>No catches this time. Fast answers throw harder!</span></p>`}
             </section>
+            ${bridge && !p.dex.bridgeon?.caught ? bridgeCard(p) : ''}
             <section class="res-card res-sec">
               <h2 class="res-h"><img class="res-h-ic" src="${fxSrc('levelup-wings')}" alt="" aria-hidden="true" draggable="false">Medals moving up${ups.length ? `<span class="res-count">${ups.length}</span>` : ''}</h2>
-              ${ups.length ? `<div class="res-facts">${shown.map((l, i) => `<span class="res-fact lvl-${l.level}" style="--i:${i}">${itemImg('medal-' + l.level, 'res-fact-medal')}<b>${factText(l.id)}</b><small>${LEVEL_LABEL[l.level]}</small></span>`).join('')}${ups.length > shown.length ? `<span class="res-fact more">+${ups.length - shown.length} more</span>` : ''}</div>`
+              ${ups.length ? `<div class="res-facts">${shown.map((l, i) => `<span class="res-fact lvl-${l.level}" style="--i:${i}">${itemImg('medal-' + l.level, 'res-fact-medal')}<b>${withSigns(factText(l.id))}</b><small>${LEVEL_LABEL[l.level]}</small></span>`).join('')}${ups.length > shown.length ? `<span class="res-fact more">+${ups.length - shown.length} more</span>` : ''}</div>`
                 : `<p class="res-empty">${uiImg('kaizo-think', 'res-empty-kaizo')}<span>Get facts right and fast on different days to move them up: Bronze, Silver, Gold, then Star.</span></p>`}
             </section>
             ${invite ? `<div class="ambush">

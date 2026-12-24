@@ -39,6 +39,7 @@ export function apply(p, ev) {
       // misses per fact (m), and medals reached that day (up: fact -> level rank).
       const tb = tableOfFact(String(d.f));
       if (tb) { const k = typeof tb === 'number' ? 't' : 'td'; r[k] = r[k] || {}; const x = r[k][tb] || (r[k][tb] = [0, 0]); x[0]++; if (d.ok) x[1]++; }
+      if (d.ok && d.q === MISS) p.bridge = (p.bridge || 0) + 1; // right missing-number cards (legends.js)
       if (!d.ok) { r.m = r.m || {}; r.m[d.f] = (r.m[d.f] || 0) + 1; }
       const after = levelRank(levelOf(p.facts[d.f]));
       if (after >= 2 && after > levelRank(before)) { r.up = r.up || {}; r.up[d.f] = Math.max(r.up[d.f] || 0, after); }

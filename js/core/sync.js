@@ -224,7 +224,7 @@ export function joinFamily(p) {
   p.snapped = 1;
   if (p.joined) { save(); syncNow(); return; }
   p.outbox = [];
-  const ev = emit(p, 'snap', JSON.parse(JSON.stringify({ facts: p.facts, dex: p.dex, balls: p.balls, items: p.items, stats: p.stats, mythic: p.mythic, battles: p.battles, play: p.play, xp: p.xp, tips: p.tips, ...monsSnap(p), wardrobe: p.wardrobe || {}, tower: p.tower, megas: p.megas, ...systemsSnap(p), ...surpriseSnap(p), ...coopSnap(p) }))); // a copy, so play from now on goes only as events. tower, megas: Hundred Tower and Mega hooks; [systems] items, rewards, Lightning best
+  const ev = emit(p, 'snap', JSON.parse(JSON.stringify({ facts: p.facts, dex: p.dex, balls: p.balls, items: p.items, stats: p.stats, mythic: p.mythic, battles: p.battles, play: p.play, xp: p.xp, tips: p.tips, ...monsSnap(p), wardrobe: p.wardrobe || {}, bridge: p.bridge || 0, tower: p.tower, megas: p.megas, ...systemsSnap(p), ...surpriseSnap(p), ...coopSnap(p) }))); // a copy, so play from now on goes only as events. tower, megas: Hundred Tower and Mega hooks; [systems] items, rewards, Lightning best
   p.firstSnap = ev.id; // checked by syncNow: a version before p.joined may have switched it off
   save();
   syncNow();
@@ -242,6 +242,7 @@ export function applySnapshot(p, d) {
   mergeMonsSnap(p, d); // Kaimon levels (before dex counts change below)
   mergeTowerSnap(p, d.tower); mergeMegaSnap(p, d.megas); // Hundred Tower and Mega hooks
   p.xp = Math.max(p.xp || 0, d.xp || 0);
+  if (d.bridge) p.bridge = (p.bridge || 0) + d.bridge; // right missing-number cards
   for (const [n, t] of Object.entries(d.tips || {})) { p.tips = p.tips || {}; if (!p.tips[n] || t < p.tips[n]) p.tips[n] = t; }
   for (let [n, t] of Object.entries(d.wardrobe || {})) { if (!gotCounts(p, n, t)) { t = d.wearLast?.[n] || 0; if (!gotCounts(p, n, t)) continue; } p.wardrobe = p.wardrobe || {}; if (!p.wardrobe[n] || t < p.wardrobe[n]) p.wardrobe[n] = t; }
   for (const [id, r] of Object.entries(d.facts || {})) {
@@ -285,7 +286,7 @@ export function applySnapshot(p, d) {
 }
 
 // Counts that applySnapshot adds up.
-const ADDS = ['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.seen', 'dex.*.caught', 'dex.*.shiny', 'mythic.sightings', 'bolt.runs', 'tower.floors.*.p', 'tower.floors.*.w',
+const ADDS = ['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.seen', 'dex.*.caught', 'dex.*.shiny', 'mythic.sightings', 'bridge', 'bolt.runs', 'tower.floors.*.p', 'tower.floors.*.w',
   ...['answers', 'correct', 'sessions', 'msPlayed', 'catches', 'stars'].map((k) => 'stats.' + k), ...['played', 'wins', 'grunts', 'boss', 'champs.*'].map((k) => 'battles.' + k),
   ...['open', 'ms', 'a', 'c', 'n', 'bonus', 'k', 'b', 'w', 'lr', 'h.*', 't.*.*', 'td.*.*', 'm.*', 'kn.*'].map((k) => 'play.*.' + k), ...['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.caught', 'dex.*.shiny'].map((k) => 'pals.*.' + k)].map((s) => s.split('.'));
 function most(now, was, [k, ...rest]) {

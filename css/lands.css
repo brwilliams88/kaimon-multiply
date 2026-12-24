@@ -69,3 +69,47 @@
 .split .split-ball { opacity: 0; transform: scale(1.5); transition: transform .2s ease-out, opacity .2s; }
 .catch-zone.fair.caught .catch-art { transition-delay: .05s; }
 @media (prefers-reduced-motion: reduce) { .split .pack-ball { animation: none; } }
+
+/* The bridge's goal on the results. */
+.bridge-goal p { margin: 6px 0 0; font-weight: 600; }
+
+/* The story of Dividia (js/ui/story.js): one big card over everything. */
+.story-open, .story-open body { overflow: hidden; }
+.story { position: fixed; inset: 0; z-index: 58; display: grid; place-items: center; padding: max(14px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)); background: rgba(20, 33, 61, .62); animation: storyIn .24s ease-out; }
+.story.out { opacity: 0; transition: opacity .22s; pointer-events: none; }
+@keyframes storyIn { from { opacity: 0; } }
+.story-card { position: relative; display: flex; flex-direction: column; gap: 14px; width: min(100%, 620px); max-height: 100%; overflow: auto; padding: 16px; border: 4px solid #14213D; border-radius: 28px; background: #FFFDF6; box-shadow: 0 8px 0 #14213D; color: #14213D; animation: storyCard .32s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes storyCard { from { transform: translateY(22px) scale(.96); } }
+.story-skip { position: absolute; z-index: 2; top: 26px; right: 26px; min-height: 44px; }
+.story-pic { flex: none; overflow: hidden; border: 3.5px solid #14213D; border-radius: 18px; background: #CFE8FF; aspect-ratio: 7 / 4; }
+.story-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.story-text { margin: 0; min-height: 2.6em; display: grid; place-items: center; font-size: clamp(21px, 5.4vw, 28px); font-weight: 700; line-height: 1.3; text-align: center; text-wrap: balance; }
+.story-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; }
+.story-foot.end { justify-content: center; }
+.story-foot .btn-chunky { min-width: 140px; }
+.story-dots { display: flex; gap: 8px; }
+.story-dots i { width: 13px; height: 13px; border: 2.5px solid #14213D; border-radius: 50%; background: #fff; }
+.story-dots i.on { background: #FFD23F; }
+.story-gift, .story-sky { position: relative; flex: none; display: grid; place-items: center; height: clamp(150px, 34vh, 300px); border: 3.5px solid #14213D; border-radius: 18px; background: #CFE8FF var(--scene, none) center / cover; overflow: hidden; }
+.story-gift .kart { position: relative; width: min(70%, 220px); height: 82%; }
+.story .kart img { width: 100%; height: 100%; object-fit: contain; }
+.story-burst { position: absolute; width: 290px; max-width: 90%; }
+.story-k { display: flex; align-items: flex-end; gap: 10px; }
+.story-teacher { flex: none; width: clamp(84px, 24vw, 130px); }
+.story-teacher img { display: block; width: 100%; height: auto; }
+.story-say { flex: 1; padding: 10px 14px; border: 3px solid #14213D; border-radius: 18px 18px 18px 4px; background: #fff; font-size: clamp(17px, 4.4vw, 21px); font-weight: 600; line-height: 1.35; }
+.story-say p { margin: 0; }
+.story-say p + p { margin-top: 8px; }
+.story-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: clamp(24px, 6.6vw, 34px); font-weight: 700; }
+.story-facts span:not(.sr-only) { padding: 4px 16px 6px; border: 3px solid #14213D; border-radius: 16px; background: #CFE8FF; white-space: nowrap; }
+.story-facts span + span { background: #E9E0FF; }
+.story-facts b { color: #C2370F; }
+.story .op-div, .co-sub .op-div, .res .op-div, .chip .op-div, .vsi-stake .op-div { --op-sw: 0; }
+.story-sky { background: linear-gradient(#FFB277, #FFE3B0); }
+.story-sketch { position: absolute; height: 84%; border: 3px solid #14213D; transform: rotate(-4deg); animation: sketchOut 1s ease-in .9s forwards; }
+@keyframes sketchOut { 60% { opacity: .5; transform: rotate(0) scale(1.05); } to { opacity: 0; transform: scale(1.15); } }
+.story-flyer { position: absolute; width: min(60%, 260px); height: 92%; animation: birdIn 1.5s cubic-bezier(.3, .6, .3, 1) 1.3s backwards; }
+.story-flyer .kart { width: 100%; height: 100%; }
+@keyframes birdIn { from { opacity: 0; transform: translate(-20%, 34%) scale(.45); } 45% { opacity: 1; } }
+@media (max-height: 760px) and (min-width: 900px) { .story-card { width: min(100%, 560px); gap: 10px; padding: 12px; } .story-pic { aspect-ratio: 2 / 1; } .story-gift, .story-sky { height: 32vh; } }
+@media (prefers-reduced-motion: reduce) { .story, .story-card { animation: none; } .story-sketch { display: none; } .story-flyer { animation: none; } }
