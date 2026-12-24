@@ -5,12 +5,13 @@
 import { allProfiles, setSetting, deviceId, syncState } from './store.js';
 import { weeklyReport, lastFullWeek, mondayOf } from './report.js';
 import { registerOutbox, outboxChanged } from './outbox.js';
+import { IS_PREVIEW } from './env.js';
 
 // The web app URL from Deploy > Manage deployments in Apps Script. Empty means
 // the sender is not set up yet: Grown-ups then offers "Copy report" instead.
 export const REPORT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwKPSCF8wmDgn9KPxz0-YkBUCEYjqv3PjD_ynytTcLiyS0colGFhqKhLJxZ7IUuxou5bA/exec';
 export const MAX_RECIPIENTS = 5;
-export const senderReady = () => !!REPORT_ENDPOINT;
+export const senderReady = () => !!REPORT_ENDPOINT && !IS_PREVIEW; // a test copy never emails anyone
 
 export const cleanEmail = (s) => String(s || '').trim().toLowerCase();
 export const validEmail = (s) => s.length <= 254 && /^[^\s@,;:<>()"'\\]+@[^\s@,;:<>()"'\\]+\.[a-z]{2,}$/i.test(s);
@@ -18,7 +19,7 @@ export const validEmail = (s) => s.length <= 254 && /^[^\s@,;:<>()"'\\]+@[^\s@,;
 // Apps Script can't answer a CORS preflight, so this is a "simple" request:
 // text/plain body, no custom headers. The reply comes back as JSON.
 async function post(body, ms = 20000) {
-  if (!REPORT_ENDPOINT) throw new Error('not-set-up');
+  if (!senderReady()) throw new Error('not-set-up');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);

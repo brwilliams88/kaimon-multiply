@@ -14,6 +14,7 @@ import { VERSION } from '../data/changelog.js';
 import { SHORT_TAG, SHORT_TEXT, dropTags } from './urls.js';
 export { dropTags };
 import { onSyncChange, status as syncStatus } from './sync.js';
+import { IS_PREVIEW } from './env.js';
 
 const SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
 const KEY = 'sb_publishable_6VwJkmR4SMSCs7WXQKjbnA_R0hK8OUW';
@@ -38,7 +39,7 @@ const ls = {
   json(k, d) { try { return JSON.parse(localStorage.getItem(k) || '') ?? d; } catch { return d; } },
 };
 
-export const isOn = () => ls.get(OFF_KEY) !== 'off';
+export const isOn = () => !IS_PREVIEW && ls.get(OFF_KEY) !== 'off'; // never on a test copy
 
 // Turning it off forgets everything this file kept: the id, waiting rows and counters.
 export function setOn(on) {

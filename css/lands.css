@@ -8,3 +8,6 @@
 .tri .tri-op { font-size: 24px; fill: var(--rc, #2D7FF9); }
 .scroll-hint .trick-row.fam { margin: 0; gap: 8px; }
 .scroll-hint .tri { width: 78px; }
+
+/* A private test copy says so (js/core/env.js). */
+.preview-banner { margin: 0; padding: 3px 12px; text-align: center; font-size: 13px; font-weight: 600; color: #14213D; background: #FFD23F; border: 2.5px solid #14213D; border-radius: 99px; justify-self: center; align-self: center; }

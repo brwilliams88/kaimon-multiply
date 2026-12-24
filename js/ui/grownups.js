@@ -1,6 +1,8 @@
 import { coopOpen, livePals, savePal, savedRun, clearRun } from '../core/coop.js'; // Times Two friends
 import { touch, setSetting, switchProfile, hideProfile, hiddenProfiles } from '../core/store.js';
 import { renameSheet } from './renameSheet.js';
+import { IS_PREVIEW } from '../core/env.js';
+import { previewPanel } from './previewPanel.js';
 import { deleteEverywhere, addBackFromFamily } from '../core/sync.js';
 import { avatarSVG, trainerLook } from './avatars.js';
 import { dexCounts } from '../core/game.js';
@@ -589,6 +591,7 @@ function drawMain(root, go) {
   let wantNews = false;
   let newsOn = true;
   const drawSync = () => {
+    if (IS_PREVIEW) return; // a test copy has its own panel (previewPanel.js)
     const st = syncStatus();
     const check = (done) => `<span class="step-check ${done ? 'done' : ''}" aria-hidden="true">${done ? '✓' : ''}</span>`;
     const step1 = st.signedIn ? `
@@ -631,8 +634,8 @@ function drawMain(root, go) {
     if (cd && typed.code) cd.value = typed.code;
     if (nw && news) nw.checked = news.checked;
   };
-  drawSync();
-  if (syncStatus().signedIn && isOnline()) ensureUpdates().then((v) => { if (v !== newsOn) { newsOn = v; if (!syncPanel.contains(document.activeElement)) drawSync(); } }).catch(() => {});
+  if (IS_PREVIEW) previewPanel(syncPanel, () => renderMain(root, go)); else drawSync();
+  if (!IS_PREVIEW && syncStatus().signedIn && isOnline()) ensureUpdates().then((v) => { if (v !== newsOn) { newsOn = v; if (!syncPanel.contains(document.activeElement)) drawSync(); } }).catch(() => {});
   on(root, 'change', '[data-newsrow]', async (e, el) => {
     const want = el.checked;
     try { await setUpdates(want); newsOn = want; toast(want ? 'News emails on. Thanks!' : 'News emails off. Your email is off the list.'); }

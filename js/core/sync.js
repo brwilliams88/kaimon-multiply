@@ -5,6 +5,7 @@ import { allProfiles, profileById, putProfile, newProfile, save, deviceId, syncS
 import { apply, emit, evolveReady } from './actions.js';
 import { mergeMonsSnap, monsSnap } from './levels.js';
 import { mergeTowerSnap } from './tower.js'; import { mergeMegaSnap } from './megas.js'; // Hundred Tower and Mega hooks
+import { IS_PREVIEW, readOnlyCall } from './env.js'; // a test copy may read, never write
 import { systemsSnap, mergeSystems } from './items.js'; // [systems] items, quests, Lightning Round
 import { SUP, surpriseSnap, mergeSurprises, mergeWins, gotCounts } from './surprise.js'; // one-time surprises
 
@@ -22,6 +23,7 @@ export function status() {
 }
 
 async function api(path, { method = 'GET', body, token, headers = {} } = {}) {
+  if (IS_PREVIEW && !readOnlyCall(path, method)) throw new Error('This is a private test copy. It never changes your family\u2019s real progress.');
   const res = await fetch(URL + path, {
     method,
     headers: { apikey: KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...headers },
@@ -39,20 +41,24 @@ async function api(path, { method = 'GET', body, token, headers = {} } = {}) {
 
 // Step 1: email a 6-digit code.
 export async function requestCode(email) {
-  const back = encodeURIComponent(location.origin + location.pathname);
-  await api('/auth/v1/otp?redirect_to=' + back, { method: 'POST', body: { email: email.trim().toLowerCase(), create_user: true } });
+  // A test copy only signs in emails that already play, and never starts a new account.
+  const back = IS_PREVIEW ? '' : '?redirect_to=' + encodeURIComponent(location.origin + location.pathname);
+  await api('/auth/v1/otp' + back, { method: 'POST', body: { email: email.trim().toLowerCase(), create_user: !IS_PREVIEW } });
 }
+
+// This email's family. The real game starts one if there is none; a test copy only looks.
+const familyOf = (token) => api('/rest/v1/rpc/' + (IS_PREVIEW ? 'my_family' : 'ensure_family'), { method: 'POST', body: {}, token });
 
 // Step 2: check the code, then find this email's family (or start a new one).
 // existingOnly: only emails that already set up family sync pass (used for PIN resets).
 export async function verifyCode(email, code, { existingOnly = false } = {}) {
   const e = email.trim().toLowerCase();
   const r = await api('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: e, token: code.trim() } });
-  if (existingOnly) {
+  if (existingOnly || IS_PREVIEW) {
     const known = await api('/rest/v1/rpc/my_family', { method: 'POST', body: {}, token: r.access_token });
     if (!known) throw new Error('That email isn\u2019t set up for family sync on this game. Use the email you sync with.');
   }
-  const family = await api('/rest/v1/rpc/ensure_family', { method: 'POST', body: {}, token: r.access_token });
+  const family = await familyOf(r.access_token);
   if (!family) throw new Error('Couldn\u2019t set up family sync for that email. Try again.');
   setSyncState({ email: e, access: r.access_token, refresh: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
   notify();
@@ -67,7 +73,7 @@ export async function completeLinkSignIn() {
   if (!access || !refresh) return null;
   let email = '';
   try { email = JSON.parse(atob(access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch {}
-  const family = await api('/rest/v1/rpc/ensure_family', { method: 'POST', body: {}, token: access });
+  const family = await familyOf(access);
   if (!family) throw new Error('Couldn\u2019t set up family sync for that email. Try again.');
   setSyncState({ email, access, refresh, exp: Date.now() + (+q.get('expires_in') || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
   notify();
@@ -175,10 +181,29 @@ export async function addBackFromFamily(id) {
   return p;
 }
 
+// Test copies only: read the family's trainers and their whole history once, and keep
+// them here as trainers that belong to this device. They never sync, and the sign-in
+// is forgotten right after. Doing it again starts over from the real progress.
+// Returns the trainers' names.
+export async function copyFamilyHere() {
+  if (!IS_PREVIEW) throw new Error('Only a test copy can do this.');
+  const t = await token();
+  const rows = await api('/rest/v1/profiles?select=*', { token: t });
+  const copies = new Map(rows.filter((r) => !r.deleted).map((r) => [r.id, profileFromRow(r)]));
+  for (let after = 0; ;) {
+    const evs = await api(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&seq=gt.${after}&order=seq.asc&limit=1000`, { token: t });
+    for (const ev of evs) { after = ev.seq; const p = copies.get(ev.profile_id); if (p) applyRemote(p, ev); }
+    if (evs.length < 1000) break;
+  }
+  for (const p of copies.values()) { p.family = false; p.outbox = []; putProfile(p); }
+  signOut();
+  return [...copies.values()].map((p) => p.name);
+}
+
 // Turn on family sync for a trainer on this device. Their progress so far
 // goes up as one snapshot; everything after that goes as events.
 export function joinFamily(p) {
-  if (p.family) return;
+  if (p.family || IS_PREVIEW) return;
   p.family = true;
   p.updatedAt = Date.now();
   p.outbox = [];
@@ -247,6 +272,7 @@ function applyRemote(p, ev) {
 }
 
 export function syncNow() {
+  if (IS_PREVIEW) return Promise.resolve(false); // a test copy is its own: see copyFamilyHere
   if (syncing) return syncing;
   const s = syncState();
   if (!s || !navigator.onLine) return Promise.resolve(false);

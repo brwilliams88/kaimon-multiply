@@ -4,7 +4,7 @@
 import { SPECIES, TYPES, lineOf } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
 import { itemImg, fxSrc } from '../core/assets.js';
-import { MEGA_IDS, megaState, crystals, megaForm, owns, MEGA_HP } from '../core/megas.js';
+import { MEGA_IDS, megaState, crystals, megaForm, owns, MEGA_HP, crystalRoom } from '../core/megas.js';
 import { megaEvolve, megaSwitch } from '../core/actions.js';
 import { save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
@@ -21,7 +21,7 @@ const megaSpecies = () => MEGA_IDS.map((id) => SPECIES.find((s) => s.id === id))
 function whereCrystals(p) {
   if (!towerOpen(p)) return `Mega Crystals are found in the Hundred Tower. ${towerLockedLine(p)}`;
   if (!towerDone(p)) return 'Beat a new floor of the Hundred Tower to find a Mega Crystal.';
-  return 'You found every crystal in the Hundred Tower!';
+  return `You found every crystal in the Hundred Tower!${crystalRoom(p) > 0 ? ' Your first win at a Dividia gym gives you one too.' : ''}`;
 }
 // The trainer needs this Kaimon first: catch it, or grow it from its first form.
 function getItFirst(s) {
