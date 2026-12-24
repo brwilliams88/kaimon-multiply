@@ -551,6 +551,8 @@ function usageCharts_(d) {
   return out;
 }
 
+// 7 -> "7s" (times tables) and 'd7' -> "÷7s" (division).
+function usageTag_(t) { return /^d/.test(t) ? '\u00f7' + String(t).slice(1) + 's' : t + 's'; }
 function usageTile_(big, label, sub, color) {
   return '<td class="nstat" width="33%" valign="top" style="padding:0 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background:#FFFFFF;border:2px solid ' + N_INK + ';border-radius:16px;"><tr><td style="padding:12px 12px 12px 14px;font-family:' + N_FONT + ';color:' + N_INK + ';' + (color ? 'border-top:6px solid ' + color + ';border-radius:14px 14px 0 0;' : '') + '">'
     + '<div style="font-size:30px;font-weight:700;line-height:34px;">' + big + '</div><div style="font-size:14px;line-height:18px;color:' + N_INK2 + ';font-weight:600;">' + label + '</div>'
@@ -627,8 +629,8 @@ function renderUsageEmail_(d, opt) {
     + usageTiles_([usageTile_(usageFmt_(t.minutes), 'minutes', t.devices ? Math.round(t.minutes / t.devices) + ' per player' : ''), usageTile_(usageFmt_(t.rounds), 'rounds', usageFmt_(t.cards) + ' cards'), usageTile_(usagePct_(t.right, t.cards), 'right answers', '')])
     + '<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>'
     + usageTiles_([usageTile_(usageFmt_(t.battles), 'battles', usageFmt_(t.wins) + ' won'), usageTile_(usageFmt_(t.catches), 'Kaimon caught', ''), usageTile_(usageFmt_(t.opens), 'app opens', '')])
-    + ((s.tables || []).length ? '<div style="font-family:' + N_FONT + ';font-size:16px;font-weight:700;padding:16px 0 6px 0;">Top times tables</div>'
-      + usageBars_((s.tables || []).slice(0, 6).map(function (x) { return { name: x.table + 's', devices: x.answers }; }), 60, N_GRASS) : '')));
+    + ((s.tables || []).length ? '<div style="font-family:' + N_FONT + ';font-size:16px;font-weight:700;padding:16px 0 6px 0;">' + ((s.tables || []).some(function (x) { return /^d/.test(x.table); }) ? 'Top tables' : 'Top times tables') + '</div>'
+      + usageBars_((s.tables || []).slice(0, 6).map(function (x) { return { name: usageTag_(x.table), devices: x.answers }; }), 60, N_GRASS) : '')));
 
   // When kids play, by each player's own local hour
   var hrs = s.hours || [], useMin = hrs.some(function (x) { return +x.minutes > 0; }), hkey = useMin ? 'minutes' : 'opens';

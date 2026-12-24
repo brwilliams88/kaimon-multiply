@@ -63,7 +63,7 @@ export function renderWelcome(root, go) {
         </div>
         <button class="btn-chunky btn-primary btn-xl who-play" data-play><span class="who-play-label"></span>${playIcon()}</button>` : `
         ${beta ? `<div class="beta-note" role="note"><span class="beta-tag">Beta</span><p>You're one of the first to try Kaimon Multiply. Tell a <span style="white-space:nowrap">grown-up</span> what you think!</p><button class="beta-fb" data-betafb>Send feedback</button></div>` : ''}
-        <p class="welcome-line">Answer times tables. Catch Kaimon. Fill your Kaidex.</p>
+        <p class="welcome-line">Multiply and divide. Catch Kaimon. Fill your Kaidex.</p>
         <button class="btn-chunky btn-primary btn-xl" data-new>Start</button>`}
       ${famFoot}
       </div>

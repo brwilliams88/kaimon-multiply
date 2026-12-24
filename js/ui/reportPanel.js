@@ -5,6 +5,9 @@ import { syncNow } from '../core/sync.js';
 import { weeklyReport, reportText, thisWeek, weekLabel, dayKey } from '../core/report.js';
 import { senderReady, invite, recipientStatus, sendReport, errorText, cleanEmail, validEmail, MAX_RECIPIENTS, queuedInvites } from '../core/mailer.js';
 import { kaimonSrc } from '../core/art.js';
+import { landById } from '../core/lands.js';
+import { factText } from '../core/facts.js';
+import { reportLands, reportWithBothLands } from './twoLands.js';
 import { itemImg, ballImg, uiImg } from '../core/assets.js';
 import { avatarSVG, trainerLook, lookImage } from './avatars.js';
 import { esc, on, toast, sheet, busy } from './dom.js';
@@ -28,6 +31,19 @@ function change(n, unit, what) {
   if (n == null || n === 0) return '';
   const up = n > 0;
   return `<em class="wr-chg ${up ? 'up' : 'down'}" title="${Math.abs(n)}${unit} ${up ? 'more' : 'less'} than last week"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${up ? 'M6 2 L10.5 8.5 H1.5 Z' : 'M6 10 L10.5 3.5 H1.5 Z'}" fill="currentColor"/></svg>${Math.abs(n)}${unit}<span class="sr"> ${up ? 'more' : 'less'} ${what} than last week</span></em>`;
+}
+
+// Each land's part of the week, once there is division in it.
+function landsHTML(r) {
+  const list = reportLands(r);
+  if (!list.length) return '';
+  return `<div class="wr-lands">${list.map((x) => {
+    const l = landById(x.land);
+    return `<section class="wr-land" aria-label="${l.name}">
+      <p class="wr-land-h"><i class="gl-sym" aria-hidden="true">${l.sym}</i><strong>${l.name}</strong><span>${plural(x.cards, 'card')}, ${x.accuracy}% right</span></p>
+      ${x.tricky.length ? `<p class="wr-land-t">Practice next</p><div class="wr-chips">${x.tricky.map((f) => `<span class="wr-chip tricky">${factText(f)}</span>`).join('')}</div>` : '<p class="wr-land-t">No misses. Worth a high five!</p>'}
+    </section>`;
+  }).join('')}</div>`;
 }
 
 // The report card. Also used for any week (r from weeklyReport).
@@ -59,6 +75,7 @@ export function reportCardHTML(p, r) {
       <div class="wr-days" role="img" aria-label="Minutes each day: ${r.daily.map((d) => `${d.name} ${d.minutes}`).join(', ')}">
         ${r.daily.map((d, i) => `<div class="wr-day${i > todayIdx ? ' later' : ''}${i === todayIdx && r.partial ? ' wr-today' : ''}"><span class="wr-dmin">${d.minutes || ''}</span><span class="wr-dbar"><i style="height:${d.minutes ? Math.max(8, Math.round((d.minutes / maxMin) * 100)) : 0}%"></i></span><b>${d.name[0]}</b></div>`).join('')}
       </div>
+      ${landsHTML(r)}
       ${wins.length ? `<div class="wr-wins">${wins.join('')}</div>` : ''}
       ${mons.length ? `<div class="wr-mons">${mons.map((s) => `<figure class="wr-mon"><img src="${kaimonSrc(s.art)}" alt="" decoding="async"><figcaption>${esc(s.name)}${s.n > 1 ? ` <small>×${s.n}</small>` : ''}</figcaption>${isNew.has(s.id) ? '<span class="wr-new">New</span>' : ''}</figure>`).join('')}</div>` : ''}
       `}
@@ -218,7 +235,7 @@ export function bindReportPanel(panel, p) {
   }));
 
   on(mail, 'click', '[data-wr-copy]', async () => {
-    const text = reportText(weeklyReport(p, Date.now()));
+    const text = reportText(reportWithBothLands(weeklyReport(p, Date.now())));
     try { await navigator.clipboard.writeText(text); toast('Report copied. Paste it into a message.'); }
     catch {
       const sh = sheet(`<h2>This week's report</h2><textarea class="field code wr-copytext" readonly>${esc(text)}</textarea><div class="sheet-actions"><button class="btn-chunky" data-close>Done</button></div>`);

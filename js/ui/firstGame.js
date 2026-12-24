@@ -94,7 +94,9 @@ export function homeTour() {
     { id: 'dex', target: '.tile-dex', radius: 22, prefer: ['below', 'right', 'above', 'left'],
       text: 'Your Kaidex keeps every Kaimon you catch. Can you find them all?' },
     { id: 'gyms', target: '.home-regions .rg-gym', radius: 20, pad: 6, prefer: ['below', 'above', 'left', 'right'],
-      text: 'Each times table has a gym. Get a Bronze medal to battle its Gym Leader!' },
+      text: 'Each region has a gym. Get a Bronze medal to battle its Gym Leader!' },
+    { id: 'lands', target: '[data-lands], .land-temp', radius: 24, pad: 6, prefer: ['below', 'above'],
+      text: 'There are two lands! Multara is times tables. Dividia is dividing, for when you are ready.' },
     { id: 'menu', target: '[data-menu]', radius: 99, pad: 6, prefer: ['below', 'left'],
       text: 'Forgot something? How to play is in the Menu.' },
   ].filter((s) => document.querySelector(s.target));

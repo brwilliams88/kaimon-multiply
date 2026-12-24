@@ -1,7 +1,6 @@
 // The trainer page: your Trainer License, battle team, Trophy case (badges, medals,
 // patches and the Item Bag, in js/ui/trophy.js) and stats.
 import { active, touch, save } from '../core/store.js';
-import { REGIONS } from '../data/creatures.js';
 import { dexCounts, trainerTitle, trainerSince } from '../core/game.js';
 import { licenseExtras, patchName } from '../core/extras.js';
 import { syncNow } from '../core/sync.js';
@@ -16,6 +15,8 @@ import { renameSheet } from './renameSheet.js';
 import { esc, on, sheet, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { patchSVG } from './patchArt.js';
+import { landById } from '../core/lands.js';
+import { metDividia, landBadges, landMedals } from './twoLands.js';
 import { trophyCaseHTML, wireTrophyCase } from './trophy.js';
 
 const minutes = (ms) => {
@@ -24,8 +25,15 @@ const minutes = (ms) => {
 };
 const sinceDay = (t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 
+// The License's Dividia part, once this trainer has been there: { patches, badges, medals }.
+export function dividiaExtras(p) {
+  if (!metDividia(p)) return null;
+  const patches = landBadges(p, 'div').map((b) => ({ ...b, name: patchName(b) }));
+  return { patches, badges: patches.filter((b) => b.won).length, medals: landMedals(p, 'div') };
+}
+
 // ---- Trainer License
-function licenseHTML(p, x) {
+function licenseHTML(p, x, dv) {
   const dex = dexCounts(p);
   const stars = p.stats.stars ? `<span class="lic-stars" aria-label="${p.stats.stars} gold stars">★${p.stats.stars}</span>` : '';
   const ic = (name) => itemImg(name, 'lic-ic');
@@ -39,27 +47,35 @@ function licenseHTML(p, x) {
       <div class="lic-bar b4 lic-nums">
         <span title="Kaidex">${uiImg('kaidex-a', 'lic-ic')}<b>${dex.caught}</b><small>/${dex.total}</small></span>
         <span title="Best streak">${ic('streak-flame')}<b>${p.stats.bestStreak || 0}</b></span>
-        <span title="Medals">${ic('medal-gold')}<b>${x.medals}</b></span>
+        <span title="Medals">${ic('medal-gold')}<b>${x.medals + (dv ? dv.medals : 0)}</b></span>
       </div>
-      <div class="lic-patches" aria-label="${x.badges} of ${REGIONS.length} patches">
-        ${x.patches.map((b, i) => b.won ? `<span class="lic-patch" style="--i:${i}" title="${esc(b.name)}">${patchSVG(b.type)}</span>` : `<span class="lic-patch empty" title="${esc(b.name)}: not yet"></span>`).join('')}
-      </div>
+      ${dv ? `<div class="lic-two">${patchRowHTML(x, 'mul', true)}${patchRowHTML(dv, 'div', true)}</div>` : patchRowHTML(x, 'mul')}
       ${x.trim ? '<span class="lic-trimline" aria-hidden="true"></span><span class="lic-glint" aria-hidden="true"></span>' : ''}
     </div>
   </div>`;
 }
 
+// One row of patches. With both lands on the License, each row starts with its sign.
+function patchRowHTML(x, land, two = false) {
+  const l = landById(land);
+  return `<div class="lic-patches${two ? ' two' : ''}" role="img" aria-label="${x.badges} of ${x.patches.length} ${two ? l.name + ' ' : ''}patches">
+        ${two ? `<span class="lic-sym" aria-hidden="true">${l.sym}</span>` : ''}${x.patches.map((b, i) => b.won ? `<span class="lic-patch" style="--i:${i}" title="${esc(b.name)}">${patchSVG(b.type, '', land)}</span>` : `<span class="lic-patch empty${land === 'div' ? ' hex' : ''}" title="${esc(b.name)}: not yet"></span>`).join('')}
+      </div>`;
+}
+
 // What the License can still unlock, with progress. Every step comes from answering.
-function unlocksHTML(x) {
+function unlocksHTML(x, dv) {
   const bar = (have, need) => `<span class="ul-bar" aria-hidden="true"><i style="width:${Math.round((100 * have) / need)}%"></i></span>`;
   const frameSw = (id) => `<span class="ul-swatch sw-${id || 'none'}" aria-hidden="true"></span>`;
   const frameRow = x.next
-    ? `<div class="ul-row">${frameSw(x.frame)}<div class="ul-txt"><strong>${x.frame ? `${x.name} frame` : 'License frame'}</strong><p>${x.frame ? 'Next: get' : 'Get'} ${x.next.need} facts to ${x.next.name} for a ${x.next.name} frame.</p>${bar(x.next.have, x.next.need)}</div><span class="ul-n">${x.next.have}<small>/${x.next.need}</small></span></div>`
+    ? `<div class="ul-row">${frameSw(x.frame)}<div class="ul-txt"><strong>${x.frame ? `${x.name} frame` : 'License frame'}</strong><p>${x.frame ? 'Next: get' : 'Get'} ${x.next.need} ${dv ? 'times table ' : ''}facts to ${x.next.name} for a ${x.next.name} frame.</p>${bar(x.next.have, x.next.need)}</div><span class="ul-n">${x.next.have}<small>/${x.next.need}</small></span></div>`
     : `<div class="ul-row done">${frameSw('star')}<div class="ul-txt"><strong>Star frame</strong><p>The best frame there is. Wow!</p></div><span class="ul-n ok">✓</span></div>`;
-  const nextPatch = x.patches.find((b) => !b.won);
-  const patchRow = `<div class="ul-row${nextPatch ? '' : ' done'}"><span class="ul-ic${x.badges ? '' : ' locked'}">${patchSVG((x.patches.filter((b) => b.won).pop() || x.patches[0]).type)}</span><div class="ul-txt"><strong>${x.badges} patch${x.badges === 1 ? '' : 'es'}</strong><p>${nextPatch ? `Beat ${esc(nextPatch.leader)} for the ${esc(patchName(nextPatch))}.` : 'Every Gym patch is on your License!'}</p></div><span class="ul-n${nextPatch ? '' : ' ok'}">${nextPatch ? `${x.badges}<small>/10</small>` : '✓'}</span></div>`;
-  const trimRow = `<div class="ul-row${x.trim ? ' done' : ''}"><span class="ul-swatch sw-trim" aria-hidden="true"></span><div class="ul-txt"><strong>Gold trim</strong><p>${x.trim ? 'You won all 10 Gym badges!' : 'Win all 10 Gym badges to edge your License in gold.'}</p>${x.trim ? '' : bar(x.badges, 10)}</div><span class="ul-n${x.trim ? ' ok' : ''}">${x.trim ? '✓' : `${x.badges}<small>/10</small>`}</span></div>`;
-  return `<div class="tr-unlocks"><h2 class="ul-title">License extras</h2>${frameRow}${patchRow}${trimRow}</div>`;
+  const row = (x, land) => {
+    const nextPatch = x.patches.find((b) => !b.won), name = dv ? landById(land).name + ' ' : '';
+    return `<div class="ul-row${nextPatch ? '' : ' done'}"><span class="ul-ic${x.badges ? '' : ' locked'}">${patchSVG((x.patches.filter((b) => b.won).pop() || x.patches[0]).type, '', land)}</span><div class="ul-txt"><strong>${x.badges} ${name}patch${x.badges === 1 ? '' : 'es'}</strong><p>${nextPatch ? `Beat ${esc(nextPatch.leader)} for the ${esc(patchName(nextPatch))}.` : `Every ${name}Gym patch is on your License!`}</p></div><span class="ul-n${nextPatch ? '' : ' ok'}">${nextPatch ? `${x.badges}<small>/10</small>` : '✓'}</span></div>`;
+  };
+  const trimRow = `<div class="ul-row${x.trim ? ' done' : ''}"><span class="ul-swatch sw-trim" aria-hidden="true"></span><div class="ul-txt"><strong>Gold trim</strong><p>${x.trim ? `You won all 10 ${dv ? 'Multara ' : ''}Gym badges!` : `Win all 10 ${dv ? 'Multara ' : ''}Gym badges to edge your License in gold.`}</p>${x.trim ? '' : bar(x.badges, 10)}</div><span class="ul-n${x.trim ? ' ok' : ''}">${x.trim ? '✓' : `${x.badges}<small>/10</small>`}</span></div>`;
+  return `<div class="tr-unlocks"><h2 class="ul-title">License extras</h2>${frameRow}${row(x, 'mul')}${dv ? row(dv, 'div') : ''}${trimRow}</div>`;
 }
 
 export function renderTrainer(root, go, params = {}) {
@@ -69,7 +85,7 @@ export function renderTrainer(root, go, params = {}) {
     const shiny = Object.values(p.dex).reduce((t, x) => t + (x.shiny || 0), 0);
     const days = Object.keys(p.play || {}).length;
     const acc = p.stats.answers ? Math.round((p.stats.correct / p.stats.answers) * 100) : 0;
-    const x = licenseExtras(p);
+    const x = licenseExtras(p), dv = dividiaExtras(p);
     root.innerHTML = `
     <section class="screen trainer tr2">
       <header class="topbar">
@@ -80,10 +96,10 @@ export function renderTrainer(root, go, params = {}) {
         <div class="tr-col">
           <div class="tr-hero">
             <div class="tr-lic-wrap">
-              ${licenseHTML(p, x)}
+              ${licenseHTML(p, x, dv)}
               <div class="tr-btns"><button class="btn-chunky tr-look" data-look>Change look</button><button class="btn-chunky tr-look" data-switch>Switch trainer</button></div>
             </div>
-            ${unlocksHTML(x)}
+            ${unlocksHTML(x, dv)}
             ${wardrobeCardHTML(p)}
           </div>
           <h2 class="section-title">Battle team</h2>
