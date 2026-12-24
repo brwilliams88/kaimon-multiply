@@ -57,7 +57,7 @@ const nameCard = () => ({
 });
 
 const landsCard = (p) => ({
-  pose: 'point', words: ['Your world got bigger', 'This is Multara, the land of multiplying. What’s across the bridge?'], btn: 'Cross the bridge',
+  pose: 'point', words: ['Your world got bigger', 'This is Multara, the land of multiplying. What’s across the sea?'], btn: 'Set sail',
   pic: '<div class="wm w2-map"></div>',
   bind({ pic, done }) {
     // The trainer's own map from Home, as a picture: the spots don't open here.

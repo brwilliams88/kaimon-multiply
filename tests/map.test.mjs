@@ -81,14 +81,24 @@ test('a tap on a landmark finds its spot, and a tap on open sea finds none', () 
   }
 });
 
-test('Kaimon that peek out are ones this trainer caught, two at most', () => {
+test('Kaimon that peek out are ones this trainer caught, and never where the pin is', () => {
   const p = fresh();
   assert.deepEqual(M.peekers(p, 'mul', null), []);
-  for (const s of ['m1', 'm2', 'm3']) regionSpeciesOf(s).slice(0, 1).forEach((x) => { p.dex[x.id] = { seen: 1, caught: 1, shiny: 0 }; });
-  const got = M.peekers(p, 'mul', 'm3');
-  assert.equal(got.length, 2);
-  assert.equal(got[0].key, 'm3'); // the one at Next up comes first
+  for (const s of ['m1', 'm2', 'm3', 'm4']) regionSpeciesOf(s).slice(0, 1).forEach((x) => { p.dex[x.id] = { seen: 1, caught: 1, shiny: 0 }; });
+  assert.equal(M.peekers(p, 'mul', null).length, 2); // two unless the layout asks for more
+  const got = M.peekers(p, 'mul', 'm3', 4);
+  assert.deepEqual(got.map((k) => k.key).sort(), ['m1', 'm2', 'm4']); // m3 has the trainer's pin
   assert.ok(got.every((k) => p.dex[k.species.id].caught));
+});
+
+test('the castle clock shows the real time, turned by CSS alone', () => {
+  const at = (h, m, s = 0) => new Date(2026, 11, 24, h, m, s).getTime();
+  assert.deepEqual(M.clockHands(at(0, 0)), { min: -0, hour: -0, minDeg: 0, hourDeg: 0 });
+  assert.deepEqual(M.clockHands(at(15, 30)), { min: -1800, hour: -12600, minDeg: 180, hourDeg: 105 }); // half past three
+  assert.deepEqual(M.clockHands(at(9, 15, 30)), { min: -930, hour: -33330, minDeg: 93, hourDeg: 277.8 });
+  const html = M.mapHTML(fresh(), M.LAYOUTS.wide, { now: at(15, 30) });
+  assert.match(html, /wm-hand hr" style="--d:-12600s;--a:105deg"/);
+  assert.match(html, /wm-hand min" style="--d:-1800s;--a:180deg"/);
 });
 
 test('the pin follows Next up', () => {
@@ -211,6 +221,9 @@ test('the ferry is how a trainer travels, and the bridge is a place to play', ()
     const html = M.mapHTML(p, L);
     assert.match(html, /data-ferry[^>]*aria-label="S\.S\. Equals, the ferry\. Sail to Dividia\."/);
     assert.match(html, /data-bridge[^>]*aria-label="Missing Number Bridge\. A place to play: find the hidden number\."/);
+    assert.match(html, /data-bridge-info[^>]*aria-label="About the Missing Number Bridge"/);
+    // Multara's dock is where its ferry stop is.
+    assert.ok(L.dock[0] < L.ferry.mul[0] && L.dock[0] + L.dock[2] > L.ferry.mul[0] - L.ferry.w && Math.abs(L.dock[1] - L.ferry.mul[1]) < 50);
     assert.match(M.mapHTML({ ...p, land: 'div' }, L), /data-ferry[^>]*Sail to Multara/);
     // The ferry ties up in the sea between the plates, and its button is big enough to tap.
     const f = L.ferry, narrow = (L.id === 'phone' ? 320 : 600) / L.view;

@@ -47,14 +47,19 @@ const PHONE = {
   ends: { mul: [958, 1046], div: [40, 1070] }, // where the bridge lands on each plate
   // What moves, by land: [kind, x, y, size in units, delay in seconds].
   amb: {
-    mul: [['spark', 800, 192, 10, 0], ['spark', 708, 262, 7, 1.4], ['spark', 884, 300, 8, 2.3], ['comet', 700, 150, 15, 0], ['bolt', 496, 842, 12, 0], ['gear', 622, 508, 13, 0], ['puff', 492, 492, 11, 0], ['puff', 492, 492, 11, 2.4], ['glow', 827, 575, 30, 0], ['flag', 517, 196, 12, 0], ['spark', 203, 146, 8, 0.8]],
-    div: [['puff', 520, 776, 13, 0], ['puff', 520, 776, 13, 2.6], ['fall', 462, 572, 9, 0], ['fall', 488, 578, 9, 0.5], ['fall', 512, 572, 9, 1], ['mist', 488, 642, 26, 0], ['drone', 195, 262, 13, 0], ['drone', 195, 262, 10, -5.5], ['bee', 190, 700, 4.6, 0], ['bee', 190, 700, 4.6, -2.2], ['cloudlet', 878, 250, 24, 0], ['hand', 583, 232, 8, 0], ['lamp', 600, 1128, 16, 0], ['glow', 248, 1118, 30, 0], ['spark', 252, 1100, 8, 1], ['boat', 500, 1452, 15, 0]],
+    mul: [['spark', 800, 192, 10, 0], ['spark', 708, 262, 7, 1.4], ['spark', 884, 300, 8, 2.3], ['comet', 700, 150, 15, 0], ['bolt', 496, 842, 12, 0], ['gear', 622, 508, 13, 0], ['gear2', 566, 548, 8, 0], ['puff', 492, 492, 11, 0], ['puff', 492, 492, 11, 2.4], ['glow', 827, 575, 30, 0], ['flag', 517, 196, 12, 0], ['spark', 203, 146, 8, 0.8],
+      ['fall', 760, 828, 8, 0.2], ['fall', 776, 834, 8, 0.9], ['shine', 494, 1215, 8, 0.6], ['shine', 263, 809, 8, 3.4]],
+    div: [['puff', 520, 776, 13, 0], ['puff', 520, 776, 13, 2.6], ['fall', 462, 572, 9, 0], ['fall', 488, 578, 9, 0.5], ['fall', 512, 572, 9, 1], ['mist', 488, 642, 26, 0], ['drone', 195, 262, 13, 0], ['drone', 195, 262, 10, -5.5], ['bee', 190, 700, 4.6, 0], ['bee', 190, 700, 4.6, -2.2], ['cloudlet', 878, 250, 24, 0], ['lamp', 600, 1128, 16, 0], ['glow', 248, 1118, 30, 0], ['spark', 252, 1100, 8, 1], ['boat', 500, 1452, 15, 0], ['shine', 838, 880, 7, 1.6]],
   },
   // The sea's own pieces, in world units. ferry: where the S.S. Equals ties up at each land
-  // and how wide it is. bridgeon: where Bridgeon's back comes up, under the bridge.
-  ferry: { mul: [330, 424], div: [378, 424], w: 38, hit: 56 }, bridgeon: [352, 398, 34],
-  glints: [[344, 250], [150, 62], [20, 468], [410, 227], [494, 176], [498, 343], [607, 377], [438, 477], [667, 481]],
-  dress: [['compass', 20, 548, 86], ['islet-1', 490, 560, 62], ['islet-2', 340, -82, 50]],
+  // and how wide it is. dock: Multara's ferry dock (Dividia's is painted on Lonestar Dunes).
+  // bridgeon: where Bridgeon's back comes up, under the bridge. clock: the face of Countdown
+  // Castle's clock on the Dividia plate, and its radius. dress: far things for the world view.
+  ferry: { mul: [354, 436], div: [386, 432], w: 34, hit: 56 }, dock: [291, 404, 48], bridgeon: [358, 392, 28],
+  clock: { at: [583, 230], r: 10 }, peeks: 3,
+  glints: [[344, 250], [150, 62], [410, 227], [607, 377], [438, 477]],
+  dress: [['compass', 20, 548, 86], ['islet-1', 490, 560, 62], ['islet-2', 340, -82, 50], ['sandbar', 140, 590, 66], ['reef', 392, 596, 48], ['rocks', 640, 560, 46], ['buoy', 349, 520, 15], ['pod', 566, 618, 52]],
+  swim: [['whale', 262, 560, 48]],
   clouds: [['cloud-3', 358, 150, 34], ['cloud-4', 684, 478, 52], ['cloud-3', 8, 474, 30]],
 };
 const WIDE = {
@@ -64,12 +69,15 @@ const WIDE = {
   div: at([['d1', [240, 934]], ['d2', [590, 958]], ['d3', [945, 950]], ['d4', [1310, 958]], ['d5', [1310, 644]], ['d6', [955, 632]], ['d7', [615, 642]], ['d8', [265, 588]], ['d9', [345, 284]], ['d10', [765, 330]], ['papa2', [1210, 332]]]),
   ends: { mul: [1462, 655], div: [60, 755] },
   amb: {
-    mul: [['spark', 603, 150, 12, 0], ['spark', 520, 232, 8, 1.4], ['spark', 690, 250, 9, 2.3], ['comet', 500, 110, 18, 0], ['bolt', 1266, 444, 13, 0], ['gear', 322, 404, 15, 0], ['puff', 242, 380, 13, 0], ['puff', 242, 380, 13, 2.4], ['glow', 268, 198, 36, 0], ['flag', 958, 104, 14, 0], ['spark', 1316, 40, 9, 0.8]],
-    div: [['puff', 1318, 376, 16, 0], ['puff', 1318, 376, 16, 2.6], ['fall', 598, 456, 11, 0], ['fall', 622, 462, 11, 0.5], ['fall', 646, 456, 11, 1], ['mist', 622, 542, 32, 0], ['drone', 1225, 96, 14, 0], ['drone', 1225, 96, 11, -5.5], ['bee', 1000, 452, 5.4, 0], ['bee', 1000, 452, 5.4, -2.2], ['cloudlet', 350, 108, 30, 0], ['hand', 780, 133, 10, 0], ['lamp', 522, 712, 18, 0], ['glow', 277, 772, 36, 0], ['spark', 280, 752, 9, 1], ['boat', 770, 978, 17, 0]],
+    mul: [['spark', 603, 150, 12, 0], ['spark', 520, 232, 8, 1.4], ['spark', 690, 250, 9, 2.3], ['comet', 500, 110, 18, 0], ['bolt', 1266, 444, 13, 0], ['gear', 322, 404, 15, 0], ['gear2', 268, 452, 9, 0], ['puff', 242, 380, 13, 0], ['puff', 242, 380, 13, 2.4], ['glow', 268, 198, 36, 0], ['flag', 958, 104, 14, 0], ['spark', 1316, 40, 9, 0.8],
+      ['fall', 1302, 806, 10, 0.2], ['fall', 1320, 812, 10, 0.9], ['shine', 626, 780, 10, 0.6], ['shine', 984, 415, 10, 3.4]],
+    div: [['puff', 1318, 376, 16, 0], ['puff', 1318, 376, 16, 2.6], ['fall', 598, 456, 11, 0], ['fall', 622, 462, 11, 0.5], ['fall', 646, 456, 11, 1], ['mist', 622, 542, 32, 0], ['drone', 1225, 96, 14, 0], ['drone', 1225, 96, 11, -5.5], ['bee', 1000, 452, 5.4, 0], ['bee', 1000, 452, 5.4, -2.2], ['cloudlet', 350, 108, 30, 0], ['lamp', 522, 712, 18, 0], ['glow', 277, 772, 36, 0], ['spark', 280, 752, 9, 1], ['boat', 770, 978, 17, 0], ['shine', 1300, 800, 9, 1.6]],
   },
-  ferry: { mul: [654, 436], div: [716, 442], w: 46, hit: 70 }, bridgeon: [682, 398, 44],
-  glints: [[684, 150], [700, 490], [10, 70], [630, 70], [938, 164], [1051, 190], [909, 302], [1197, 319], [1047, 462]],
-  dress: [['compass', 70, 640, 96], ['islet-1', 1200, 612, 84], ['islet-2', 710, -120, 70]],
+  ferry: { mul: [694, 454], div: [724, 454], w: 46, hit: 70 }, dock: [606, 408, 66], bridgeon: [686, 394, 40],
+  clock: { at: [780, 133], r: 16.5 }, peeks: 4,
+  glints: [[684, 150], [10, 70], [938, 164], [909, 302], [1197, 319]],
+  dress: [['compass', 60, 578, 96], ['islet-1', 1130, 590, 88], ['islet-2', 710, -120, 70], ['sandbar', 280, 560, 112], ['reef', 850, 580, 78], ['rocks', 440, 618, 64], ['rocks', 1040, -92, 44], ['buoy', 676, 548, 22], ['pod', 990, 634, 84], ['cloud-wisp', 642, -98, 96]],
+  swim: [['whale', 556, 572, 72]],
   clouds: [['cloud-3', 686, 140, 44], ['cloud-4', 1330, 498, 70], ['cloud-3', 16, 500, 40]],
 };
 export const LAYOUTS = { phone: PHONE, wide: WIDE };
@@ -252,12 +260,23 @@ function bridgeArt(L) {
 // CSS) with one keyframe animation in map.css. A piece with no picture is left out.
 // They all sit in one layer over everything that stays still (.wm-live), so the browser
 // never has to split the still painting into pieces to draw them.
-const AMB_PIC = { spark: 'spark', comet: 'comet', bolt: 'bolt', gear: 'gear', puff: 'puff', flag: 'flag', drone: 'drone', cloudlet: 'cloud-3', boat: 'boat' };
+const AMB_PIC = { spark: 'spark', shine: 'glint', comet: 'comet', bolt: 'bolt', gear: 'gear', gear2: 'gear', puff: 'puff', flag: 'flag', drone: 'drone', cloudlet: 'cloud-3', boat: 'boat' };
 const moving = (kind, x, y, s, d = 0) => {
   const st = `--x:${f1(x)};--y:${f1(y)};--s:${s};--d:${d}s`;
   return AMB_PIC[kind] ? art(AMB_PIC[kind], `wa wa-${kind}`, st) : `<i class="wa wa-${kind}" style="${st}"></i>`;
 };
-const ambient = (L, land) => `<div class="wm-amb" data-amb="${land}">${L.amb[land].map(([kind, px, py, s, d]) => moving(kind, ...onPlate(L, land, [px, py]), s, d)).join('')}</div>`;
+const ambient = (L, land, more = '') => `<div class="wm-amb" data-amb="${land}">${L.amb[land].map(([kind, px, py, s, d]) => moving(kind, ...onPlate(L, land, [px, py]), s, d)).join('')}${more}</div>`;
+
+// Countdown Castle's clock tells the real time. Its two hands are turned by CSS alone:
+// one turn an hour and one turn every twelve, each started part of the way round.
+export function clockHands(now = Date.now()) {
+  const t = new Date(now), s = t.getMinutes() * 60 + t.getSeconds(), h = (t.getHours() % 12) * 3600 + s;
+  return { min: -s, hour: -h, minDeg: f1(s / 10), hourDeg: f1(h / 120) }; // seconds already gone, and the same as angles
+}
+function clockHTML(L, now) {
+  const [x, y] = onPlate(L, 'div', L.clock.at), h = clockHands(now);
+  return `<span class="wm-clock" style="--x:${x};--y:${y};--s:${L.clock.r}"><i class="wm-hand hr" style="--d:${h.hour}s;--a:${h.hourDeg}deg"></i><i class="wm-hand min" style="--d:${h.min}s;--a:${h.minDeg}deg"></i></span>`;
+}
 
 // The sea between and around the lands: glints, low clouds, the S.S. Equals going back and
 // forth, Bridgeon's back coming up beside the bridge, and a few far things for the world view.
@@ -266,6 +285,7 @@ function seaLife(L) {
   const back = art('bridgeon', 'wm-rise');
   return `${L.glints.map(([x, y], i) => art('glint', 'wa wa-glint', `--x:${x};--y:${y};--s:${7 + (i % 3) * 2};--d:${f1((i * 1.7) % 6)}s`)).join('')}
     ${L.clouds.map(([name, x, y, w], i) => art(name, 'wm-low', `${box(x - w / 2, y - w / 4, w)};--d:${-i * 9}s`)).join('')}
+    ${L.swim.map(([name, x, y, w], i) => art(name, 'wm-swim', `${box(x, y, w)};--d:${-i * 2.3}s`)).join('')}
     ${back ? `<span class="wm-bridgeon" style="${box(bx - bs / 2, by - bs * 0.36, bs)}">${back}</span>` : ''}
     <span class="wm-ferry-art" style="${ferryBox(L, f.w)}">${art('ferry', 'wm-bob') || FERRY_DRAWN}</span>`;
 }
@@ -278,26 +298,28 @@ function ferryHTML(L, land) {
   return `<button class="wm-ferry" data-ferry style="${ferryBox(L, f.hit)};--fh:${f1(f.w * 0.88)}" aria-label="${w.label}"><span class="wm-sail"><b>${w.name}</b><span class="wm-go"><span data-sail>${w.go}</span>${GO_ARROW}</span></span></button>`;
 }
 const GO_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H18M13 6.5 18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-// Far things that only show in the world view: a compass and two tiny islets.
-const dressing = (L) => L.dress.map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('');
+// Things that stay still in the sea: Multara's ferry dock, and far things that only show
+// in the world view (a compass, tiny islets, a sandbar, a reef, rocks, a buoy).
+const dressing = (L) => art('dock', 'wm-dress', box(...L.dock)) + L.dress.map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('');
 
 // High clouds that frame the world view and part when the camera goes down to a land,
 // and XYbuddy crossing the sky once this trainer has seen it.
 function sky(p) {
-  const bird = byId('xybuddy'), seen = bird && p.dex?.xybuddy?.seen && REAL_ART.has(bird.art);
-  return `${art('cloud-1', 'wm-cloud c1')}${art('cloud-2', 'wm-cloud c2')}${art('cloud-4', 'wm-cloud c3')}${art('cloud-3', 'wm-cloud c4')}
-    ${seen ? `<img class="wm-bird" src="${kaimonSrc(bird)}" alt="" draggable="false" decoding="async">` : ''}`;
+  const bird = byId('xybuddy'), seen = bird && p.dex?.xybuddy?.seen && (mapPic('land', 'xybuddy-fly') || REAL_ART.has(bird.art));
+  return `${art('cloud-1', 'wm-cloud c1')}${art('cloud-2', 'wm-cloud c2')}${art('cloud-4', 'wm-cloud c3')}${art('cloud-bank', 'wm-cloud c5')}
+    ${seen ? `<img class="wm-bird${mapPic('land', 'xybuddy-fly') ? ' fly' : ''}" src="${mapPic('land', 'xybuddy-fly') || kaimonSrc(bird)}" alt="" draggable="false" decoding="async">` : ''}`;
 }
 
-// One or two Kaimon this trainer has caught, peeking out beside their regions: the one
-// at Next up first, then the region with the most caught.
-export function peekers(p, land, here) {
+// Kaimon this trainer has caught, peeking out beside their landmarks: the regions with the
+// most caught come first. The region Next up is about has the trainer's pin there instead.
+export function peekers(p, land, here, max = 2) {
   const out = [];
   for (const r of regionsOf(land)) {
+    if (r.key === here) continue;
     const got = regionSpecies(r.table).filter((s) => p.dex[s.id]?.caught).sort((a, b) => b.stage - a.stage);
-    if (got.length) out.push({ key: r.key, species: got[0], n: got.length + (r.key === here ? 100 : 0) });
+    if (got.length) out.push({ key: r.key, species: got[0], n: got.length });
   }
-  return out.sort((a, b) => b.n - a.n).slice(0, 2);
+  return out.sort((a, b) => b.n - a.n).slice(0, max);
 }
 
 // ---------- drawing: spots ----------
@@ -356,12 +378,12 @@ export function cameraCSS(L, cam) {
 }
 
 // face: the trainer's face for the "you are here" pin. glow: a ready gym glows.
-export function mapHTML(p, L, { face = '', glow = false } = {}) {
+export function mapHTML(p, L, { face = '', glow = false, now = Date.now() } = {}) {
   const land = currentLand(p), b = bridgeLine(L), css = cameraCSS(L, camera(L, 'land', land));
   const spots = (id) => {
     const here = hereOf(nextUp({ ...p, land: id }));
     const list = spotsOf(L, id), q = list.find((s) => s.key === here);
-    const peek = peekers(p, id, here).map((k) => { const s = list.find((x) => x.key === k.key); return `<img class="wm-peek" src="${kaimonSrc(k.species)}" alt="" draggable="false" decoding="async" style="${xy(s)}">`; }).join('');
+    const peek = peekers(p, id, here, L.peeks).map((k) => { const s = list.find((x) => x.key === k.key); return `<img class="wm-peek" src="${kaimonSrc(k.species)}" alt="" draggable="false" decoding="async" style="${xy(s)}">`; }).join('');
     return `<div class="wm-land" data-land-spots="${id}" role="group" aria-label="${LANDS.find((l) => l.id === id).name}"${id === land ? '' : ' inert'}>
       <span class="wm-peeks" aria-hidden="true">${peek}</span>
       ${list.map((s) => spotHTML(p, s, s.key === here, glow)).join('')}
@@ -373,10 +395,11 @@ export function mapHTML(p, L, { face = '', glow = false } = {}) {
       <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${dressing(L)}${bridgeArt(L)}</div>
       ${spots('mul')}
       <button class="wm-bridge" data-bridge style="--x:${f1(b.mid[0] + (L.signDx || 0))};--y:${b.mid[1]}" aria-label="${BRIDGE.label}"><span class="wm-name">Missing<br class="wm-br"> Number<br>Bridge</span><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span></button>
+      <button class="wm-info" data-bridge-info style="--x:${f1(b.mid[0] + (L.signDx || 0))};--y:${b.mid[1]}" aria-label="About the Missing Number Bridge"><span aria-hidden="true">i</span></button>
       ${ferryHTML(L, land)}
       ${spots('div')}
       ${globeHTML(p, L, 'mul', face)}${globeHTML(p, L, 'div', face)}
-      <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div')}</div>
+      <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div', clockHTML(L, now))}</div>
     </div>
     <div class="wm-sky" aria-hidden="true" style="transform:${css.sky}">${sky(p)}</div>
   </div>`;
@@ -452,6 +475,9 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
 
   const paint = (cam) => { cur = cam; const css = cameraCSS(L, cam); for (const k in layer) layer[k].style.transform = css[k]; };
   // Go to a view. cut: no glide. Asking again for the view it is already gliding to finishes at once.
+  // Countdown Castle's clock rests with everything else, so it is set to the real time
+  // again whenever it comes back into view.
+  const setClock = () => { const c = stage.querySelector('.wm-clock'); if (c) c.outerHTML = clockHTML(L); };
   // The opening look is over: by its timer, or because the trainer did something.
   const introDone = () => { clearTimeout(timer); timer = 0; if (intro) { intro = false; onIntro(); } };
   const show = (m, id = at, { cut = false, opening = false } = {}) => {
@@ -475,6 +501,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
     const ferry = stage.querySelector('[data-ferry]'), words = ferryWords(id);
     if (ferry) { ferry.setAttribute('aria-label', words.label); ferry.querySelector('[data-sail]').textContent = words.go; }
     paint(camera(L, m, id));
+    if (m === 'world' || id === 'div') setClock();
     onMode(m, id);
   };
   layer.world.addEventListener('transitionend', (e) => { if (e.target === layer.world) stage.classList.remove('glide', 'sail'); });
@@ -546,7 +573,9 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   if (intro) Promise.all([...stage.querySelectorAll('img.wm-plate')].map((n) => (n.decode ? n.decode() : Promise.resolve()).catch(() => {}))).then(() => { painted = true; calm(); });
   const calm = () => {
     if (dead) return;
+    const was = stage.classList.contains('calm');
     const still = stage.classList.toggle('calm', !seen || document.hidden || [...document.querySelectorAll(COVERS)].some((n) => !n.contains(stage)));
+    if (was && !still) setClock();
     // The opening look counts its moment only while the painted map is in view.
     if (intro && (still || !painted)) { clearTimeout(timer); timer = 0; }
     else if (intro && !timer) timer = setTimeout(() => { if (el.isConnected) show('land', at); }, 1400);

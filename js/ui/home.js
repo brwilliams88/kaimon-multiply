@@ -30,6 +30,7 @@ import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
 import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords } from './map.js'; // the world map
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
+import { kidMark, kidLine } from './holo.js'; // drawn by a kid
 import { questsCard, bindQuests, boltLockedNote } from './quests.js'; // [systems] daily quests, Lightning Round
 import { boltUnlocked, boltBest, calmMode } from '../core/lightning.js'; // [systems] Lightning Round in the Menu
 import { offlineBadgeHTML } from './offline.js';
@@ -48,6 +49,10 @@ import { NAMES } from '../core/welcome2.js';
 const MAP_SEEN = 'kaimon.map2.seen';
 const firstLook = () => { try { return !localStorage.getItem(MAP_SEEN); } catch { return false; } };
 const lookDone = () => { try { localStorage.setItem(MAP_SEEN, '1'); } catch { /* private mode */ } };
+// The bridge's sheet has been seen on this device, so the bridge is one tap from now on.
+const BRIDGE_SEEN = 'kaimon.map2.bridge';
+const bridgeKnown = () => { try { return !!localStorage.getItem(BRIDGE_SEEN); } catch { return false; } };
+const bridgeMet = () => { try { localStorage.setItem(BRIDGE_SEEN, '1'); } catch { /* private mode */ } };
 
 // Daily boost: the first right answers each day give triple XP. Say how many are
 // left, so the extra XP is never a surprise (and its end isn't either).
@@ -319,16 +324,21 @@ export function renderHome(root, go, params = {}) {
   });
   // The S.S. Equals is how a trainer travels: one tap and it sails to the other land.
   on(root, 'click', '[data-ferry]', () => { unlock(); sfx.throw?.(); pickLand(ferryWords(currentLand(p)).to); });
-  // The Missing Number Bridge is a place to play. A trainer's very first game is always the guided one.
+  // The Missing Number Bridge is a place to play. The first tap on a device opens its sheet
+  // (what it is, and that the ferry is the way across). After that one tap plays, and the
+  // small i button brings the sheet back. A trainer's very first game is always the guided one.
+  const playBridge = () => {
+    sfx.tap();
+    if (timesUp()) return;
+    if (wantsFirstGame(p)) go('play', { table: bridgeTable(p) });
+    else go('play', { ask: MISS }); // a mix of the trainer's multiply facts with a number hidden
+  };
   on(root, 'click', '[data-bridge]', () => {
-    unlock(); sfx.tap();
-    openBridge(() => {
-      sfx.tap();
-      if (timesUp()) return;
-      if (wantsFirstGame(p)) go('play', { table: bridgeTable(p) });
-      else go('play', { ask: MISS }); // a mix of the trainer's multiply facts with a number hidden
-    });
+    unlock();
+    if (bridgeKnown()) return playBridge();
+    sfx.tap(); bridgeMet(); openBridge(playBridge);
   });
+  on(root, 'click', '[data-bridge-info]', () => { unlock(); sfx.tap(); bridgeMet(); openBridge(playBridge); });
   on(root, 'click', '[data-menu]', () => { unlock(); sfx.tap(); homeMenu(p, go); });
   on(root, 'click', '[data-balls]', () => { unlock(); sfx.tap(); ballsHelp(p); });
   // Evolution moments: each evolution is shown once on this device, for any Kaimon.
@@ -419,6 +429,7 @@ function kairoWaiting(p, go) {
     sh.el.querySelector('.celebrate').innerHTML = `${kairoCaught(m)}
       <h2>You caught Kairo!</h2>
       <p>The mythic Kaimon, Kaidex #${String(m.num).padStart(3, '0')}. Some say a trainer named Kai dreamed it up.</p>
+      ${kidLine(m) ? `<p class="kid-said">${kidMark()}<span>${esc(kidLine(m))}</span></p>` : '' /* drawn by a kid: said with the first catch, as in a battle */}
       <button class="btn-chunky btn-primary" data-dex>See it in the Kaidex</button>`;
     sh.el.querySelector('[data-dex]').addEventListener('click', () => { sh.close(); go('kaidex'); });
   });
