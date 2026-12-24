@@ -28,8 +28,10 @@ const toWorker = (msg) => navigator.serviceWorker.ready.then((r) => r.active?.po
 
 // Ask the service worker to save any missing pictures. Only while online, and
 // at most once a minute unless forced, so a flaky connection isn't hammered.
-export function fetchArt(force = false) {
-  if (!swOk() || !isOnline() || art.state === 'done' || art.state === 'running') return;
+// Once the device has no room left it waits for the next launch, or for a grown-up's
+// Try again (tapped), so it never downloads the same pictures over and over.
+export function fetchArt(force = false, tapped = false) {
+  if (!swOk() || !isOnline() || art.state === 'done' || art.state === 'running' || (art.full && !tapped)) return;
   if (!force && Date.now() - lastAsk < 60 * 1000) return;
   lastAsk = Date.now();
   toWorker('warmArt');
@@ -46,7 +48,8 @@ export function startOffline() {
   navigator.serviceWorker.addEventListener('message', (e) => {
     const d = e.data;
     if (!d || d.type !== 'art') return;
-    art = { state: d.state, done: d.done, total: d.total };
+    const full = !!d.full || (!!art.full && d.state === 'idle'); // a plain count doesn't make room
+    art = { state: full && d.state === 'idle' ? 'paused' : d.state, done: d.done, total: d.total, full };
     notify('art');
   });
   navigator.serviceWorker.startMessages?.();
@@ -59,19 +62,24 @@ export function startOffline() {
 
 // Storage. Browsers can clear a website's data when the device runs low on space
 // (Safari also after weeks without a visit). Asking for persistent storage makes
-// that much less likely. Asked once, quietly, after a trainer has played. Asked
-// once more if the game is later opened from the Home Screen, where browsers
-// grant it more readily.
+// that much less likely. Asked quietly once each time the app starts, after a trainer
+// has played, until the browser says yes: browsers say yes more readily to a game that
+// is played often or opened from the Home Screen. Firefox shows a question of its own,
+// so there it is asked only once, and once more from the Home Screen.
 const PERSIST = 'kaimon.persistAsked';
-export async function askPersistOnce(installed = false) {
+let askedNow = false; // since the app started
+export async function askPersist(installed = false) {
   const s = navigator.storage;
-  if (!s?.persist) return;
-  let asked = '';
-  try { asked = localStorage.getItem(PERSIST) || ''; } catch { return; }
-  if (asked === 'app' || (asked && !installed)) return;
+  if (!s?.persist || askedNow) return;
+  askedNow = true;
   try {
-    localStorage.setItem(PERSIST, installed ? 'app' : 'tab');
-    if (!(await s.persisted())) await s.persist();
+    if (await s.persisted()) return;
+    if (/Firefox\//.test(navigator.userAgent)) {
+      const asked = localStorage.getItem(PERSIST) || '';
+      if (asked === 'app' || (asked && !installed)) return;
+      localStorage.setItem(PERSIST, installed ? 'app' : 'tab');
+    }
+    await s.persist();
   } catch { /* not allowed here; the save still works */ }
 }
 

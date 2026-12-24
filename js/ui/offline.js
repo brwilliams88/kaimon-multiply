@@ -5,7 +5,7 @@
 // Never shown over the practice card or keypad.
 import { active } from '../core/store.js';
 import { syncNow, status as syncStatus } from '../core/sync.js';
-import { isOnline, artStatus, offlineReady, pendingChanges, onOfflineChange, storageInfo, askPersistOnce, keepData, refreshArt, fetchArt } from '../core/offline.js';
+import { isOnline, artStatus, offlineReady, pendingChanges, onOfflineChange, storageInfo, askPersist, keepData, refreshArt, fetchArt } from '../core/offline.js';
 import { waiting, flushOutbox, onOutboxChange } from '../core/outbox.js';
 import { isInstalled, platform } from './install.js';
 import { toast } from './dom.js';
@@ -39,7 +39,7 @@ export function afterScreen(name, root) {
       if (menu) menu.before(chip); else bar.appendChild(chip);
     }
     // After a trainer has played, ask the browser to keep the save safe. Quiet: no prompt in most browsers.
-    if (p && p.stats.answers > 0) askPersistOnce(isInstalled());
+    if (p && p.stats.answers > 0) askPersist(isInstalled());
   }
 }
 
@@ -167,7 +167,7 @@ export function bindOfflinePanel(panel) {
   const offB = onOutboxChange(drawOutbox);
   const stop = () => { offA(); offB(); };
   panel.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-off-retry]')) { fetchArt(true); refreshArt(); return; }
+    if (e.target.closest('[data-off-retry]')) { fetchArt(true, true); refreshArt(); return; }
     const send = e.target.closest('[data-outbox-send]');
     if (send) {
       send.disabled = true; send.textContent = 'Sending...';
