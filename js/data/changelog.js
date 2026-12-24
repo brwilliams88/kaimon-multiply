@@ -21,6 +21,7 @@ export const CHANGELOG = [
       "Holo cards you can tilt and flip, plus balls, badges and crystals that turn in 3D.",
       "New: Family Save. Save your progress with a grown-up's email, so it is never lost and you can play on any device. Grown-ups can get a weekly report too.",
       "Kai, Maxwell and Sebby drew some of these Kaimon! Flip their cards to see the real drawings, or tap Drawn by kids in the Kaidex.",
+      "New: Send your Kaimon! A grown-up can send in a Kaimon your kid drew, from Grown-ups or Drawn by kids in the Kaidex. There is a drawing sheet to print too.",
       "Thank you, Maxwell, for the ideas: division, legendary Kaimon and more Mega Crystals.",
     ],
   },
