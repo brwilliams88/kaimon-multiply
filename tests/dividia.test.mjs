@@ -192,6 +192,7 @@ test('Split Strike: three right answers fill it, the next one uses it, and it ne
   let meter = 0; const fired = [];
   for (let i = 1; i <= 12; i++) { const st = B.splitStep(meter); meter = st.meter; if (st.strike) fired.push(i); }
   assert.deepEqual(fired, [4, 8, 12]);
+  assert.deepEqual(B.splitStep(3, 1), { meter: 3, strike: false });
   const me = { species: byId('halfin'), lv: 10 };
   const plain = B.attack(me, 0.5, 1), special = B.attack(me, 0.5, 3);
   assert.equal(B.splitHit(special).special, false);

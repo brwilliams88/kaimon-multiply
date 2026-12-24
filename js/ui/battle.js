@@ -548,7 +548,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       const me = mine[S.me], foe = opp.team[S.foe];
       let hit = attack(me, pw, S.streak, foe); // [types] x1.5 strong, x0.75 weak
       if (land === 'div' && !calm) { // Split Strike
-        const st = splitStep(S.split);
+        const st = splitStep(S.split, ans);
         S.split = st.meter;
         if (st.strike) hit = splitHit(hit);
         else drawSplit();
@@ -556,7 +556,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       const move = moveName(me.species), effType = matchType(me.species);
       el.msg.textContent = hit.split ? `Split Strike! ${me.species.name} splits into ${ans}!` : hit.special ? `${powerLabel(pw)}! ${me.species.name} used ${move}!` : `${powerLabel(pw)}! ${me.species.name} attacks!`;
       if (hit.special || hit.split) sfx.special();
-      if (hit.split) callout('Split Strike!', { type: me.species.type, big: true, sub: `${factText(S.card.id)} = ${ans} ${ans === 1 ? 'hit' : 'hits'} at once!`, eff: hit.eff, effType });
+      if (hit.split) callout('Split Strike!', { type: me.species.type, big: true, sub: `${factText(S.card.id)} = ${ans} hits at once!`, eff: hit.eff, effType });
       if (hit.special) callout(`${move}!`, { type: me.species.type, crit: hit.crit, sub: hit.crit ? 'Critical!' : '', eff: hit.eff, effType });
       else if (hit.crit && !hit.split) callout('Critical!', { crit: true, eff: hit.eff, effType });
       const lunge = anim(el.meMon, 'lunge', q ? 200 : 260);
