@@ -52,7 +52,7 @@ export const QUEST_KINDS = {
   right:  { text: (q) => `Get ${q.goal} right`, prog: (r) => r.c || 0, icon: 'star' },
   streak: { text: (q) => `Get ${q.goal} right in a row`, prog: (r) => r.s || 0, icon: 'flame' },
   table:  { text: (q) => `Answer ${q.goal} cards in the ${regionTag(q.t)}`, prog: (r, q) => dayTally(r, q.t)[0], icon: 'table' },
-  catch:  { text: (q) => `Catch ${q.goal} Kaimon`, prog: (r, q, p, day) => dayCatches(p, day).k, icon: 'ball' },
+  catch:  { text: (q) => `Catch ${q.goal} Kaimon`, prog: (r, q, p, day) => dayCatches(p, day, { daily: true }).k, icon: 'ball' },
   battle: { text: () => 'Win a battle', prog: (r) => r.w || 0, icon: 'battle' },
 };
 

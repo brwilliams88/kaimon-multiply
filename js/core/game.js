@@ -97,14 +97,16 @@ export function dexCounts(profile, list = SPECIES) {
 // more: two devices that were offline each wrote it down (papaJoin.js, isle.js).
 // Nothing saved is changed. Every number of catches a person sees goes through these two,
 // which count each of them once, on the first day it was written down.
+// daily: count it once on every day it was written down (the day's quest). An older join that
+// arrives late by sync then never takes a catch away from today.
 export const JOINERS = SPECIES.filter((s) => s.region === 'papa' || s.id === 'xybuddy').map((s) => s.id);
-export function dayCatches(profile, day) {
+export function dayCatches(profile, day, { daily = false } = {}) {
   const r = profile.play?.[day] || {}, kn = { ...r.kn };
   let k = r.k || 0;
   for (const id of JOINERS) {
     if (!kn[id]) continue;
     const first = Object.keys(profile.play).filter((d) => profile.play[d]?.kn?.[id]).sort()[0];
-    const n = day === first ? 1 : 0;
+    const n = daily || day === first ? 1 : 0;
     k = Math.max(0, k - (kn[id] - n));
     if (n) kn[id] = n; else delete kn[id];
   }
