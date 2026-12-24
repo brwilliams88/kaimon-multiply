@@ -96,7 +96,7 @@ const mail = (p) => { const r = weeklyReport(p, WEEK, NOW); return E.cleanReport
 test('the email script shows division too, and nothing new for times tables only', () => {
   for (const p of [divOnly(), both()]) {
     const d = mail(p);
-    for (const out of [E.renderReportEmail_(d, {}), E.reportText_(d)]) {
+    for (const out of [E.renderReportEmail_(d, {}).replace(/<\/?span[^>]*>/g, ''), E.reportText_(d)]) {
       assert.match(out, /Practice the ÷6s/);
       assert.match(out, /42 ÷ 6 = 7/);
       assert.doesNotMatch(out, /No trouble spots/);

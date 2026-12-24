@@ -64,8 +64,36 @@
 @container (min-width: 520px) { .trc-badges.ten { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
 
 /* How to play: the two lands. */
-.hd-isle { bottom: 14%; width: 33%; aspect-ratio: 1; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 5px 0 var(--ink); background: var(--hd-bg) center / cover no-repeat, var(--sky); }
+.hd-isle { bottom: 14%; width: 32%; aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 5px 0 var(--ink); background: var(--hd-bg) center / cover no-repeat, var(--sky); }
 .hd-isle.i0 { left: 4%; } .hd-isle.i1 { left: 40%; }
-.hd-isle b { width: 54%; aspect-ratio: 1; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 30%; background: var(--paper); font-size: clamp(34px, 11vw, 50px); line-height: 1; color: var(--ink); }
+.hd-isle b { position: absolute; inset: 22%; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 30%; background: var(--paper); font-size: clamp(34px, 11vw, 50px); line-height: 1; color: var(--ink); }
 .hd-isle small { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); padding: 1px 12px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--paper); font-size: 15px; font-weight: 700; }
 .hd-k.hd-k-lands { left: auto; right: -9%; height: 84%; bottom: -5%; }
+/* The drawn ÷ sign (js/ui/equation.js). Two clear dots and a bar, with the sticker
+   outline drawn around each piece so they never close up into a plus sign. */
+.op-div { display: inline-block; width: .82em; height: .82em; vertical-align: -.09em; overflow: visible; }
+.op-div g { fill: currentColor; stroke: var(--op-ink, var(--ink)); stroke-width: var(--op-sw, 7); stroke-linejoin: round; paint-order: stroke fill; }
+.times.is-div { -webkit-text-stroke: 0; }
+.card-q .times.is-div, .q .times.is-div, .qplate .times.is-div { font-size: .86em; }
+.bolt-q .op-div { --op-sw: 0; }
+.wms-n .op-div { --op-sw: 9; width: .78em; height: .78em; }
+.wm-n small:has(.op-div) { font-size: .86em; margin-right: .04em; }
+.wm-n small .op-div { --op-sw: 13; width: .9em; height: .9em; vertical-align: -.06em; }
+.wm-sym .op-div { --op-sw: 0; width: .8em; height: .8em; }
+
+/* The drawn ÷ on these screens: plain text around it has no outline, so neither does the sign. */
+:is(.gl-sym, .gl-tab, .nx, .tg, .tt, .wr-land, .lic-sym, .trc-tag, .bd-where, .badge-detail > p, .hd-isle) .op-div { --op-sw: 0; }
+:is(.gl-sym, .lic-sym, .hd-isle, .gl-tab) .op-div { display: block; width: .86em; height: .86em; margin: auto; }
+/* A sheet title is white with a thick outline: the sign there is plain navy, so it stays clear. */
+.badge-detail > h2 .op-div { --op-sw: 0; color: var(--ink); margin-right: 3px; }
+.tg-corner .op-div, .tg-rh .op-div, .trc-tag .op-div { width: .86em; height: .86em; }
+.trc-tag .op-div { margin-right: 1px; }
+.tg-rh span { white-space: nowrap; }
+.nx-badge b, .gl-how .nw { white-space: nowrap; }
+.tg.is-div .tg-corner { width: 29px; }
+.tg.is-div .tg-rh span { aspect-ratio: auto; height: 100%; min-height: 24px; }
+@container prog (min-width: 600px) { .tg.is-div .tg-corner { width: 38px; } }
+/* The hidden ÷ for screen readers stays inside its own cell, so it never widens the page. */
+.tg-rh b, .nx-badge b { position: relative; }
+.tg-rh .sr-only, .nx-badge .sr-only { left: 0; top: 0; margin: 0; }
+.nx-go .op-div { width: .82em; height: .82em; }

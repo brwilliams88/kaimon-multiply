@@ -406,6 +406,8 @@ var TABLE_TYPE = ['leaf', 'water', 'fire', 'wind', 'spark', 'stone', 'frost', 'm
 var DIV_TYPE = ['cosmic', 'water', 'leaf', 'stone', 'fire', 'spark', 'frost', 'metal', 'wind', 'shadow'];
 function isDiv_(t) { return String(t).charAt(0) === 'd'; }
 function tag_(t) { return isDiv_(t) ? '\u00f7' + String(t).slice(1) + 's' : t + 's'; } // "7s" or "\u00f77s"
+// A bold ÷ can read as a plus, so in badges and titles it is a plain, thin one.
+function signs_(html) { return String(html).replace(/\u00f7/g, '<span style="font-family:Arial,sans-serif;font-weight:400;font-size:1.15em;">\u00f7</span>'); }
 function tableType_(t) { return isDiv_(t) ? DIV_TYPE[+String(t).slice(1) - 1] : TABLE_TYPE[t - 1]; }
 // "42/6" -> { a: 42, b: 6, ans: 7, sym } and "6x7" -> { a: 6, b: 7, ans: 42, sym }. Null when it isn't a fact in the game.
 function fact_(f) {
@@ -776,12 +778,12 @@ function insightsHTML_(ins, img, name) {
     var cheer = TIP_SPEC[tip.k].cheer === true;
     var c = tip.t ? TYPE_COLORS[tableType_(tip.t)] : null;
     var badge = c
-      ? '<div style="width:50px;height:50px;line-height:46px;border:2px solid ' + INK + ';border-radius:14px;background:' + c[1] + ';color:' + c[2] + ';font-family:' + FONT + ';font-size:19px;font-weight:700;text-align:center;">' + tag_(tip.t) + '</div>'
+      ? '<div style="width:50px;height:50px;line-height:46px;border:2px solid ' + INK + ';border-radius:14px;background:' + c[1] + ';color:' + c[2] + ';font-family:' + FONT + ';font-size:19px;font-weight:700;text-align:center;">' + signs_(tag_(tip.t)) + '</div>'
       : '<div style="width:50px;height:50px;border:2px solid ' + INK + ';border-radius:14px;background:' + (cheer ? '#FFF8DC' : SKY) + ';text-align:center;"><img src="' + img(cheer ? 'star.png' : 'ball.png') + '" width="32" height="32" alt="" style="display:inline-block;margin-top:8px;border:0;"></div>';
     var tag = '';
     out += '<tr><td width="62" valign="top" style="padding:' + (i ? 12 : 2) + 'px 12px 12px 0;' + (i ? 'border-top:2px solid #EEF2F8;' : '') + '">' + badge + '</td>'
       + '<td valign="top" style="padding:' + (i ? 12 : 2) + 'px 0 12px 0;' + (i ? 'border-top:2px solid #EEF2F8;' : '') + 'font-family:' + FONT + ';color:' + INK + ';">'
-      + '<div style="font-size:18px;font-weight:700;line-height:23px;">' + esc_(w.title) + tag + '</div>'
+      + '<div style="font-size:18px;font-weight:700;line-height:23px;">' + signs_(esc_(w.title)) + tag + '</div>'
       + '<div style="font-size:15px;line-height:21px;color:' + INK2 + ';padding-top:2px;">' + esc_(w.why) + '</div>'
       + '<div style="font-size:15px;line-height:21px;font-weight:600;color:' + (cheer ? '#5C3B00' : '#123F8C') + ';padding-top:4px;">' + (cheer ? '' : '&#9656;&nbsp;') + esc_(w.act) + '</div>'
       + '</td></tr>';

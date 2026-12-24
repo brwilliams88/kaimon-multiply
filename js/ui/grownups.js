@@ -22,6 +22,7 @@ import { status as syncStatus, requestCode, verifyCode, signOut, syncNow, joinFa
 import { goodWorkStamp } from '../core/actions.js';
 import { factId, divId, factText, parseFactId, LEVEL_LABEL, trickFor } from '../core/facts.js';
 import { LANDS, currentLand, regionByKey, regionTag, regionsOf, saveKeyOf, tablesFor } from '../core/lands.js';
+import { signHTML, withSigns } from './equation.js'; // the drawn ÷: a typed one reads as a plus
 import { flipTable, landInsights, weekCards, metDividia } from './twoLands.js';
 import { tipText, headLine, heartText, factInfo, isCheer, talkText, TALK_TIP, FLUENCY_LABEL } from '../core/insights.js';
 import { TYPES } from '../data/creatures.js';
@@ -146,7 +147,7 @@ function landTabsHTML(p, land, now) {
   const did = { mul: true, div: metDividia(p) };
   const sub = (l) => { const n = weekCards(p, l.id, now); return !did[l.id] ? 'Not started' : `${n} card${n === 1 ? '' : 's'}<span class="gl-wide"> in 7 days</span>`; };
   return `<div class="gl-tabs" role="group" aria-label="Show progress in">${LANDS.map((l) => `<button class="gl-tab" data-gl="${l.id}" aria-pressed="${l.id === land}">
-    <i aria-hidden="true">${l.sym}</i><span><strong>${l.name}</strong><small>${sub(l)}</small></span></button>`).join('')}</div>`;
+    <i aria-hidden="true">${signHTML(l.sym)}</i><span><strong>${l.name}</strong><small>${sub(l)}</small></span></button>`).join('')}</div>`;
 }
 
 function playLabel(tip) {
@@ -166,14 +167,14 @@ function insightsHTML(p, ins) {
           if (!w) return '';
           const good = isCheer(tip), label = playLabel(tip);
           const badge = tip.t
-            ? `<span class="nx-badge" style="${typeVars(tip.t)}">${regionTag(tip.t)}</span>`
+            ? `<span class="nx-badge" style="${typeVars(tip.t)}"><b>${withSigns(regionTag(tip.t))}</b></span>`
             : `<span class="nx-badge ${good ? 'cheer' : 'plain'}">${itemImg(good ? 'xp-star' : 'streak-flame')}</span>`;
           return `<li class="nx-tip ${good ? 'good' : 'focus'}" style="--i:${i}"${tip.f ? ` data-nx-fact="${esc(tip.f)}"` : ''}>
             ${badge}
             <div class="nx-body">
-              <p class="nx-title">${esc(w.title)}</p>
-              <p class="nx-why">${esc(w.why)} <span class="nx-act">${esc(w.act)}</span></p>
-              ${label ? `<button class="btn-chunky btn-sm nx-go" data-nx-play="${tip.t || ''}">${label}${CHEVRON}</button>` : ''}
+              <p class="nx-title">${withSigns(esc(w.title))}</p>
+              <p class="nx-why">${withSigns(esc(w.why))} <span class="nx-act">${withSigns(esc(w.act))}</span></p>
+              ${label ? `<button class="btn-chunky btn-sm nx-go" data-nx-play="${tip.t || ''}"><span>${withSigns(label)}</span>${CHEVRON}</button>` : ''}
             </div>
           </li>`;
         }).join('')}
@@ -207,7 +208,7 @@ function gridHTML(p, now, ins, land) {
   };
   const key = (cls, label) => `<li><i class="tg-sw ${cls}" aria-hidden="true"></i>${label}</li>`;
   return `
-    <section class="tg" data-view="${gridView}" aria-labelledby="tg-h-${esc(p.id)}">
+    <section class="tg${div ? ' is-div' : ''}" data-view="${gridView}" aria-labelledby="tg-h-${esc(p.id)}">
       <div class="tg-top">
         <h3 id="tg-h-${esc(p.id)}">${div ? 'Division facts' : 'Times table'}</h3>
         <div class="tg-views" role="group" aria-label="Color the grid by">
@@ -216,13 +217,13 @@ function gridHTML(p, now, ins, land) {
         </div>
       </div>
       <p class="tg-heart"><b>${esc(heartText(ins.heart, 'last7'))}</b></p>
-      ${div ? '<p class="gl-how">Pick a row to divide by. The number at the top of the column is the answer: <b>42</b> in the <b>÷6</b> row is 42 ÷ 6 = 7.</p>' : ''}
+      ${div ? withSigns('<p class="gl-how">Pick a row to divide by. The number at the top of the column is the answer: <b>42</b> in the <b>÷6</b> row is <span class="nw">42 ÷ 6 = 7</span>.</p>') : ''}
       <div class="tg-layout">
         <div class="tg-main">
           <table class="tg-grid">
             <caption class="sr">All 100 facts. ${div ? 'Rows are what you divide by, columns are the answers.' : 'Rows are the times tables, columns are what they are multiplied by.'} Tap a fact for details.</caption>
-            <thead><tr><th class="tg-corner" scope="col"><span aria-hidden="true">${div ? '÷' : '×'}</span><span class="sr">${div ? 'Divide by' : 'Table'}</span></th>${rows.map((b) => `<th class="tg-ch" scope="col" data-col="${b}">${b}</th>`).join('')}</tr></thead>
-            <tbody>${rows.map((a) => `<tr data-row="${a}"><th class="tg-rh" scope="row" style="${typeVars(div ? 'd' + a : a)}"><span>${div ? '÷' : ''}${a}</span></th>${rows.map((b) => cell(a, b)).join('')}</tr>`).join('')}</tbody>
+            <thead><tr><th class="tg-corner" scope="col"><span aria-hidden="true">${div ? signHTML('÷') : '×'}</span><span class="sr">${div ? 'Divide by' : 'Table'}</span></th>${rows.map((b) => `<th class="tg-ch" scope="col" data-col="${b}">${b}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map((a) => `<tr data-row="${a}"><th class="tg-rh" scope="row" style="${typeVars(div ? 'd' + a : a)}"><span>${div ? `<b>${signHTML('÷')}${a}</b>` : a}</span></th>${rows.map((b) => cell(a, b)).join('')}</tr>`).join('')}</tbody>
           </table>
           <ul class="tg-legend tg-only-level" aria-label="Levels">${key('lv-new', 'Not tried')}${key('lv-learning', 'Learning')}${key('lv-bronze', 'Bronze')}${key('lv-silver', 'Silver')}${key('lv-gold', 'Gold')}${key('lv-star', 'Star')}</ul>
           <ul class="tg-legend tg-only-fl" aria-label="By heart">${key('fl-heart', 'By heart')}${key('fl-figuring', 'Figuring it out')}${key('fl-learning', 'Still learning')}</ul>
@@ -260,7 +261,7 @@ function detailHTML(p, f, now) {
   return `
     <div class="fd" data-f="${x.f}">
       <div class="fd-top">
-        <p class="fd-eq"><span>${factText(x.f)}</span> = <b>${x.answer}</b></p>
+        <p class="fd-eq"><span>${withSigns(factText(x.f))}</span> = <b>${x.answer}</b></p>
         <span class="fd-tags"><span class="fd-lv lv-${x.level}">${medal}${LEVEL_LABEL[x.level]}</span>${x.level !== 'new' ? `<span class="fd-fl fl-${x.fluency}"><i aria-hidden="true"></i>${FLUENCY_LABEL[x.fluency]}</span>` : ''}${x.missedLately ? '<span class="fd-miss">Missed lately</span>' : ''}</span>
       </div>
       <div class="fd-next">
@@ -273,7 +274,7 @@ function detailHTML(p, f, now) {
         <div><dt>Days right</dt><dd>${x.days}<small>, fast on ${x.fast}</small></dd></div>
         <div class="${x.missedLately ? 'miss' : ''}"><dt>Last miss</dt><dd>${ago(x.sinceMiss)}</dd></div>
       </dl>
-      ${x.tries ? `<p class="fd-trick"><b>Teacher K's trick:</b> ${esc(trickFor(x.f))}</p>` : ''}
+      ${x.tries ? `<p class="fd-trick"><b>Teacher K's trick:</b> ${withSigns(esc(trickFor(x.f)))}</p>` : ''}
     </div>`;
 }
 
@@ -413,8 +414,8 @@ function drawMain(root, go) {
       <div class="gu-pane gu-grid gu-pane-settings" role="tabpanel" id="gu-pane-settings" aria-labelledby="gu-tab-settings" data-gu-pane="settings"${guTab === 'settings' ? '' : ' hidden'}>
         <div class="panel">
           <h2>Practice</h2>
-          ${LANDS.map((l) => { const onNow = tablesFor(p, l.id); return `<p class="field-label gl-label" id="gl-${l.id}"><i class="gl-sym" aria-hidden="true">${l.sym}</i>${l.id === 'div' ? 'Division to practice' : 'Tables to practice'}<small>${l.name}</small></p>
-          <div class="table-toggles" role="group" aria-labelledby="gl-${l.id}">${regionsOf(l.id).map((r) => `<button class="tt${onNow.includes(r.table) ? ' on' : ''}" data-t="${r.table}" aria-pressed="${onNow.includes(r.table)}">${regionTag(r.table)}</button>`).join('')}</div>`; }).join('')}
+          ${LANDS.map((l) => { const onNow = tablesFor(p, l.id); return `<p class="field-label gl-label" id="gl-${l.id}"><i class="gl-sym" aria-hidden="true">${signHTML(l.sym)}</i>${l.id === 'div' ? 'Division to practice' : 'Tables to practice'}<small>${l.name}</small></p>
+          <div class="table-toggles" role="group" aria-labelledby="gl-${l.id}">${regionsOf(l.id).map((r) => `<button class="tt${onNow.includes(r.table) ? ' on' : ''}" data-t="${r.table}" aria-pressed="${onNow.includes(r.table)}">${withSigns(regionTag(r.table))}</button>`).join('')}</div>`; }).join('')}
           <label class="row"><span>Cards per session</span><select data-set="sessionLength">${[10, 15, 20, 30].map((n) => `<option ${s.sessionLength === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label class="row"><span>Counts as fast</span><select data-set="fastMs">${[3000, 4000, 5000, 6000, 8000].map((n) => `<option value="${n}" ${s.fastMs === n ? 'selected' : ''}>${n / 1000} seconds</option>`).join('')}</select></label>
         </div>

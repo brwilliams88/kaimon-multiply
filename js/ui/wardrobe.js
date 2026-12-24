@@ -12,6 +12,7 @@ import { sfx } from '../core/sound.js';
 import { trainerTitle, trainerSince, dexCounts } from '../core/game.js';
 import { licenseExtras } from '../core/extras.js';
 import { landById } from '../core/lands.js';
+import { signHTML } from './equation.js';
 import { metDividia, landBadges, landMedals } from './twoLands.js';
 import { uiImg, itemImg } from '../core/assets.js';
 import { patchSVG } from './patchArt.js';
@@ -52,7 +53,7 @@ export function miniLicense(p, look, cls = '') {
   const bar = (n, k, v) => `<span class="ml-bar b${n}"><span class="ml-k">${k}</span><span class="ml-v">${v}</span></span>`;
   const stars = p.stats.stars ? `<span class="ml-stars">★${p.stats.stars}</span>` : '';
   const nums = `<span class="ml-bar b4 ml-nums"><span>${uiImg('kaidex-a', 'ml-ic')}<b>${dex.caught}</b><small>/${dex.total}</small></span><span>${itemImg('streak-flame', 'ml-ic')}<b>${p.stats.bestStreak || 0}</b></span><span>${itemImg('medal-gold', 'ml-ic')}<b>${x.medals + (two ? landMedals(p, 'div') : 0)}</b></span></span>`;
-  const row = (list, land) => `<span class="ml-patches${two ? ' two' : ''}">${two ? `<span class="lic-sym">${landById(land).sym}</span>` : ''}${list.map((b) => b.won ? `<span class="ml-patch">${patchSVG(b.type, '', land)}</span>` : `<span class="ml-patch empty${land === 'div' ? ' hex' : ''}"></span>`).join('')}</span>`;
+  const row = (list, land) => `<span class="ml-patches${two ? ' two' : ''}">${two ? `<span class="lic-sym">${signHTML(landById(land).sym)}</span>` : ''}${list.map((b) => b.won ? `<span class="ml-patch">${patchSVG(b.type, '', land)}</span>` : `<span class="ml-patch empty${land === 'div' ? ' hex' : ''}"></span>`).join('')}</span>`;
   const patches = two ? `<span class="lic-two">${row(x.patches, 'mul')}${row(landBadges(p, 'div'), 'div')}</span>` : row(x.patches, 'mul');
   return `<span class="mini-lic ${cls}" aria-hidden="true">${licenseBg(look.card, 'ml-bg')}<span class="ml-photo">${trainerImg(look, 'face')}</span>${bar(1, 'Name', `<b>${esc(p.name)}</b>`)}${bar(2, 'Rank', esc(trainerTitle(p)) + stars)}${bar(3, 'Since', since)}${nums}${patches}</span>`;
 }

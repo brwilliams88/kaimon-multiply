@@ -4,6 +4,7 @@
 // trainer's jacket color. Every slot opens a sheet: badges and patches the badge
 // sheet, medals what the next medal needs, the drawer the full Item Bag.
 import { regionsOf, regionByKey, regionTag } from '../core/lands.js';
+import { withSigns } from './equation.js';
 import { metDividia, landBadges } from './twoLands.js';
 import { tableTier, LEVEL_LABEL, RULES } from '../core/facts.js';
 import { papaWon, patchName, bagRows, bagEmpty } from '../core/extras.js';
@@ -39,7 +40,7 @@ export const jacketColor = (p) => {
 function badgeBtn(b, i) {
   const label = b.won ? `${b.badge}, ${b.tag}, earned` : `${b.tag} badge, not yet`;
   return `<button class="trc-badge${b.won ? ' won' : ''}" data-badge="${b.table}" style="--rc:${b.color}" aria-label="${esc(label)}">
-    <span class="trc-bimg">${badgeImg(b.table, 'trc-bi')}</span><span class="trc-tag" aria-hidden="true">${b.tag}</span></button>`;
+    <span class="trc-bimg">${badgeImg(b.table, 'trc-bi')}</span><span class="trc-tag" aria-hidden="true">${withSigns(b.tag)}</span></button>`;
 }
 function papaBtn(p) {
   const won = papaWon(p);
@@ -51,7 +52,7 @@ const EMPTY_MEDAL = `<svg class="trc-mi trc-mempty" viewBox="0 0 48 48" aria-hid
 function medalBtn(p, r) {
   const tier = tableTier(p, r.table);
   return `<button class="trc-medal${tier ? ' won' : ''}" data-medal="${r.table}" aria-label="${regionTag(r.table)} medal, ${tier ? LEVEL_LABEL[tier] : 'not yet'}">
-    <span class="trc-mimg">${tier ? itemImg('medal-' + tier, 'trc-mi') : EMPTY_MEDAL}</span><span class="trc-tag" aria-hidden="true">${regionTag(r.table)}</span></button>`;
+    <span class="trc-mimg">${tier ? itemImg('medal-' + tier, 'trc-mi') : EMPTY_MEDAL}</span><span class="trc-tag" aria-hidden="true">${withSigns(regionTag(r.table))}</span></button>`;
 }
 function patchBtn(b) {
   return `<button class="trc-patch${b.won ? ' won' : ''}" data-badge="${b.table}" aria-label="${esc(patchName(b))}, ${b.won ? 'earned' : 'not yet'}">${b.won ? patchSVG(b.type, 'trc-pi', b.land) : `<span class="trc-pempty${b.land === 'div' ? ' hex' : ''}" aria-hidden="true"></span>`}</button>`;
@@ -115,10 +116,10 @@ function badgeSheet(p, key) {
   const ready = !!tableTier(p, b.table);
   sheet(`<div class="badge-detail${b.won ? ' won' : ''}" style="--rc:${b.color}"><span class="bd-art">${badgeImg(b.table)}</span>
     <h2>${esc(b.badge)}</h2>
-    <p class="bd-where">${esc(b.leader)} · ${esc(b.region)} · ${b.tag}</p>
+    <p class="bd-where">${esc(b.leader)} · ${esc(b.region)} · ${withSigns(b.tag)}</p>
     ${b.won
       ? `<p>You won it from ${esc(b.leader)}${p.battles.champs[b.table] > 1 ? ` (${p.battles.champs[b.table]} wins)` : ''}. It sewed this patch on your License:</p><span class="bd-patch">${patchSVG(b.type, '', b.land)}<b>${esc(patchName(b))}</b></span>`
-      : `<p>${ready ? `You have a Bronze medal on the ${b.tag}, so you can battle ${esc(b.leader)} now! Win to get this badge and its patch.` : `Get a Bronze medal on the ${b.tag}, then beat ${esc(b.leader)} to win this badge.`}</p>`}
+      : `<p>${ready ? `You have a Bronze medal on the ${withSigns(b.tag)}, so you can battle ${esc(b.leader)} now! Win to get this badge and its patch.` : `Get a Bronze medal on the ${withSigns(b.tag)}, then beat ${esc(b.leader)} to win this badge.`}</p>`}
     <button class="btn-chunky btn-primary" data-close>Got it</button></div>`, { x: true });
 }
 function medalLine(t, tier) { // t: '7s' or '÷7s'
@@ -131,8 +132,8 @@ function medalLine(t, tier) { // t: '7s' or '÷7s'
 function medalSheet(p, t) {
   const tier = tableTier(p, t), tag = regionTag(t);
   sheet(`<div class="badge-detail trc-medal-detail${tier ? ' won' : ''}"><span class="bd-art">${tier ? itemImg('medal-' + tier) : EMPTY_MEDAL}</span>
-    <h2>${tag} medal</h2><p class="bd-where">${tier ? LEVEL_LABEL[tier] : 'Not yet'}</p>
-    <p>${medalLine(tag, tier)}</p>
+    <h2>${withSigns(tag)} medal</h2><p class="bd-where">${tier ? LEVEL_LABEL[tier] : 'Not yet'}</p>
+    <p>${withSigns(medalLine(tag, tier))}</p>
     <button class="btn-chunky btn-primary" data-close>Got it</button></div>`, { x: true });
 }
 function towerSheet(p, n, go) {

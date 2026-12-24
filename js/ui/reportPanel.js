@@ -7,6 +7,7 @@ import { senderReady, invite, recipientStatus, sendReport, errorText, cleanEmail
 import { kaimonSrc } from '../core/art.js';
 import { landById } from '../core/lands.js';
 import { factText } from '../core/facts.js';
+import { signHTML, withSigns } from './equation.js';
 import { reportLands, reportWithBothLands } from './twoLands.js';
 import { itemImg, ballImg, uiImg } from '../core/assets.js';
 import { avatarSVG, trainerLook, lookImage } from './avatars.js';
@@ -40,8 +41,8 @@ function landsHTML(r) {
   return `<div class="wr-lands">${list.map((x) => {
     const l = landById(x.land);
     return `<section class="wr-land" aria-label="${l.name}">
-      <p class="wr-land-h"><i class="gl-sym" aria-hidden="true">${l.sym}</i><strong>${l.name}</strong><span>${plural(x.cards, 'card')}, ${x.accuracy}% right</span></p>
-      ${x.tricky.length ? `<p class="wr-land-t">Practice next</p><div class="wr-chips">${x.tricky.map((f) => `<span class="wr-chip tricky">${factText(f)}</span>`).join('')}</div>` : '<p class="wr-land-t">No misses. Worth a high five!</p>'}
+      <p class="wr-land-h"><i class="gl-sym" aria-hidden="true">${signHTML(l.sym)}</i><strong>${l.name}</strong><span>${plural(x.cards, 'card')}, ${x.accuracy}% right</span></p>
+      ${x.tricky.length ? `<p class="wr-land-t">Practice next</p><div class="wr-chips">${x.tricky.map((f) => `<span class="wr-chip tricky">${withSigns(factText(f))}</span>`).join('')}</div>` : '<p class="wr-land-t">No misses. Worth a high five!</p>'}
     </section>`;
   }).join('')}</div>`;
 }

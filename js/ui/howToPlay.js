@@ -2,6 +2,7 @@
 // Swipe, drag with a mouse, tap the arrows or dots, or use the arrow keys.
 import { creatureArt } from '../core/art.js';
 import { partnerOf, dexCounts } from '../core/game.js';
+import { signHTML } from './equation.js';
 import { LANDS } from '../core/lands.js';
 import { BOOST } from '../core/levels.js';
 import { byId, SPECIES } from '../data/creatures.js';
@@ -29,9 +30,9 @@ function cards(p) {
     },
     {
       key: 'lands', title: 'Two lands to explore',
-      text: 'Multara is for times tables. Dividia is for dividing. Tap a land on the map to go there. The Missing Number Bridge joins them!',
+      text: 'Multara is for times tables. Dividia is for dividing. Tap a land on the map to go there!',
       art: `<div class="hd-art hd-sky">
-        ${LANDS.map((l, i) => `<span class="hd-isle i${i}" ${scene(i ? '6' : '1')}><b>${l.sym}</b><small>${l.name}</small></span>`).join('')}
+        ${LANDS.map((l, i) => `<span class="hd-isle i${i}" ${scene(i ? '6' : '1')}><b>${signHTML(l.sym)}</b><small>${l.name}</small></span>`).join('')}
         <span class="hd-k hd-k-lands">${trainerBody('teacher-k', 'point')}</span>
       </div>`,
     },

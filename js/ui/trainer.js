@@ -16,6 +16,7 @@ import { esc, on, sheet, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { patchSVG } from './patchArt.js';
 import { landById } from '../core/lands.js';
+import { signHTML } from './equation.js';
 import { metDividia, landBadges, landMedals } from './twoLands.js';
 import { trophyCaseHTML, wireTrophyCase } from './trophy.js';
 
@@ -59,7 +60,7 @@ function licenseHTML(p, x, dv) {
 function patchRowHTML(x, land, two = false) {
   const l = landById(land);
   return `<div class="lic-patches${two ? ' two' : ''}" role="img" aria-label="${x.badges} of ${x.patches.length} ${two ? l.name + ' ' : ''}patches">
-        ${two ? `<span class="lic-sym" aria-hidden="true">${l.sym}</span>` : ''}${x.patches.map((b, i) => b.won ? `<span class="lic-patch" style="--i:${i}" title="${esc(b.name)}">${patchSVG(b.type, '', land)}</span>` : `<span class="lic-patch empty${land === 'div' ? ' hex' : ''}" title="${esc(b.name)}: not yet"></span>`).join('')}
+        ${two ? `<span class="lic-sym" aria-hidden="true">${signHTML(l.sym)}</span>` : ''}${x.patches.map((b, i) => b.won ? `<span class="lic-patch" style="--i:${i}" title="${esc(b.name)}">${patchSVG(b.type, '', land)}</span>` : `<span class="lic-patch empty${land === 'div' ? ' hex' : ''}" title="${esc(b.name)}: not yet"></span>`).join('')}
       </div>`;
 }
 

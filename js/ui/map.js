@@ -8,6 +8,7 @@
 // so the map resizes by itself.
 import { TYPES } from '../data/creatures.js';
 import { LANDS, currentLand, regionsOf, regionByKey, regionKey, regionTag, tablesFor } from '../core/lands.js';
+import { DIV_SIGN_SMALL, signHTML, withSigns } from './equation.js';
 import { LEVEL_LABEL, tableOfFact } from '../core/facts.js';
 import { medalProgress, nextUp, turnOf } from '../core/nextup.js';
 import { bossUnlocked, gymOpen } from '../core/battle.js';
@@ -249,7 +250,7 @@ function spotHTML(p, q, here, glow) {
   }
   const s = regionState(p, q.key), ready = s.on && s.gym === 'ready';
   return `<button class="wm-spot${here ? ' here' : ''}${s.on ? '' : ' off'}" data-spot="${q.key}" style="${xy(q)};${colors(r.type)}" aria-label="${label}">
-    <span class="wm-pic">${ring(s.frac)}${disc(q.key)}<b class="wm-n">${r.land === 'div' ? '<small>÷</small>' : ''}${r.n}${r.land === 'div' ? '' : '<small>s</small>'}</b>
+    <span class="wm-pic">${ring(s.frac)}${disc(q.key)}<b class="wm-n">${r.land === 'div' ? `<small>${DIV_SIGN_SMALL}</small>` : ''}${r.n}${r.land === 'div' ? '' : '<small>s</small>'}</b>
     ${s.tier ? itemImg('medal-' + s.tier, 'wm-medal') : ''}${s.won ? badgeImg(r.table, 'wm-badge') : ''}${ready ? `<span class="wm-gym${glow ? ' sup-glow' : ''}">Gym!</span>` : ''}${r.n === 1 ? '<i class="rg-gym wm-tour"></i>' : ''}</span>
     <span class="wm-name">${esc(r.name)}</span></button>`;
 }
@@ -283,7 +284,7 @@ export function tabsHTML(p) {
   const land = currentLand(p);
   return `<div class="wm-tabs" role="group" aria-label="Pick a land">${LANDS.map((l) => {
     const c = landCount(p, l.id);
-    return `<button class="wm-tab" data-land="${l.id}" aria-pressed="${l.id === land}" aria-label="${l.name}. ${c.won} of ${c.total} badges."><span class="wm-sym">${l.sym}</span><strong>${l.name}</strong><small>${c.won}/${c.total}</small></button>`;
+    return `<button class="wm-tab" data-land="${l.id}" aria-pressed="${l.id === land}" aria-label="${l.name}. ${c.won} of ${c.total} badges."><span class="wm-sym">${signHTML(l.sym)}</span><strong>${l.name}</strong><small>${c.won}/${c.total}</small></button>`;
   }).join('')}</div>`;
 }
 
@@ -295,7 +296,7 @@ export function openSpot(p, key, act) {
   let html, d;
   if (r) {
     d = regionSheet(p, key);
-    html = `<div class="wms" style="${colors(r.type)}"><div class="wms-top">${art}<b class="wms-n" aria-hidden="true">${esc(d.tag)}</b></div>
+    html = `<div class="wms" style="${colors(r.type)}"><div class="wms-top">${art}<b class="wms-n" aria-hidden="true">${withSigns(esc(d.tag))}</b></div>
       <h2>${esc(d.title)}</h2><p class="wms-what">${esc(d.what)}</p>
       <div class="wms-prog">${itemImg('medal-' + (d.top ? 'star' : d.next), d.top ? '' : 'wms-next')}<div><p>${esc(d.progress)}</p><span class="bar"><span style="width:${Math.round(d.frac * 100)}%"></span></span></div></div>
       ${d.practice ? `<button class="btn-chunky btn-primary wms-go" data-do="practice">${esc(d.practice)}</button>` : ''}
