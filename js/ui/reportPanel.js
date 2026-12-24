@@ -7,7 +7,7 @@ import { headLine } from '../core/insights.js';
 import { senderReady, invite, recipientStatus, sendReport, errorText, cleanEmail, validEmail, MAX_RECIPIENTS, queuedInvites } from '../core/mailer.js';
 import { landById } from '../core/lands.js';
 import { signHTML, withSigns } from './equation.js';
-import { itemImg, ballImg, uiImg } from '../core/assets.js';
+import { itemImg, ballImg, uiImg, iconImg } from '../core/assets.js';
 import { avatarSVG, trainerLook, lookImage } from './avatars.js';
 import { SAVE_NAME } from '../core/names.js';
 import { esc, on, toast, sheet, busy } from './dom.js';
@@ -45,20 +45,18 @@ export function landsHTML(w) {
     </section>`;
   }).join('')}</div>`;
 }
-const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 10 10.5l4 3.5L20 6.5M14.5 6.5H20V12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const AIM = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
 const words = (s) => withSigns(esc(s).replace(/\d+ [\u00d7\u00f7] \d+( = \d+)?/g, '<span class="nw">$&</span>')); // a fact never breaks over two lines
-export const strongerHTML = (w, head = '') => `<section class="wr-sec wr-up"><h4>${UP}Getting stronger</h4>
+export const strongerHTML = (w, head = '') => `<section class="wr-sec wr-up"><h4>${iconImg('arrow-up', 28, '', true)}Getting stronger</h4>
     ${head ? `<p class="wr-lead">${words(head)}</p>` : ''}${w.stronger.map((s) => `<p>${words(s)}</p>`).join('')}
     ${w.heart.map((h) => `<p class="wr-heart"><span><b>${h.n} of 100</b> ${h.land === 'div' ? 'division' : 'times table'} facts by heart</span>${h.more > 0 ? `<em class="wr-chg up">+${h.more} this week</em>` : ''}</p>`).join('')}</section>`;
 const say = (x) => `<p class="wr-lead">${words(x.title)}</p><p>${words(x.why)} <span class="wr-act">${words(x.act)}</span></p>`;
-export const nextHTML = (w, keep = false) => `<section class="wr-sec wr-next"><h4>${AIM}Work on next</h4>
+export const nextHTML = (w, keep = false) => `<section class="wr-sec wr-next"><h4>${iconImg('target', 28, '', true)}Work on next</h4>
     ${w.twin ? `<div class="wr-twin">${say(w.twin)}</div>` : ''}${w.tip && !(w.twin && keep) ? say(w.tip) : ''}
     ${w.tricky.length ? `<div class="wr-chips">${w.tricky.map((f) => `<span class="wr-chip tricky">${words(f)}</span>`).join('')}</div>` : ''}${w.trick ? `<p>${words(w.trick)}</p>` : ''}</section>`;
 export function trendHTML(w) {
   if (!w.trend.length) return '';
   const most = Math.max(1, ...w.trend.map((x) => x.minutes));
-  return `<section class="wr-sec"><h4>Week by week</h4><table class="wr-trend"><caption class="sr">Minutes, how much was right and days played for each week</caption><tbody>${w.trend.map((x) => `<tr${x.now ? ' class="now"' : ''}><th scope="row">${x.now ? 'This week' : esc(x.label)}</th>${x.cards
+  return `<section class="wr-sec"><h4>${iconImg('calendar', 28, '', true)}Week by week</h4><table class="wr-trend"><caption class="sr">Minutes, how much was right and days played for each week</caption><tbody>${w.trend.map((x) => `<tr${x.now ? ' class="now"' : ''}><th scope="row">${x.now ? 'This week' : esc(x.label)}</th>${x.cards
     ? `<td class="wr-tbar" aria-hidden="true"><i style="width:${Math.max(6, Math.round((x.minutes / most) * 100))}%"></i></td><td>${x.minutes} min</td><td>${x.accuracy}%<span class="sr"> right</span></td><td>${plural(x.days, 'day')}</td>`
     : '<td class="wr-tbar"></td><td colspan="3">No play</td>'}</tr>`).join('')}</tbody></table></section>`;
 }

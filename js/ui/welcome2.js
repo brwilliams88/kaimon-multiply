@@ -10,7 +10,7 @@ import { cardFor } from '../core/facts.js';
 import { currentLand } from '../core/lands.js';
 import { limitReached } from '../core/playtime.js';
 import { NAMES, planWelcome } from '../core/welcome2.js';
-import { LOGO, LOGO_MATH, ICON_MATH, cssUrl, fxSrc, mapSrc, sceneSrc, trainerSrc } from '../core/assets.js';
+import { LOGO, LOGO_MATH, ICON_MATH, cssUrl, fxSrc, mapSrc, sceneSrc, trainerSrc, iconImg } from '../core/assets.js';
 import { creatureArt } from '../core/art.js';
 import { setSound, sfx, unlock } from '../core/sound.js';
 import { signHTML, eqHTML } from './equation.js';
@@ -149,7 +149,7 @@ const iconCard = (p, go, close) => ({
 // Only for a trainer with real progress that is not saved yet.
 const saveCard = (p, go, close) => ({
   pose: 'talking', words: ['Back up your progress', 'You have earned a lot! Show a grown-up this card.'], btn: 'Next', quiet: true,
-  pic: `<div class="w2-save"><p class="in2-tag">For grown-ups</p><p class="w2-save-line"><b>${SAVE_NAME}</b>: ${SAVE_LINE.toLowerCase()}. Right now it’s saved on this device only.</p>${reasonsHTML()}<button class="btn-chunky btn-primary" data-save>${SAVE_BTN}</button></div>`,
+  pic: `<div class="w2-save"><p class="in2-tag">For grown-ups</p><div class="w2-save-head">${iconImg('save-cloud', 56)}<p class="w2-save-line"><b>${SAVE_NAME}</b>: ${SAVE_LINE.toLowerCase()}. Right now it’s saved on this device only.</p></div>${reasonsHTML()}<button class="btn-chunky btn-primary" data-save>${SAVE_BTN}</button></div>`,
   bind({ pic, replay }) {
     if (!replay) noteAsked(p);
     pic.querySelector('[data-save]').addEventListener('click', () => { sfx.tap(); close(); toSavePanel(go); });
