@@ -3,8 +3,8 @@
 // Hundred Tower cups, with the Item Bag in its drawer. The plaque and trim take the
 // trainer's jacket color. Every slot opens a sheet: badges and patches the badge
 // sheet, medals what the next medal needs, the drawer the full Item Bag.
-import { regionsOf, regionByKey, regionTag } from '../core/lands.js';
-import { withSigns } from './equation.js';
+import { regionsOf, regionByKey, regionTag, landById } from '../core/lands.js';
+import { signHTML, withSigns } from './equation.js';
 import { metDividia, landBadges } from './twoLands.js';
 import { tableTier, LEVEL_LABEL, RULES } from '../core/facts.js';
 import { papaWon, patchName, bagRows, bagEmpty } from '../core/extras.js';
@@ -41,17 +41,20 @@ export const jacketColor = (p) => {
 };
 
 // ---- slots
-function badgeBtn(b, i) {
+// The little name under a slot. With both lands in the case Multara's say × too, so ×1s
+// and ÷1s never look alike.
+const slotTag = (tag, two) => withSigns(two && /^\d/.test(tag) ? '×' + tag : tag);
+function badgeBtn(b, two) {
   const label = b.won ? `${b.badge}, ${b.tag}, earned` : `${b.tag} badge, not yet`;
   return `<button class="trc-badge${b.won ? ' won' : ''}" data-badge="${b.table}" style="--rc:${b.color}" aria-label="${esc(label)}">
-    <span class="trc-bimg">${b.won ? spinHTML(`badge-${b.table}`, { cls: 'trc-bi' }) : badgeImg(b.table, 'trc-bi')}</span><span class="trc-tag" aria-hidden="true">${withSigns(b.tag)}</span></button>`;
+    <span class="trc-bimg">${b.won ? spinHTML(`badge-${b.table}`, { cls: 'trc-bi' }) : badgeImg(b.table, 'trc-bi')}</span><span class="trc-tag" aria-hidden="true">${slotTag(b.tag, two)}</span></button>`;
 }
 function papaBtn(p) {
   const won = papaWon(p);
   return `<button class="trc-badge trc-papa${won ? ' won' : ''}" data-badge="papa" aria-label="${won ? 'Papa badge, earned' : 'Papa’s Gym badge, not yet'}">
     <span class="trc-bimg">${papaBadgeSVG('trc-bi')}</span><span class="trc-tag" aria-hidden="true">Papa</span></button>`;
 }
-// His second gym's badge, beside the first one, once this trainer has been to Dividia.
+// His second gym's badge, at the end of Dividia's, once this trainer has been to Dividia.
 function papa2Btn(p) {
   const won = papa2Won(p);
   return `<button class="trc-badge trc-papa${won ? ' won' : ''}" data-badge="papa2" aria-label="${won ? 'Papa 2 badge, earned' : 'Papa’s Gym 2 badge, not yet'}">
@@ -59,10 +62,10 @@ function papa2Btn(p) {
 }
 // An empty medal: a dashed ring with a ribbon outline, so the shape says "a medal goes here".
 const EMPTY_MEDAL = `<svg class="trc-mi trc-mempty" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 4 L24 18 L31 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3" stroke-linejoin="round"/><circle cx="24" cy="31" r="12" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.4 3"/></svg>`;
-function medalBtn(p, r) {
+function medalBtn(p, r, two) {
   const tier = tableTier(p, r.table);
   return `<button class="trc-medal${tier ? ' won' : ''}" data-medal="${r.table}" aria-label="${regionTag(r.table)} medal, ${tier ? LEVEL_LABEL[tier] : 'not yet'}">
-    <span class="trc-mimg">${tier ? itemImg('medal-' + tier, 'trc-mi') : EMPTY_MEDAL}</span><span class="trc-tag" aria-hidden="true">${withSigns(regionTag(r.table))}</span></button>`;
+    <span class="trc-mimg">${tier ? itemImg('medal-' + tier, 'trc-mi') : EMPTY_MEDAL}</span><span class="trc-tag" aria-hidden="true">${slotTag(regionTag(r.table), two)}</span></button>`;
 }
 function patchBtn(b) {
   return `<button class="trc-patch${b.won ? ' won' : ''}" data-badge="${b.table}" aria-label="${esc(patchName(b))}, ${b.won ? 'earned' : 'not yet'}">${b.won ? patchSVG(b.type, 'trc-pi', b.land) : `<span class="trc-pempty${b.land === 'div' ? ' hex' : ''}" aria-hidden="true"></span>`}</button>`;
@@ -88,20 +91,26 @@ function drawerBtn(p) {
 }
 
 export function trophyCaseHTML(p) {
-  // Dividia gets its own two shelves once this trainer has been there.
-  const list = landBadges(p, 'mul'), dv = metDividia(p) ? landBadges(p, 'div') : null, all = [...list, ...(dv || [])];
-  const won = all.filter((b) => b.won).length + (papaWon(p) ? 1 : 0) + (dv && papa2Won(p) ? 1 : 0);
+  // One shelf of badges and one of medals. Once this trainer has been to Dividia, each
+  // holds both lands: Multara's first, then Dividia's, each behind a small × or ÷ sign.
+  const two = metDividia(p), list = landBadges(p, 'mul'), dv = two ? landBadges(p, 'div') : [], all = [...list, ...dv];
+  const won = all.filter((b) => b.won).length + (papaWon(p) ? 1 : 0) + (two && papa2Won(p) ? 1 : 0);
   const shelf = (title, inner) => `<div class="trc-row" role="group" aria-label="${title}"><span class="trc-label" aria-hidden="true">${title}</span>
         ${inner}</div>`;
-  const badges = (title, html, cls = '') => shelf(title, `<div class="trc-badges${cls}">${html}</div>`);
-  const medals = (title, land) => shelf(title, `<div class="trc-rail" aria-hidden="true"></div><div class="trc-medals">${regionsOf(land).map((r) => medalBtn(p, r)).join('')}</div>`);
-  return `<h2 class="section-title">Trophy case <span class="tr-count">${won} of ${all.length + (dv ? 2 : 1)} badges</span></h2>
+  const RAIL = '<div class="trc-rail" aria-hidden="true"></div>';
+  const part = (land, inner, line = '') => {
+    if (!two) return line + inner;
+    const l = landById(land);
+    return `<div class="trc-land" role="group" aria-label="${l.name}"><span class="trc-sign" aria-hidden="true">${signHTML(l.sym)}</span>${line || '<div class="trc-line" aria-hidden="true"></div>'}${inner}</div>`;
+  };
+  const badges = (land, set, papa) => part(land, `<div class="trc-badges">${set.map((b) => badgeBtn(b, two)).join('')}${papa}</div>`);
+  const medals = (land) => part(land, `<div class="trc-medals">${regionsOf(land).map((r) => medalBtn(p, r, two)).join('')}</div>`, RAIL);
+  return `<h2 class="section-title">Trophy case <span class="tr-count">${won} of ${all.length + (two ? 2 : 1)} badges</span></h2>
   <section class="trc" style="--jk:${jacketColor(p)}" aria-label="Trophy case">
     <div class="trc-top"><span class="trc-plaque">${esc(p.name)}’s Trophy Case</span></div>
     <div class="trc-glass">
-      ${badges(dv ? 'Multara badges' : 'Gym badges', list.map(badgeBtn).join('') + papaBtn(p) + (dv ? papa2Btn(p) : ''), dv ? ' twelve' : '')}
-      ${medals(dv ? 'Multara medals' : 'Medals', 'mul')}
-      ${dv ? badges('Dividia badges', dv.map(badgeBtn).join(''), ' ten') + medals('Dividia medals', 'div') : ''}
+      ${shelf(two ? 'Badges' : 'Gym badges', badges('mul', list, papaBtn(p)) + (two ? badges('div', dv, papa2Btn(p)) : ''))}
+      ${shelf('Medals', medals('mul') + (two ? medals('div') : ''))}
       <div class="trc-row trc-last">
         <div role="group" aria-label="Patches"><span class="trc-label" aria-hidden="true">Patches</span><div class="trc-patches">${all.map(patchBtn).join('')}</div></div>
         <div role="group" aria-label="Tower"><span class="trc-label" aria-hidden="true">Tower</span><div class="trc-towers">${towerBtns(p)}</div></div>
