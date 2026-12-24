@@ -1,6 +1,7 @@
 // Dividia's people and what they say: the ten Gym Leaders, the rival and Papa's second
 // gym. Names of regions, leaders and badges are in js/core/lands.js; how teams battle is
-// in js/core/battle.js. Leaders and the rival are stand-ins and may change.
+// in js/core/battle.js. The rival, Maxbetter, and the Honey Gym's leader,
+// Seb-Bee, are brothers. Other leaders are stand-ins and may change.
 // Everything here is short, kind and kid-readable. Losing is never sore.
 
 // For each region: gym (its name), hello (before a battle), gift (handing over the
@@ -9,7 +10,7 @@
 export const DIV_GYMS = {
   d1: {
     gym: 'Lone Star Gym',
-    hello: 'I’m the Little Leader! Divide by one and nothing changes. But my Octobuddy might surprise you!',
+    hello: 'I’m the Little Leader! Divide by one and nothing changes. My Wholowl never loses count of its one star!',
     gift: 'Wow! You kept every number whole.',
     scene: { out: [['A', 'One star, one gym. This is it!'], ['B', 'Let’s go share out the ÷1s together!']], in: [['L', 'You came! Divide by 1 and the number stays the same. Did you know that?'], ['A', 'Now we do!'], ['L', 'Then let’s play!']] },
   },
@@ -39,9 +40,9 @@ export const DIV_GYMS = {
   },
   d6: {
     gym: 'Honey Gym',
-    hello: 'Buzz buzz! My bees share honey in groups of six. Can you keep up?',
-    gift: 'Sweet! Every bee got a fair share.',
-    scene: { out: [['B', 'Do you hear buzzing?'], ['A', 'That’s the Honey Gym. Let’s go!']], in: [['L', 'Hello, honeys! I’m Bea. For ÷6, think 6 times what?'], ['B', 'Our times facts will help!'], ['L', 'Smart bees! Let’s buzz!']] },
+    hello: 'BZZZZ! Bee fair! Six for everyone! Did Max send you? Tell him I’m better!',
+    gift: 'BZZZZ! Sweet! You were fair to every bee. This badge is all yours!',
+    scene: { out: [['B', 'Do you hear buzzing?'], ['A', 'That’s the Honey Gym. Let’s go!']], in: [['L', 'BZZZZ! I’m Seb-Bee! For ÷6, think 6 times what?'], ['B', 'Our times facts will help!'], ['L', 'Yes! Bee fair, bee fast! Let’s buzz!']] },
   },
   d7: {
     gym: 'Prism Gym',
@@ -51,7 +52,7 @@ export const DIV_GYMS = {
   },
   d8: {
     gym: 'Anchor Gym',
-    hello: 'Eight piers, eight crates, eight buttons on my coat. Share the load!',
+    hello: 'Eight piers, eight crates, eight buttons on my coat. And wait until you see my Octobuddy: eight arms!',
     gift: 'Every crate landed on the right pier. Fine work!',
     scene: { out: [['B', 'I count eight piers.'], ['A', 'Me too. ÷8s, here we come!']], in: [['L', 'Welcome to the docks! For ÷8, find half, then half, then half.'], ['B', 'Half, half, half!'], ['L', 'Anchors up!']] },
   },
@@ -73,13 +74,14 @@ export const DIV_GYMS = {
   },
 };
 
-// The rival you met at the dock. Battles come after 3, 6 and 9 Dividia badges.
+// The rival you met at the dock: he draws Kaimon, and he is better every time you meet.
+// Battles come after 3, 6 and 9 Dividia badges.
 // team: [species id, level, HP].
-export const RIVAL_NAME = 'Reese';
+export const RIVAL_NAME = 'Maxbetter';
 export const RIVAL = {
-  3: { team: [['trefoal', 12, 50], ['slipocroc', 14, 60]], hello: 'Hey, it’s you from the ferry! Three badges already? Let’s see who shares better!', win: 'Wow, you’re good! I’m going to practice too. See you at six badges!', lose: 'That was close! Want to try again?' },
-  6: { team: [['crescurl', 22, 50], ['hexabee', 24, 55], ['slipocroc', 26, 65]], hello: 'Six badges! Me too. My Slip-o-croc has been waiting for this.', win: 'You did it again! Your facts are so fast now. Next time, nine badges!', lose: 'We’re both getting better. One more try?' },
-  9: { team: [['cumulark', 32, 55], ['prismoose', 34, 60], ['slipocroc', 36, 75]], hello: 'Nine badges! This is our biggest battle yet. No holding back!', win: 'You’re the best trainer I know. Go show Boss Papa how to share!', lose: 'What a battle! Let’s go again.' },
+  3: { team: [['trefoal', 12, 50], ['slipocroc', 14, 60]], hello: 'Hey, it’s you from the ferry! I’m Maxbetter. I got better. Did you?', win: 'You were better today. I’ll be Maxbetter tomorrow! See you at six badges.', lose: 'That was close! You’re getting better too. Want to try again?' },
+  6: { team: [['crescurl', 22, 50], ['hexabee', 24, 55], ['slipocroc', 26, 65]], hello: 'Six badges! Me too. My sketchbook is full of new Kaimon, and Slip-o-croc got even better!', win: 'You did it again! My little brother runs the Honey Gym. Don’t tell him I said he’s good.', lose: 'We’re both getting better. One more try?' },
+  9: { team: [['cumulark', 32, 55], ['prismoose', 34, 60], ['slipocroc', 36, 75]], hello: 'Nine badges! I drew the great fire bird, and I saved my best battle for you. I got better. Did you?', win: 'You were better today. I’ll be Maxbetter tomorrow! Now go show Boss Papa how to share.', lose: 'What a battle! We both got better. Let’s go again!' },
 };
 
 export const PAPA2 = {
