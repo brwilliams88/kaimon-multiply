@@ -7,7 +7,7 @@ import { MISS, LEVEL_LABEL, factText } from '../core/facts.js';
 import { dexCounts, trainerTitle, regionSpecies } from '../core/game.js';
 import { roster, buddyOf, parseKey } from '../core/levels.js';
 import { teamSheet } from './teamPicker.js';
-import { quizReady, quizNextIn } from '../core/battle.js';
+import { quizReady, quizNextIn, papa2Won } from '../core/battle.js';
 import { limitReached, cardsToday, roundSize, roundsToday, GOAL_ROUNDS } from '../core/playtime.js';
 import { nextUp, quizUseful } from '../core/nextup.js';
 import { VERSION } from '../data/changelog.js';
@@ -28,7 +28,9 @@ import { shareGame, shareIcon } from './share.js';
 import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
-import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, openFare, MYSTERY } from './map.js'; // the world map
+import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareDue, fareUsed, openFare, MYSTERY, ISLE } from './map.js'; // the world map
+import { papaWon } from '../core/extras.js';
+import { today } from '../core/store.js';
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
 import { kidMark, kidLine } from './holo.js'; // drawn by a kid
 import { questsCard, bindQuests, boltLockedNote } from './quests.js'; // [systems] daily quests, Lightning Round
@@ -45,6 +47,10 @@ import { onSyncChange } from '../core/sync.js';
 import { NAMES } from '../core/welcome2.js';
 import { saveChipHTML, toSavePanel } from './saveNudge.js';
 
+// The Not backed up chip (saveNudge.js), with a painted cloud for its mark. Its words and
+// what it does are untouched.
+const saveChip = (p) => saveChipHTML(p).replace(/<svg[\s\S]*?<\/svg>/, uiImg('icons/cloud-warning'));
+
 // The painted map's opening look (the whole world, then the trainer's land) plays once
 // on a device. The flag stays on this device.
 const MAP_SEEN = 'kaimon.map2.seen';
@@ -54,6 +60,18 @@ const lookDone = () => { try { localStorage.setItem(MAP_SEEN, '1'); } catch { /*
 const BRIDGE_SEEN = 'kaimon.map2.bridge';
 const bridgeKnown = () => { try { return !!localStorage.getItem(BRIDGE_SEEN); } catch { return false; } };
 const bridgeMet = () => { try { localStorage.setItem(BRIDGE_SEEN, '1'); } catch { /* private mode */ } };
+// What this device remembers for each trainer, by trainer id. Never saved with the trainer
+// and never sent.
+const jar = (key) => ({
+  get(p) { try { return JSON.parse(localStorage.getItem(key) || '{}')[p.id] ?? null; } catch { return null; } },
+  set(p, v) { try { const all = JSON.parse(localStorage.getItem(key) || '{}'); all[p.id] = v; localStorage.setItem(key, JSON.stringify(all)); } catch { /* private mode */ } },
+});
+// The ferry's fare is asked once a day each way: { day, mul, div }.
+const FARE_LOG = jar('kaimon.fare');
+// The Isle of X shows once a trainer has won at Papa's Gym in both lands. The fog lifting
+// off it is shown once on a device for each trainer.
+export const isleUnlocked = (p) => papaWon(p) && papa2Won(p);
+const ISLE_SEEN = jar('kaimon.map2.isle');
 
 // Daily boost: the first right answers each day give triple XP. Say how many are
 // left, so the extra XP is never a surprise (and its end isn't either).
@@ -190,7 +208,7 @@ export function renderHome(root, go, params = {}) {
         <div class="home-who"><button class="trainer-chip" data-trainer aria-label="Your trainer page">
           <span class="trainer-av">${avatarSVG(trainerLook(p))}</span>
           <span class="trainer-text"><strong>${esc(p.name)}${p.stats.stars ? ` <span class="stars" title="Good Work Stamps">★${p.stats.stars}</span>` : ''}</strong><small>${trainerTitle(p)}</small></span>
-        </button>${params.guide ? '' : saveChipHTML(p)}</div>
+        </button>${params.guide ? '' : saveChip(p)}</div>
         <button class="icon-btn menu-btn" data-menu aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 H19 M5 12 H19 M5 17 H19" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </header>
       ${previewBanner()}
@@ -280,6 +298,7 @@ export function renderHome(root, go, params = {}) {
   // its side Home has two columns, and the map's column is as narrow as a phone.
   const box = root.querySelector('.wm-box'), layoutFor = () => (box.clientWidth >= 600 ? LAYOUTS.wide : LAYOUTS.phone);
   let map = null, L = null;
+  const isle = isleUnlocked(p);
   // The buttons over the map say where the camera is: on a land, or on the whole world.
   const markTabs = (mode, id) => {
     root.querySelectorAll('.wm-tabs [data-land]').forEach((b) => b.setAttribute('aria-pressed', mode === 'land' && b.dataset.land === id));
@@ -288,10 +307,11 @@ export function renderHome(root, go, params = {}) {
   const drawMap = () => {
     map?.destroy();
     L = layoutFor();
-    box.innerHTML = mapHTML(p, L, { face: avatarSVG(trainerLook(p)), glow: !!params.glow });
     // The first time this device shows the painted map, it opens on the whole world for a moment.
-    const intro = !params.guide && !map && firstLook();
-    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand, onMode: markTabs, intro, onIntro: lookDone });
+    // It does the same the first time the fog has lifted off the Isle of X, to show it lifting.
+    const intro = !params.guide && !map && firstLook(), lift = isle && !params.guide && !map && !ISLE_SEEN.get(p);
+    box.innerHTML = mapHTML(p, L, { face: avatarSVG(trainerLook(p)), glow: !!params.glow, isle, lift });
+    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand, onMode: markTabs, intro, lift, onIntro: () => { lookDone(); if (lift) ISLE_SEEN.set(p, 1); } });
   };
   // Going to a land: the map glides there, and the cards around it change to match.
   // sail: the ferry was tapped, so the crossing is a boat trip instead of a quick slide.
@@ -324,21 +344,38 @@ export function renderHome(root, go, params = {}) {
       tower: () => { sfx.tap(); keepPlace(); go('tower'); }, // Hundred Tower hook
     });
   });
-  // The S.S. Equals is how a trainer travels. The captain asks for the fare first: one answer
-  // (map.js fareFor). It is saved the way every card's answer is, by answer() in actions.js,
-  // so it counts toward levels, XP, quests and the day like any other. Travel is never held
-  // up: the card has "Just sail", a wrong answer sails too, and there is no card at all once
-  // today's play time is used up or before a trainer's guided first game.
+  // The S.S. Equals is how a trainer travels. On the first crossing each way each day the
+  // captain asks for the fare: one answer (map.js fareFor). It is saved the way every card's
+  // answer is, by answer() in actions.js, so it counts toward levels, XP, quests and the day
+  // like any other. A right answer earns fair winds: a little more XP on that same answer
+  // (opts.xp, as a Fair Share pack does), so nothing new is saved or sent. Travel is never
+  // held up: the card can be skipped (no bonus), a wrong answer sails too, and there is no
+  // card once today's play time is used up or before a trainer's guided first game.
+  let sailedAt = -1e9;
   on(root, 'click', '[data-ferry]', () => {
     unlock();
+    if (performance.now() - sailedAt < 1600) return; // a second tap while the ship is out skips the trip (map.js); it does not sail back
     const to = ferryWords(currentLand(p)).to;
-    const sailNow = () => { window.dispatchEvent(new Event('kaimon:ferry')); pickLand(to, { sail: true }); }; // app.js hears this: the ship's bell and the slow change of music
-    if (limitReached(p) || wantsFirstGame(p)) return sailNow();
+    const sailNow = () => { sailedAt = performance.now(); window.dispatchEvent(new Event('kaimon:ferry')); pickLand(to, { sail: true }); }; // app.js hears this: the ship's bell and the slow change of music
+    const used = () => FARE_LOG.set(p, fareUsed(FARE_LOG.get(p), to, today()));
+    if (limitReached(p) || wantsFirstGame(p) || !fareDue(FARE_LOG.get(p), to, today())) return sailNow();
     sfx.tap();
-    openFare(fareFor(p, to), { record: (factId, ok, ms) => { recordAnswer(p, factId, ok, ms, 'pad'); save(); syncNow(); }, sail: sailNow });
+    openFare(fareFor(p, to), {
+      record: (factId, ok, ms, xp) => { used(); recordAnswer(p, factId, ok, ms, 'pad', null, { xp }); save(); syncNow(); },
+      sail: () => { used(); sailNow(); },
+    });
   });
-  // The far island in the fog: one line, and nowhere to go yet.
+  // The far island. In the fog: one line, and nowhere to go yet. Once it is the Isle of X,
+  // Bridgeon swims there from the bridge (a short ride), and the island's own screen opens.
+  // If this build has no such screen yet, Home comes back and says so.
   on(root, 'click', '[data-mystery]', () => { unlock(); sfx.tap(); toast(MYSTERY.line, 3200); });
+  const toIsle = () => {
+    keepPlace();
+    try { go('isle'); } catch (e) { console.warn('The island screen did not open.', e); go('home'); toast(ISLE.soon, 3200); }
+  };
+  const rideToIsle = () => { if (!isle) return; sfx.throw?.(); map.ride(toIsle); };
+  on(root, 'click', '[data-isle]', () => { unlock(); rideToIsle(); });
+  on(root, 'click', '[data-isle-hint]', () => { unlock(); sfx.tap(); map.world(); say(ISLE.name); });
   // The Missing Number Bridge is a place to play. The first tap on a device opens its sheet
   // (what it is, and that the ferry is the way across). After that one tap plays, and the
   // small i button brings the sheet back. A trainer's very first game is always the guided one.
@@ -351,9 +388,9 @@ export function renderHome(root, go, params = {}) {
   on(root, 'click', '[data-bridge]', () => {
     unlock();
     if (bridgeKnown()) return playBridge();
-    sfx.tap(); bridgeMet(); openBridge(playBridge);
+    sfx.tap(); bridgeMet(); openBridge(playBridge, isle ? { ride: rideToIsle } : {});
   });
-  on(root, 'click', '[data-bridge-info]', () => { unlock(); sfx.tap(); bridgeMet(); openBridge(playBridge); });
+  on(root, 'click', '[data-bridge-info]', () => { unlock(); sfx.tap(); bridgeMet(); openBridge(playBridge, isle ? { ride: rideToIsle } : {}); });
   on(root, 'click', '[data-menu]', () => { unlock(); sfx.tap(); homeMenu(p, go); });
   on(root, 'click', '[data-balls]', () => { unlock(); sfx.tap(); ballsHelp(p); });
   // Evolution moments: each evolution is shown once on this device, for any Kaimon.

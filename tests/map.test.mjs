@@ -8,7 +8,18 @@ globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => {
 globalThis.addEventListener ||= () => {};
 globalThis.document ||= { addEventListener() {}, visibilityState: 'visible' };
 
+globalThis.innerWidth ??= 390; globalThis.innerHeight ??= 844;
+globalThis.window ??= globalThis;
+globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+globalThis.document.removeEventListener ??= () => {};
+globalThis.document.querySelector ??= () => null;
+globalThis.document.body ??= { dataset: {} };
+globalThis.document.documentElement ??= { classList: { add() {}, remove() {}, contains: () => false } };
+
 const M = await import('../js/ui/map.js');
+const { isleUnlocked } = await import('../js/ui/home.js');
+const { answer } = await import('../js/core/actions.js');
+const { papa2Won, PAPA2_KEY } = await import('../js/core/battle.js');
 const { newProfile } = await import('../js/core/store.js');
 const { factsForRegion } = await import('../js/core/facts.js');
 const { regionSpecies } = await import('../js/core/game.js');
@@ -313,18 +324,73 @@ test('the fare is a fact the trainer knows, asked as its twin in the other land'
   assert.match(M.fareFor(p, 'div', () => 0).ask, /\/8$/);
 });
 
-test('the fare card: kid words, the drawn sign, a pad and a way to just sail', () => {
+test('the fare card: a ticket, the drawn sign, a pad and a quiet way to skip', () => {
   const card = { to: 'div', show: '6x7', ask: '42/6', known: true }, w = M.fareWords(card), html = M.fareHTML(card);
-  assert.equal(w.line, 'The fare to Dividia is one answer.');
+  assert.equal(w.ticket, 'Ticket to Dividia');
+  assert.equal(w.fare, 'The fare is one answer.');
   assert.equal(w.say, '6 times 7 is 42, so what is 42 divided by 6?');
+  assert.equal(w.right, 'Fair winds! +20 XP.');
   assert.equal(w.wrong, 'Good try! 42 ÷ 6 = 7. Hop on anyway.');
-  assert.equal(M.fareWords({ to: 'mul', show: '42/6', ask: '6x7' }).line, 'The fare to Multara is one answer.');
+  assert.equal(M.fareWords({ to: 'mul', show: '42/6', ask: '6x7' }).ticket, 'Ticket to Multara');
   assert.deepEqual(typedSigns(html), []); // every ÷ on the card is the drawn one
   assert.match(html, /class="wf-know"[^>]*>.*<span class="ans">42<\/span>/); // the fact they know, whole
   assert.match(html, /class="wf-eq"[^>]*>.*op-div.*answer-val empty/); // its twin, with the answer to fill
   assert.equal((html.match(/data-k="/g) || []).length, 12);
-  assert.match(html, /data-do="sail">Just sail</);
+  // The ticket says what paying earns.
+  assert.match(html, /class="wf-ticket".*Ticket to Dividia.*Fair winds.*\+20 XP/);
+  for (const pic of ['ticket', 'ticket-stamped', 'sail']) assert.ok(html.includes(`assets/ui/icons/${pic}.webp`), pic); // painted, with no letters or signs on them
+  // Skipping is a small link, not a big button; Set sail waits, hidden, for an answer.
+  assert.match(html, /<button class="wf-skip" data-do="sail">Skip the fare</);
+  assert.match(html, /<button class="btn-chunky btn-primary wf-go" data-do="sail" hidden>Set sail</);
+  assert.doesNotMatch(html, /Just sail/);
   assert.doesNotMatch(html + Object.values(w).join(' '), /\u2014|undefined|NaN/);
+});
+
+test('fair winds: bonus XP for a right fare, none for a wrong one, none for skipping', () => {
+  assert.equal(M.fareBonus(true), M.FARE.xp);
+  assert.equal(M.fareBonus(false), 0);
+  assert.ok(M.FARE.xp > 0 && M.FARE.xp <= 25); // small
+  // It is paid through answer() itself: the same event, a little more XP, nothing new saved.
+  const base = fresh(), paid = fresh(), wrong = fresh(), skipped = fresh();
+  for (const p of [base, paid, wrong, skipped]) p.facts['6x7'] = rec(1);
+  const keys = Object.keys(base).sort().join();
+  const a = answer(base, '42/6', true, 1500, 'pad'), b = answer(paid, '42/6', true, 1500, 'pad', null, { xp: M.fareBonus(true) });
+  assert.equal(b.xp - a.xp, M.FARE.xp);
+  assert.equal(paid.xp - base.xp, M.FARE.xp);
+  const before = wrong.xp;
+  assert.equal(answer(wrong, '42/6', false, 1500, 'pad', null, { xp: M.fareBonus(false) }).xp, 0);
+  assert.equal(wrong.xp, before);
+  assert.equal(skipped.xp, before); // skipping records nothing at all
+  assert.equal(skipped.stats.answers, 0);
+  for (const p of [paid, wrong]) assert.equal(Object.keys(p).sort().join(), keys); // no new saved field
+});
+
+test('the fare is asked once a day each way', () => {
+  const day = '2026-12-24';
+  assert.equal(M.fareDue(null, 'div', day), true);
+  let log = M.fareUsed(null, 'div', day);
+  assert.deepEqual(log, { day, div: 1 });
+  assert.equal(M.fareDue(log, 'div', day), false); // later crossings to Dividia today just sail
+  assert.equal(M.fareDue(log, 'mul', day), true); // the way back is its own first crossing
+  log = M.fareUsed(log, 'mul', day);
+  assert.deepEqual(log, { day, div: 1, mul: 1 });
+  assert.equal(M.fareDue(log, 'mul', day), false);
+  // A new day: both ways again, and yesterday is forgotten.
+  assert.equal(M.fareDue(log, 'div', '2026-12-25'), true);
+  assert.deepEqual(M.fareUsed(log, 'div', '2026-12-25'), { day: '2026-12-25', div: 1 });
+});
+
+test('one fare card at a time: a second fast tap opens nothing', () => {
+  assert.equal(M.fareBegin(), true);
+  assert.equal(M.fareBegin(), false);
+  assert.equal(M.fareBegin(), false);
+  // openFare itself refuses while one is open (it would need a page to open a real one).
+  let recorded = 0, sailed = 0;
+  assert.equal(M.openFare({ to: 'div', show: '6x7', ask: '42/6' }, { record: () => recorded++, sail: () => sailed++ }), null);
+  assert.deepEqual([recorded, sailed], [0, 0]);
+  M.fareEnd();
+  assert.equal(M.fareBegin(), true);
+  M.fareEnd();
 });
 
 test('a far island in the fog shows in the world view, and goes nowhere', () => {
@@ -337,7 +403,65 @@ test('a far island in the fog shows in the world view, and goes nowhere', () => 
     const [x, y, w] = L.mystery, cam = M.camera(L, 'world', 'mul');
     assert.ok(y + w < Math.min(L.top.mul, L.top.div) && y > cam.y + L.bar / cam.z && x > 0 && x + w < M.worldW(L), L.id);
     assert.ok(w * cam.z < 50, L.id); // small: a secret, not a button
+    // In the fog there is no Isle of X: no island button, no hint, no Bridgeon to ride.
+    assert.doesNotMatch(html, /data-isle|wm-rider|wm-hint|Isle of X/);
   }
+});
+
+test('the Isle of X: hidden until Papa\'s Gym is won in both lands, then the fog is gone', () => {
+  const p = fresh();
+  assert.equal(isleUnlocked(p), false);
+  badges(p, 'mul'); p.battles.boss = 1;
+  assert.equal(isleUnlocked(p), false); // one land is not enough
+  const q = fresh(); badges(q, 'div'); q.battles.champs[PAPA2_KEY] = 1;
+  assert.equal(papa2Won(q), true);
+  assert.equal(isleUnlocked(q), false);
+  badges(p, 'div'); p.battles.champs[PAPA2_KEY] = 1;
+  assert.equal(isleUnlocked(p), true);
+  for (const L of Object.values(M.LAYOUTS)) {
+    const html = M.mapHTML(p, L, { isle: isleUnlocked(p) });
+    assert.doesNotMatch(html, /data-mystery|wm-fog/);
+    assert.match(html, /<button class="wm-isle( to-side)?" data-isle inert [^>]*aria-label="Isle of X\. Ride Bridgeon there\."/); // on the world view only
+    assert.match(html, /class="wm-name wm-isle-name">Isle of <i class="wm-x">X<\/i></); // its X is a letter (italic, serif), never a times sign
+    assert.match(html, /class="wm-xflag".*font-style="italic"[^>]*>x</); // the letter x, not the times sign
+    assert.match(html, /<button class="wm-hint" data-isle-hint aria-label="Isle of X\. Zoom out to see it\."/); // a way to find it again from a land
+    assert.match(html, /<img class="wm-rider" src="assets\/fx\/bridgeon-ride\.webp"/);
+    assert.doesNotMatch(html, /class="wm-stage [^"]*lift/);
+    assert.equal((html.match(/<button/g) || []).length, (html.match(/<button[^>]*aria-label="[^"]+"/g) || []).length);
+    // The one time the fog lifts, it is drawn over the island to blow away.
+    const first = M.mapHTML(p, L, { isle: true, lift: true });
+    assert.match(first, /class="wm-stage wm-(phone|wide) lift"/);
+    assert.match(first, /class="wm-fog"/);
+    // The island is bigger than the foggy speck was, and still inside the world view.
+    const [x, y, w] = L.mystery, cam = M.camera(L, 'world', 'mul'), cx = x + w / 2, cy = y + w * 0.35;
+    assert.ok(L.isle.w > w && cy - L.isle.w / 2 > cam.y + L.bar / cam.z && cx + L.isle.w / 2 < M.worldW(L), L.id);
+  }
+  // The rule alone decides: without it the same trainer sees the fog.
+  assert.match(M.mapHTML(p, M.LAYOUTS.phone), /data-mystery/);
+});
+
+test('the ride to the island: from the bridge, out to the island, short, and skippable', () => {
+  assert.ok(M.RIDE_MS >= 1200 && M.RIDE_MS <= 1600);
+  for (const L of Object.values(M.LAYOUTS)) {
+    const [a, b, c] = M.ridePath(L), { mid } = M.bridgeLine(L), [x, y, w] = L.mystery;
+    assert.ok(Math.abs(a[0] - mid[0]) < 2 && Math.abs(a[1] - mid[1]) < L.r * 2, L.id); // Bridgeon comes up at the bridge
+    assert.ok(b[0] > L.land && b[0] < L.land + L.gap && b[1] < Math.min(L.top.mul, L.top.div), L.id); // up the water between the lands
+    assert.ok(Math.hypot(c[0] - (x + w / 2), c[1] - (y + w * 0.35)) < L.isle.w, L.id); // and out to the island
+  }
+  // done() is called once: at the end, or the moment a touch skips it. Never twice.
+  let n = 0;
+  const ride = M.oneRide(() => n++);
+  assert.equal(ride.isOver(), false);
+  assert.equal(ride.skip(), true);
+  assert.equal(n, 1);
+  assert.equal(ride.end(), false); // the animation ending after a skip does nothing more
+  assert.equal(ride.skip(), false);
+  assert.equal(n, 1);
+  assert.equal(ride.isOver(), true);
+  let m = 0;
+  const whole = M.oneRide(() => m++);
+  whole.end(); whole.skip();
+  assert.equal(m, 1);
 });
 
 test('nothing on a marker or the bridge is cut by the edge of the window', () => {
