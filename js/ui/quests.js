@@ -40,7 +40,7 @@ function questRow(q) {
   const prize = q.reward.map(rewardName).join(', ');
   return `<li class="qx-q${q.done ? ' done' : ''}" data-qkey="${q.key}">
     <span class="qx-ic" aria-hidden="true">${questIcon(q)}</span>
-    <span class="qx-text">${esc(q.text)}</span>
+    <span class="qx-text">${signText(q.text)}</span>
     ${go}
     <span class="qx-n${q.done ? ' ok' : ''}">${q.done ? CHECK + '<span class="sr-only">Done</span>' : `${q.n}/${q.goal}`}</span>
     <span class="qx-prize" title="Reward: ${esc(prize)}">${rewardIcon(q.reward[0], 'qx-rw')}<span class="sr-only">Reward: ${esc(prize)}</span></span>
@@ -62,7 +62,7 @@ export function questsCard(p) {
   return `<section class="qx${done === 3 ? ' all-done' : ''}${open ? ' open' : ''}" aria-label="Today's quests">
     <button class="qx-head" data-qtoggle aria-expanded="${open}" aria-controls="qx-list">
       <span class="qx-badge" aria-hidden="true">${trainerFace('teacher-k', 'qx-face')}</span>
-      <span class="qx-title"><strong>Today's quests</strong><small>${done === 3 ? 'All done! New quests tomorrow.' : open ? 'Answer cards to finish them.' : esc(next.text) + ` · ${next.n}/${next.goal}`}</small></span>
+      <span class="qx-title"><strong>Today's quests</strong><small>${done === 3 ? 'All done! New quests tomorrow.' : open ? 'Answer cards to finish them.' : `${signText(next.text)} <span class="qx-c">· ${next.n}/${next.goal}</span>`}</small></span>
       ${questStars(done)}
       <span class="qx-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9.5 L12 15.5 L18 9.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </button>

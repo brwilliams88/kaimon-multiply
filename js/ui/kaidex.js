@@ -8,7 +8,7 @@ import { roster, buddyOf, current } from '../core/levels.js';
 import { setBuddy } from './teamPicker.js';
 import { save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
-import { esc, on, sheet, reducedMotion, toast } from './dom.js';
+import { esc, nameFit, signText, on, sheet, reducedMotion, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { megaEntryHTML, bindMegaEntry } from './mega.js'; // Mega hook
 import { megaUnlocked } from '../core/megas.js';
@@ -106,7 +106,7 @@ function sleeveHTML(p, s, lazy, R, bk) {
     <span class="sl-card">
       <span class="dex-num">${num3(s.num)}</span>
       ${art ? `<span class="sl-art">${art}</span>` : `<span class="sl-big" aria-hidden="true">${String(s.num).padStart(3, '0')}</span>`}
-      ${st === 'unknown' ? '' : `<span class="dex-name">${esc(name)}</span>`}
+      ${st === 'unknown' ? '' : `<span class="dex-name${nameFit(name)}">${esc(name)}</span>`}
       ${st === 'caught' ? `<span class="sl-type" aria-hidden="true">${typesOf(s).map((k) => typeIcon(k)).join('')}</span>` : ''}
       ${marks}
     </span>
