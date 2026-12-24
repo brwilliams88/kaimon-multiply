@@ -465,8 +465,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .hp-dots { flex: none; }
 .hp-dots { display: flex; gap: 4px; }
 .hp-dots i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); }
-.hp-dots i.on { background: var(--grass); }
-.hp-dots i.out { background: #B7C0CF; }
+.hp-dots i.on { background-color: var(--grass); }
+.hp-dots i.out { background-color: #B7C0CF; }
 .hp-bar { height: 14px; margin-top: 5px; border: 2.5px solid var(--ink); border-radius: 99px; background: #EEF2F8; overflow: hidden; }
 .hp-bar > span { display: block; height: 100%; width: 100%; background: var(--grass); transition: width .45s cubic-bezier(.3, .8, .4, 1), background-color .3s; }
 .hp-bar > span.mid { background: var(--sun); }
