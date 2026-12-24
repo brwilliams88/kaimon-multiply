@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Kaimon Multiply",
-  "short_name": "Kaimon Multiply",
-  "description": "Answer times tables. Catch Kaimon. A free times tables game for kids. No sign-up, and it works offline.",
+  "name": "Kaimon Math",
+  "short_name": "Kaimon",
+  "description": "Multiply and divide. Catch Kaimon. A free math game for kids. No sign-up, and it works offline.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./",

@@ -30,6 +30,7 @@ import { welcomeDue, welcomeOpen, openWelcome2 } from './ui/welcome2.js'; // the
 import { startAnalytics } from './core/analytics.js'; // anonymous usage counts (off switch in Grown-ups)
 import { maybeAskRating } from './ui/feedback.js';
 import { noteClassVisit } from './core/classBeta.js';
+import { NAMES } from './core/welcome2.js';
 
 const SCREENS = {
   welcome: renderWelcome,
@@ -105,7 +106,7 @@ const SCREEN_NAMES = { welcome: '', newTrainer: 'New trainer', meetPartner: 'Mee
 let firstScreen = true;
 function nameScreen(root, name) {
   const label = SCREEN_NAMES[name] || '';
-  document.title = label ? `${label} · Kaimon Multiply` : 'Kaimon Multiply';
+  document.title = label ? `${label} · ${NAMES.now}` : NAMES.now;
   let h1 = root.querySelector('h1');
   if (!h1 && label) {
     h1 = document.createElement('h1');
@@ -225,4 +226,4 @@ document.addEventListener('visibilitychange', flushTime);
 window.addEventListener('pagehide', flushTime);
 setInterval(flushTime, 60 * 1000);
 
-console.info('Kaimon Multiply v' + VERSION);
+console.info(`${NAMES.now} v` + VERSION);

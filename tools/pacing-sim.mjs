@@ -1,4 +1,4 @@
-// Pacing simulator. Plays months of Kaimon Multiply for a few kid profiles using
+// Pacing simulator. Plays months of Kaimon Math for a few kid profiles using
 // the real core modules (fact levels, encounters, catching, XP, battles rewards,
 // items, daily quests, milestones, Lightning Round) on a fake clock, and prints
 // when the big moments happen. Use it to tune rarity.

@@ -5,6 +5,7 @@ import { SPECIES, byId, canJoin } from '../data/creatures.js';
 import { regionByKey, numberOf, regionTag, landOfFact } from './lands.js';
 import { parseFactId, factText, factTextFull } from './facts.js';
 import { insights, tipText, headLine, talkText, heartText, TALK_TIP } from './insights.js';
+import { NAMES } from './welcome2.js';
 
 const DAY_MS = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -238,6 +239,6 @@ export function reportText(r) {
   L.push(`Kaidex: ${r.dex.caught} of ${r.dex.total}`);
   if (r.battles.played) L.push(`Battles won: ${r.battles.won} of ${r.battles.played}`);
   if (r.bestStreak) L.push(`Best streak: ${r.bestStreak} in a row`);
-  L.push('', 'From Kaimon Multiply');
+  L.push('', `From ${NAMES.now}`);
   return L.join('\n');
 }

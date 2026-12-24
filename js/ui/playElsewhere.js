@@ -8,8 +8,9 @@ import { sfx } from '../core/sound.js';
 import { qrSvg } from '../core/qr.js';
 import { shareUrl } from './share.js';
 import { SHORT_TEXT } from '../core/urls.js';
+import { NAMES } from '../core/welcome2.js';
 
-const SUBJECT = 'Kaimon Multiply';
+const SUBJECT = NAMES.now;
 
 // Menu row icon: a tablet and a phone with arrows going between them, drawn in the
 // same glossy sticker style and size as the other menu icons.
@@ -86,7 +87,7 @@ export async function openPlayElsewhere(opts = {}) {
   const sh = sheet(`<div class="pe">
     <h2>Play on another device</h2>
     <p class="pe-sub">Point the other device's camera at the code, then tap the link that pops up.</p>
-    <figure class="pe-qr">${qrSvg(url, { label: 'QR code for the Kaimon Multiply link' })}<figcaption>Or type <b>${esc(SHORT_TEXT)}</b></figcaption></figure>
+    <figure class="pe-qr">${qrSvg(url, { label: `QR code for the ${NAMES.now} link` })}<figcaption>Or type <b>${esc(SHORT_TEXT)}</b></figcaption></figure>
     <div class="pe-actions">
       <button class="btn-chunky btn-primary pe-btn" data-copy aria-live="polite">${ICON.copy}<span>Copy link</span></button>
       ${canShare

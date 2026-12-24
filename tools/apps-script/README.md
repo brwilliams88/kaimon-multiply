@@ -1,6 +1,6 @@
 # Weekly report emails (Google Apps Script)
 
-Kaimon Multiply can email grown-ups a short report each Monday. The game sends
+Kaimon Math can email grown-ups a short report each Monday. The game sends
 the week's numbers here, and this script builds the email and sends it from the
 Kaimon Gmail account. It costs nothing to run.
 

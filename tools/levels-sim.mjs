@@ -1,4 +1,4 @@
-// Levels pacing simulator. Plays months of Kaimon Multiply for a kid profile with
+// Levels pacing simulator. Plays months of Kaimon Math for a kid profile with
 // the real core modules (facts, encounters, catching, XP, levels, evolution, battles)
 // on a fake clock, the same way the systems branch's pacing-sim does, and prints when
 // Kaimon evolve and how high they get. Internal tool: nothing here ships in the app.

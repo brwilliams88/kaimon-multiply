@@ -2,7 +2,8 @@
 // lost if the app were removed from this device. Tested in tests/welcome2.test.mjs.
 // Nothing here is sent or synced. What it remembers stays in localStorage on this device.
 
-// Every new and old name the welcome says. The later rename starts here.
+// The game's name, in one place: every screen reads it from here (static pages and the
+// email scripts spell it out). The welcome also says the old one.
 export const NAMES = { now: 'Kaimon Math', was: 'Kaimon Multiply', short: 'Kaimon' };
 export const SINCE = '2.0.0'; // the release the welcome is for
 

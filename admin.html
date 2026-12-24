@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#CFE8FF">
-<title>Dashboard · Kaimon Multiply</title>
+<title>Dashboard · Kaimon Math</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <style>
@@ -337,7 +337,7 @@ let tableOpen = false;
 function render(s, fb) {
   const t = s.totals || {}, r = s.ratings || {}, daily = s.daily || [];
   const me = session.get()?.email || '';
-  document.title = 'Dashboard · Kaimon Multiply';
+  document.title = 'Dashboard · Kaimon Math';
   const dist = r.dist || [0, 0, 0, 0, 0], dmax = Math.max(1, ...dist);
   root.innerHTML = `
   <header class="top">
@@ -390,7 +390,7 @@ function render(s, fb) {
   </section>
 
   <section class="grid">
-    <div class="card panel" id="ratings"><h2>Ratings</h2><p class="sub">All time, from Rate Kaimon Multiply${r.raters != null ? '. Each device counts once, with its latest rating.' : ''}</p>
+    <div class="card panel" id="ratings"><h2>Ratings</h2><p class="sub">All time, from Rate Kaimon Math${r.raters != null ? '. Each device counts once, with its latest rating.' : ''}</p>
       ${r.count ? `<div class="rate">
         <div class="avg"><div class="n" data-kpi="avg">${(+r.avg).toFixed(1)}</div><div class="stars" aria-hidden="true">${starStr(r.avg)}</div><div class="c">${r.raters != null ? `${fmt(r.raters)} device${r.raters === 1 ? '' : 's'}${r.count > r.raters ? `, ${fmt(r.count)} ratings in all` : ''}` : `${fmt(r.count)} rating${r.count === 1 ? '' : 's'}`}</div></div>
         <div><div class="dist">${[5, 4, 3, 2, 1].map((k) => `<div class="row"><span>${k}★</span><span class="track"><span class="fill${dist[k - 1] ? '' : ' z'}" style="display:block;width:${(100 * dist[k - 1]) / dmax}%"></span></span><span class="v">${fmt(dist[k - 1])}</span></div>`).join('')}</div>

@@ -16,6 +16,7 @@ import {
   QUICK_LOOKS, NAME_MAX, cleanName, savePal, pals, partnersFor, playerFor, timeLeft, records, gamesWith, friendLevel, nextFriendLevel,
   sideColor, LEFT_COLOR, initials, CATCH_LENGTHS, RUSH_LENGTHS, savedRun, rushOrder, rushGame, isPapaGym, gymKey, gymLabel, coopOpen, livePals, clearRunsWith, whoNow,
 } from '../core/coop.js';
+import { NAMES } from '../core/welcome2.js';
 
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L5 15.5 L15.5 5 a2.1 2.1 0 0 1 3 0 l.5 .5 a2.1 2.1 0 0 1 0 3 L8.5 19 Z M13.5 7 L17 10.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
@@ -369,7 +370,7 @@ export function timesTwoIntro(p, go) {
     // The opening splash: rays, a burst, the logo slams in and two trainers jump in
     // from the sides. Then Teacher K explains it, one card at a time.
     if (s.splash) {
-      ov.innerHTML = `<div class="tt-intro-splash" role="dialog" aria-modal="true" aria-label="New in Kaimon Multiply: Times Two">
+      ov.innerHTML = `<div class="tt-intro-splash" role="dialog" aria-modal="true" aria-label="New in ${NAMES.now}: Times Two">
         <div class="tt-intro-rays" aria-hidden="true"></div>
         <span class="tt-intro-ver">New in version 1.2</span>
         <div class="tt-intro-hero" aria-hidden="true">

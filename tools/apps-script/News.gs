@@ -1,5 +1,5 @@
 /**
- * Kaimon Multiply: "What's new" emails to the news list, and a weekly usage
+ * Kaimon Math: "What's new" emails to the news list, and a weekly usage
  * summary for the maker. Lives in the same Apps Script project as Code.gs
  * (add it with + > Script, name it News). It uses nothing from Code.gs.
  *
@@ -63,7 +63,7 @@ function sendNewsTest(to) {
   if (!to) throw new Error('Add Script Property FEEDBACK_TO first, or pass an address.');
   var plan = newsPlan_({ cadence: false, test: true });
   var html = renderNewsEmail_(plan.entries, { token: '00000000-0000-0000-0000-000000000000', more: plan.more, first: plan.first, test: true });
-  MailApp.sendEmail({ to: to, subject: '[Test] ' + plan.subject, htmlBody: html, body: newsText_(plan.entries, '00000000-0000-0000-0000-000000000000', plan.first), name: 'Kaimon Multiply' });
+  MailApp.sendEmail({ to: to, subject: '[Test] ' + plan.subject, htmlBody: html, body: newsText_(plan.entries, '00000000-0000-0000-0000-000000000000', plan.first), name: 'Kaimon Math' });
   Logger.log('Sent a test news email to ' + to + ' (' + plan.entries.length + ' updates).');
   return plan.entries.length;
 }
@@ -130,7 +130,7 @@ function newsRun_(opt) {
     for (var i = 0; i < todo.length && sent < budget; i++) {
       var r = todo[i];
       try {
-        MailApp.sendEmail({ to: r.email, subject: plan.subject, name: 'Kaimon Multiply',
+        MailApp.sendEmail({ to: r.email, subject: plan.subject, name: 'Kaimon Math',
           htmlBody: renderNewsEmail_(plan.entries, { token: r.token, more: plan.more, first: plan.first }), body: newsText_(plan.entries, r.token, plan.first) });
       } catch (e) {
         console.error(e);
@@ -209,11 +209,11 @@ function newsPlanFor_(log, from, to, started, entries) {
     if (to) entries = entries.filter(function (e) { return newsCmp_(e.version, to) <= 0; });
   }
   var subject = entries.length
-    ? 'New in Kaimon Multiply: ' + entries[0].title + (entries.length > 1 ? ', and ' + (entries.length - 1) + ' more update' + (entries.length > 2 ? 's' : '') : '')
-    : 'Kaimon Multiply news';
+    ? 'New in Kaimon Math: ' + entries[0].title + (entries.length > 1 ? ', and ' + (entries.length - 1) + ' more update' + (entries.length > 2 ? 's' : '') : '')
+    : 'Kaimon Math news';
   // The very first email (nothing sent before): the top highlights and "lots more", no long list.
   var first = !from && entries.length > NEWS_FULL;
-  if (first) subject = 'New in Kaimon Multiply: ' + entries[0].title + ', and lots more';
+  if (first) subject = 'New in Kaimon Math: ' + entries[0].title + ', and lots more';
   return { entries: entries, subject: subject, first: first, more: first ? 0 : Math.max(0, entries.length - NEWS_FULL - NEWS_LIST) };
 }
 
@@ -381,10 +381,10 @@ function renderNewsEmail_(entries, opt) {
   var rows = [];
 
   rows.push('<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background:#FFFFFF;border:3px solid ' + N_INK + ';border-radius:24px;">'
-    + '<tr><td style="padding:0;line-height:0;font-size:0;"><a href="' + newsEsc_(play) + '"><img src="' + img + 'header-news.jpg" width="594" alt="Kaimon Multiply news" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></a></td></tr>'
+    + '<tr><td style="padding:0;line-height:0;font-size:0;"><a href="' + newsEsc_(play) + '"><img src="' + img + 'header-news.jpg" width="594" alt="Kaimon Math news" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></a></td></tr>'
     + '<tr><td class="np" style="padding:20px 24px 22px 24px;border-top:3px solid ' + N_INK + ';font-family:' + N_FONT + ';color:' + N_INK + ';">'
     + '<div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:' + N_BLUE + ';line-height:18px;">' + (opt.test ? 'Test &middot; ' : '') + 'What\u2019s new &middot; v' + newsEsc_(newest.version) + '</div>'
-    + '<div style="font-size:30px;font-weight:700;line-height:36px;margin:4px 0 6px 0;">New in Kaimon Multiply</div>'
+    + '<div style="font-size:30px;font-weight:700;line-height:36px;margin:4px 0 6px 0;">New in Kaimon Math</div>'
     + '<div style="font-size:17px;line-height:25px;color:' + N_INK2 + ';">'
     + (opt.first ? 'Here are the newest updates, and there are lots more.' : entries.length > 1 ? entries.length + ' updates since our last note, from v' + newsEsc_(oldest.version) + ' to v' + newsEsc_(newest.version) + '.' : 'One new update.')
     + ' The game updates by itself: just open it and the new version loads.</div>'
@@ -416,21 +416,21 @@ function renderNewsEmail_(entries, opt) {
     rows.push(newsCard_('<div style="font-size:19px;font-weight:700;line-height:24px;">And lots more</div>'
       + '<div style="font-size:16px;line-height:23px;color:' + N_INK2 + ';padding-top:4px;">New Kaimon, battles, sounds and fixes. See every update in the game under Grown-ups, What\u2019s new.</div>', { bg: '#F4FAFF' }));
   }
-  rows.push('<tr><td align="center" style="padding:24px 0 6px 0;">' + newsBtn_(play, 'Play Kaimon Multiply', N_CORAL, '#FFFFFF') + '</td></tr>');
+  rows.push('<tr><td align="center" style="padding:24px 0 6px 0;">' + newsBtn_(play, 'Play Kaimon Math', N_CORAL, '#FFFFFF') + '</td></tr>');
 
   rows.push('<tr><td align="center" class="np" style="padding:22px 20px 6px 20px;font-family:' + N_FONT + ';font-size:14px;line-height:21px;color:' + N_INK2 + ';">'
-    + 'You get this because you turned on family sync in Kaimon Multiply and kept news emails on.</td></tr>');
+    + 'You get this because you turned on family sync in Kaimon Math and kept news emails on.</td></tr>');
   rows.push('<tr><td align="center" style="padding:10px 0 4px 0;">'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:separate;margin:0 auto;"><tr><td align="center" style="background:#FFFFFF;border:2px solid ' + N_INK + ';border-radius:14px;">'
     + '<a href="' + newsEsc_(unsub) + '" style="display:inline-block;padding:9px 20px;font-family:' + N_FONT + ';font-size:15px;font-weight:700;color:' + N_INK + ';text-decoration:none;">Unsubscribe</a></td></tr></table></td></tr>');
   rows.push('<tr><td align="center" style="padding:10px 16px 8px 16px;font-family:' + N_FONT + ';font-size:13px;line-height:19px;color:' + N_INK2 + ';">'
     + 'Or turn off news emails in the game\u2019s Grown-ups area.<br><a href="' + NEWS_APP + 'privacy.html" style="color:' + N_INK2 + ';">Privacy</a> &middot; <a href="' + newsEsc_(play) + '" style="color:' + N_INK2 + ';">brwilliams88.github.io/kaimon-multiply</a></td></tr>');
 
-  return newsShell_('New in Kaimon Multiply', newest.title ? newest.title + (opt.first ? ', and lots more.' : entries.length > 1 ? ' and ' + (entries.length - 1) + ' more updates.' : '.') : '', rows.join(''));
+  return newsShell_('New in Kaimon Math', newest.title ? newest.title + (opt.first ? ', and lots more.' : entries.length > 1 ? ' and ' + (entries.length - 1) + ' more updates.' : '.') : '', rows.join(''));
 }
 
 function newsText_(entries, token, first) {
-  var L = ['New in Kaimon Multiply', ''];
+  var L = ['New in Kaimon Math', ''];
   entries.slice(0, first ? NEWS_FULL : NEWS_FULL + NEWS_LIST).forEach(function (e) {
     L.push('v' + e.version + ': ' + e.title);
     entries.indexOf(e) < NEWS_FULL && e.items.slice(0, NEWS_ITEMS).forEach(function (x) { L.push('  - ' + x); });
@@ -467,7 +467,7 @@ function sendUsageSummary(opt) {
   var d = opt.data || usageData_();
   var charts = usageCharts_(d);
   var t = (d.week && d.week.totals) || {};
-  MailApp.sendEmail({ to: to, name: 'Kaimon Multiply',
+  MailApp.sendEmail({ to: to, name: 'Kaimon Math',
     subject: (opt.test ? '[Test] ' : '') + 'Kaimon this week: ' + (t.devices || 0) + ' players, ' + (t.minutes || 0) + ' minutes' + (opt.stamp || ''),
     htmlBody: renderUsageEmail_(d, { cids: charts.cids, test: opt.test }), body: usageText_(d), inlineImages: charts.inline });
   Logger.log('Sent the weekly digest to ' + to);
@@ -707,16 +707,16 @@ function renderSigninEmail_(code, opt) {
   opt = opt || {};
   var img = opt.base || NEWS_IMG;
   var rows = '<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background:#FFFFFF;border:3px solid ' + N_INK + ';border-radius:24px;">'
-    + '<tr><td style="padding:0;line-height:0;font-size:0;"><img src="' + img + 'header-signin.jpg" width="594" alt="Kaimon Multiply" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></td></tr>'
+    + '<tr><td style="padding:0;line-height:0;font-size:0;"><img src="' + img + 'header-signin.jpg" width="594" alt="Kaimon Math" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></td></tr>'
     + '<tr><td class="np" align="center" style="padding:22px 24px 26px 24px;border-top:3px solid ' + N_INK + ';font-family:' + N_FONT + ';color:' + N_INK + ';">'
     + '<div style="font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:' + N_BLUE + ';">' + (opt.test ? 'Test &middot; ' : '') + 'Family sync</div>'
     + '<div style="font-size:28px;font-weight:700;line-height:34px;padding:4px 0 10px 0;">Your sign-in code</div>'
-    + '<div style="font-size:17px;line-height:25px;color:' + N_INK2 + ';">Type this code in Kaimon Multiply to sign in on this device.</div>'
+    + '<div style="font-size:17px;line-height:25px;color:' + N_INK2 + ';">Type this code in Kaimon Math to sign in on this device.</div>'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:separate;margin:18px auto 6px auto;"><tr><td align="center" style="background:#FFF8DC;border:3px solid ' + N_INK + ';border-radius:18px;box-shadow:0 4px 0 ' + N_INK + ';padding:12px 26px;font-family:' + N_FONT + ';font-size:40px;font-weight:700;letter-spacing:10px;color:' + N_INK + ';">' + code + '</td></tr></table>'
     + '<div style="font-size:14px;line-height:21px;color:' + N_INK2 + ';padding-top:14px;">The code works for a short time. Didn’t ask for it? You can ignore this email.</div>'
     + '</td></tr></table></td></tr>'
-    + '<tr><td align="center" style="padding:18px 16px 8px 16px;font-family:' + N_FONT + ';font-size:13px;line-height:19px;color:' + N_INK2 + ';"><a href="' + NEWS_APP + '" style="color:' + N_INK2 + ';">Kaimon Multiply</a> &middot; times tables practice for kids &middot; <a href="' + NEWS_APP + 'privacy.html" style="color:' + N_INK2 + ';">Privacy</a></td></tr>';
-  return newsShell_('Your Kaimon sign-in code', 'Your sign-in code for Kaimon Multiply.', rows);
+    + '<tr><td align="center" style="padding:18px 16px 8px 16px;font-family:' + N_FONT + ';font-size:13px;line-height:19px;color:' + N_INK2 + ';"><a href="' + NEWS_APP + '" style="color:' + N_INK2 + ';">Kaimon Math</a> &middot; multiply and divide practice for kids &middot; <a href="' + NEWS_APP + 'privacy.html" style="color:' + N_INK2 + ';">Privacy</a></td></tr>';
+  return newsShell_('Your Kaimon sign-in code', 'Your sign-in code for Kaimon Math.', rows);
 }
 function signinTemplate() { var h = renderSigninEmail_('{{ .Token }}'); Logger.log(h); return h; }
 
@@ -729,14 +729,14 @@ function newsTestEmails_(to, stamp) {
   stamp = stamp || '';
   var n = 0;
   try { var plan = newsPlan_({ cadence: false, test: true });
-    MailApp.sendEmail({ to: to, subject: '[Test] ' + plan.subject + stamp, name: 'Kaimon Multiply',
+    MailApp.sendEmail({ to: to, subject: '[Test] ' + plan.subject + stamp, name: 'Kaimon Math',
       htmlBody: renderNewsEmail_(plan.entries, { token: '00000000-0000-0000-0000-000000000000', more: plan.more, first: plan.first, test: true }), body: newsText_(plan.entries, '00000000-0000-0000-0000-000000000000', plan.first) });
     n++;
   } catch (e) { console.error('news test: ' + e.message); }
   var data = null;
   try { data = usageData_(); } catch (e) { data = usageSample_(); }
   sendUsageSummary({ to: to, test: true, data: data, stamp: stamp }); n++;
-  MailApp.sendEmail({ to: to, subject: '[Test] Your Kaimon sign-in code' + stamp, name: 'Kaimon Multiply', htmlBody: renderSigninEmail_('123456', { test: true }), body: 'Your Kaimon Multiply sign-in code: 123456' });
+  MailApp.sendEmail({ to: to, subject: '[Test] Your Kaimon sign-in code' + stamp, name: 'Kaimon Math', htmlBody: renderSigninEmail_('123456', { test: true }), body: 'Your Kaimon Math sign-in code: 123456' });
   n++;
   return n;
 }

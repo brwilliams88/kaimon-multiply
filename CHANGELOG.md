@@ -2,6 +2,21 @@
 
 All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` is any shipped change a player or parent can notice, and `1.0.0` is the public launch. See "Versioning" in CLAUDE.md. The in-app version history (Grown-ups > What's new) reads from `js/data/changelog.js`; keep both in sync. Each release is tagged in git as `vX.Y.Z`.
 
+## v2.0.0 (2026-12-23) Kaimon Math: a whole new land
+
+- Kaimon Multiply is now Kaimon Math! Your trainers, your Kaimon and all your progress are still here.
+- New: Dividia, the land of dividing, with ten islands, ten gyms and ten badges.
+- Over 40 new Kaimon to catch, in Dividia and in Multara.
+- The world map is your new Home. Pick a land and go, or jump right back into your cards.
+- Cross the Missing Number Bridge and find the number that is hiding.
+- Split Strike splits your Kaimon into copies that attack together. Fair Share catches bring a whole pack at once.
+- Boss Papa opened a second gym, and he brought Halfzilla.
+- New legendary Kaimon are waiting. Can you find them?
+- More ways to earn Mega Crystals: your first win at each Dividia gym can give you one.
+- Holo cards you can tilt and flip, plus balls, badges and crystals that turn in 3D.
+- Some Kaimon were drawn by kids: Kai, Maxwell and Sebi. Flip a card to see who, and to see Kai's drawings.
+- Thank you, Maxwell, for the ideas: division, legendary Kaimon and more Mega Crystals.
+
 ## v1.2.3 (2026-12-23) Small fixes
 
 A quiet release: no "Updated" message in the app, and What's new shows only the title.

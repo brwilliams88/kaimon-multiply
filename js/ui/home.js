@@ -40,6 +40,7 @@ import { sceneToShow } from '../core/surprise.js'; // one-time surprises
 import { showSurprise } from './surprise.js';
 import { hatCheck } from '../core/wardrobe.js';
 import { onSyncChange } from '../core/sync.js';
+import { NAMES } from '../core/welcome2.js';
 
 // Daily boost: the first right answers each day give triple XP. Say how many are
 // left, so the extra XP is never a surprise (and its end isn't either).
@@ -209,7 +210,7 @@ export function renderHome(root, go, params = {}) {
           </div>
           <div class="hm-quests" data-slot="quests">${questsCard(p) /* [systems] daily quests */}</div>
         </div>
-        <p class="ver-foot">© 2026 Kaimon Games · Kaimon Multiply v${VERSION}</p>
+        <p class="ver-foot">© 2026 Kaimon Games · ${NAMES.now} v${VERSION}</p>
       </div>
     </section>`;
   // A long Buddy name shrinks to fit its row, so the Switch button never covers the Today ring.
@@ -422,7 +423,7 @@ function homeMenu(p, go) {
     ${((r) => row('data-m="rate"', rateIcon(), 'Rate the game', r?.stars ? `You gave it ${r.stars} star${r.stars === 1 ? '' : 's'}. Change it any time.` : r ? 'Change your rating any time' : 'Give it 1 to 5 stars'))(myRating())}
     <button class="menu-row menu-share" data-share><span class="menu-ic" aria-hidden="true">${shareIcon()}</span><span class="menu-txt"><strong>Share the game</strong><small>Send a friend the link</small></span></button>
     <button class="menu-row menu-grown" data-grownups><span class="menu-ic" aria-hidden="true">${uiImg('icon-grownups')}</span><span class="menu-txt"><strong>Grown-ups</strong><small>Settings and progress. Needs the grown-up PIN.</small></span></button>
-    <p class="menu-ver">Kaimon Multiply v${VERSION}${offlineBadgeHTML('menu-badge')}</p>
+    <p class="menu-ver">${NAMES.now} v${VERSION}${offlineBadgeHTML('menu-badge')}</p>
   </div>`, { cls: 'menu-sheet', x: true });
   sh.el.querySelector('[data-quick]').addEventListener('change', (e) => {
     setSetting(p, 'quick', e.target.checked);
