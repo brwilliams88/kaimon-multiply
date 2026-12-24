@@ -133,7 +133,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   }
 
   root.innerHTML = `
-    <section class="screen play battle v2 battle-${kind}${isWild ? (calm ? ' calm-mode' : '') : ' intro-on'}">
+    <section class="screen play battle v2 battle-${isPapa ? 'boss' : kind}${isWild ? (calm ? ' calm-mode' : '') : ' intro-on'}">
       <header class="play-top">
         <button class="icon-btn" data-exit aria-label="Leave battle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
         ${isWild ? `<div class="vs-chip wild-chip-top"><span class="vs-av wild-av">${creatureArt(opp.team[0].species)}</span><span><strong>Wild ${esc(opp.name)}</strong><small class="wild-turns" aria-live="polite"></small></span></div>`
