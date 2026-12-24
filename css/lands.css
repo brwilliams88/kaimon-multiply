@@ -67,11 +67,6 @@
 .lic-patch.empty.hex, .mini-lic .ml-patch.empty.hex, .trc-pempty.hex { border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 3 L42.2 13.5 V34.5 L24 45 L5.8 34.5 V13.5 Z' fill='%23fff' fill-opacity='.35' stroke='%2314213D' stroke-opacity='.32' stroke-width='3' stroke-dasharray='5 4' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 .trc-pempty.hex { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 3 L42.2 13.5 V34.5 L24 45 L5.8 34.5 V13.5 Z' fill='none' stroke='%23fff' stroke-width='3' stroke-dasharray='5 4' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 
-/* Trophy case: Dividia's ten badges sit five to a row, or all on one shelf. */
-.trc-badges.ten { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-@container (min-width: 520px) { .trc-badges.ten { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
-
-@container (min-width: 520px) { .trc-badges.twelve { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
 
 /* How to play: the two lands. */
 .hd-isle { bottom: 14%; width: 32%; aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 5px 0 var(--ink); background: var(--hd-bg) center / cover no-repeat, var(--sky); }
