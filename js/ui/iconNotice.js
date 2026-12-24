@@ -75,7 +75,7 @@ function firstHTML(plan, copied) {
     <div class="in-warn"><p><b>Please don’t remove the app yet.</b> A new icon means adding the app again, and removing the old one would erase:</p>
     <ul class="in2-lost">${plan.lost.map(row).join('')}</ul></div>
     <p>${allFam ? `Want the new icon? First ${plan.lost.every((t) => t.why === 'waiting') ? `let ${SAVE_NAME} finish` : `turn on ${SAVE_NAME}`}, or save a backup code for each trainer above.` : 'Want the new icon? First save a backup code for each trainer above.'} The steps show up here once everyone is safe.</p>
-    ${fam ? '<button class="btn-chunky btn-primary" data-sync>${SAVE_BTN}</button>' : ''}${again ? '<button class="btn-chunky" data-again>Check again</button>' : ''}
+    ${fam ? `<button class="btn-chunky btn-primary" data-sync>${SAVE_BTN}</button>` : ''}${again ? '<button class="btn-chunky" data-again>Check again</button>' : ''}
     <button class="btn-chunky${fam ? '' : ' btn-primary'}" data-close>Keep the old icon</button>`;
 }
 

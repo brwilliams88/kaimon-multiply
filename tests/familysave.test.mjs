@@ -170,6 +170,54 @@ test('the server is down: it does not say saved, and the report starts after it 
   await F.settleReports(); await new Promise((r) => setTimeout(r, 20));
   assert.equal(F.wentUp(p), true); assert.equal(p.settings.reportOn, true);
 });
+// Saved before, then switched off here. Another device (1.2.3) may choose while it is off.
+const cameBack = async () => {
+  fresh(); signIn();
+  const p = make();
+  await F.saveTrainers([p.id], { report: false });
+  const { leaveFamily, status } = await import('../js/core/sync.js');
+  leaveFamily(p);
+  assert.ok(status().lastSync, 'an old sync is remembered');
+  return p;
+};
+const elsewhere = (p, settings) => { const r = db.profiles.find((x) => x.id === p.id); r.settings = { ...r.settings, ...settings, setAt: { ...r.settings.setAt, ...Object.fromEntries(Object.keys(settings).map((k) => [k, Date.now() - 5])) } }; r.updated_at = Date.now() - 5; };
+const online = async (on) => { navigator.onLine = on; if (!on) return; const { syncNow } = await import('../js/core/sync.js'); await syncNow(); await F.settleReports(); };
+test('saved again with no internet: an old sync does not count, and another device\u2019s choice wins', async () => {
+  for (const [chose, on, to] of [[{ reportOn: false }, false, undefined], [{ reportOn: true, reportTo: ['grandma@example.com'] }, true, ['grandma@example.com']], [{ reportTo: ['grandma@example.com'] }, undefined, ['grandma@example.com']]]) {
+    const p = await cameBack();
+    elsewhere(p, chose);
+    await online(false);
+    try {
+      assert.deepEqual((await F.saveTrainers([p.id], { report: true })).reports, {});
+      await F.settleReports();
+      assert.deepEqual(reportOf(p), [undefined, undefined, undefined], 'nothing is set while offline');
+    } finally { await online(true); }
+    const there = db.profiles.find((x) => x.id === p.id).settings;
+    for (const s of [p.settings, there]) { assert.equal(s.reportOn, on); assert.deepEqual(s.reportTo, to); }
+    assert.equal(mail.length, 0);
+    assert.equal(mem['kaimon.saveReport'], undefined);
+  }
+});
+test('saved again with no internet and nobody chose: the report starts once it is back online', async () => {
+  const p = await cameBack();
+  await online(false);
+  await F.saveTrainers([p.id], { report: true });
+  assert.equal(p.settings.reportOn, undefined);
+  await online(true);
+  assert.deepEqual(reportOf(p), [true, ['papa@example.com'], thisWeek()]);
+  assert.deepEqual(mail.map((m) => m.type), ['owner']);
+});
+test('a choice that arrives between the save and the check still wins', async () => {
+  fresh(); signIn(); db.down = true;
+  const p = make();
+  await F.saveTrainers([p.id], { report: true });
+  db.down = false;
+  const { syncNow } = await import('../js/core/sync.js');
+  const first = syncNow(); // its reads are done before the other device chooses
+  await first; elsewhere(p, { reportOn: false });
+  await F.settleReports();
+  assert.equal(p.settings.reportOn, false); assert.equal(p.settings.reportTo, undefined);
+});
 test('a mailer from before 2.0: the usual "say yes" email goes out, with no error', async () => {
   fresh(); signIn(); newMailer = false;
   const p = make();
@@ -212,6 +260,36 @@ test('Code.gs: the pass has to belong to the same confirmed email, and Stop wins
   for (let i = 0; i < 40; i++) go();
   assert.equal(go().error, 'daily-limit');
   assert.ok(!JSON.stringify([props, logs]).includes('aaa.bbb'), 'the pass is not saved or logged');
+});
+
+// ---------- words on screen ----------
+// Finds "${" inside a plain 'quoted' or "quoted" string, where it would show up as typed.
+function loose(src) {
+  const bad = [], stack = [];
+  let i = 0, last = '';
+  const template = () => { while (i < src.length) { if (src[i] === '\\') i += 2; else if (src[i] === '`') { i++; last = 'x'; return; } else if (src[i] === '$' && src[i + 1] === '{') { i += 2; stack.push('t'); last = '{'; return; } else i++; } };
+  while (i < src.length) {
+    const c = src[i];
+    if (/\s/.test(c)) i++;
+    else if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; }
+    else if (c === '/' && src[i + 1] === '*') i = src.indexOf('*/', i) + 2;
+    else if (c === "'" || c === '"') { const from = ++i; while (src[i] !== c && src[i] !== '\n') i += src[i] === '\\' ? 2 : 1; if (src.slice(from, i).includes('${')) bad.push(src.slice(from, i)); i++; last = 'x'; }
+    else if (c === '`') { i++; template(); }
+    else if (c === '/' && (/[(,=:[!&|?{};+>]/.test(last) || !last || /\b(return|typeof|case)\s*$/.test(src.slice(Math.max(0, i - 9), i)))) { let set = false; for (i++; src[i] !== '/' || set; i++) { if (src[i] === '\\') i++; else if (src[i] === '[') set = true; else if (src[i] === ']') set = false; else if (src[i] === '\n') throw new Error('lost at ' + src.slice(i - 60, i)); } i++; last = 'x'; }
+    else { if (c === '{') stack.push('b'); i++; last = c; if (c === '}' && stack.pop() === 't') template(); }
+  }
+  assert.equal(stack.length, 0, 'read to the end');
+  return bad;
+}
+test('no "${" sits in a plain quoted string, where players would see it', () => {
+  assert.deepEqual(loose("a ? '<b>${X}</b>' : `${b ? '${Y}' : \"z\"}`"), ['<b>${X}</b>', '${Y}']);
+  assert.deepEqual(loose("x = /['`${]/g; y = `a ${`b ${c}`} 'd ${e}'`; // it's '${f}'"), []);
+  for (const f of ['js/app.js', ...['js/ui/', 'js/core/'].flatMap((d) => readdirSync(new URL(d, new URL('../', import.meta.url))).filter((x) => x.endsWith('.js')).map((x) => d + x))]) assert.deepEqual(loose(readFileSync(new URL('../' + f, import.meta.url), 'utf8')), [], f);
+});
+test('the Save panel asks about a friend\u2019s trainer, and its heading follows the ticks', () => {
+  const src = readFileSync(new URL('../js/ui/savePanel.js', import.meta.url), 'utf8');
+  assert.match(src, /A friend’s trainer on this device\? Untick it\./);
+  assert.equal(src.match(/saveTitle\(/g).length, 3); // email, pick, and every change of a tick
 });
 
 // ---------- the name ----------
