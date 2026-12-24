@@ -75,11 +75,23 @@
 
 /* 6. Two doors: play now, or the first trip to Dividia. */
 .w2-doors { width: 100%; height: min(100%, 470px); display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.w2-door { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: 10px; padding: 0 10px 18px; border: 3px solid var(--ink); border-radius: 28px; background: #fff; box-shadow: 0 6px 0 var(--ink); color: var(--ink); overflow: hidden; }
+.w2-door { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; justify-items: center; gap: 0; padding: 0 8px 16px; border: 3px solid var(--ink); border-radius: 28px; background: linear-gradient(#fff, #F0FAEC); box-shadow: 0 6px 0 var(--ink); color: var(--ink); font: inherit; overflow: hidden; }
+.w2-door-div { background: linear-gradient(#fff, #E6F3FF); }
 .w2-door:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
-.w2-door > img { width: calc(100% + 20px); height: 100%; min-height: 0; object-fit: cover; border-bottom: 3px solid var(--ink); }
-.w2-door .wm-sym { position: absolute; left: 12px; top: 12px; width: 44px; height: 44px; font-size: 36px; }
+.w2-place { position: relative; display: block; width: calc(100% + 16px); height: 100%; min-height: 0; overflow: hidden; border-bottom: 3px solid var(--ink); background: #5CC4F2 var(--sea, none) center / cover; container-type: size; }
+.w2-place img { position: absolute; left: 50%; bottom: 14px; width: max(128cqw, 74cqh); height: auto; translate: -50% 0; }
+.w2-place img.flat { inset: 0; width: 100%; height: 100%; object-fit: cover; translate: none; }
+/* The medal hangs on the frame, half on the picture. The sign is drawn on it by the game. */
+.w2-medal { position: relative; width: 76px; height: 86px; margin: -50px 0 4px; display: block; }
+.w2-medal img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 0 rgba(20, 33, 61, .35)); }
+.w2-medal b { position: absolute; inset: 0 0 13%; display: grid; place-items: center; font-size: 50px; font-weight: 700; line-height: 1; color: #fff; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; --op-sw: 17; --op-ink: var(--ink); }
+.w2-door-mul .w2-medal b { padding-bottom: .14em; }
+.w2-medal b .op-div { width: .78em; height: .78em; display: block; }
 .w2-door strong { font-size: clamp(24px, 7cqw, 32px); font-weight: 700; line-height: 1; }
+.w2-door small { margin: 4px 0 12px; font-size: 15px; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+@media (max-width: 599px) { .w2-door small { max-width: 8.5em; } }
+@media (min-width: 700px) { .w2-doors { height: min(100%, 560px); gap: 20px; } .w2-medal { width: 104px; height: 118px; margin-top: -68px; } .w2-medal b { font-size: 68px; -webkit-text-stroke-width: 10px; } .w2-door small { font-size: 19px; } }
+@media (max-height: 620px) { .w2-door { padding-bottom: 12px; } .w2-medal { width: 54px; height: 61px; margin: -38px 0 2px; } .w2-medal b { font-size: 36px; -webkit-text-stroke-width: 6px; } .w2-door small { display: none; } .w2-door strong { margin-bottom: 8px; } }
 
 @media (max-width: 360px) { .w2-door .btn-chunky { padding: 8px 12px; font-size: 18px; white-space: nowrap; } .w2-minis figcaption { font-size: 13px; } }
 

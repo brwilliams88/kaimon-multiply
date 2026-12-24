@@ -8,7 +8,7 @@ All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` 
 - New: Dividia, the land of dividing, with ten islands, ten gyms and ten badges.
 - 50 new Kaimon to find, in Dividia and in Multara. Now there are 110!
 - The world map is your new Home. Pick a land and go, or jump right back into your cards.
-- Cross the Missing Number Bridge and find the number that is hiding.
+- Play on the Missing Number Bridge and find the number that is hiding.
 - Split Strike splits your Kaimon into copies that attack together. Fair Share catches bring a whole pack at once.
 - Playing with a friend in Dividia is called Share Two. Every card is dividing, and you share the prize.
 - Boss Papa opened a second gym, and he brought Halfzilla.
