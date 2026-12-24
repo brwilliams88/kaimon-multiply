@@ -100,7 +100,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
   const me = () => players[G.S.cur];
   const other = () => players[1 - G.S.cur];
   const myTurn = () => G.mine(G.S.cur);
-  const duo = G.duo ? duoStage(G, { root, sec, go, meter: '.tt-power-bar', redraw: resume, stop: leave }) : null;
+  const duo = G.duo ? duoStage(G, { root, sec, go, meter: '.tt-power-bar', redraw: resume, stop: () => leave(), rewind: () => { T.shownAt = performance.now(); } }) : null;
 
   function setInput(v) { T.input = v; root.querySelectorAll('.answer-val').forEach((x) => { x.textContent = v || ''; x.classList.toggle('empty', !v); }); guideKeys(root, T.phase === 'learn' ? T.mustType : null, v || ''); }
   let flipTimer = 0;
@@ -381,7 +381,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
     T.phase = 'over';
     const S = G.S, fin = G.fin, { goals, stars } = S.fin;
     const crate = fin.crate, newRecord = fin.record;
-    duo?.over();
+    duo?.over(true);
     syncNow();
     const high = (pl) => {
       if (pl.first) return `${factText(pl.first)} right for the first time!`;

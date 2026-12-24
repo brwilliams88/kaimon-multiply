@@ -18,6 +18,7 @@ import {
 } from '../core/coop.js';
 import { NAMES } from '../core/welcome2.js';
 import { coopLogo, shareHello } from './shareTwo.js';
+import { duoOn, wayBack } from '../core/duo.js';
 
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L5 15.5 L15.5 5 a2.1 2.1 0 0 1 3 0 l.5 .5 a2.1 2.1 0 0 1 0 3 L8.5 19 Z M13.5 7 L17 10.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
@@ -139,6 +140,28 @@ export function recordsSheet(p, game = 'catch') {
   });
 }
 
+// Pick a game, and how long: the same on one device and on two (duo.js). step: the gym a
+// saved Gym Rush is at (going).
+export function modesHTML({ pick, land, step = 0, going = false }) {
+  const order = rushOrder(land), lens = pick.game === 'rush' ? RUSH_LENGTHS : CATCH_LENGTHS;
+  return `<div class="tt-modes" role="radiogroup" aria-label="Pick a game">
+        <button class="tt-mode${pick.game === 'catch' ? ' on' : ''}" data-game="catch" role="radio" aria-checked="${pick.game === 'catch'}">
+          <span class="tt-mode-art tt-art-catch" aria-hidden="true"><img src="${uiSrc('tt-throw')}" alt="" draggable="false"></span>
+          <span class="tt-mode-text"><strong>Catch Party</strong><small>Take turns catching Kaimon. Fill Team Power for a Team Throw!</small></span>
+        </button>
+        <button class="tt-mode${pick.game === 'rush' ? ' on' : ''}" data-game="rush" role="radio" aria-checked="${pick.game === 'rush'}">
+          <span class="tt-mode-art tt-art-rush" aria-hidden="true" style='background-image:${cssUrl(gymSrc(gymKey(order[step])))}'><span class="tt-mode-badge">${trainerFace(isPapaGym(order[step]) ? 'boss-papa' : champKeyOf(order[step]))}</span></span>
+          <span class="tt-mode-text"><strong>Gym Rush${land === 'div' ? ` ${DIV_SIGN}` : ''}</strong><small>${going ? `${land === 'div' ? 'Every card is division! ' : ''}Keep going: next up ${signText(gymLabel(order[step]))}!` : land === 'div' ? 'Every card is division! Tag-team Dividia’s Gym Leaders, then Boss Papa.' : 'Tag-team every Gym Leader, then Boss Papa.'}</small></span>
+        </button>
+      </div>
+      <div class="tt-lens">
+        <p class="field-label">${pick.game === 'rush' ? 'Gyms before a break' : 'How long?'}</p>
+        <div class="tt-seg" role="radiogroup" aria-label="How long">
+          ${Object.entries(lens).map(([k, v]) => `<button class="tt-seg-b${pick.len === k ? ' on' : ''}" data-len="${k}" role="radio" aria-checked="${pick.len === k}"><b>${v.label}</b><small>${pick.game === 'rush' ? `${v.gyms} gyms` : `about ${v.mins} min`}</small></button>`).join('')}
+        </div>
+      </div>`;
+}
+
 // ---------- the setup screen ----------
 const CHOSEN = 'kaimon.coop.last'; // the last game and length picked on this device
 const lastPick = () => { try { return JSON.parse(sessionStorage.getItem(CHOSEN) || localStorage.getItem(CHOSEN) || '{}'); } catch { return {}; } };
@@ -153,6 +176,7 @@ export function renderCoop(root, go, params = {}) {
   const run = savedRun(p, land);
   let step = params.step || (run ? 'game' : 'who');
   let partner = params.partner || (run ? whoNow(p, run.with) : null);
+  if (partner?.k === 'far') { partner = null; step = 'who'; } // a run from two-device play goes on from there
   const pick = { game: params.game || lastPick().game || 'catch', len: params.len || lastPick().len || 'normal' };
   if (run && !params.game) pick.game = 'rush';
   let draft = { name: '', look: QUICK_LOOKS[1] };
@@ -176,6 +200,20 @@ export function renderCoop(root, go, params = {}) {
     }
   };
 
+  // Two-device play (duo.js): get a code for a friend, or type theirs.
+  const doorHTML = () => {
+    const back = wayBack();
+    return `<section class="dz-door" aria-label="Two devices">
+        <h2 class="dz-lab">Each on your own device</h2>
+        ${back ? `<button class="dz-back btn-chunky btn-primary" data-duo-back>${uiImg('icons/two-phones', 'dz-ico')}<span>Back to your game with ${esc(back.n)}</span></button>` : ''}
+        <div class="dz-doors">
+          <button class="dz-door-b host" data-duo="pick"><img src="${uiSrc('icons/two-phones')}" alt="" width="64" height="64" draggable="false"><strong>Two devices</strong><small>Get a code for a friend</small></button>
+          <button class="dz-door-b join" data-duo="join"><img src="${uiSrc('icons/ticket')}" alt="" width="64" height="64" draggable="false"><strong>Join a friend</strong><small>Type their code</small></button>
+        </div>
+      </section>
+      <h2 class="dz-lab">Sharing this device</h2>`;
+  };
+
   // 1. Who's playing with you? Saved friends get a pencil: rename, new look or remove.
   const whoHTML = () => {
     const list = partnersFor(p);
@@ -197,6 +235,7 @@ export function renderCoop(root, go, params = {}) {
         <span class="tt-me-text"><small>Playing now</small><strong>${esc(host.n)}</strong></span>
       </div>
       <h1 class="tt-h">Who's playing with you?</h1>
+      ${duoOn() ? doorHTML() : ''}
       <div class="tt-partners">
         <button class="tt-partner tt-new" data-new><span class="tt-face r tt-face-plus" aria-hidden="true">+</span><span class="tt-partner-text"><strong>New friend</strong><small>Ready in a few seconds</small></span><span class="quick-go" aria-hidden="true">${ARROW}</span></button>
         ${list.map(row).join('')}
@@ -231,7 +270,6 @@ export function renderCoop(root, go, params = {}) {
     const nx = nextFriendLevel(n);
     const r = savedRun(p, land);
     const mine = r && r.with.id === pl.id;
-    const lens = pick.game === 'rush' ? RUSH_LENGTHS : CATCH_LENGTHS;
     return `<div class="tt-game">
       <div class="tt-team">
         ${teamPatchHTML(host, pl, { size: 'lg' })}
@@ -239,22 +277,7 @@ export function renderCoop(root, go, params = {}) {
           <small>${friendLevel(n) ? `${friendLevel(n)}` : 'First game together!'}${nx ? ` · ${nx.left} more to ${nx.name}` : ''}</small>
           <button class="link-btn" data-swap>Change partner</button></div>
       </div>
-      <div class="tt-modes" role="radiogroup" aria-label="Pick a game">
-        <button class="tt-mode${pick.game === 'catch' ? ' on' : ''}" data-game="catch" role="radio" aria-checked="${pick.game === 'catch'}">
-          <span class="tt-mode-art tt-art-catch" aria-hidden="true"><img src="${uiSrc('tt-throw')}" alt="" draggable="false"></span>
-          <span class="tt-mode-text"><strong>Catch Party</strong><small>Take turns catching Kaimon. Fill Team Power for a Team Throw!</small></span>
-        </button>
-        <button class="tt-mode${pick.game === 'rush' ? ' on' : ''}" data-game="rush" role="radio" aria-checked="${pick.game === 'rush'}">
-          <span class="tt-mode-art tt-art-rush" aria-hidden="true" style='background-image:${cssUrl(gymSrc(gymKey(order[mine ? r.step : 0])))}'><span class="tt-mode-badge">${trainerFace(isPapaGym(order[mine ? r.step : 0]) ? 'boss-papa' : champKeyOf(order[mine ? r.step : 0]))}</span></span>
-          <span class="tt-mode-text"><strong>Gym Rush${land === 'div' ? ` ${DIV_SIGN}` : ''}</strong><small>${mine ? `${land === 'div' ? 'Every card is division! ' : ''}Keep going: next up ${signText(gymLabel(order[r.step]))}!` : land === 'div' ? 'Every card is division! Tag-team Dividia’s Gym Leaders, then Boss Papa.' : 'Tag-team every Gym Leader, then Boss Papa.'}</small></span>
-        </button>
-      </div>
-      <div class="tt-lens">
-        <p class="field-label">${pick.game === 'rush' ? 'Gyms before a break' : 'How long?'}</p>
-        <div class="tt-seg" role="radiogroup" aria-label="How long">
-          ${Object.entries(lens).map(([k, v]) => `<button class="tt-seg-b${pick.len === k ? ' on' : ''}" data-len="${k}" role="radio" aria-checked="${pick.len === k}"><b>${v.label}</b><small>${pick.game === 'rush' ? `${v.gyms} gyms` : `about ${v.mins} min`}</small></button>`).join('')}
-        </div>
-      </div>
+${modesHTML({ pick, land, step: mine ? r.step : 0, going: mine })}
       <button class="btn-chunky btn-primary btn-xl tt-start" data-start>${pick.game === 'rush' && mine ? 'Keep going' : "Let's go!"}${ARROW}</button>
       ${pick.game === 'rush' && mine ? '<button class="btn-chunky tt-restart" data-restart>Start a new run</button>' : ''}
     </div>`;
@@ -262,6 +285,8 @@ export function renderCoop(root, go, params = {}) {
 
   draw();
   on(root, 'click', '[data-back]', () => { sfx.tap(); if (step === 'game' && !run) { step = 'who'; return draw(); } if (step === 'new' || step === 'edit') { step = 'who'; return draw(); } go('home'); });
+  on(root, 'click', '[data-duo]', (e, el) => { sfx.tap(); go('duo', { step: el.dataset.duo }); });
+  on(root, 'click', '[data-duo-back]', () => { sfx.tap(); go('duo', { step: 'join', code: wayBack()?.code }); });
   on(root, 'click', '[data-records]', () => { sfx.tap(); recordsSheet(p, pick.game === 'rush' ? rushGame(land) : pick.game); });
   on(root, 'click', '[data-new]', () => { sfx.tap(); draft = { name: '', look: QUICK_LOOKS[livePals(p).length % QUICK_LOOKS.length] }; step = 'new'; draw(); });
   on(root, 'click', '[data-edit]', (e, el) => {

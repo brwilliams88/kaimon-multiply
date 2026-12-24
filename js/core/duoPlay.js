@@ -55,6 +55,7 @@ export function hostGame(E, R) {
     if (m.i === 'go') return S.to === 1 ? step(E.act('go')) : null;
     if (m.i === 'ready') return m.c === S.run?.step ? step(E.act('ready', {}, 1)) : null;
     if (m.i === 'gym') return step(E.act('gym'));
+    if (m.i === 'again') return R.tell('again');
     return null;
   });
   const G = {
@@ -154,6 +155,7 @@ export function friendGame(R, prof) {
       if (k === 'go') { if (S.ph !== 'hand' || S.to !== 1) return null; R.input('go', { nx: cards.next(S) }); return 'sent'; }
       if (k === 'ready') { if (S.ph !== 'intro') return null; R.input('ready', { c: S.run?.step, nx: cards.next(S) }); return 'sent'; }
       if (k === 'force') { R.input('force', { c }); return 'sent'; }
+      if (k === 'again') { R.input('again'); return 'sent'; }
       if (k === 'gym') { R.input('gym'); return 'sent'; }
       return null;
     },

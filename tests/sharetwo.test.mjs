@@ -69,6 +69,6 @@ test('Catch Party in Dividia deals division cards from Dividia regions to both p
     assert.ok(pool.length >= 40 && pool.every((id) => id.includes('/')));
     for (const id of pool) assert.equal(C.coopEncounter(pl.prof, cardFor(id).table).land, 'div');
   }
-  const src = readFileSync(new URL('../js/ui/coopCatch.js', import.meta.url), 'utf8');
-  assert.match(src, /T\.pack = land === 'div'/, 'packs only in Dividia');
+  const src = readFileSync(new URL('../js/core/catchGame.js', import.meta.url), 'utf8');
+  assert.match(src, /pack = land === 'div'/, 'packs only in Dividia');
 });

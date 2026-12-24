@@ -34,7 +34,16 @@ export function makeCode(rnd = null) {
 export const cleanCode = (s) => [...String(s || '').toUpperCase()].filter((c) => ABC.includes(c)).join('').slice(0, CODE_LEN);
 export const sayCode = (c) => (c.length > 3 ? `${c.slice(0, 3)} ${c.slice(3)}` : c);
 export const roomFor = (code, preview = IS_PREVIEW) => (preview ? 'test:tt:' : 'tt:') + code;
-export const joinLink = (code) => `${APP_URL}?join=${code}`;
+// The link in the share message and the QR. A test copy links to itself, so both devices
+// try the same copy.
+export const joinLink = (code) => `${IS_PREVIEW && globalThis.location?.origin ? location.origin + location.pathname : APP_URL}?join=${code}`;
+// A code somewhere in a pasted message: the link, "KX7 M2P", or just the letters.
+export function findCode(text) {
+  const t = String(text || '');
+  const a = /[?&]join=([a-z0-9]{6})/i.exec(t) || new RegExp(`(?:^|[^A-Za-z0-9])([${ABC}]{3}[ -]?[${ABC}]{3})(?![A-Za-z0-9])`).exec(t);
+  const c = cleanCode(a ? a[1] : t.length <= 12 ? t : '');
+  return c.length === CODE_LEN ? c : null;
+}
 
 // ?join=KX7M2P: the code, and the address without it.
 export function takeJoin(search) {
