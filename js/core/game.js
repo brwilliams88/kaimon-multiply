@@ -93,11 +93,11 @@ export function dexCounts(profile, list = SPECIES) {
   return { seen, caught, total };
 }
 
-// Papazilla and Halfzilla join a trainer once, but the saved log can hold the join twice or
-// more: two devices that were offline at the third win each wrote it down (papaJoin.js).
+// Papazilla, Halfzilla and XYbuddy join a trainer once, but the saved log can hold it twice or
+// more: two devices that were offline each wrote it down (papaJoin.js, isle.js).
 // Nothing saved is changed. Every number of catches a person sees goes through these two,
 // which count each of them once, on the first day it was written down.
-const JOINERS = SPECIES.filter((s) => s.region === 'papa').map((s) => s.id);
+export const JOINERS = SPECIES.filter((s) => s.region === 'papa' || s.id === 'xybuddy').map((s) => s.id);
 export function dayCatches(profile, day) {
   const r = profile.play?.[day] || {}, kn = { ...r.kn };
   let k = r.k || 0;
