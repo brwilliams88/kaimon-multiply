@@ -121,8 +121,8 @@ export function nextCard(p, nu) {
       c = { kicker: 'Gym ready!', title: `Battle ${esc(R.champion)}`, sub: `Your ${tag} have a medal. Win the ${esc(R.badge)}!`, cta: 'Battle!', bg: gymSrc(R.table), who: trainerBody(trainerKey({ kind: 'champ', table: R.table }), 'talking', 'nu-trainer'),
         extra: `<span class="nu-prize">${badgeImg(R.table)}<span>${esc(R.badge)}</span></span>` };
       break;
-    case 'boss':
-      c = { kicker: 'The final gym', title: 'Battle Boss Papa', sub: "You won every badge. Papa's Gym is open!", cta: 'Battle!', bg: gymSrc('papa'), who: trainerBody('boss-papa', 'talking', 'nu-trainer') };
+    case 'boss': // second: his gym in Dividia (nextup.js)
+      c = { kicker: 'The final gym', title: 'Battle Boss Papa', sub: nu.second ? "You won every badge in Dividia. Papa's Gym 2 is open!" : "You won every badge. Papa's Gym is open!", cta: 'Battle!', bg: gymSrc(nu.second ? 'papa2' : 'papa'), who: trainerBody('boss-papa', 'talking', 'nu-trainer') };
       break;
     case 'quiz':
       c = { kicker: 'Pop Quiz', title: "Teacher K's Pop Quiz", sub: 'A quick battle with the facts that keep getting away. Win a Mega Ball!', cta: 'Start the quiz', bg: sceneSrc('training'), who: trainerBody('teacher-k', 'quiz', 'nu-trainer') };
@@ -154,7 +154,7 @@ export function nextCard(p, nu) {
       c = { kicker: 'Hundred Hero', title: 'Every fact is a Star!', sub: 'Keep them shining with a mixed round.', cta: 'Mixed practice', bg: sceneSrc('tower'), who: uiImg('kaizo-badge', 'nu-kaizo') };
   }
   const style = T ? `--rc:${T.color};--rl:${T.light};--ri:${T.ink}` : '';
-  return `<button class="nu nu-${nu.kind}" data-next="${nu.kind}"${nu.table ? ` data-table="${nu.table}"` : ''} style="${style}" aria-label="Next up: ${c.title.replace(/"/g, '&quot;')}. ${esc(c.cta)}">
+  return `<button class="nu nu-${nu.kind}" data-next="${nu.kind}"${nu.table ? ` data-table="${nu.table}"` : ''}${nu.second ? ' data-second' : ''} style="${style}" aria-label="Next up: ${c.title.replace(/"/g, '&quot;')}. ${esc(c.cta)}">
     <span class="nu-art" aria-hidden="true">
       <img class="nu-bg" src="${c.bg}" alt="" draggable="false" decoding="async">
       <span class="nu-who">${c.who}</span>
@@ -289,7 +289,7 @@ export function renderHome(root, go, params = {}) {
     const t = saveKeyOf(el.dataset.table);
     switch (el.dataset.next) {
       case 'gym': keepPlace(); return go('battle', { kind: 'champ', table: t });
-      case 'boss': keepPlace(); return go('battle', { kind: 'boss' });
+      case 'boss': keepPlace(); return go('battle', { kind: el.dataset.second != null ? 'dboss' : 'boss' }); // Papa's Gym, or his second one in Dividia
       case 'quiz': keepPlace(); return go('battle', { kind: 'quiz' });
       case 'tricky': return go('play', { table: null, focus: 'tricky' });
       case 'weak': return go('play', { table: t });

@@ -7,7 +7,7 @@ import { currentLand } from '../core/lands.js';
 import { uiImg, uiSrc } from '../core/assets.js';
 import { qrSvg } from '../core/qr.js';
 import { limitReached } from '../core/playtime.js';
-import { coopName, savedRun, rushOrder, gymLabel, CATCH_LENGTHS, RUSH_LENGTHS, whoNow } from '../core/coop.js';
+import { savedRun, rushOrder, gymLabel, CATCH_LENGTHS, RUSH_LENGTHS, whoNow } from '../core/coop.js';
 import { ABC, CODE_LEN, cleanCode, sayCode, findCode, joinLink, farId, hostRoom, joinRoom, duoOn } from '../core/duo.js';
 import { sendTeam } from '../core/duoPlay.js';
 import { charLook } from './avatars.js';
@@ -29,22 +29,29 @@ export const WHY = {
   bad: ['Something went wrong', 'Ask your friend to make a new code.'],
   net: ['Can’t reach the internet', 'Check your Wi-Fi and try again.'],
 };
-// The message that goes with a code. Only the game's own words.
-export const shareText = (code, land) => `Play Kaimon with me! Open Kaimon, tap Times Two${land === 'div' ? ' (or Share Two)' : ''}, then Join a friend, and type ${sayCode(code)}.`;
+// The message that goes with a code. Only the game's own words. With the share sheet the
+// link goes along on its own (apps put it after the text), so the text must not have it too.
+// A copied message has to be whole, so there the link is in the words.
+export const shareText = (code, link = '') => `Play Kaimon Math with me! Tap the link to join my game${link ? `: ${link}` : '.'} Or open Kaimon, tap Times Two or Share Two, then Join a friend, and type ${sayCode(code)}. The code works for 10 minutes.`;
 
 // The one room this device is in. It lives on while the screens change.
 let room = null;
 const leave = () => { room?.game?.end(); room?.close(); room = null; };
 document.addEventListener('visibilitychange', () => { if (room && !room.over) room.show(document.visibilityState === 'visible'); });
 addEventListener('online', () => room?.kick());
-addEventListener('pagehide', () => { if (room && !room.over) room.show(false); });
+addEventListener('pagehide', (e) => {
+  if (!room || room.over) return;
+  // The host's page is going for good (closed or loaded again, not just in the back): the
+  // room can't come back, so say goodbye, and the friend hears it right away.
+  if (!e.persisted && room.role === 'host') room.close(); else room.show(false);
+});
 addEventListener('pageshow', (e) => { if (e.persisted && room && !room.over) room.show(true); });
 export const inRoom = () => !!room && !room.over;
 
 const LAST = 'kaimon.coop.last';
 const lastPick = () => { try { return JSON.parse(localStorage.getItem(LAST) || '{}'); } catch { return {}; } };
 
-export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
+export function renderDuo(root, go, { step = 'pick', code = '', back = '' } = {}) {
   const p = active();
   unlock();
   if (!duoOn()) { queueMicrotask(() => { toast('A grown-up turned off Two-device play'); go(p.stats?.answers ? 'coop' : 'home'); }); return; }
@@ -52,7 +59,7 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
   const land = currentLand(p), me = { n: p.name, look: p.look || null };
   const far = ((r) => (r && r.with.k === 'far' ? r : null))(savedRun(p, land));
   const pick = { game: far ? 'rush' : lastPick().game || 'catch', len: lastPick().len || 'normal' };
-  let typed = cleanCode(code), why = null;
+  let typed = cleanCode(code), why = null, other = !far, sent = '';
   const face = (x, side) => faceOf(x.look, side + ' big');
   const frame = (html) => {
     root.innerHTML = `<section class="screen coop dz dz-step-${step}">
@@ -66,11 +73,23 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
   };
 
   // ---------- the host: pick a game ----------
-  const drawPick = () => frame(`<h1 class="tt-h">Pick a game for two</h1>
-      ${far ? `<p class="dz-note-line">${ico('icons/ticket-stamped', 32)}<span>Your run with ${esc(whoNow(p, far.with).n)} is saved at ${signText(gymLabel(rushOrder(land)[far.step]))}. Send them a new code to keep going.</span></p>` : ''}
-      <div class="tt-game">${modesHTML({ pick, land, step: far ? far.step : 0, going: !!far })}
+  const drawPick = () => (other ? drawGames() : drawKeep());
+  const drawGames = () => frame(`<h1 class="tt-h">Pick a game for two</h1>
+      <div class="tt-game">${modesHTML({ pick, land })}
       <button class="btn-chunky btn-primary btn-xl dz-get" data-get>${ico('icons/key', 40)}<span>Get a code</span></button>
-      ${far && pick.game === 'rush' ? '<button class="link-btn dz-solo" data-solo>Keep going on this device, and play both turns</button>' : ''}</div>`);
+      ${far ? `<button class="link-btn dz-solo" data-keep>Back to your run with ${esc(whoNow(p, far.with).n)}</button>` : ''}</div>`);
+  // A Gym Rush that was started on two devices: this is what "Keep going" on Home means.
+  function drawKeep() {
+    const F = whoNow(p, far.with), n = esc(F.n);
+    pick.game = 'rush'; pick.len = Object.hasOwn(RUSH_LENGTHS, far.len) ? far.len : 'normal';
+    frame(`<div class="dz-card dz-keep"><div class="dz-pair">${face(me, 'l')}<span class="dz-star">${ico('icons/star-burst', 56)}</span>${face(F, 'r')}</div>
+        <h1 class="tt-h">Keep going with ${n}</h1>
+        <p class="dz-next">Gym Rush. Next up: <b>${signText(gymLabel(rushOrder(land)[far.step]))}</b></p>
+        <button class="btn-chunky btn-primary btn-xl dz-get" data-get>${ico('icons/key', 40)}<span>Get a code for ${n}</span></button>
+        <button class="btn-chunky dz-here" data-solo>Keep playing here</button>
+        <p class="dz-fine">Without ${n}, you play both turns.</p></div>
+      <button class="link-btn dz-solo" data-other>Pick another game</button>`);
+  }
 
   // ---------- the host: the code ----------
   let clock = 0;
@@ -108,26 +127,34 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
       frame(`<div class="dz-card dz-old">${ico('icons/hourglass', 88)}<h1 class="tt-h">That code ran out</h1><p>Codes last 10 minutes. Get a new one and send it to your friend.</p><button class="btn-chunky btn-primary btn-xl" data-renew>${ico('icons/key', 40)}<span>New code</span></button></div>`);
       return;
     }
-    frame(`<div class="dz-card dz-share">
-        <h1 class="tt-h">Send this code to a friend</h1>
+    // The big button does it all: the friend taps the link and is in. The code is for a
+    // friend who would rather type it.
+    frame(`<div class="dz-card dz-share${sent ? ' sent' : ''}">
+        <h1 class="tt-h">${sent || 'Invite your friend'}</h1>
+        ${sent ? `<p class="dz-waiting in">${ico('icons/hourglass', 40)}<span></span></p>` : ''}
+        <button class="btn-chunky ${sent ? '' : 'btn-primary '}btn-xl dz-send" data-share>${ico('icons/plane', sent ? 36 : 56)}<span>${sent ? 'Send again' : 'Send to a friend'}</span></button>
+        ${sent ? '' : '<p class="dz-tip">They tap the link and join your game.</p>'}
+        <p class="dz-or"><span>or tell them the code</span></p>
         <button class="dz-code-btn" data-copy aria-label="Copy the code">${boxes(R.code, 'big')}</button>
         <p class="dz-left">${left()}</p>
-        <button class="btn-chunky btn-primary btn-xl dz-send" data-share>${ico('icons/plane', 40)}<span>Send the code</span></button>
-        <ol class="dz-how"><li>Your friend opens Kaimon</li><li>They tap <b>Times Two</b>${land === 'div' ? ' (or <b>Share Two</b>)' : ''}, then <b>Join a friend</b></li><li>They type the code</li></ol>
+        <p class="dz-steps">In Kaimon: <b>Times Two</b> or <b>Share Two</b>, then <b>Join a friend</b></p>
       </div>
-      <p class="dz-waiting">${ico('icons/hourglass', 40)}<span></span></p>
+      ${sent ? '' : `<p class="dz-waiting">${ico('icons/hourglass', 40)}<span></span></p>`}
       <details class="dz-qr"><summary>Friend right next to you? Scan this</summary><div class="dz-qr-in">${qrSvg(joinLink(R.code), { label: 'QR code that opens Kaimon with this code' })}<p>Point the other device’s camera at it.</p></div></details>`);
     lineNote();
   }
   async function share() {
-    const text = shareText(room.code, land), url = joinLink(room.code);
+    const url = joinLink(room.code), mine = room.code;
     sfx.tap();
-    if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
-    copy(`${text} ${url}`, 'Copied! Paste it in a message to your friend.');
+    const done = (word) => { if (root.isConnected && room?.code === mine && !room.friend) { sent = word; drawCode(); } };
+    if (navigator.share) {
+      try { await navigator.share({ text: shareText(mine), url }); return done('Sent!'); } catch (e) { if (e?.name === 'AbortError') return undefined; } // they changed their mind
+    }
+    return copy(shareText(mine, url), '', () => done('Copied! Paste it to your friend'));
   }
-  async function copy(t, ok) {
-    try { await navigator.clipboard.writeText(t); toast(ok, 3200); } catch {
-      sheet(`<h2>Send this to your friend</h2><textarea class="field dz-copy" readonly rows="5">${esc(t)}</textarea><div class="sheet-actions"><button class="btn-chunky btn-primary" data-close>Done</button></div>`).el.querySelector('textarea').select();
+  async function copy(t, ok, then) {
+    try { await navigator.clipboard.writeText(t); then ? then() : toast(ok, 3200); } catch {
+      sheet(`<h2>Send this to your friend</h2><textarea class="field dz-copy" readonly rows="6">${esc(t)}</textarea><div class="sheet-actions"><button class="btn-chunky btn-primary" data-close>Done</button></div>`).el.querySelector('textarea').select();
     }
   }
   function play() {
@@ -145,14 +172,18 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
 
   // ---------- the friend: type the code ----------
   function drawJoin() {
-    const keys = [...ABC.slice(-8), ...ABC.slice(0, -8)];
+    if (why && back) {
+      const n = esc(back);
+      return frame(`<div class="dz-card dz-old">${ico('icons/hourglass', 88)}<h1 class="tt-h">${n}’s game is over</h1><p>You keep everything you caught and every answer. Ask ${n} for a new code to play again.</p><button class="btn-chunky btn-primary btn-xl" data-type>${ico('icons/ticket', 40)}<span>Type a new code</span></button></div>`);
+    }
     frame(`<div class="dz-card dz-type${why ? ' bad' : ''}">
         <h1 class="tt-h">Type your friend’s code</h1>
         <div class="dz-slots" aria-live="polite">${boxes(typed, 'big')}</div>
         <p class="dz-help">${why ? `<b>${esc(WHY[why][0])}</b> ${esc(WHY[why][1])}` : 'It has 6 letters and numbers.'}</p>
-        <div class="dz-keys" role="group" aria-label="Letters and numbers">${keys.map((k) => `<button class="dz-key${/\d/.test(k) ? ' num' : ''}" data-key="${k}">${k}</button>`).join('')}<button class="dz-key del" data-key="del" aria-label="Delete">${DEL}</button></div>
+        <div class="dz-keys" role="group" aria-label="Letters and numbers">${[...ABC].map((k) => `<button class="dz-key${/\d/.test(k) ? ' num' : ''}" data-key="${k}">${k}</button>`).join('')}<button class="dz-key del" data-key="del" aria-label="Delete">${DEL}</button></div>
         <button class="link-btn dz-paste" data-paste>Paste the code</button>
       </div>`);
+    return undefined;
   }
   function setTyped(c) {
     typed = cleanCode(c);
@@ -174,7 +205,7 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
     const R = room = joinRoom({ code: typed, name: p.name, look: charLook(p.look), who: farId(p.id), team: sendTeam(p), cleanLook: charLook });
     R.on('change', () => {
       if (step === 'game') return; // the game's own screen says what happened (duoStage.js)
-      if (R.status === 'no') { why = R.why; if (room === R) leave(); typed = why === 'net' || why === 'ver' ? typed.slice(0, -1) : ''; if (root.isConnected) { sfx.wrong(); step = 'join'; drawJoin(); } return; }
+      if (R.status === 'no') { why = R.why; if (['net', 'ver', 'bad'].includes(why)) back = ''; if (room === R) leave(); typed = why === 'net' || why === 'ver' ? typed.slice(0, -1) : ''; if (root.isConnected) { sfx.wrong(); step = 'join'; drawJoin(); } return; }
       if (root.isConnected && step !== 'game') drawIn();
     });
     R.on('peer', (s) => {
@@ -200,6 +231,9 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
   }
 
   // ---------- taps ----------
+  on(root, 'click', '[data-other]', () => { sfx.tap(); other = true; pick.game = 'catch'; pick.len = 'normal'; drawPick(); });
+  on(root, 'click', '[data-keep]', () => { sfx.tap(); other = false; drawPick(); });
+  on(root, 'click', '[data-type]', () => { sfx.tap(); back = ''; why = null; typed = ''; drawJoin(); });
   on(root, 'click', '[data-back]', () => { sfx.tap(); clearInterval(clock); leave(); go('coop', { step: 'who' }); });
   on(root, 'click', '[data-game]', (e, el) => { sfx.tap(); pick.game = el.dataset.game; if (!(pick.game === 'rush' ? RUSH_LENGTHS : CATCH_LENGTHS)[pick.len]) pick.len = 'normal'; drawPick(); });
   on(root, 'click', '[data-len]', (e, el) => { sfx.tap(); pick.len = el.dataset.len; drawPick(); });
@@ -207,7 +241,7 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
   on(root, 'click', '[data-solo]', () => { sfx.tap(); go('coopRush', { partner: far.with, len: far.len, solo: true }); });
   on(root, 'click', '[data-share]', share);
   on(root, 'click', '[data-copy]', () => { sfx.tap(); copy(sayCode(room.code), 'Code copied!'); });
-  on(root, 'click', '[data-renew]', () => { sfx.tap(); room.renew(); });
+  on(root, 'click', '[data-renew]', () => { sfx.tap(); sent = ''; room.renew(); });
   on(root, 'click', '[data-play]', () => { sfx.tap(); play(); });
   on(root, 'click', '[data-paste]', async () => {
     sfx.tap();
@@ -234,16 +268,20 @@ export function renderDuo(root, go, { step = 'pick', code = '' } = {}) {
 }
 
 // ---------- a join link in a browser with no trainers ----------
-// On an iPhone, Safari can't see the trainers of the Home Screen app, so this says where to go.
-export function joinPage(root, code, onStay) {
-  root.innerHTML = `<section class="screen coop dz dz-page"><div class="dz-card">
-      <span class="dz-page-pic">${ico('icons/two-phones', 112)}</span>
-      <h1 class="tt-h">A friend wants to play!</h1>
-      ${boxes(code, 'big')}
-      <ol class="dz-how"><li>Open <b>Kaimon</b> from your Home Screen</li><li>Tap <b>Times Two</b>, then <b>Join a friend</b></li><li>Type <b>${esc(sayCode(code))}</b></li></ol>
-      <button class="btn-chunky btn-primary btn-xl" data-copy-code>Copy the code</button>
-      <button class="link-btn" data-stay>New to Kaimon? Play right here</button>
+// Most likely a friend who is new here: one tap, make a trainer, and into the game. But on an
+// iPhone, Safari can't see the trainers of the Home Screen app, so it says where those are too.
+export function joinPage(root, code, onNew) {
+  root.innerHTML = `<section class="screen coop dz dz-page">
+    <div class="dz-card dz-new"><span class="dz-page-pic">${ico('icons/two-phones', 96)}</span>
+      <h1 class="tt-h">Your friend wants to play!</h1>
+      <p>New to Kaimon? Make your trainer, then you will join your friend’s game.</p>
+      <button class="btn-chunky btn-primary btn-xl" data-stay>Make my trainer</button>
+    </div>
+    <div class="dz-card dz-have"><h2>Already have a trainer?</h2>
+      <p>Open <b>Kaimon</b> from your Home Screen. Tap <b>Times Two</b> or <b>Share Two</b>, then <b>Join a friend</b>, and type:</p>
+      ${boxes(code)}
+      <button class="btn-chunky" data-copy-code>Copy the code</button>
     </div></section>`;
   $('[data-copy-code]', root).addEventListener('click', async () => { try { await navigator.clipboard.writeText(sayCode(code)); toast('Code copied! Now open Kaimon.'); } catch { toast(`Your code is ${sayCode(code)}`, 5000); } });
-  $('[data-stay]', root).addEventListener('click', onStay);
+  $('[data-stay]', root).addEventListener('click', () => { unlock(); sfx.tap(); onNew(); });
 }

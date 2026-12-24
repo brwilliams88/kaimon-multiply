@@ -495,7 +495,7 @@ test('the world view: no land signs, and the trainer\'s face stands where Next u
   }
 });
 
-test('Papa\'s Gym flies the Gym flag in each land from the day it opens until he is beaten there', () => {
+test('Papa\'s Gym flies the Gym flag in each land from the day it opens until he is beaten there', async () => {
   const p = fresh();
   assert.equal(M.flagged(p, 'papa'), false);
   assert.equal(M.flagged(p, 'papa2'), false);
@@ -516,11 +516,16 @@ test('Papa\'s Gym flies the Gym flag in each land from the day it opens until he
   assert.equal(papa2Won(p), true);
   assert.equal(M.flagged(p, 'papa2'), false);
   assert.equal(M.flagged(p, 'tower'), false);
-  // The pin goes to the second Papa's Gym whichever way Next up names that battle.
-  assert.equal(M.hereOf({ kind: 'dboss' }), 'papa2');
-  assert.equal(M.hereOf({ kind: 'boss2' }), 'papa2');
-  assert.equal(M.hereOf({ kind: 'boss', land: 'div' }), 'papa2');
+  // The pin stands on the gym Next up names (nextup.js marks his second gym with second).
+  assert.equal(M.hereOf({ kind: 'boss', second: true }), 'papa2');
   assert.equal(M.hereOf({ kind: 'boss' }), 'papa');
+  const q = fresh(); badges(q, 'mul'); badges(q, 'div'); q.battles.boss = 1; q.land = 'div';
+  for (const f of ['4/2', '6/2', '8/2']) answer(q, f, true, 2000, 'pad');
+  assert.equal(M.hereOf(nextUp(q, { turn: 0 })), 'papa2'); // all 20 badges in, the second Papa not beaten: the pin and the flag are on his second gym
+  // Home's Next up card opens the second gym's battle, not the first one's.
+  const home = (await import('node:fs')).readFileSync(new URL('../js/ui/home.js', import.meta.url), 'utf8');
+  assert.match(home, /case 'boss': keepPlace\(\); return go\('battle', \{ kind: el\.dataset\.second != null \? 'dboss' : 'boss' \}\);/);
+  assert.match(home, /\$\{nu\.second \? ' data-second' : ''\}/);
 });
 
 test('a far island in the fog shows in the world view, and goes nowhere', () => {

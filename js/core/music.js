@@ -396,7 +396,7 @@ export function stopMusic(fade = 0.4) {
 // Which music a screen gets. Called on every screen change, with the land the trainer is
 // in ('mul' or 'div') and the kind of battle, when there is one.
 const TITLE_SCREENS = new Set(['welcome', 'newTrainer', 'meetPartner']); // always the Kaimon theme
-const LAND_SCREENS = new Set(['home', 'kaidex', 'trainer', 'coop', 'coopDuo']); // coop: the same tune as Home, so going in feels seamless
+const LAND_SCREENS = new Set(['home', 'kaidex', 'trainer', 'coop', 'coopDuo', 'nozomi']); // coop: the same tune as Home, so going in feels seamless
 let inLand = false; // this screen follows the trainer's land
 export function musicFor(screen, allowed = true, { land = 'mul', kind = '' } = {}) {
   battleKind = screen === 'battle' ? kind : '';
@@ -411,7 +411,7 @@ export function musicFor(screen, allowed = true, { land = 'mul', kind = '' } = {
   if (screen === 'coopRush') return play('duet'); // the Times Two theme under the gym scenes; battle at VS
   // A battle keeps the land's music through the intro, then crossfades on Start.
   if (screen === 'battle' && live().some((p) => isHomeTune(p.track) || p.track === 'mystery')) return;
-  stopMusic(screen === 'play' || screen === 'isleRun' ? 0.8 : 0.4);
+  stopMusic(screen === 'play' || screen === 'isleRun' || screen === 'nozomiSwim' ? 0.8 : 0.4);
 }
 
 // The trainer moved to another land without leaving the screen. A tab or a swipe is a

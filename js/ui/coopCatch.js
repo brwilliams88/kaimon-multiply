@@ -33,7 +33,7 @@ import { catchGame, isHere } from '../core/catchGame.js';
 import { localGame, hostGame, friendGame } from '../core/duoPlay.js';
 import { stepGone } from '../core/duoGate.js';
 import { duoStage } from './duoStage.js';
-import { handoff, teamPatchHTML, faceOf } from './coop.js';
+import { handoff, tagLines, teamPatchHTML, faceOf } from './coop.js';
 import { prizeHTML } from './shareTwo.js';
 import { shareWords } from '../core/fairshare.js';
 import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
@@ -101,7 +101,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
   const me = () => players[G.S.cur];
   const other = () => players[1 - G.S.cur];
   const myTurn = () => G.mine(G.S.cur);
-  const duo = G.duo ? duoStage(G, { root, sec, go, meter: '.tt-power-bar', redraw: resume, stop: () => leave(), rewind: () => { T.shownAt = performance.now(); } }) : null;
+  const duo = G.duo ? duoStage(G, { root, sec, go, meter: '.tt-power-bar', redraw: resume, stop: (to) => leave(to), rewind: () => { T.shownAt = performance.now(); } }) : null;
 
   function setInput(v) { T.input = v; root.querySelectorAll('.answer-val').forEach((x) => { x.textContent = v || ''; x.classList.toggle('empty', !v); }); guideKeys(root, T.phase === 'learn' ? T.mustType : null, v || ''); }
   let flipTimer = 0;
@@ -217,7 +217,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
     if (T.n !== G.S.q.n) showCard();
     const S = G.S, r = S.r, pl = me(), region = regionByKey(T.shown.table), team = r.team, res = r.caught ? G.saw() : null;
     T.phase = 'result';
-    if (G.duo) { T.skip = false; T.answeredAt = performance.now(); cancelAnimationFrame(T.raf); duo.quiet(); if (el.inner.classList.contains('flipped')) flip(false); }
+    if (G.duo) { T.skip = false; T.answeredAt = performance.now(); cancelAnimationFrame(T.raf); duo.quiet(); duo.result(S.q.dbl && !team, !!T.input && !myTurn()); if (el.inner.classList.contains('flipped')) flip(false); }
     if (!T.early) sfx.correct();
     if (r.pack) return fairShare(pl, region, r, res);
     const { ball, pw, fast, gained } = r;
@@ -377,7 +377,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
     T.phase = 'handoff';
     drawHud(); duo?.quiet();
     const was = me(), to = players[G.S.to];
-    T.ho = handoff(root, { from: was, to, sub: G.S.last ? '<b>Last turn!</b> Finish strong!' : '', watch: !G.mine(G.S.to) });
+    T.ho = handoff(root, { from: was, to, said: G.duo ? tagLines(was, to, G.S.q.n) : null, sub: G.S.last ? '<b>Last turn!</b> Finish strong!' : '', watch: !G.mine(G.S.to) });
     if (await T.ho) G.act('go');
   }
 
@@ -402,6 +402,15 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
     const fl = friendLevel(n), nx = nextFriendLevel(n);
     const buddy = partnerOf(host);
     const party = stars >= 2;
+    // Two devices: which ones are in this trainer's Kaidex, and which in the friend's. A
+    // Team Throw catch is in both.
+    const caughtBy = () => [G.me, 1 - G.me].map((i) => {
+      const pl = players[i], each = S.catches.filter((c) => c.team || c.by === pl.side);
+      return `<section class="res-card res-sec dz-caught${i === G.me ? ' mine' : ''}">
+              <h2 class="res-h">${faceOf(pl.look, pl.side + ' sm')}${i === G.me ? 'You' : esc(pl.n)} caught<span class="res-count">${num(each.length)}</span></h2>
+              ${each.length ? `<div class="res-catches">${each.map((c, k) => { const s = byId(c.id); return `<div class="res-catch${c.team ? ' new' : ''}" style="--i:${k}">${creatureArt(s, { shiny: c.shiny })}<span${s.name.length > 10 ? ' class="long"' : ''}>${esc(s.name)}</span>${c.team ? '<em>Team!</em>' : ''}</div>`; }).join('')}</div>` : '<p class="res-empty"><span>None this time. Fast answers throw harder!</span></p>'}
+            </section>`;
+    }).join('');
     root.innerHTML = `
       <section class="screen coop-res">
         <div class="tt-res-top">
@@ -421,10 +430,10 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
             </div>
           </div>
           <div class="tt-res-col">
-            <section class="res-card res-sec">
+            ${G.duo ? caughtBy() : `<section class="res-card res-sec">
               <h2 class="res-h">${ballIcon('capture')}Caught together<span class="res-count">${num(S.catches.length)}</span></h2>
               ${uniq.length ? `<div class="res-catches">${uniq.map((c, i) => { const s = byId(c.id); return `<div class="res-catch${c.team ? ' new' : ''}" style="--i:${i}">${creatureArt(s, { shiny: c.shiny })}<span${s.name.length > 10 ? ' class="long"' : ''}>${esc(s.name)}</span>${c.team ? '<em>Team!</em>' : ''}</div>`; }).join('')}</div>` : '<p class="res-empty"><span>No catches this time. Fast answers throw harder!</span></p>'}
-            </section>
+            </section>`}
             <div class="res-card tt-res-more">
               <p>${creatureArt(buddy.species)}<span><b>${esc(buddy.species.name)}</b> got +${num(fin.xp)} XP${buddy.level > fin.lvWas ? ` and reached Lv ${buddy.level}!` : ''}</span></p>
               <p class="tt-friend"><span>${fl ? `<b>${esc(fl)}</b> with ${esc(pal.n)}` : `First game with ${esc(pal.n)}!`}${nx ? ` · ${nx.left} more game${nx.left === 1 ? '' : 's'} to ${nx.name}` : ''}</span></p>
@@ -470,15 +479,15 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
   });
   on(root, 'click', '.card3d', () => { if (T.phase === 'done') advance(); else if (T.phase === 'result' && !T.skip) { T.skip = true; T.wake?.(); } });
   on(root, 'click', '[data-exit]', () => {
-    const sh = sheet(`<h2>Stop playing?</h2><p>Your catches and progress are saved.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
+    const sh = sheet(`<h2>Stop playing?</h2><p>Your catches and progress are saved.${far ? '' : G.duo ? ` The game ends for ${esc(B.n)} too.` : ''}</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
     sh.el.querySelector('[data-stop]').addEventListener('click', () => {
       sh.close();
       leave();
     });
   });
-  function leave() {
+  function leave(to = 'coop') {
     G.stop(); syncNow();
-    if (room) { room.forget?.(); G.end?.(); room.close(); return go('coop'); }
+    if (room) { room.forget?.(); G.end?.(); room.close(); return go(to, to === 'coop' ? { step: 'who' } : {}); }
     go('coop', { step: 'game', partner: { k: B.k, id: B.id, n: B.n, look: B.look } });
   }
   const onKey = (e) => {

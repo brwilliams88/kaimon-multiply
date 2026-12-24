@@ -178,7 +178,7 @@ export function nearestSpot(L, land, x, y) {
 // ---------- what the map says for a save ----------
 // The spot the Next up card is about, or null when it isn't about one place.
 export function hereOf(nu) {
-  if (nu?.kind === 'dboss' || nu?.kind === 'boss2' || (nu?.kind === 'boss' && (nu.land === 'div' || nu.table === 'dpapa'))) return 'papa2'; // Papa's Gym 2
+  if (nu?.kind === 'boss' && nu.second) return 'papa2'; // Papa's Gym 2 (nextup.js)
   if (nu?.kind === 'boss') return 'papa';
   const t = nu?.table ?? (nu?.kind === 'tricky' && nu.facts?.length ? tableOfFact(nu.facts[0]) : null);
   return t == null ? null : regionKey(t);

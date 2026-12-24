@@ -10,7 +10,7 @@
 export const DIV_GYMS = {
   d1: {
     gym: 'Lone Star Gym',
-    hello: 'I’m the Little Leader! Divide by one and nothing changes. My Wholowl never loses count of its one star!',
+    hello: 'I’m Starkeeper Solo! One star, one gym. Divide by one and nothing changes. My Wholowl never loses count of its one star!',
     gift: 'Wow! You kept every number whole.',
     scene: { out: [['A', 'One star, one gym. This is it!'], ['B', 'Let’s go share out the ÷1s together!']], in: [['L', 'You came! Divide by 1 and the number stays the same. Did you know that?'], ['A', 'Now we do!'], ['L', 'Then let’s play!']] },
   },

@@ -62,6 +62,8 @@ export function coopTileHTML(p) {
 const FROM_LINES = ['Your turn!', 'Tag, you’re it!', 'Go get ’em!', 'All yours!', 'You got this!'];
 const TO_LINES = ['I got this!', 'Let’s go!', 'Watch this!', 'My turn!', 'Tag! I’m in!'];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+// Two devices: the same two lines on both, picked by the card number.
+export const tagLines = (from, to, n) => [[from, FROM_LINES[n % FROM_LINES.length]], [to, TO_LINES[n % TO_LINES.length]]];
 export function handoff(host, { from, to, title = 'TAG!', said = null, sub = '', button = '', intro = false, watch = false } = {}) {
   // watch: the other device taps the button (two-device play). Resolves true when it was
   // tapped here; close() takes the scene away and resolves false.
@@ -176,7 +178,10 @@ export function renderCoop(root, go, params = {}) {
   const run = savedRun(p, land);
   let step = params.step || (run ? 'game' : 'who');
   let partner = params.partner || (run ? whoNow(p, run.with) : null);
-  if (partner?.k === 'far') { partner = null; step = 'who'; } // a run from two-device play goes on from there
+  const farRun = run?.with.k === 'far' ? run : null; // a run from two-device play goes on from there
+  if (partner?.k === 'far') { partner = null; step = 'who'; }
+  // "Keep going with Theo" on Home: straight to the screen that does that.
+  if (farRun && !params.step && duoOn()) { queueMicrotask(() => go('coopDuo', { step: 'pick' })); return; }
   const pick = { game: params.game || lastPick().game || 'catch', len: params.len || lastPick().len || 'normal' };
   if (run && !params.game) pick.game = 'rush';
   let draft = { name: '', look: QUICK_LOOKS[1] };
@@ -235,6 +240,7 @@ export function renderCoop(root, go, params = {}) {
         <span class="tt-me-text"><small>Playing now</small><strong>${esc(host.n)}</strong></span>
       </div>
       <h1 class="tt-h">Who's playing with you?</h1>
+      ${farRun ? `<button class="tt-partner dz-farrun" data-far-run>${faceOf(whoNow(p, farRun.with).look, 'r')}<span class="tt-partner-text"><strong>Keep going with ${esc(whoNow(p, farRun.with).n)}</strong><small>Gym Rush. Next up: ${signText(gymLabel(order[farRun.step]))}${duoOn() ? '' : '. You play both turns'}</small></span><span class="quick-go" aria-hidden="true">${ARROW}</span></button>` : ''}
       ${duoOn() ? doorHTML() : ''}
       <div class="tt-partners">
         <button class="tt-partner tt-new" data-new><span class="tt-face r tt-face-plus" aria-hidden="true">+</span><span class="tt-partner-text"><strong>New friend</strong><small>Ready in a few seconds</small></span><span class="quick-go" aria-hidden="true">${ARROW}</span></button>
@@ -286,7 +292,8 @@ ${modesHTML({ pick, land, step: mine ? r.step : 0, going: mine })}
   draw();
   on(root, 'click', '[data-back]', () => { sfx.tap(); if (step === 'game' && !run) { step = 'who'; return draw(); } if (step === 'new' || step === 'edit') { step = 'who'; return draw(); } go('home'); });
   on(root, 'click', '[data-duo]', (e, el) => { sfx.tap(); go('coopDuo', { step: el.dataset.duo }); });
-  on(root, 'click', '[data-duo-back]', () => { sfx.tap(); go('coopDuo', { step: 'join', code: wayBack()?.code }); });
+  on(root, 'click', '[data-duo-back]', () => { sfx.tap(); const b = wayBack(); go('coopDuo', { step: 'join', code: b?.code, back: b?.n }); });
+  on(root, 'click', '[data-far-run]', () => { sfx.tap(); if (duoOn()) go('coopDuo', { step: 'pick' }); else go('coopRush', { partner: farRun.with, len: farRun.len, solo: true }); });
   on(root, 'click', '[data-records]', () => { sfx.tap(); recordsSheet(p, pick.game === 'rush' ? rushGame(land) : pick.game); });
   on(root, 'click', '[data-new]', () => { sfx.tap(); draft = { name: '', look: QUICK_LOOKS[livePals(p).length % QUICK_LOOKS.length] }; step = 'new'; draw(); });
   on(root, 'click', '[data-edit]', (e, el) => {
@@ -383,10 +390,26 @@ function trophy() {
 const INTRO_KEY = 'kaimon.intro.timesTwo';
 const introSeen = () => { try { return !!localStorage.getItem(INTRO_KEY); } catch { return true; } };
 const markIntro = () => { try { localStorage.setItem(INTRO_KEY, String(Date.now())); } catch { /* private mode */ } };
+// On Home it starts as a small card at the bottom, so the menu and the map stay free. It
+// shows once a day at most, until it has been opened to the end. Later waits a day.
+const LATER_KEY = 'kaimon.intro.timesTwoLater', LATER = 86400000;
+const waiting = (now = Date.now()) => { try { return now - (+localStorage.getItem(LATER_KEY) || 0) < LATER; } catch { return false; } };
+const markLater = () => { try { localStorage.setItem(LATER_KEY, String(Date.now())); } catch { /* private mode */ } };
 export function maybeTimesTwoIntro(p, go) {
-  if (!coopOpen(p) || introSeen() || currentLand(p) === 'div') return false; // in Dividia it is Share Two: this waits for Multara
-  if (document.querySelector('.sheet-wrap, .sup-scene, .overlay, .tt-intro')) return false;
-  timesTwoIntro(p, go);
+  if (!coopOpen(p) || introSeen() || waiting() || currentLand(p) === 'div') return false; // in Dividia it is Share Two: this waits for Multara
+  if (document.querySelector('.sheet-wrap, .sup-scene, .overlay, .tt-intro, .tt-nudge, .story, .w2, .coach')) return false;
+  markLater();
+  const card = document.createElement('aside');
+  card.className = 'tt-nudge';
+  card.setAttribute('aria-label', 'Times Two');
+  card.innerHTML = `<img src="${LOGO}" alt="Times Two" draggable="false"><div><p>Play with a friend!</p><div class="tt-nudge-acts"><button class="btn-chunky btn-primary btn-sm" data-nudge="go">What is it?</button><button class="link-btn" data-nudge="later">Later</button></div></div>`;
+  card.addEventListener('click', (e) => {
+    const what = e.target.closest('[data-nudge]')?.dataset.nudge;
+    if (!what) return;
+    sfx.tap(); card.remove();
+    if (what === 'go') timesTwoIntro(p, go);
+  });
+  document.getElementById('app').appendChild(card); // it goes away with Home
   return true;
 }
 export function timesTwoIntro(p, go) {
@@ -409,7 +432,7 @@ export function timesTwoIntro(p, go) {
     if (s.splash) {
       ov.innerHTML = `<div class="tt-intro-splash" role="dialog" aria-modal="true" aria-label="New in ${NAMES.now}: Times Two">
         <div class="tt-intro-rays" aria-hidden="true"></div>
-        <span class="tt-intro-ver">New in version 1.2</span>
+        <span class="tt-intro-ver">For two trainers</span>
         <div class="tt-intro-hero" aria-hidden="true">
           <img class="tt-intro-burst" src="${uiSrc('tt-burst')}" alt="" draggable="false">
           <span class="tt-intro-sk l">${trainerImg(p.look || null, 'won')}</span>
@@ -436,7 +459,7 @@ export function timesTwoIntro(p, go) {
   };
   const close = (seen) => { if (seen) markIntro(); ov.classList.add('out'); setTimeout(() => ov.remove(), reducedMotion() ? 0 : 240); };
   ov.addEventListener('click', (e) => {
-    if (e.target.closest('[data-in-later]')) { sfx.tap(); return close(i > 1); }
+    if (e.target.closest('[data-in-later]')) { sfx.tap(); markLater(); return close(i > 1); }
     if (!e.target.closest('[data-in-go]')) return;
     sfx.tap();
     if (steps[i].last) { close(true); return go('coop'); }

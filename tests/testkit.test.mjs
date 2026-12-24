@@ -33,6 +33,8 @@ const EXPECT = {
   cave3: { badges: [10, 10], papa: true, papa2: true, cave: [2, 3], dex: 28 },
   cave5: { badges: [10, 10], papa: true, papa2: true, cave: [4, 5], dex: 28 },
   xy: { badges: [10, 10], papa: true, papa2: true, cave: [5, null], dex: 29 },
+  nz1: { badges: [10, 2], papa: true, papa2: false, cave: [0, 1], dex: 17 },
+  nz3: { badges: [10, 2], papa: true, papa2: false, cave: [0, 1], dex: 17 },
 };
 
 test('every test trainer loads through the game\u2019s own load and shows what it says', async () => {

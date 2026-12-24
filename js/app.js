@@ -12,6 +12,7 @@ import { renderTower } from './ui/tower.js'; // Hundred Tower hook
 import { renderLightning } from './ui/lightning.js'; // [systems] Lightning Round
 import { coopName } from './core/coop.js'; import { renderCoop } from './ui/coop.js'; import { renderCoopCatch } from './ui/coopCatch.js'; import { renderCoopRush } from './ui/coopRush.js'; // Times Two
 import { renderDuo, joinPage, inRoom } from './ui/duo.js'; import { takeJoin, duoOn } from './core/duo.js'; // two-device play
+import { renderNozomi, renderNozomiSwim } from './ui/nozomi.js'; import { SWIM, nozomiQuest } from './core/nozomi.js'; // Nozomi's Swim Lessons
 import { renderIsle } from './ui/isle.js'; import { renderIsleRun } from './ui/isleRun.js'; import { ISLE } from './core/isle.js'; // the Isle of X
 import { VERSION, CHANGELOG } from './data/changelog.js';
 import { startAutoSync, completeLinkSignIn, syncNow } from './core/sync.js';
@@ -34,6 +35,7 @@ import { maybeAskRating } from './ui/feedback.js';
 import { noteClassVisit } from './core/classBeta.js';
 import { NAMES } from './core/welcome2.js';
 import { SAVE_NAME } from './core/names.js';
+import { IS_PREVIEW } from './core/env.js'; // TEMPORARY, for ?nozomi below
 
 const SCREENS = {
   welcome: renderWelcome,
@@ -49,10 +51,11 @@ const SCREENS = {
   lightning: renderLightning, // [systems] Lightning Round
   coop: renderCoop, coopCatch: renderCoopCatch, coopRush: renderCoopRush, // Times Two
   coopDuo: renderDuo, // Times Two on two devices: codes and joining
+  nozomi: renderNozomi, nozomiSwim: renderNozomiSwim, // Nozomi's Swim Lessons
   isle: renderIsle, isleRun: renderIsleRun, // the Isle of X
 };
 
-const NEEDS_PROFILE = new Set(['home', 'play', 'kaidex', 'grownups', 'meetPartner', 'battle', 'trainer', 'lightning', 'tower', 'coop', 'coopCatch', 'coopRush', 'coopDuo', 'isle', 'isleRun']); // [systems] + lightning, tower; Times Two
+const NEEDS_PROFILE = new Set(['home', 'play', 'kaidex', 'grownups', 'meetPartner', 'battle', 'trainer', 'lightning', 'tower', 'coop', 'coopCatch', 'coopRush', 'coopDuo', 'isle', 'isleRun', 'nozomi', 'nozomiSwim']); // [systems] + lightning, tower; Times Two
 
 // The story of Dividia waits for the map to arrive, or for Home to settle.
 let storyTimer = 0;
@@ -75,7 +78,7 @@ let joinCode = null;
 try {
   const j = takeJoin(location.search);
   if (j.rest !== location.search) history.replaceState(history.state, '', location.pathname + j.rest + location.hash);
-  joinCode = duoOn() ? j.code : null;
+  joinCode = j.code;
 } catch { /* a strange address never blocks the game */ }
 
 let navCount = 0;
@@ -95,7 +98,13 @@ function go(name, params = {}) {
     return;
   }
   // A join link (?join=KX7M2P): the first time a trainer gets Home, go to that code instead.
-  if (name === 'home' && joinCode && active()?.starter) { const code = joinCode; joinCode = null; return go('coopDuo', { step: 'join', code }); }
+  // A brand-new trainer goes there before the guided first game: the friend is waiting.
+  if ((name === 'home' || (name === 'play' && params.guide)) && joinCode && active()?.starter) {
+    const code = joinCode; joinCode = null;
+    if (duoOn()) return go('coopDuo', { step: 'join', code });
+    setTimeout(() => toast('Two-device play is off on this device, so your friend’s link can’t open. A grown-up can turn it on in Grown-ups.', 6500), 900);
+  }
+  if (joinCode && duoOn() && (name === 'newTrainer' || name === 'meetPartner')) params = { ...params, join: true };
   const from = document.body.dataset.screen;
   const fromY = window.scrollY || 0;
   if (from === 'home' && FROM_HOME.has(name)) homePlace = { to: name, y: fromY };
@@ -128,7 +137,7 @@ function go(name, params = {}) {
   document.documentElement.classList.toggle('lock-screen', name === 'welcome');
 }
 // Each screen has a name: in the browser tab, and as a heading screen readers land on.
-const SCREEN_NAMES = { welcome: '', newTrainer: 'New trainer', meetPartner: 'Meet your Buddy', home: 'Home', play: 'Practice', kaidex: 'Kaidex', grownups: 'Grown-ups', battle: 'Battle', trainer: 'Trainer', lightning: 'Lightning Round', tower: 'The Hundred Tower', coop: 'Times Two', coopCatch: 'Catch Party', coopRush: 'Gym Rush', coopDuo: 'Two devices', isle: ISLE.name, isleRun: ISLE.cave };
+const SCREEN_NAMES = { welcome: '', newTrainer: 'New trainer', meetPartner: 'Meet your Buddy', home: 'Home', play: 'Practice', kaidex: 'Kaidex', grownups: 'Grown-ups', battle: 'Battle', trainer: 'Trainer', lightning: 'Lightning Round', tower: 'The Hundred Tower', coop: 'Times Two', coopCatch: 'Catch Party', coopRush: 'Gym Rush', coopDuo: 'Two devices', isle: ISLE.name, isleRun: ISLE.cave, nozomi: SWIM.name, nozomiSwim: SWIM.name };
 let firstScreen = true;
 function nameScreen(root, name) {
   const label = name === 'coop' ? coopName(currentLand(active())) : SCREEN_NAMES[name] || '';
@@ -179,8 +188,11 @@ startOfflineUI();
 
 // Several trainers on one device: start on "Who's playing?". One trainer: straight in.
 const firstUp = () => go(!active() || allProfiles().length > 1 ? 'welcome' : (active().starter ? 'home' : 'meetPartner'));
-if (joinCode && !allProfiles().length) joinPage(document.getElementById('app'), joinCode, firstUp); // no trainers in this browser
+if (joinCode && duoOn() && !allProfiles().length) joinPage(document.getElementById('app'), joinCode, () => go('newTrainer')); // no trainers in this browser
 else firstUp();
+// TEMPORARY, test copies only (this block and the IS_PREVIEW import above): ?nozomi opens Nozomi's Swim Lessons for a trainer who has
+// them. Her place on the map of Dividia replaces this.
+if (IS_PREVIEW && new URLSearchParams(location.search).has('nozomi') && nozomiQuest(active()).show) go('nozomi');
 completeLinkSignIn().then((email) => { if (email) { toast(`Signed in. ${SAVE_NAME} is on.`); if (!active() || allProfiles().length > 1) go('welcome'); } }).catch((e) => toast(kindError(e)));
 startAutoSync();
 
@@ -223,7 +235,7 @@ document.addEventListener('click', (e) => {
 // Offline support and updates. Updates install by themselves between rounds;
 // during a round, a bar offers to update.
 startUpdates({
-  isBusy: () => inRoom() || ['play', 'battle', 'lightning', 'coopCatch', 'coopRush', 'isleRun'].includes(document.getElementById('app')?.dataset.screen), // [systems] + lightning
+  isBusy: () => inRoom() || ['play', 'battle', 'lightning', 'coopCatch', 'coopRush', 'isleRun', 'nozomiSwim'].includes(document.getElementById('app')?.dataset.screen), // [systems] + lightning
   showBar: (apply) => {
     if (document.querySelector('.update-bar')) return;
     const bar = document.createElement('div');

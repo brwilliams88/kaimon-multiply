@@ -345,6 +345,35 @@ test('stopping says goodbye to the other device; cheers are few and only the thr
   x.H.close();
 });
 
+test('the share message: one link, the code, both names of the game, no em dash', async () => {
+  const { shareText } = await import('../js/ui/duo.js');
+  const link = 'https://example.test/?join=ZA5MVM';
+  const sheet = shareText('ZA5MVM'), pasted = shareText('ZA5MVM', link);
+  assert.ok(!sheet.includes('http'), 'the share sheet adds the link itself');
+  assert.equal(pasted.split(link).length, 2, 'the copied message has the link once');
+  for (const t of [sheet, pasted]) {
+    for (const w of ['Kaimon Math', 'Times Two', 'Share Two', 'Join a friend', 'ZA5 MVM', '10 minutes']) assert.ok(t.includes(w), w);
+    assert.ok(!/[\u2013\u2014]|playkaimon/.test(t));
+  }
+});
+
+test('the way back is offered while the game may still be there, and not after the host says goodbye', async () => {
+  const x = await begin(pair({ seed: 83 }));
+  assert.equal(D.wayBack()?.code, x.H.code);
+  x.net.end(x.H.id).link.close(); // the host's line drops without a goodbye
+  await clock.run(200);
+  assert.ok(D.wayBack(), 'still worth a try');
+  x.F.close(); x.H.close();
+
+  const y = await begin(pair({ seed: 85 }));
+  assert.ok(D.wayBack());
+  y.H.close();
+  await clock.run(200);
+  assert.equal(y.F.peer, 'gone');
+  assert.equal(D.wayBack(), null);
+  y.F.close();
+});
+
 test('the Grown-ups switch is on until someone turns it off', () => {
   assert.equal(D.duoOn(), true);
   D.setDuoOn(false); assert.equal(D.duoOn(), false);

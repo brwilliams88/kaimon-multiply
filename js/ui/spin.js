@@ -8,7 +8,7 @@
 //   await spin.play({ turns: 1, ms: 900 }); spin.stop(); spin.destroy();
 //
 // Names: 'capture', 'super', 'mega', 'legend', 'split' (the balls), 'badge-<table>' ('badge-7',
-// 'badge-d3'), 'crystal-evolve', 'crystal-mega'. A name with no strip yet gives back the
+// 'badge-d3'), 'crystal-evolve', 'crystal-mega', and on the Isle of X 'xybuddy', 'x-stone' and 'cave-key'. A name with no strip yet gives back the
 // flat picture, and bindSpin(null) is fine, so callers never need to check.
 //
 // ---------------------------------------------------------------------------------------
@@ -53,6 +53,8 @@
 //               glows, then stop() as the 'flash' class goes on.
 // ---------------------------------------------------------------------------------------
 import { ballImg, badgeImg, itemImg, spinSizes, spinSrc } from '../core/assets.js';
+import { kaimonSrc } from '../core/art.js';
+import { byId } from '../data/creatures.js';
 
 export const FRAMES = 24;
 const QUARTER = FRAMES / 4;
@@ -70,6 +72,7 @@ const FIT = {
   'badge-d1': [-0.5, -1, 0.99], 'badge-d2': [-3.6, 0.5, 0.96], 'badge-d3': [-0.5, 1, 0.99], 'badge-d4': [0, -0.5, 0.99], 'badge-d5': [-0.5, 0.5, 0.98],
   'badge-d6': [-0.5, 1.5, 1], 'badge-d7': [-0.5, 0.5, 1.01], 'badge-d8': [-0.5, 2.6, 1.02], 'badge-d9': [-1, 0.5, 1.01], 'badge-d10': [-0.5, 1, 0.97],
   'crystal-evolve': [-0.5, 1, 1.1], 'crystal-mega': [-0.5, 1, 1.1],
+  xybuddy: [0, 1, 1.15], 'x-stone': [0, 0, 1], 'cave-key': [0, 0, 1], // the two flat ones ARE frame 0
 };
 
 // ---------- rules (tested in tests/spin.test.mjs) ----------
@@ -101,6 +104,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function flat(name, cls = '') {
   if (BALLS.has(name)) return ballImg(name, cls);
   if (name.startsWith('badge-')) return badgeImg(name.slice(6), cls);
+  if (name === 'x-stone' || name === 'cave-key') return itemImg(name, cls);
+  if (name === 'xybuddy') return `<img class="${cls}" src="${kaimonSrc(byId(name))}" alt="" draggable="false" decoding="async">`;
   return itemImg(name === 'crystal-mega' ? 'mega-crystal' : 'evolution-crystal', cls);
 }
 export const canSpin = (name) => spinSizes(name).length > 0;

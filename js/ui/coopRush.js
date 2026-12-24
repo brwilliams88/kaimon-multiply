@@ -33,7 +33,7 @@ import { localGame, hostGame, friendGame, farTeam } from '../core/duoPlay.js';
 import { stepGone } from '../core/duoGate.js';
 import { duoStage } from './duoStage.js';
 import { prizeHTML } from './shareTwo.js';
-import { handoff, teamPatchHTML, faceOf } from './coop.js';
+import { handoff, tagLines, teamPatchHTML, faceOf } from './coop.js';
 import { GYM_SCENES } from '../data/gymScenes.js';
 import { DIV_GYMS } from '../data/dividia.js';
 import { currentLand, numberOf, regionTag } from '../core/lands.js';
@@ -161,7 +161,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     if (host.settings.music !== false) startMusic('duet'); // the Times Two theme under the scene; battle at VS
     wire();
     duo?.end();
-    duo = G.duo ? duoStage(G, { root, sec: el.sec, go, meter: '.dz-charge', redraw, stop: () => leave(), rewind: () => { V.shownAt = performance.now(); }, charge: CHARGE.max }) : null;
+    duo = G.duo ? duoStage(G, { root, sec: el.sec, go, meter: '.dz-charge', redraw, stop: (to) => leave(false, to), rewind: () => { V.shownAt = performance.now(); }, charge: CHARGE.max }) : null;
     if (reducedMotion()) el.sec.querySelector('.tt-cut').classList.add('calm');
     cutNext();
   }
@@ -379,7 +379,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     if (V.n !== S.q.n) showCard();
     const r = S.r, pl = cur(), q = quick(host);
     const support = r.support;
-    if (G.duo) { V.phase = 'result'; V.skip = false; duo.quiet(); }
+    if (G.duo) { V.phase = 'result'; V.skip = false; duo.quiet(); duo.result(S.q.dbl && !r.strike, !!V.input && !myTurn()); }
     if (r.pw != null || !far) lockIn(r.pw ?? powerFor(performance.now() - V.shownAt));
     el.q.innerHTML = eqHTML(V.card, { done: true });
     if (!V.early) sfx.correct();
@@ -481,7 +481,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     const was = cur(), to = players[S.to];
     V.ho = handoff(root, {
       from: was, to, watch: !G.mine(S.to),
-      said: S.sup ? [[was, 'Your turn!'], [to, 'I’ll heal you up!']] : null,
+      said: G.duo && !S.sup ? tagLines(was, to, S.q.n) : S.sup ? [[was, 'Your turn!'], [to, 'I’ll heal you up!']] : null,
       sub: S.sup ? `<b>${esc(to.n)}'s Support turn:</b> right answers heal ${esc(was.n)}'s Kaimon. ${SUPPORT.revive} right brings one of yours back!` : G.duo ? 'Next up is a <b>double hit</b>. Both of you answer it!' : 'Your first right answer is a <b>Tag Strike</b>: extra power!',
     });
     if (await V.ho) G.act('go');
@@ -507,7 +507,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       <h1 class="screen-title">You beat ${isPapaGym(beaten) ? 'Boss Papa' : `${withSigns(gymLabel(beaten))} gym`}!</h1>
       <div class="tt-check-card">
         ${teamPatchHTML(A, B, { size: 'md' })}
-        <div><strong>Checkpoint!</strong><p>${num(run.step)} gym${run.step === 1 ? '' : 's'} beaten. Your team is saved, so you can stop any time.</p></div>
+        <div><strong>Checkpoint!</strong><p>${num(run.step)} gym${run.step === 1 ? '' : 's'} beaten. ${far ? `You can stop any time. ${esc(A.n)} has the run saved and can send you a new code.` : 'Your team is saved, so you can stop any time.'}</p></div>
       </div>
       <div class="tt-strip big" aria-label="Gyms">${ORDER.map((x, i) => `<span class="${i < run.step ? 'done' : i === run.step ? 'now' : ''}${isPapaGym(x) ? ' papa' : ''}">${isPapaGym(x) ? 'P' : numberOf(x)}</span>`).join('')}</div>
       <p class="tt-check-snack">${itemImg('power-snack')}<span>Snack break! Every Kaimon healed a little${run.teams.some((t) => t.some((m) => m.hp > 0)) ? '' : ''}.</span></p>
@@ -600,7 +600,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     on(root, 'click', '[data-next]', () => { sfx.tap(); G.act('gym'); });
     // Leaving Gym Rush goes back to the Times Two screen, not all the way Home.
     const toCoop = () => go('coop', { step: 'game', partner: { k: B.k, id: B.id, n: B.n, look: B.look }, game: 'rush', len: run?.len || len });
-    leave = (done = false) => { if (!done) G.stop(); syncNow(); if (room) { room.forget?.(); G.end?.(); room.close(); return go('coop'); } toCoop(); };
+    leave = (done = false, to = 'coop') => { if (!done) G.stop(); syncNow(); if (room) { room.forget?.(); G.end?.(); room.close(); return go(to, to === 'coop' ? { step: 'who' } : {}); } toCoop(); };
     on(root, 'click', '[data-break]', () => { sfx.tap(); leave(); });
     on(root, 'click', '[data-home]', () => { if (G.duo) return leave(true); toCoop(); });
     on(root, 'click', '[data-again]', () => { if (G.duo) return duo.rematch(); go('coop', { step: 'game', partner: run.with, game: 'rush', len: run.len }); });
@@ -615,7 +615,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     });
     on(root, 'click', '.arena', () => { if (V.phase === 'result' && !V.skip) wake(); });
     on(root, 'click', '[data-exit]', () => {
-      const sh = sheet(`<h2>Stop Gym Rush?</h2><p>Your team is saved at ${signText(gymLabel(ORDER[run.step]))}. Come back to keep going.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
+      const sh = sheet(`<h2>Stop Gym Rush?</h2><p>${far ? `You keep every answer. ${esc(A.n)} has the run saved at ${signText(gymLabel(ORDER[run.step]))} and can send you a new code to keep going.` : `Your team is saved at ${signText(gymLabel(ORDER[run.step]))}. Come back to keep going.`}</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
       sh.el.querySelector('[data-stop]').addEventListener('click', () => {
         sh.close();
         // Back to the checkpoint before this gym: HP as it was saved, this gym starts fresh.

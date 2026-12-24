@@ -137,7 +137,12 @@ export const randomLook = () => {
 };
 
 const folder = (char) => (char.startsWith('m:') ? char.slice(2) : char);
-const src = (char, pose, hat = '') => playerSrc(folder(char), pose, hat);
+// The Swim Goggles (assets/items/swim-goggles.webp) go on over the hatless art: every
+// trainer's head is in the same place, so one picture fits them all. The middle, and the
+// width, as parts of the picture.
+const GOGGLES = { base: [264 / 512, 50 / 512, 124 / 512], face: [98 / 192, 39 / 192, 112 / 192] };
+const drawnOn = (hat) => hat === 'goggles';
+const src = (char, pose, hat = '') => playerSrc(folder(char), pose, drawnOn(hat) ? '' : hat);
 const painted = new Map();   // paint key -> data URL
 const waiting = new Map();
 const hsv = (hex) => {
@@ -163,7 +168,7 @@ function paint(key) {
   const hairT = hair ? hsv(HAIR_TONES[hair] || HAIR_TONES.brown) : null;
   const skin = skinS === '' || skinS == null ? SKIN_KEY : +skinS;
   const skinT = skin !== SKIN_KEY ? hsv(SKIN_TONES[skin]) : null;
-  const layer = hat && char.startsWith('m:') ? playerHatSrc(folder(char), pose, hat) : '';
+  const layer = drawnOn(hat) ? 'assets/items/swim-goggles.webp' : hat && char.startsWith('m:') ? playerHatSrc(folder(char), pose, hat) : '';
   const top = layer ? new Promise((ok) => { const t = new Image(); t.onload = () => ok(t); t.onerror = () => ok(null); t.src = layer; }) : Promise.resolve(null);
   const job = new Promise((resolve) => {
     const im = new Image();
@@ -198,7 +203,8 @@ function paint(key) {
         }
         g.putImageData(d, 0, 0);
         const t = await top;
-        if (t) g.drawImage(t, 0, 0, c.width, c.height);
+        if (t && drawnOn(hat)) { const [x, y, w] = (GOGGLES[pose] || GOGGLES.base).map((v) => v * c.width); g.translate(x, y); g.rotate(0.12); g.drawImage(t, -w / 2, -w / 2, w, w); }
+        else if (t) g.drawImage(t, 0, 0, c.width, c.height);
         const url = c.toDataURL('image/webp', 0.9);
         painted.set(key, url);
         resolve(url);
@@ -223,7 +229,8 @@ export function paintKey(x, pose) {
   const L = charLook(x);
   const [ps, hat] = poseOf(L, pose);
   if (L.char === 'm') return `m:${L.head}-${L.outfit}|${ps}|${L.color}|${L.hair}|${L.skin}|${hat}`;
-  if (L.char === 'kai' || L.color === 'green') return null;
+  const plain = L.char === 'kai' || L.color === 'green';
+  if (plain) return drawnOn(hat) ? `${L.char}|${ps}||||${hat}` : null;
   return `${L.char}|${ps}|${L.color}|||${hat}`;
 }
 const plainSrc = (x, pose) => { const L = charLook(x); const [ps, hat] = poseOf(L, pose); return src(L.char, ps, hat); };
@@ -234,7 +241,7 @@ export const lookImage = (x, pose = 'base') => { const k = paintKey(x, pose); re
 export function trainerImg(x, pose = 'face', cls = '') {
   const key = paintKey(x, pose);
   // A hatted standing pose is taller (512 x 576): CSS lines its bottom up with base.webp.
-  if (pose === 'stand' && charLook(x).hat) cls += ' tall';
+  if (pose === 'stand' && charLook(x).hat && !drawnOn(charLook(x).hat)) cls += ' tall';
   if (!key) return `<img class="pl-img ${cls}" src="${plainSrc(x, pose)}" alt="" draggable="false" decoding="async">`;
   return `<img class="pl-img ${cls}" src="${painted.get(key) || BLANK}" data-paint="${key}" alt="" draggable="false">`;
 }
