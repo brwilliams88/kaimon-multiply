@@ -18,10 +18,10 @@ import { startOutbox } from './core/outbox.js';
 import { startOffline } from './core/offline.js';
 import { startOfflineUI, afterScreen } from './ui/offline.js';
 import { trainerPNG } from './ui/reportPanel.js';
-import { toast, soundIcon, kindError } from './ui/dom.js';
+import { toast, soundIcon, kindError, reducedMotion } from './ui/dom.js';
 import { coachEnd } from './ui/coach.js';
 import { openTime } from './core/actions.js';
-import { stopMusic, startMusic, musicFor } from './core/music.js';
+import { stopMusic, startMusic, musicFor, landMusic } from './core/music.js';
 import { save, touch, setSetting, landWatch } from './core/store.js';
 import { tellStory, divLesson, storyOpen } from './ui/story.js'; import { papaSoon } from './ui/papaJoin.js'; import { needsDivLesson } from './core/legends.js'; import { currentLand, landOfKey } from './core/lands.js'; // Dividia's story
 import { startUpdates, justUpdated } from './core/update.js';
@@ -53,6 +53,16 @@ const NEEDS_PROFILE = new Set(['home', 'play', 'kaidex', 'grownups', 'meetPartne
 let storyTimer = 0;
 const storySoon = (ms) => { clearTimeout(storyTimer); storyTimer = setTimeout(tellStory, ms); };
 landWatch.push(() => storySoon(1650)); // after the S.S. Equals has crossed on the map (a trip takes about a second and a half)
+// The music goes to the new land too: a quick change for a tab or a swipe, a slow one
+// (and a toot from the ship) for a trip on the ferry. The tap is seen here first,
+// before Home moves the trainer.
+let ferryTap = 0;
+document.addEventListener('click', (e) => { ferryTap = e.target.closest?.('[data-ferry]') ? performance.now() : 0; }, true);
+landWatch.push((land) => {
+  const ferry = ferryTap > 0 && performance.now() - ferryTap < 500;
+  if (ferry) sfx.ferry();
+  landMusic(land, { ferry: ferry && !reducedMotion() }); // no trip to watch with Reduce Motion
+});
 
 let navCount = 0;
 // Back from a screen opened from Home lands on the same spot of Home, not the top.
@@ -88,7 +98,7 @@ function go(name, params = {}) {
   root.removeAttribute('style');
   const p = active();
   if (p) setSound(p.settings.sound);
-  musicFor(name, p?.settings.music !== false); // menus get music, practice stays quiet
+  musicFor(name, p?.settings.music !== false, { land: currentLand(p), kind: params.kind }); // menus get music, practice stays quiet
   SCREENS[name](root, go, params);
   // A quick fade-and-rise between screens (none with Reduce Motion).
   root.firstElementChild?.classList.add('screen-in');
