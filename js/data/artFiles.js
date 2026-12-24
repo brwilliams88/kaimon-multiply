@@ -10,7 +10,7 @@ export const ART_FILES = {
   'scenes/gyms/thumb': ["1","10","2","3","4","5","6","7","8","9","papa"],
   'scenes/gyms/inside': ["1","10","2","3","4","5","6","7","8","9"],
   'balls': ["capture-closed","capture-open","legend-closed","legend-open","mega-closed","mega-open","super-closed","super-open"],
-  'items': ["bag","evolution-crystal","good-work-stamp","hint-lamp","lucky-clover","medal-bronze","medal-gold","medal-silver","medal-star","power-snack","sparkle-charm","streak-flame","time-freeze","xp-star"],
+  'items': ["bag","evolution-crystal","good-work-stamp","hint-lamp","lucky-clover","medal-bronze","medal-gold","medal-silver","medal-star","mega-crystal","power-snack","sparkle-charm","streak-flame","time-freeze","xp-star"],
   'story': [],
   'spin': ["badge-1-192","badge-10-192","badge-2-192","badge-3-192","badge-4-192","badge-5-192","badge-6-192","badge-7-192","badge-8-192","badge-9-192","capture-192","crystal-evolve-192","crystal-evolve-384","crystal-mega-192","crystal-mega-384","legend-192","mega-192","super-192"],
   'trainers': [],

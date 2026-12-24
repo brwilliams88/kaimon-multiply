@@ -41,7 +41,7 @@ span.sp3.hs, span.sp3.hs > .sp3-win { display: block; }
 @keyframes twcThrowSpun { 0% { transform: translateY(150%) scale(.5); } 60% { transform: translateY(-40%) scale(1.15); } 100% { transform: none; } }
 .mythic-arrive.spun.lt-thrown:not(.lt-shut) .lt-ball { transform: rotate(-14deg); }
 
-/* The gold is on the flat picture and painted into the strip, never on the box. */
+/* The shadow goes on the box, not on the flat picture inside it. */
 .mc-ic > .sp3.hs.mc-img { filter: drop-shadow(0 1px 0 rgba(20, 33, 61, .25)); }
 .br-ball > .sp3.hs { width: 44px; height: 44px; }
 /* Inline like the flat badge was, so it sits on the very same spot. */
