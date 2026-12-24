@@ -30,6 +30,16 @@
  * Big releases: a changelog entry with "big: true" and a story in newsStory_()
  * below leads the email with that story and its pictures instead of the list.
  * Who gets it, when, and how it is sent stay the same.
+ *
+ * One-time invites: the newest big release, sent once to people the maker knows play, on the
+ * news list or not. By hand only, never from a trigger.
+ *   previewNewsInvites()    logs how many would get it and why others are skipped. Sends nothing.
+ *   sendNewsInviteTest()    one [Test] copy to FEEDBACK_TO.
+ *   sendNewsInvites()       sends. Past the daily cap, run it again the next day.
+ *   clearNewsInvites()      deletes the pasted addresses. Who got one is remembered as hashes.
+ * Script Properties: NEWS_INVITES (the addresses, pasted any way, up to about 300),
+ * NEWS_INVITES_JOIN (optional: "yes" also adds them to the news list; needs the SQL in
+ * supabase/pending/news_add.sql first). Kept by the script: NEWS_INVITES_SALT, NEWS_INVITES_SENT.
  */
 
 var NEWS_SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
@@ -91,6 +101,8 @@ function newsStatus() {
   var run = newsJson_(P.getProperty('NEWS_RUN'));
   Logger.log('Last news email: ' + (P.getProperty('NEWS_LAST') ? 'v' + P.getProperty('NEWS_LAST') + ' on ' + new Date(+P.getProperty('NEWS_LAST_AT')).toDateString() : 'never'));
   Logger.log(run ? 'In progress: v' + run.version + ', ' + run.sent + ' sent so far.' : 'Nothing in progress.');
+  var inv = inviteParse_(P.getProperty('NEWS_INVITES')), done = inviteSent_(P);
+  Logger.log('Invites: ' + inv.emails.length + ' pasted, ' + inv.emails.filter(function (e) { return done.s.indexOf(inviteHash_(P, e)) >= 0; }).length + ' of them sent. ' + done.s.length + ' sent in all. Joining the news list is ' + (inviteJoin_(P) ? 'on' : 'off') + '.');
   Logger.log('Gmail emails left today: ' + MailApp.getRemainingDailyQuota());
 }
 
@@ -439,9 +451,10 @@ function renderNewsEmail_(entries, opt) {
 }
 
 // Why they get it, the Unsubscribe button and the privacy link: the same in every news email.
-function newsFooter_(rows, unsub, play) {
+// why: the reason, when they did not sign up themselves.
+function newsFooter_(rows, unsub, play, why) {
   rows.push('<tr><td align="center" class="np" style="padding:22px 20px 6px 20px;font-family:' + N_FONT + ';font-size:14px;line-height:21px;color:' + N_INK2 + ';">'
-    + 'You get this because you turned on ' + SAVE_NAME + ' in Kaimon Math and kept news emails on.</td></tr>');
+    + (why || 'You get this because you turned on ' + SAVE_NAME + ' in Kaimon Math and kept news emails on.') + '</td></tr>');
   rows.push('<tr><td align="center" style="padding:10px 0 4px 0;">'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:separate;margin:0 auto;"><tr><td align="center" style="background:#FFFFFF;border:2px solid ' + N_INK + ';border-radius:14px;">'
     + '<a href="' + newsEsc_(unsub) + '" style="display:inline-block;padding:9px 20px;font-family:' + N_FONT + ';font-size:15px;font-weight:700;color:' + N_INK + ';text-decoration:none;">Unsubscribe</a></td></tr></table></td></tr>');
@@ -521,7 +534,9 @@ function newsStory_(version) {
       'Tap **Drawn by kids** in the Kaidex to see the real drawings.'] },
     grownups: { title: 'For grown-ups', rows: [
       { img: 'family-save.png', title: SAVE_NAME, text: ['A cloud backup of your kid\u2019s progress, tied to your email. Lost tablet or new phone? Restore it and keep playing. If you got this email, it is on already. Check in Grown-ups that every kid says **Backed up**.',
-        'I use your email to sign you in, keep the backup, and send the weekly report and news like this if you leave them on. It is never shared or sold.'] },
+        'I use your email to sign you in, keep the backup, and send the weekly report and news like this if you leave them on. It is never shared or sold.'],
+        invite: ['A cloud backup of your kid\u2019s progress, tied to your email. Lost tablet or new phone? Restore it and keep playing. It takes about a minute: open Grown-ups, then the Family tab.',
+          'If you turn it on, I use your email to sign you in, keep the backup, and send the weekly report and news if you leave them on. It is never shared or sold.'] },
       { img: 'report.png', title: 'A better weekly report', text: ['What is getting stronger and what to work on next, in both lands. It comes on Sundays, only after a week with play. The on and off switch is in Grown-ups.'] },
       { img: 'drawing.png', title: 'Send your Kaimon', text: ['Does your kid draw their own? Send it to me from Grown-ups, on the Help tab. Some may join the game, with the drawing and a first name on the card, and only with your OK.'] },
     ] },
@@ -571,6 +586,7 @@ function renderBigNews_(big, opt) {
   var btn = function () { return newsBtn_(play, newsEsc_(s.button), '#D6402B', '#FFFFFF'); };
   var small = function (pic, w) { return '<img src="' + img + pic.img + '" width="' + w + '" height="' + w + '" alt="' + newsEsc_(pic.alt || '') + '" style="display:block;border:0;width:' + w + 'px;height:' + w + 'px;">'; };
 
+  if (opt.invite) rows.push('<tr><td class="np" align="center" style="padding:2px 24px 16px 24px;">' + bigP_(opt.invite === 'join' ? INVITE_TOP_JOIN : INVITE_TOP, { pad: '0' }) + '</td></tr>');
   rows.push(bigCard_(link(bigImg_(img, s.hero, top)),
     '<div style="font-size:14px;font-weight:700;line-height:20px;color:#1D5FC4;">' + (opt.test ? 'Test &middot; ' : '') + newsEsc_(s.eyebrow) + '</div>'
     + '<h1 class="nh1" style="margin:0;padding:2px 0 8px 0;font-family:' + N_FONT + ';font-size:32px;line-height:38px;font-weight:700;color:' + N_INK + ';">' + newsEsc_(s.title) + '</h1>'
@@ -586,9 +602,9 @@ function renderBigNews_(big, opt) {
     return bigRow_('<div style="width:28px;height:28px;border:2px solid ' + N_INK + ';border-radius:16px;background:#FFFFFF;text-align:center;font-family:' + N_FONT + ';font-size:16px;font-weight:700;line-height:28px;color:' + N_INK + ';">' + (i + 1) + '</div>', 32, bigP_(t, { pad: '4px 0 2px 0' }));
   }).join(''), { bg: '#FFE58A' }));
 
-  // For grown-ups: calmer, with small pictures.
+  // For grown-ups: calmer, with small pictures. row.invite: the words for someone who may not have saved yet.
   rows.push(bigCard_('', bigH_(s.grownups.title, 28) + s.grownups.rows.map(function (r) {
-    return bigRow_(small(r, 52), 52, bigH_(r.title, 20) + ps(r.text, { size: 16 }));
+    return bigRow_(small(r, 52), 52, bigH_(r.title, 20) + ps(opt.invite && r.invite || r.text, { size: 16 }));
   }).join('')));
   rows.push(bigCard_('', bigH_(s.watch.title) + s.watch.rows.map(function (r) {
     var words = bigP_('**' + r.title + '** ' + r.text, { size: 16 });
@@ -600,7 +616,10 @@ function renderBigNews_(big, opt) {
   rows.push(bigCard_('', bigH_(s.thanks.title) + ps(s.thanks.text) + bigP_('**' + s.thanks.sign + '**')));
   rows.push('<tr><td align="center" style="padding:26px 0 4px 0;">' + btn() + '</td></tr>');
   if (big.others) rows.push('<tr><td align="center" class="np" style="padding:18px 20px 0 20px;">' + bigP_(bigOthers_(big), { size: 14, color: N_INK2 }) + '</td></tr>');
-  newsFooter_(rows, NEWS_UNSUB + encodeURIComponent(opt.token || ''), play);
+  if (opt.invite === 'once') {
+    rows.push('<tr><td align="center" class="np" style="padding:22px 20px 0 20px;">' + inviteEnd_().map(function (t) { return bigP_(t, { size: 14, color: N_INK2 }); }).join('')
+      + '<p style="margin:0;padding:2px 0 8px 0;font-family:' + N_FONT + ';font-size:13px;line-height:19px;"><a href="' + NEWS_APP + 'privacy.html" style="color:' + N_INK2 + ';">Privacy</a></p></td></tr>');
+  } else newsFooter_(rows, NEWS_UNSUB + encodeURIComponent(opt.token || ''), play, opt.invite ? INVITE_JOIN : '');
   return newsShell_(s.title, s.preheader, rows.join(''), true);
 }
 
@@ -608,22 +627,163 @@ function bigOthers_(big) {
   return 'This email also covers ' + big.others + ' smaller update' + (big.others > 1 ? 's' : '') + '. See them all in the game under Grown-ups, What\u2019s new.';
 }
 
-function bigNewsText_(big, token) {
+function bigNewsText_(big, token, invite) {
   var s = big.story, L = [];
   var add = function (t) { L.push(t.replace(/\*\*/g, '')); };
   var part = function (title, list) { L.push('', title.toUpperCase(), ''); list.forEach(function (t, i) { if (i) L.push(''); add(t); }); };
+  if (invite) L.push(invite === 'join' ? INVITE_TOP_JOIN : INVITE_TOP, '');
   add(s.title); L.push(''); s.lead.forEach(add);
   L.push('', s.button + ': ' + NEWS_PLAY_BIG);
   part(s.why.title, s.why.text);
   part(s.newTitle, s.blocks.map(function (b) { return b.title + '\n' + b.text.join(' ') + (b.aside ? ' ' + b.aside.text : '') + (b.caption ? ' ' + b.caption : ''); }));
   part(s.tryIt.title, [s.tryIt.list.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n')]);
-  part(s.grownups.title, s.grownups.rows.map(function (r) { return r.title + '\n' + r.text.join(' '); }));
+  part(s.grownups.title, s.grownups.rows.map(function (r) { return r.title + '\n' + (invite && r.invite || r.text).join(' '); }));
   part(s.watch.title, s.watch.rows.map(function (r) { return r.title + ' ' + r.text; }).concat([s.watch.care.title + '\n' + s.watch.care.text.join(' ')]));
   part(s.thanks.title, s.thanks.text.concat([s.thanks.sign]));
   L.push('', s.button + ': ' + NEWS_PLAY_BIG);
   if (big.others) L.push('', bigOthers_(big));
-  L.push('', 'You get this because you turned on ' + SAVE_NAME + ' in Kaimon Math and kept news emails on.', 'Unsubscribe: ' + NEWS_UNSUB + encodeURIComponent(token || ''));
+  if (invite === 'once') return L.concat([''], inviteEnd_()).join('\n');
+  L.push('', invite ? INVITE_JOIN : 'You get this because you turned on ' + SAVE_NAME + ' in Kaimon Math and kept news emails on.', 'Unsubscribe: ' + NEWS_UNSUB + encodeURIComponent(token || ''));
   return L.join('\n');
+}
+
+// ---------------------------------------------------------------- one-time invites
+
+// Every address in a messy paste: one per line, commas, semicolons, spaces, "Name <a@b.c>".
+// bad: things with an @ that are not an address. none: entries with no address at all.
+function inviteParse_(raw) {
+  var out = { emails: [], bad: [], twice: 0, none: 0 }, seen = {};
+  String(raw || '').split(/[\n\r,;]+/).forEach(function (part) {
+    if (!part.trim()) return;
+    var words = part.split(/[\s<>()\[\]"]+/).filter(function (w) { return w.indexOf('@') >= 0; });
+    if (!words.length) out.none++;
+    words.forEach(function (w) {
+      var e = newsEmail_(w.replace(/^mailto:/i, '').replace(/^'+|['.:]+$/g, ''));
+      if (!e) out.bad.push(w);
+      else if (seen[e]) out.twice++;
+      else { seen[e] = 1; out.emails.push(e); }
+    });
+  });
+  return out;
+}
+// b***@gmail.com: all that ever goes in a log.
+function inviteMask_(e) {
+  var at = String(e).lastIndexOf('@');
+  return at < 1 ? '***' : e.charAt(0) + '***' + e.slice(at);
+}
+function inviteJoin_(P) { return /^yes$/i.test(String(P.getProperty('NEWS_INVITES_JOIN') || '').trim()); }
+
+// Who got one, as short salted hashes. s: sent. p: put on the news list, email not sent yet.
+function inviteSent_(P) {
+  var x = newsJson_(P.getProperty('NEWS_INVITES_SENT')) || {};
+  return { s: x.s || [], p: x.p || [] };
+}
+function inviteHash_(P, e) {
+  var salt = P.getProperty('NEWS_INVITES_SALT');
+  if (!salt) return ''; // nothing was ever sent
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + e).slice(0, 6)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+// The email: the newest big release on the live site. Null until it is published.
+function invitePlan_() {
+  var entry = newsChangelog_().filter(function (e) { return e.big && newsStory_(e.version); })[0];
+  return entry ? { entry: entry, story: newsStory_(entry.version), others: 0 } : null;
+}
+
+// Who would get one now, and why the others don't.
+function inviteList_(P) {
+  var got = inviteParse_(P.getProperty('NEWS_INVITES')), done = inviteSent_(P), on = {}, skip = [], todo = [];
+  var people = newsRecipients_();
+  // A wrong NEWS_KEY looks like an empty list, and then nobody could be skipped.
+  if (!people.length) throw new Error('The news list came back empty. Check NEWS_KEY before sending invites.');
+  people.forEach(function (r) { on[r.email] = r.token; });
+  got.emails.forEach(function (e) {
+    var h = inviteHash_(P, e);
+    if (h && done.s.indexOf(h) >= 0) skip.push([e, 'already got one']);
+    else if (on[e] && done.p.indexOf(h) < 0) skip.push([e, 'on the news list, so sendNews covers it']);
+    else todo.push({ email: e, token: on[e] || '' });
+  });
+  got.bad.forEach(function (w) { skip.push([w, 'not an email address']); });
+  return { todo: todo, skip: skip, twice: got.twice, none: got.none };
+}
+
+function previewNewsInvites() {
+  var P = newsProps_(), big = invitePlan_(), L = inviteList_(P);
+  Logger.log(big ? 'Would send "' + big.story.subject + '" once to ' + L.todo.length + ' people. Room for ' + newsBudget_(P) + ' more emails today.' : 'The big release is not on the live site yet, so sendNewsInvites would refuse.');
+  L.todo.forEach(function (r) { Logger.log('  send: ' + inviteMask_(r.email)); });
+  L.skip.forEach(function (x) { Logger.log('  skip: ' + inviteMask_(x[0]) + ' (' + x[1] + ')'); });
+  if (L.twice) Logger.log('  ' + L.twice + ' pasted more than once.');
+  if (L.none) Logger.log('  ' + L.none + ' with no email address in it.');
+  Logger.log('Joining the news list is ' + (inviteJoin_(P) ? 'ON: they would get later news too.' : 'off: one note each, and nothing after it.'));
+  return { send: L.todo.length, skip: L.skip.length };
+}
+
+function inviteMail_(big, r, join, test) {
+  var opt = { invite: join ? 'join' : 'once', token: r.token, test: test };
+  return { to: r.email, subject: (test ? '[Test] ' : '') + big.story.subject, name: 'Kaimon Math', htmlBody: renderBigNews_(big, opt), body: bigNewsText_(big, r.token, opt.invite) };
+}
+
+function sendNewsInviteTest(to) {
+  var P = newsProps_();
+  to = newsEmail_(to || P.getProperty('FEEDBACK_TO') || '');
+  if (!to) throw new Error('Add Script Property FEEDBACK_TO first, or pass an address.');
+  var big = invitePlan_();
+  if (!big) throw new Error('The big release is not on the live site yet.');
+  MailApp.sendEmail(inviteMail_(big, { email: to, token: '00000000-0000-0000-0000-000000000000' }, inviteJoin_(P), true));
+  Logger.log('Sent a test invite to ' + inviteMask_(to) + '.');
+}
+
+// Returns { state: 'done' | 'paused' | 'not-ready' | 'send-news-first' | 'by-hand-only', sent, left, failed }.
+function sendNewsInvites(e) {
+  if (e && e.triggerUid) return newsLog_({ state: 'by-hand-only' }); // a trigger passes its own event
+  var P = newsProps_(), lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var big = invitePlan_(), join = inviteJoin_(P);
+    if (!big) return newsLog_({ state: 'not-ready' });
+    // Someone who joins the list before sendNews has finished would get the email twice.
+    if (join && (P.getProperty('NEWS_RUN') || newsCmp_(P.getProperty('NEWS_LAST') || '0', big.entry.version) < 0)) return newsLog_({ state: 'send-news-first' });
+    if (!P.getProperty('NEWS_INVITES_SALT')) P.setProperty('NEWS_INVITES_SALT', Utilities.getUuid());
+    var todo = inviteList_(P).todo, budget = newsBudget_(P), done = inviteSent_(P), sent = 0, failed = 0;
+    var keep = function () { P.setProperty('NEWS_INVITES_SENT', JSON.stringify(done)); };
+    for (var i = 0; i < todo.length && sent < budget; i++) {
+      var r = todo[i], h = inviteHash_(P, r.email);
+      if (join && !r.token) {
+        done.p.push(h); keep();
+        r.token = String(newsRpc_('news_add', { key: P.getProperty('NEWS_KEY'), address: r.email }) || '');
+        if (!/^[0-9a-f-]{36}$/i.test(r.token)) throw new Error('news_add did not add ' + inviteMask_(r.email) + '. Stopped.');
+      }
+      // Written down before it goes: if the script is cut off here, nobody gets it twice.
+      done.s.push(h); keep();
+      try { MailApp.sendEmail(inviteMail_(big, r, join)); } catch (err) {
+        done.s.pop(); keep();
+        if (/quota|limit|too many/i.test(String(err && err.message))) break; // run it again tomorrow
+        failed++;
+        Logger.log('Could not send to ' + inviteMask_(r.email) + '.');
+        continue;
+      }
+      done.p = done.p.filter(function (x) { return x !== h; }); keep();
+      sent++;
+      newsSpend_(P, 1);
+    }
+    var left = todo.length - sent - failed;
+    return newsLog_({ state: left ? 'paused' : 'done', sent: sent, left: left, failed: failed });
+  } finally { lock.releaseLock(); }
+}
+
+function clearNewsInvites() {
+  newsProps_().deleteProperty('NEWS_INVITES');
+  Logger.log('The pasted addresses are deleted.');
+}
+
+// The words that differ from the news email.
+var INVITE_TOP = 'I\u2019m sending you this once because I think your family plays Kaimon.';
+var INVITE_TOP_JOIN = 'I think your family plays Kaimon, so I wanted you to see this.';
+var INVITE_JOIN = 'Blair added you because he thinks your family plays Kaimon.';
+function inviteEnd_() {
+  return ['This is a one-time note from Blair. You are not on a list and won\u2019t get another. Want the news emails? In the game, open Grown-ups, turn on ' + SAVE_NAME + ' and keep the news box checked.',
+    'Don\u2019t want notes like this? Just reply and tell me.'];
 }
 
 // ---------------------------------------------------------------- weekly stats digest

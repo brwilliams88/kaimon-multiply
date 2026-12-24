@@ -189,6 +189,26 @@ with whichever `News.gs` is pasted in, and does not wait for you to say so.
    It has no "are you sure?". Run `newsStatus` after it to see that it is done.
 7. If you deleted the trigger, run `scheduleNews` once to turn the daily check back on.
 
+#### The same email to people Blair knows play
+
+`sendNewsInvites` sends the release email once to addresses you paste in, whether or not they
+use Family Save. It opens with a line saying why they got it, and ends by saying it is a one-time
+note. They don't go on the news list. It runs only by hand and shares the 80 a day limit.
+
+1. Do this after step 6 above. In **Project Settings > Script Properties** add `NEWS_INVITES` and
+   paste the addresses: one per line, or with commas or semicolons. `Name <address>` is fine.
+   Up to about 300 at a time. They are kept only there, never in this repo or in Supabase.
+2. Run `previewNewsInvites`. It sends nothing. It logs how many would get the email and why
+   anyone is skipped (on the news list, already got one, not an address). Addresses in the log
+   look like `b***@gmail.com`.
+3. Run `sendNewsInviteTest`: one [Test] copy to `FEEDBACK_TO`. Read the first line and the end.
+4. Run `sendNewsInvites`. **This one sends.** If it says `paused`, run it again the next day.
+   Nobody gets it twice, even if you paste the same list again.
+5. Run `clearNewsInvites` to delete the pasted addresses.
+
+`NEWS_INVITES_JOIN` = `yes` would also put them on the news list, with an Unsubscribe button. It
+is off, and needs `supabase/pending/news_add.sql` applied first.
+
 For a later big release: add `big: true` to its changelog entry, add its story to
 `newsStory_`, put its pictures in a new folder in `assets/email/`, and run
 `node tools/apps-script/preview.mjs` to look at `preview-release.html`.
