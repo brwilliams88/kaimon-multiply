@@ -138,7 +138,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
   // With two devices a step can come in while the last one is still playing: hurry it
   // along, then show the next one. On one device every step starts right away.
   let chain = Promise.resolve();
-  const SHOW = { card: showCard, right: showRight, miss: showMiss, typed: () => { T.phase = 'done'; advance(); }, hand: showHand, over: finish, solo: resume, full: resume, wait: () => { duo?.both(); }, meter: () => { drawHud(); duo?.spark(G.S.bk.by); } };
+  const SHOW = { card: showCard, right: showRight, miss: showMiss, typed: () => { T.phase = 'done'; advance(); }, hand: () => { showHand(); }, over: finish, solo: resume, full: resume, wait: () => { duo?.both(); }, meter: () => { drawHud(); duo?.spark(G.S.bk.by); } };
   G.onStep((k) => {
     if (!G.duo || k === 'meter' || k === 'wait') return SHOW[k]?.();
     T.skip = true; T.wake?.(); T.due++;
@@ -264,6 +264,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
         ${mine ? `<div class="retype"><span class="learn-teacher">${trainerFace('teacher-k')}</span><span class="retype-label">Type it to keep going</span><span class="answer-val empty" data-ph="${ans}"></span></div>` : ''}`;
     flip(true, 'wrong');
     if (!mine) { T.phase = 'watch'; setInput(''); duo.learning(); return; }
+    duo?.oops();
     T.phase = 'learn';
     T.mustType = ans;
     say(`Not quite. ${tellWords(T.shown)}. Type ${ans} to keep going.`);
@@ -473,7 +474,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
   });
   function leave() {
     G.stop(); syncNow();
-    if (room) { G.end?.(); room.close(); return go('coop'); }
+    if (room) { room.forget?.(); G.end?.(); room.close(); return go('coop'); }
     go('coop', { step: 'game', partner: { k: B.k, id: B.id, n: B.n, look: B.look } });
   }
   const onKey = (e) => {

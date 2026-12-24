@@ -11,8 +11,7 @@ import { setStage, makeClock, seeded } from './stage.mjs';
 const realTimeout = globalThis.setTimeout;
 const DAY = 86400000;
 const hash = (s) => createHash('sha256').update(s.replace(/\s+/g, ' ').replace(/> | </g, (x) => x.trim())).digest('hex').slice(0, 12);
-const clock = makeClock();
-const { page, body } = setStage({ clock });
+const { page, clock } = globalThis.kaimonStage || setStage({ clock: makeClock() }); // the test's own stage, if it has one
 const C = await import('../../js/core/coop.js');
 const S = await import('../../js/core/store.js');
 const { factsForTables } = await import('../../js/core/facts.js');

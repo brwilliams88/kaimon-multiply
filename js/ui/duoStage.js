@@ -37,7 +37,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
       state = key;
       band.className = 'dz-band ' + cls;
       band.style.setProperty('--dc', color(face));
-      band.innerHTML = `${faceOf(face.look, face.side)}<span class="dz-band-text" aria-live="polite"><b>${esc(big)}</b><small>${small}</small></span>
+      band.innerHTML = `${cls === 'dbl' ? `<span class="dz-both">${faceOf(G.players[0].look, 'l')}${faceOf(G.players[1].look, 'r')}</span>` : faceOf(face.look, face.side)}<span class="dz-band-text" aria-live="polite"><b>${esc(big)}</b><small>${small}</small></span>
         ${charge ? `<span class="dz-charge" role="img"><small>Tag Strike</small><span>${Array.from({ length: charge }, () => '<i></i>').join('')}</span></span>` : ''}
         <button class="dz-cheer-btn" data-cheers aria-label="Cheer for ${esc(pal.n)}">${ico('icons/clap', 34)}</button>`;
     }
@@ -58,9 +58,9 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     const mine = G.mine(curOf(G.S)), dbl = G.S.q.dbl;
     sec.classList.toggle('dz-mine', mine);
     sec.classList.toggle('dz-theirs', !mine && !dbl);
-    if (dbl) say('dbl', mine ? me : pal, 'Double hit!', 'Both of you answer this one');
+    if (dbl) say('dbl', mine ? me : pal, 'Double hit!', charge ? 'Both answer it!' : 'Both of you answer this one');
     else if (mine) say('mine', me, 'Your turn!', `${esc(pal.n)} is backing you up`);
-    else say('theirs', pal, `${pal.n}’s turn`, 'Answer too, to back them up');
+    else say('theirs', pal, `${pal.n}’s turn`, charge ? 'Answer too to help!' : 'Answer too, to back them up');
   }
   // The turn taker waits for the partner's half of a double hit.
   function waitHalf() {
@@ -80,14 +80,8 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     drawCharge();
     const to = $(meter, sec), from = by === G.me ? $('.answer', sec) : $(`.tt-hud-${G.players[by].side}, .dz-band`, sec);
     if (!to || !from) return;
-    if (by !== G.me) sfx.keyDel();
-    const note = document.createElement('span');
-    note.className = 'dz-note ' + G.players[by].side;
-    note.textContent = by === G.me ? 'Backup!' : `${G.players[by].n} backed you up!`;
-    document.body.appendChild(note);
+    if (by !== G.me) { sfx.keyDel(); const w = $('.dz-band-text small', band); if (w) { w.textContent = `${pal.n} backed you up!`; w.className = 'pop'; } }
     const t = to.getBoundingClientRect(), f = from.getBoundingClientRect();
-    note.style.left = `${Math.max(90, Math.min(innerWidth - 90, t.left + t.width / 2))}px`; note.style.top = `${t.bottom + 10}px`;
-    setTimeout(() => note.remove(), 1500);
     to.classList.remove('dz-hit'); void to.offsetWidth; to.classList.add('dz-hit');
     if (reducedMotion()) return;
     const im = document.createElement('img');
@@ -110,7 +104,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     document.body.classList.add('dz-cooling');
     clearTimeout(cooling);
     cooling = setTimeout(() => { document.body.classList.remove('dz-cooling'); document.querySelectorAll('.dz-cheer.sent').forEach((x) => x.classList.remove('sent')); }, CHEER_MS);
-    toast(`Sent to ${pal.n}!`, 1200);
+    if (!btn?.closest('.dz-panel')) toast(`Sent to ${pal.n}!`, 1200); // on the panel, the button itself turns green
   }
   offs.push(R.on('cheer', (id) => {
     const c = CHEERS.find((x) => x.id === id);
@@ -119,7 +113,10 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     b.className = 'dz-burst' + (reducedMotion() ? ' calm' : '');
     b.style.setProperty('--dc', color(pal));
     b.setAttribute('role', 'status');
-    b.innerHTML = `<span class="dz-burst-pic">${ico(c.icon, 120)}</span><span class="dz-burst-say">${faceOf(pal.look, pal.side)}<b>${esc(c.text)}</b></span>`;
+    // Low on the picture, never over the numbers.
+    const at = $('.arena, .stage', sec)?.getBoundingClientRect();
+    if (at?.bottom > 0) b.style.top = `${Math.round(at.bottom - 24)}px`;
+    b.innerHTML = `<span class="dz-burst-pic">${ico(c.icon, 92)}</span><span class="dz-burst-say">${faceOf(pal.look, pal.side)}<b>${esc(c.text)}</b></span>`;
     document.body.appendChild(b);
     sfx.correct();
     setTimeout(() => b.remove(), 1900);
@@ -180,7 +177,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     offs.forEach((f) => f());
     clearInterval(timer); clearTimeout(gaveUp); hide();
     document.removeEventListener('click', click);
-    document.querySelectorAll('.dz-burst, .dz-note, .dz-spark').forEach((x) => x.remove());
+    document.querySelectorAll('.dz-burst, .dz-spark').forEach((x) => x.remove());
   }
   queueMicrotask(look);
 
@@ -207,13 +204,15 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     both() {
       if (!live()) return;
       const mine = G.mine(curOf(G.S));
-      if (!G.S.a[G.me]) say('dbl', mine ? me : pal, 'Double hit!', `${esc(pal.n)} is in. Your turn to answer!`);
+      if (!G.S.a[G.me]) say('dbl', mine ? me : pal, 'Double hit!', charge ? 'Your answer now!' : `${esc(pal.n)} is in. Your answer now!`);
     },
     // Back after a drop, on a card that is already half answered.
     again() {
       if (!live() || !G.S.a[G.me]) return;
       if (G.mine(curOf(G.S))) waitHalf(); else backed(G.S.a[G.me].ok, G.S.q.dbl);
     },
+    // My own miss: the band says so, whatever it said before.
+    oops() { if (live()) say('mine', me, 'Your turn!', 'Learn it, type it, keep going'); },
     learning() {
       if (!live()) return;
       say('theirs', pal, `${pal.n}’s turn`, 'Learning this one');

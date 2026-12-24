@@ -65,10 +65,6 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
   let el, duo = null, S = null, run = null, wired = false;
   const wakers = new Set();
 
-  // A friend picks a ready-made team the first time (it's saved with them after that).
-  if (!far && !resume && B.k === 'pal' && !B.pal.pk) return packPick();
-  start();
-
   function packPick() {
     const lv = avgLevel(teamOf(host));
     root.innerHTML = `<section class="screen coop tt-packs">
@@ -294,7 +290,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
   // along, then show the next one. On one device every step starts right away.
   let chain = Promise.resolve();
   const SHOW = {
-    card: showCard, right: showRight, miss: showMiss, typed: () => { if (!far) G.act('next'); }, hand: showHand, gym: battleScreen,
+    card: showCard, right: showRight, miss: showMiss, typed: () => { if (!far) G.act('next'); }, hand: () => { showHand(); }, gym: battleScreen,
     check: () => checkpoint(S.beat), won: winScreen, lost: runOver, solo: redraw, full: redraw,
     wait: () => { duo?.both(); }, meter: () => { S = G.S; duo?.spark(S.bk.by); }, rdy: () => {},
   };
@@ -464,6 +460,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     el.msg.innerHTML = `<span class="retype-k">${trainerFace('teacher-k')}</span><span class="retype-body"><span class="ladder-inline">${lessonInline(V.card)}</span>${mine ? `<span class="retype">Type <span class="answer-val empty" data-ph="${ans}"></span> to keep going</span>` : ''}</span>`;
     el.msg.classList.add('learn');
     if (!mine) { V.phase = 'watch'; setInput(''); duo.learning(); return; }
+    duo?.oops();
     V.phase = 'learn';
     V.mustType = ans;
     setInput('');
@@ -599,7 +596,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     on(root, 'click', '[data-next]', () => { sfx.tap(); G.act('gym'); });
     // Leaving Gym Rush goes back to the Times Two screen, not all the way Home.
     const toCoop = () => go('coop', { step: 'game', partner: { k: B.k, id: B.id, n: B.n, look: B.look }, game: 'rush', len: run?.len || len });
-    leave = (done = false) => { if (!done) G.stop(); syncNow(); if (room) { G.end?.(); room.close(); return go('coop'); } toCoop(); };
+    leave = (done = false) => { if (!done) G.stop(); syncNow(); if (room) { room.forget?.(); G.end?.(); room.close(); return go('coop'); } toCoop(); };
     on(root, 'click', '[data-break]', () => { sfx.tap(); leave(); });
     on(root, 'click', '[data-home]', () => { if (G.duo) return leave(true); toCoop(); });
     on(root, 'click', '[data-again]', () => { if (G.duo) return duo.rematch(); go('coop', { step: 'game', partner: run.with, game: 'rush', len: run.len }); });
@@ -632,4 +629,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     };
     document.addEventListener('keydown', onKey);
   }
+
+  // A friend picks a ready-made team the first time (it's saved with them after that).
+  if (!far && !resume && B.k === 'pal' && !B.pal.pk) packPick(); else start();
 }

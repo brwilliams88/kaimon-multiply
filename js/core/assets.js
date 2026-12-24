@@ -102,6 +102,7 @@ export function sceneKey({ table, kind } = {}) {
   if (kind === 'dboss' || (kind === 'grunt' && landOfKey(table) === 'div')) return 'papa2'; // Papa's Gym in Dividia
   if (kind === 'boss' || kind === 'grunt') return 'papa';
   if (kind === 'rival') return 'ferry';
+  if (kind === 'isle') return 'cave-lair'; // the Cave of X
   if (kind === 'legend' || kind === 'tower') return 'tower'; // Hundred Tower hook
   if (kind === 'quiz') return 'training';
   if (table && regionByKey(table)) return String(table);

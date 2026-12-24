@@ -48,7 +48,7 @@ export const GAP_MS = 60;               // at most about 16 messages a second fr
 const KEEP = 24;                        // messages that wait while the line is down
 
 // Trying it out without the real server, on a test copy only: a relay on this computer
-// (tools/duo-relay.mjs). In the console: localStorage['kaimon.duo.relay'] = 'ws://localhost:8813'
+// (tools/duo-relay.mjs). In the console: localStorage['kaimon.duo.relay'] = 'ws://localhost:8913'
 export function relayUrl() {
   if (IS_PREVIEW) try {
     const u = localStorage.getItem('kaimon.duo.relay');

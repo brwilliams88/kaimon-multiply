@@ -44,10 +44,11 @@ const RARITY = {
 };
 const LEGEND_FOUND = {
   dividix: 'Flies over Dividia for trainers who beat Papa’s second gym',
-  xybuddy: 'Flies over Highfive Volcano and Cloud Nine. It lets you near once your Buddy is Lv 41',
+  xybuddy: 'Nobody has ever caught it. They say X marks the spot',
   bridgeon: 'Lives at the Missing Number Bridge. Get 60 cards right there to meet it',
 };
-function foundIn(s) {
+function foundIn(s, st) {
+  if (s.id === 'xybuddy' && st === 'caught') return 'Lives at the bottom of the Cave of X';
   if (s.region === 0) return 'Your partner from the start';
   if (s.minBuddy && regionByKey(s.region)) return `Shows up while practicing the ${regionTag(s.region)}, once your Buddy is Lv ${s.minBuddy}`;
   if (regionByKey(s.region)) return `Shows up while practicing the ${regionTag(s.region)}`;
@@ -345,7 +346,7 @@ function showEntry(p, s, onBuddy) {
         const r = RARITY[s.rarity] || RARITY.common;
         const rows = [
           ['Rarity', `<span class="rar-dots" aria-label="${r[2]} of 5">${'<i class="on"></i>'.repeat(r[2])}${'<i></i>'.repeat(5 - r[2])}</span> ${r[0]}`],
-          ['Found', signText(foundIn(s))],
+          ['Found', signText(foundIn(s, st))],
         ];
         if (st === 'caught' && e.caught > 0) {
           if (s.region === 'papa') rows.push(['Joined you', day(e.first || firstDayGuess(p))]); // it joins once (papaJoin.js)

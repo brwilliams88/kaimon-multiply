@@ -170,5 +170,5 @@ export function setStage({ seed = 1, clock = makeClock() } = {}) {
   Date.now = clock.date;
   Math.random = seeded(seed);
   page.newApp = () => { body.querySelector('#app')?.remove(); const a = new El('main', page); a.id = 'app'; body.appendChild(a); return a; };
-  return { page, body, clock, mem };
+  return (globalThis.kaimonStage = { page, body, clock, mem });
 }

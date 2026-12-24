@@ -285,8 +285,8 @@ ${modesHTML({ pick, land, step: mine ? r.step : 0, going: mine })}
 
   draw();
   on(root, 'click', '[data-back]', () => { sfx.tap(); if (step === 'game' && !run) { step = 'who'; return draw(); } if (step === 'new' || step === 'edit') { step = 'who'; return draw(); } go('home'); });
-  on(root, 'click', '[data-duo]', (e, el) => { sfx.tap(); go('duo', { step: el.dataset.duo }); });
-  on(root, 'click', '[data-duo-back]', () => { sfx.tap(); go('duo', { step: 'join', code: wayBack()?.code }); });
+  on(root, 'click', '[data-duo]', (e, el) => { sfx.tap(); go('coopDuo', { step: el.dataset.duo }); });
+  on(root, 'click', '[data-duo-back]', () => { sfx.tap(); go('coopDuo', { step: 'join', code: wayBack()?.code }); });
   on(root, 'click', '[data-records]', () => { sfx.tap(); recordsSheet(p, pick.game === 'rush' ? rushGame(land) : pick.game); });
   on(root, 'click', '[data-new]', () => { sfx.tap(); draft = { name: '', look: QUICK_LOOKS[livePals(p).length % QUICK_LOOKS.length] }; step = 'new'; draw(); });
   on(root, 'click', '[data-edit]', (e, el) => {

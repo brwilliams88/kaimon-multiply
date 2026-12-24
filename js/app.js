@@ -11,6 +11,8 @@ import { renderTrainer } from './ui/trainer.js';
 import { renderTower } from './ui/tower.js'; // Hundred Tower hook
 import { renderLightning } from './ui/lightning.js'; // [systems] Lightning Round
 import { coopName } from './core/coop.js'; import { renderCoop } from './ui/coop.js'; import { renderCoopCatch } from './ui/coopCatch.js'; import { renderCoopRush } from './ui/coopRush.js'; // Times Two
+import { renderDuo, joinPage, inRoom } from './ui/duo.js'; import { takeJoin, duoOn } from './core/duo.js'; // two-device play
+import { renderIsle } from './ui/isle.js'; import { renderIsleRun } from './ui/isleRun.js'; import { ISLE, isleOpen } from './core/isle.js'; // the Isle of X
 import { VERSION, CHANGELOG } from './data/changelog.js';
 import { startAutoSync, completeLinkSignIn, syncNow } from './core/sync.js';
 import { autoSendReports } from './core/mailer.js';
@@ -32,6 +34,7 @@ import { maybeAskRating } from './ui/feedback.js';
 import { noteClassVisit } from './core/classBeta.js';
 import { NAMES } from './core/welcome2.js';
 import { SAVE_NAME } from './core/names.js';
+import { IS_PREVIEW } from './core/env.js'; // for ?isle below
 
 const SCREENS = {
   welcome: renderWelcome,
@@ -46,9 +49,11 @@ const SCREENS = {
   tower: renderTower, // Hundred Tower hook
   lightning: renderLightning, // [systems] Lightning Round
   coop: renderCoop, coopCatch: renderCoopCatch, coopRush: renderCoopRush, // Times Two
+  coopDuo: renderDuo, // Times Two on two devices: codes and joining
+  isle: renderIsle, isleRun: renderIsleRun, // the Isle of X
 };
 
-const NEEDS_PROFILE = new Set(['home', 'play', 'kaidex', 'grownups', 'meetPartner', 'battle', 'trainer', 'lightning', 'tower', 'coop', 'coopCatch', 'coopRush']); // [systems] + lightning, tower; Times Two
+const NEEDS_PROFILE = new Set(['home', 'play', 'kaidex', 'grownups', 'meetPartner', 'battle', 'trainer', 'lightning', 'tower', 'coop', 'coopCatch', 'coopRush', 'coopDuo', 'isle', 'isleRun']); // [systems] + lightning, tower; Times Two
 
 // The story of Dividia waits for the map to arrive, or for Home to settle.
 let storyTimer = 0;
@@ -66,6 +71,14 @@ landWatch.push((land) => {
   landMusic(land, { ferry: ferry && !reducedMotion() }); // no trip to watch with Reduce Motion
 });
 
+// The code from a join link, taken off the address before anything else looks at it.
+let joinCode = null;
+try {
+  const j = takeJoin(location.search);
+  if (j.rest !== location.search) history.replaceState(history.state, '', location.pathname + j.rest + location.hash);
+  joinCode = duoOn() ? j.code : null;
+} catch { /* a strange address never blocks the game */ }
+
 let navCount = 0;
 // Back from a screen opened from Home lands on the same spot of Home, not the top.
 // (Battles keep their own spot; see keepPlace in home.js.)
@@ -82,6 +95,8 @@ function go(name, params = {}) {
     if (!welcomeOpen()) openWelcome2(active(), go, { onSkip: () => go('home', params) });
     return;
   }
+  // A join link (?join=KX7M2P): the first time a trainer gets Home, go to that code instead.
+  if (name === 'home' && joinCode && active()?.starter) { const code = joinCode; joinCode = null; return go('coopDuo', { step: 'join', code }); }
   const from = document.body.dataset.screen;
   const fromY = window.scrollY || 0;
   if (from === 'home' && FROM_HOME.has(name)) homePlace = { to: name, y: fromY };
@@ -114,7 +129,7 @@ function go(name, params = {}) {
   document.documentElement.classList.toggle('lock-screen', name === 'welcome');
 }
 // Each screen has a name: in the browser tab, and as a heading screen readers land on.
-const SCREEN_NAMES = { welcome: '', newTrainer: 'New trainer', meetPartner: 'Meet your Buddy', home: 'Home', play: 'Practice', kaidex: 'Kaidex', grownups: 'Grown-ups', battle: 'Battle', trainer: 'Trainer', lightning: 'Lightning Round', tower: 'The Hundred Tower', coop: 'Times Two', coopCatch: 'Catch Party', coopRush: 'Gym Rush' };
+const SCREEN_NAMES = { welcome: '', newTrainer: 'New trainer', meetPartner: 'Meet your Buddy', home: 'Home', play: 'Practice', kaidex: 'Kaidex', grownups: 'Grown-ups', battle: 'Battle', trainer: 'Trainer', lightning: 'Lightning Round', tower: 'The Hundred Tower', coop: 'Times Two', coopCatch: 'Catch Party', coopRush: 'Gym Rush', coopDuo: 'Two devices', isle: ISLE.name, isleRun: ISLE.cave };
 let firstScreen = true;
 function nameScreen(root, name) {
   const label = name === 'coop' ? coopName(currentLand(active())) : SCREEN_NAMES[name] || '';
@@ -164,7 +179,12 @@ startOffline();
 startOfflineUI();
 
 // Several trainers on one device: start on "Who's playing?". One trainer: straight in.
-go(!active() || allProfiles().length > 1 ? 'welcome' : (active().starter ? 'home' : 'meetPartner'));
+const firstUp = () => go(!active() || allProfiles().length > 1 ? 'welcome' : (active().starter ? 'home' : 'meetPartner'));
+if (joinCode && !allProfiles().length) joinPage(document.getElementById('app'), joinCode, firstUp); // no trainers in this browser
+else firstUp();
+// TEMPORARY, test copies only: ?isle opens the Isle of X for a trainer who has unlocked it.
+// The world map's own way there replaces this.
+if (IS_PREVIEW && new URLSearchParams(location.search).has('isle') && isleOpen(active())) go('isle');
 completeLinkSignIn().then((email) => { if (email) { toast(`Signed in. ${SAVE_NAME} is on.`); if (!active() || allProfiles().length > 1) go('welcome'); } }).catch((e) => toast(kindError(e)));
 startAutoSync();
 
@@ -207,7 +227,7 @@ document.addEventListener('click', (e) => {
 // Offline support and updates. Updates install by themselves between rounds;
 // during a round, a bar offers to update.
 startUpdates({
-  isBusy: () => ['play', 'battle', 'lightning', 'coopCatch', 'coopRush'].includes(document.getElementById('app')?.dataset.screen), // [systems] + lightning
+  isBusy: () => inRoom() || ['play', 'battle', 'lightning', 'coopCatch', 'coopRush', 'isleRun'].includes(document.getElementById('app')?.dataset.screen), // [systems] + lightning
   showBar: (apply) => {
     if (document.querySelector('.update-bar')) return;
     const bar = document.createElement('div');

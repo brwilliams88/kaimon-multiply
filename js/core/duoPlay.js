@@ -82,8 +82,8 @@ export function hostGame(E, R) {
 
 // A friend's Gym Rush team as it came over: real Kaimon, real levels, and HP worked out here.
 export function farTeam(list) {
-  const out = (Array.isArray(list) ? list : []).slice(0, 3).map((x) => ({ species: unpackSpecies(x?.s), lv: Math.max(1, Math.min(100, x?.lv | 0)) })).filter((m) => m.species);
-  return out.length === 3 ? out.map((m) => { const max = maxHpFor(m.species, m.lv); return { species: m.species, lv: m.lv, key: null, hp: max, max }; }) : null;
+  const all = (Array.isArray(list) ? list : []).slice(0, 3), out = all.map((x) => ({ species: unpackSpecies(x?.s), lv: Math.max(1, Math.min(100, x?.lv | 0)) })).filter((m) => m.species);
+  return out.length && out.length === all.length ? out.map((m) => { const max = maxHpFor(m.species, m.lv); return { species: m.species, lv: m.lv, key: null, hp: max, max }; }) : null;
 }
 export const sendTeam = (prof) => teamOf(prof).map((m) => ({ s: m.species.id + (m.species.megaForm ? '*' : ''), lv: m.lv }));
 
