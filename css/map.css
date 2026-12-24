@@ -1,0 +1,143 @@
+/* The world map on Home (js/ui/map.js). --u is one map unit in pixels. Everything on the
+   map is sized in units, so it keeps its shape at any width. */
+.wm { position: relative; container-type: inline-size; min-width: 0; }
+.wm-box { border: 3px solid var(--ink); border-radius: 28px; overflow: hidden; background: #8CCBF6; box-shadow: 0 6px 0 var(--ink); isolation: isolate; }
+.wm-stage { --u: calc(100cqw / var(--view)); position: relative; height: calc(var(--h) * var(--u)); overflow: hidden; overflow: clip; touch-action: pan-y; }
+.wm-layer { position: absolute; left: 0; top: 0; width: calc(var(--w) * var(--u)); height: 100%; pointer-events: none; }
+.wm-stage.live .wm-layer { will-change: transform; }
+.wm-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wm-land { display: contents; }
+.wm-name, .wm-pin { transition: opacity .2s; }
+.wm-land[inert] .wm-name, .wm-land[inert] .wm-pin { opacity: 0; } /* the edge of the other land peeks in, without half words */
+
+/* The two lands. */
+.wm-tabs { position: absolute; z-index: 2; left: 12px; right: 12px; top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; pointer-events: none; }
+.wm-tab { pointer-events: auto; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 46px; padding: 0 12px 0 8px; border: 3px solid var(--ink); border-radius: 16px; background: #E4F1FC; color: var(--ink-2); box-shadow: 0 4px 0 var(--ink); text-align: left; }
+.wm-tab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.wm-tab strong { flex: 1; font-size: 18px; font-weight: 700; line-height: 1; }
+.wm-tab small { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wm-sym { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; background: #fff; border: 2.5px solid var(--ink); color: var(--ink); padding-bottom: 5px; font-size: 27px; font-weight: 700; line-height: 1; }
+.wm-tab[aria-pressed="true"] { background: var(--sun); color: var(--ink); }
+
+/* A spot: a round picture with a ring that fills toward the next medal. */
+.wm-spot { --d: calc(var(--r) * 2 * var(--u)); position: absolute; left: calc(var(--x) * var(--u)); top: calc((var(--y) - var(--r)) * var(--u)); width: calc(var(--r) * 3.4 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; pointer-events: auto; color: var(--ink); }
+.wm-pic { position: relative; width: var(--d); height: var(--d); display: block; border-radius: 50%; box-shadow: 0 calc(3 * var(--u)) 0 var(--ink); transition: transform .08s, box-shadow .08s; }
+.wm-spot:active .wm-pic { transform: translateY(calc(2 * var(--u))); box-shadow: 0 calc(1 * var(--u)) 0 var(--ink); }
+.wm-spot:focus-visible, .wm-bridge:focus-visible { outline: 0; }
+.wm-spot:focus-visible .wm-pic, .wm-bridge:focus-visible .wm-sign { outline: 4px solid var(--coral); outline-offset: 4px; }
+.wm-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wm-fill { fill: none; stroke: var(--rc); stroke-width: 5; }
+.wm-disc { position: absolute; inset: 13%; border-radius: 50%; overflow: hidden; background: var(--rl); }
+.wm-disc img { width: 100%; height: 100%; object-fit: cover; object-position: 8% 0; display: block; }
+.wm-drawn { background: radial-gradient(circle at 50% 30%, #fff 8%, var(--rl) 30%, var(--rc) 95%); }
+.wm-drawn .type-ic { width: 66%; height: 66%; margin: 3% auto 0; object-fit: contain; }
+.wm-n { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font-size: calc(var(--d) * .44); line-height: 1; font-weight: 700; color: #fff; -webkit-text-stroke: calc(var(--d) * .085) var(--ink); paint-order: stroke fill; }
+.wm-n small { font-size: .68em; }
+.wm-name { margin-top: calc(5 * var(--u)); font-size: calc(var(--fs) * var(--u)); line-height: 1.02; font-weight: 700; text-align: center; -webkit-text-stroke: calc(var(--fs) * .3 * var(--u)) #fff; paint-order: stroke fill; text-wrap: balance; }
+.wm-phone { --fs: 12.5; } .wm-wide { --fs: 14.5; }
+.wm-medal, .wm-badge { position: absolute; width: 42%; height: 42%; object-fit: contain; }
+.wm-medal { right: -13%; top: -9%; }
+.wm-badge { right: -17%; bottom: -5%; width: 46%; height: 46%; filter: drop-shadow(0 calc(1.5 * var(--u)) 0 rgba(20, 33, 61, .45)); }
+.wm-gym { position: absolute; left: 50%; top: -17%; transform: translateX(-50%); padding: 0 calc(6 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--ink); border-radius: 99px; background: var(--coral); color: #fff; font-size: calc(var(--fs) * .96 * var(--u)); font-weight: 700; line-height: 1.35; }
+.wm-gym.sup-glow { box-shadow: 0 0 0 4px var(--sun), 0 0 22px 8px rgba(255, 210, 63, .9); }
+.wm-spot.here .wm-pic { box-shadow: 0 0 0 calc(4 * var(--u)) var(--sun), 0 calc(3 * var(--u)) 0 calc(4 * var(--u)) var(--ink); }
+.wm-spot.off { opacity: .5; }
+.wm-spot.off .wm-disc { filter: grayscale(1); }
+
+/* Papa's Gym and the tower are buildings, so they are square. */
+.wm-place .wm-pic, .wm-place .wm-disc { border-radius: 28%; }
+.wm-place .wm-pic { background: var(--rc); border: max(2.5px, calc(3 * var(--u))) solid var(--ink); }
+.wm-place .wm-disc { inset: 0; }
+.wm-place .wm-disc img { object-position: 50% 0; }
+.wm-place.locked .wm-disc { filter: saturate(.45) brightness(.9); }
+.wm-spot[data-spot="tower"] .wm-disc img { transform: scale(1.9); transform-origin: 53% 4%; }
+.wm-lock { position: absolute; right: -14%; bottom: -10%; width: 44%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 2px solid var(--ink); color: var(--ink); }
+.wm-lock svg { width: 72%; height: 72%; display: block; }
+.home-regions .wm-tour { position: absolute; inset: 0; align-self: stretch; width: auto; height: auto; border: 0; border-radius: 50%; background: none; box-shadow: none; }
+
+/* You are here: the trainer's own face on a pin. */
+.wm-pin { position: absolute; left: calc((var(--x) - var(--r) * 1.3) * var(--u)); top: calc((var(--y) - var(--r) * .62) * var(--u)); width: calc(var(--r) * 1.22 * var(--u)); aspect-ratio: 1; margin: calc(var(--r) * -.61 * var(--u)) 0 0 calc(var(--r) * -.61 * var(--u)); border: max(2.5px, calc(2.5 * var(--u))) solid var(--ink); border-radius: 50% 50% 12% 50%; background: var(--sun); padding: calc(1.5 * var(--u)); }
+.wm-pin > span { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #fff; }
+.wm-pin svg, .wm-pin img { width: 100%; height: 100%; display: block; }
+
+/* The Missing Number Bridge. */
+.wm-bridge { position: absolute; left: calc(var(--x) * var(--u)); top: calc((var(--y) - var(--r) * 1.75) * var(--u)); width: calc(var(--r) * 3 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(var(--r) * 1.32 * var(--u)); padding: 0; border: 0; background: none; color: var(--ink); pointer-events: auto; }
+.wm-sign { padding: calc(3 * var(--u)) calc(5 * var(--u)); border: max(2.5px, calc(2.5 * var(--u))) solid var(--ink); border-radius: calc(8 * var(--u)); background: #fff; box-shadow: 0 calc(3 * var(--u)) 0 var(--ink); font-size: calc(var(--fs) * 1.04 * var(--u)); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.wm-sign i { font-style: normal; color: var(--coral-ink); }
+.wm-bridge:active .wm-sign { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+/* A spot's sheet. */
+.wms { display: flex; flex-direction: column; gap: 10px; }
+.wms-top { position: relative; height: 132px; border: 3px solid var(--ink); border-radius: 20px; background: var(--rl); }
+.wms-art { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 30%; border-radius: 16px; }
+span.wms-art { display: grid; place-items: center; }
+.wms-art .type-ic { width: 92px; height: 92px; margin: 0; }
+.wms-top.shut .wms-art { filter: saturate(.4) brightness(.9); }
+.wms-n { position: absolute; left: 14px; bottom: 6px; font-size: 50px; line-height: 1; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
+.wms-face { position: absolute; right: 12px; bottom: 10px; width: 72px; height: 72px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: #F3D6DA; }
+.wms-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sheet .wms h2 { margin: 4px 0 0; line-height: 1.05; }
+.wms p { margin: 0; line-height: 1.3; }
+.wms-what { font-size: 18px; color: var(--ink-2); }
+.wms-prog { display: flex; align-items: center; gap: 12px; }
+.wms-prog > .item-img { flex: none; width: 48px; height: 48px; object-fit: contain; }
+.wms-prog > .wms-next { filter: grayscale(.7); opacity: .6; }
+.wms-prog > div { flex: 1; min-width: 0; font-weight: 600; }
+.wms-prog .bar { display: block; margin-top: 5px; }
+.wms-prog .bar > span { background: var(--rc); }
+.wms-go { width: 100%; margin: 4px 0 6px; font-size: 22px; min-height: 60px; }
+.wms-gym { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; padding-top: 14px; border-top: 2px solid #E3E9F2; }
+.wms-gym strong { display: block; font-size: 18px; line-height: 1.15; }
+.wms-gym p { margin-top: 2px; font-size: 16px; color: var(--ink-2); }
+.wms-gympic { position: relative; width: 84px; height: 62px; }
+.wms-gympic .gym-img { width: 100%; height: 100%; object-fit: cover; border: 2.5px solid var(--ink); border-radius: 14px; display: block; }
+.wms-gym.locked .gym-img { filter: grayscale(.8); opacity: .6; }
+.wms-gympic .wm-lock { right: -8px; bottom: -8px; width: 32px; }
+.wms-badge { position: absolute; right: -8px; bottom: -8px; width: 38px; height: 38px; object-fit: contain; }
+.wms-gym.ready .btn-chunky { background: var(--sun); }
+.wms-gym .btn-chunky { padding: 10px 16px; }
+@media (max-width: 430px) { .wms-gym:not(.locked) { grid-template-columns: auto minmax(0, 1fr); } .wms-gym .btn-chunky { grid-column: 1 / -1; } }
+
+/* ---------- where things sit on Home ---------- */
+/* Phones and upright tablets: map, Next up, the buttons, the Buddy, quests. */
+@media (max-width: 999px), (orientation: portrait) {
+  .home2 .home-main { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  .home2 .home-side, .home2 .home-regions { display: contents; }
+  .home2 .wm { order: 1; } .home2 .hm-next { order: 2; } .home2 .home-wd { order: 3; } .home2 .actions { order: 4; }
+  .home2 .home-main .buddy { order: 5; margin: 0; } .home2 .hm-quests { order: 6; } .home2 .ver-foot { order: 7; }
+}
+.hm-next, .hm-quests { min-width: 0; }
+.home2 .home-regions { gap: 18px; }
+.home2 .home-regions > .buddy { margin: 0; }
+.nu > .nu-kicker { left: 14px; top: 14px; }
+@media (max-width: 599px) {
+  .home2 { gap: 10px; }
+  .home2 .home-main { gap: 14px; }
+  /* The map runs edge to edge. */
+  .home2 .wm { margin: 0 calc(-18px - var(--safe-r)) 0 calc(-18px - var(--safe-l)); }
+  .wm-box { border-width: 3px 0; border-radius: 0; box-shadow: none; }
+  /* Next up is one short row, so its button shows without scrolling. */
+  .nu { display: grid; grid-template-columns: 122px minmax(0, 1fr); border-radius: 24px; }
+  .nu-art { height: auto; border-bottom: 0; border-right: 3px solid var(--ink); }
+  .nu-who { width: 100%; right: 0; height: 82%; justify-content: center; }
+  .nu > .nu-kicker { left: 6px; top: 6px; max-width: 110px; padding: 2px 8px; font-size: 12px; line-height: 1.15; border-width: 2px; box-shadow: none; }
+  .nu-body { gap: 6px; padding: 9px 11px 11px; }
+  .nu-title { font-size: 20px; }
+  .nu-sub { font-size: 14px; line-height: 1.22; }
+  .nu-sub.has-extra { display: none; }
+  .nu-go { min-height: 48px; margin-top: 2px; font-size: 19px; border-radius: 16px; padding: 0 10px; gap: 6px; }
+  .nu-arrow { width: 22px; height: 22px; }
+  .nu-prog { gap: 4px; } .nu-prog-top { font-size: 14px; gap: 5px; } .nu-prog .medal { width: 20px; height: 20px; }
+  .nu-facts span { font-size: 15px; padding: 0 7px; border-width: 2px; }
+  .nu-prize { font-size: 14px; padding: 1px 10px 1px 3px; } .nu-prize .badge-img { width: 26px; height: 26px; }
+}
+
+/* Too short for the map and the button together: Next up goes first. */
+@media (max-width: 599px) and (max-height: 760px) { .home2 .hm-next { order: 0; } }
+
+/* Home is still when nothing is happening: these play once, not forever. */
+.home2 .nu-who > *, .home2 .nu-go::after { animation-iteration-count: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .wm-pin { transform-origin: 100% 100%; animation: wmPin .5s .35s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+}
+@keyframes wmPin { from { transform: translateY(calc(-24 * var(--u))) scale(.4); opacity: 0; } }
