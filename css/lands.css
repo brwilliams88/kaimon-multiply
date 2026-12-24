@@ -11,6 +11,7 @@
 
 /* A private test copy says so (js/core/env.js). */
 .preview-banner { margin: 0; padding: 3px 12px; text-align: center; font-size: 13px; font-weight: 600; color: #14213D; background: #FFD23F; border: 2.5px solid #14213D; border-radius: 99px; justify-self: center; align-self: center; }
+.preview-banner button { font: inherit; margin-left: 8px; padding: 0 4px; color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; }
 
 /* A long equation gets just small enough for its card. --eq is how wide this one is, in
    ems (eqFit in equation.js); --fs is the size it has when there is room. The other

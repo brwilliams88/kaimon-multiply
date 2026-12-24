@@ -23,4 +23,23 @@ export function readOnlyCall(path, method = 'GET') {
 
 // The thin banner Home shows on a test copy ('' in the real game).
 export const PREVIEW_LABEL = 'Private test copy';
-export const previewBanner = () => (IS_PREVIEW ? `<p class="preview-banner" role="note">${PREVIEW_LABEL}</p>` : '');
+export function previewBanner() {
+  if (!IS_PREVIEW) return '';
+  const n = dayOffset();
+  return `<p class="preview-banner" role="note">${PREVIEW_LABEL}${n ? `. Test day +${n} <button type="button" data-test-today>Back to today</button>` : ''}</p>`;
+}
+
+// Test copies only: "Pretend it is tomorrow" (js/ui/testPanel.js) moves the day that
+// today() in store.js gives. The device clock is not touched. The real game never reads it.
+export const DAY_KEY = 'kaimon.test.dayOffset';
+export function dayOffset() {
+  if (!IS_PREVIEW) return 0;
+  try { const n = Math.floor(Number(localStorage.getItem(DAY_KEY))); return n > 0 && n < 1000 ? n : 0; } catch { return 0; }
+}
+export function setDayOffset(n) {
+  if (!IS_PREVIEW) return;
+  try { if (n > 0) localStorage.setItem(DAY_KEY, String(n)); else localStorage.removeItem(DAY_KEY); } catch { /* private mode */ }
+}
+if (IS_PREVIEW) globalThis.document?.addEventListener?.('click', (e) => {
+  if (e.target.closest?.('[data-test-today]')) { setDayOffset(0); globalThis.location.reload(); }
+});

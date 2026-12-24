@@ -639,7 +639,7 @@ function drawMain(root, go) {
     if (first) { const pane = root.querySelector(`[data-gu-pane="${guTab}"]`); if (pane.firstElementChild !== savePanel) pane.prepend(savePanel); } else saveHome.after(savePanel);
   };
   placeSave();
-  if (IS_PREVIEW) previewPanel(savePanel, () => renderMain(root, go)); else bindSavePanel(savePanel, { redraw: () => renderMain(document.getElementById('app'), go) });
+  if (IS_PREVIEW) previewPanel(savePanel, () => renderMain(root, go), go); else bindSavePanel(savePanel, { redraw: () => renderMain(document.getElementById('app'), go) });
   on(root, 'click', '[data-stamp]', () => {
     const sh = sheet(`<h2>Good Work Stamp for ${esc(p.name)}</h2>
       <p>What was it for?</p>
