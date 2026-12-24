@@ -149,6 +149,7 @@
 @keyframes packBall { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(.8); } }
 .in .pack-one .kart, .in .pack-got { opacity: 0; transform: scale(.1); transition: transform .16s ease-in, opacity .16s; }
 .split-ball { position: absolute; z-index: 4; left: 50%; top: 50%; width: clamp(52px, 17cqh, 96px); height: clamp(52px, 17cqh, 96px); margin: calc(clamp(52px, 17cqh, 96px) / -2); opacity: 0; transform: translateY(40cqh) rotate(-300deg); }
+.spun:not(.thrown) .split-ball { transform: translateY(40cqh) rotate(14deg); }
 .thrown .split-ball { opacity: 1; transform: none; transition: transform .26s cubic-bezier(.25, .8, .35, 1), opacity .05s; }
 .split .split-ball { opacity: 0; transform: scale(1.5); transition: transform .2s ease-out, opacity .2s; }
 .catch-zone.fair.caught .catch-art { transition-delay: .05s; }

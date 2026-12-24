@@ -162,7 +162,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     el.front.classList.toggle('has-pack', T.pack);
     if (el.inner.classList.contains('flipped')) flip(false);
     el.back.innerHTML = '';
-    if (!T.pack) warmSpin(T.team ? 'mega' : ballForStreak(host, T.streak + 1));
+    warmSpin(T.pack ? 'split' : T.team ? 'mega' : ballForStreak(host, T.streak + 1));
     setInput('');
     el.hint.textContent = '';
     T.phase = 'ask';

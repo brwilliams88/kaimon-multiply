@@ -243,7 +243,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       el.front.classList.remove('catching');
       if (el.inner.classList.contains('flipped')) flip(false);
     }
-    if (!S.pack && !S.wildBattle) warmSpin(ballForStreak(p, S.streak + 1)); // the ball a right answer throws
+    if (!S.wildBattle) warmSpin(S.pack ? 'split' : ballForStreak(p, S.streak + 1)); // the ball a right answer throws
     setInput('');
     el.hint.textContent = '';
     el.val.dataset.ph = '?';

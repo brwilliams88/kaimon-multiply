@@ -6,7 +6,7 @@ import { ART_FILES } from '../js/data/artFiles.js';
 import { spinSizes, spinSrc } from '../js/core/assets.js';
 import { FRAMES, bindSpin, canSpin, dragTo, frameAt, kindOf, pickSize, restAt, spinHTML } from '../js/ui/spin.js';
 
-const NAMES = ['capture', 'super', 'mega', 'legend', 'crystal-evolve', 'crystal-mega', ...Array.from({ length: 10 }, (_, i) => `badge-${i + 1}`)];
+const NAMES = ['capture', 'super', 'mega', 'legend', 'split', 'crystal-evolve', 'crystal-mega', ...Array.from({ length: 10 }, (_, i) => [`badge-${i + 1}`, `badge-d${i + 1}`]).flat()];
 
 test('any position is one of the 24 frames', () => {
   assert.deepEqual([0, 23, 24, -1, 48.4, -24, 11.6].map(frameAt), [0, 23, 0, 23, 0, 0, 12]);
@@ -51,7 +51,7 @@ test('the small strip until it would look soft', () => {
 });
 
 test('every strip on the list is there and is 24 square frames', () => {
-  assert.deepEqual(ART_FILES.spin.map((f) => f.replace(/-\d+$/, '')).filter((n) => !NAMES.includes(n) && !/^badge-d\d+$/.test(n)), []);
+  assert.deepEqual(ART_FILES.spin.map((f) => f.replace(/-\d+$/, '')).filter((n) => !NAMES.includes(n)), []);
   let bytes = 0;
   for (const n of NAMES) {
     assert.ok(canSpin(n), n);
@@ -81,6 +81,14 @@ test('markup: a button with a name, decoration without one, flat when there is n
   const none = spinHTML('badge-nope', { label: 'Soon', cls: 'x', size: 40 });
   assert.match(none, /^<img class="badge-img x"[^>]*alt="Soon"[^>]*width:40px/);
   assert.ok(!none.includes('sp3'));
+});
+
+test('Dividia badges rock and the Split Ball turns, lined up like the rest', () => {
+  assert.equal(kindOf('badge-d3'), 'rock');
+  assert.equal(kindOf('split'), 'turn');
+  assert.ok(spinHTML('badge-d3').includes('assets/badges/d3.webp'));
+  assert.ok(spinHTML('split').includes('assets/balls/split-closed.webp'));
+  for (const n of NAMES) assert.doesNotMatch(spinHTML(n), /--sx:0%;--sy:0%;--sk:1"/, `${n} has no FIT`);
 });
 
 test('binding nothing is safe', async () => {
