@@ -1430,17 +1430,13 @@ img.ball-svg, img.ball-img { object-fit: contain; }
 .ui-img { object-fit: contain; display: block; }
 .rest-art img { width: 100%; height: 100%; }
 
-/* v0.5.0 New app icon notice */
+/* New app icon help (see also welcome2.css) */
 .icon-notice { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
 .icon-notice h2 { margin: 2px 0 0; }
 .icon-notice p { margin: 0; max-width: 46ch; }
-.in-row { display: flex; align-items: flex-end; gap: 6px; }
 .in-icon { width: 92px; height: 92px; border-radius: 22px; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); display: block; }
-.in-kaizo { width: 86px; height: 86px; }
 .in-warn { background: #FFF1C2; border: 2.5px solid var(--ink); border-radius: 16px; padding: 10px 14px; text-align: left; }
-.in-safe { color: #1E5E28; font-weight: 600; }
 .in-steps { align-self: stretch; text-align: left; background: #F4F7FB; border: 2px solid #D5DEEA; border-radius: 16px; padding: 10px 14px; }
-.in-steps summary { font-weight: 700; cursor: pointer; }
 .in-steps ol { margin: 8px 0 2px; padding-left: 22px; display: grid; gap: 6px; }
 .icon-notice .sheet-actions { flex-direction: column; align-items: center; gap: 6px; }
 

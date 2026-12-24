@@ -26,7 +26,7 @@ import { save, touch, setSetting, landWatch } from './core/store.js';
 import { tellStory, divLesson, storyOpen } from './ui/story.js'; import { needsDivLesson } from './core/legends.js'; import { currentLand, landOfKey } from './core/lands.js'; // Dividia's story
 import { startUpdates, justUpdated } from './core/update.js';
 import './ui/install.js'; // listens for Chrome's install prompt from the start
-import { maybeIconNotice } from './ui/iconNotice.js'; // must load before justUpdated() runs
+import { welcomeDue, welcomeOpen, openWelcome2 } from './ui/welcome2.js'; // the 2.0 welcome, once; must load before justUpdated() runs
 import { startAnalytics } from './core/analytics.js'; // anonymous usage counts (off switch in Grown-ups)
 import { maybeAskRating } from './ui/feedback.js';
 import { noteClassVisit } from './core/classBeta.js';
@@ -64,6 +64,11 @@ function go(name, params = {}) {
     if (!storyOpen()) divLesson(active()).then(() => go(name, params));
     return;
   }
+  // The 2.0 welcome comes first, before Home, so nothing on Home can pop up over it.
+  if (name === 'home' && !params.guide && welcomeDue(active())) {
+    if (!welcomeOpen()) openWelcome2(active(), go, { onSkip: () => go('home', params) });
+    return;
+  }
   const from = document.body.dataset.screen;
   const fromY = window.scrollY || 0;
   if (from === 'home' && FROM_HOME.has(name)) homePlace = { to: name, y: fromY };
@@ -89,7 +94,6 @@ function go(name, params = {}) {
   nameScreen(root, name);
   window.scrollTo(0, 0);
   if (backTo) { window.scrollTo(0, backTo); requestAnimationFrame(() => { if (document.body.dataset.nav === String(navCount) && Math.abs(window.scrollY - backTo) > 1) window.scrollTo(0, backTo); }); }
-  if (name === 'welcome' || name === 'home') maybeIconNotice();
   if (name === 'home' && !params.guide) storySoon(700);
   if (name === 'home') maybeAskRating(); // gentle one-time Rate the game, after a happy moment
   afterScreen(name, root); // offline chip, storage protection, a waiting "Back online" note
@@ -202,7 +206,7 @@ startUpdates({
 });
 const prevVersion = justUpdated();
 // A quiet release (quiet: true in the changelog) updates without the toast.
-if (prevVersion && !CHANGELOG.find((c) => c.version === VERSION)?.quiet) setTimeout(() => toast('Updated to v' + VERSION + '. See What\u2019s new in Grown-ups.', 3600), 600);
+if (prevVersion && !welcomeOpen() && !CHANGELOG.find((c) => c.version === VERSION)?.quiet) setTimeout(() => toast('Updated to v' + VERSION + '. See What\u2019s new in Grown-ups.', 3600), 600);
 
 // Time in the app for the grown-ups' Play time panel. Counted only while the app
 // is on screen and a trainer is active. Flushed about once a minute.

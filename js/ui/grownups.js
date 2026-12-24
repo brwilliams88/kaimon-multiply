@@ -7,7 +7,7 @@ import { deleteEverywhere, addBackFromFamily } from '../core/sync.js';
 import { avatarSVG, trainerLook } from './avatars.js';
 import { dexCounts } from '../core/game.js';
 import { checkNow } from '../core/update.js';
-import { showIconNotice } from './iconNotice.js';
+import { showIconNotice } from './iconNotice.js'; import { openWelcome2 } from './welcome2.js';
 import { sfx, soundOn, soundStatus } from '../core/sound.js';
 import { itemImg, uiImg } from '../core/assets.js';
 import { howToPlay } from './howToPlay.js';
@@ -525,7 +525,7 @@ function drawMain(root, go) {
           ${canPromptInstall() && !isInstalled() ? '<button class="btn-chunky btn-primary" data-install>Install Kaimon</button>' : ''}
           ${installHelpHTML()}
           <div class="row"><span class="note">For another device, type <strong>${SHORT_TEXT}</strong> there, or scan a code.</span><button class="btn-chunky btn-sm" data-elsewhere>Play on another device</button></div>
-          ${isInstalled() ? '<div class="row"><span class="note">Kaimon got a new app icon in v0.5.0.</span><button class="btn-chunky btn-sm" data-newicon>New icon help</button></div>' : ''}
+          ${isInstalled() ? '<div class="row"><span class="note">Kaimon has a new app icon. The old one keeps working.</span><button class="btn-chunky btn-sm" data-newicon>New icon help</button></div>' : ''}
         </div>
 
         <div class="panel gu-class">
@@ -553,6 +553,7 @@ function drawMain(root, go) {
 
         <div class="panel whatsnew">
           <h2>What's new</h2>
+          <div class="row"><span class="note">The welcome that players saw when 2.0 came out.</span><button class="btn-chunky btn-sm" data-welcome2>See what's new in 2.0</button></div>
           <div class="row"><span class="note" data-upd-msg>This device has v${VERSION}.</span><button class="btn-chunky btn-sm" data-update>Check for updates</button></div>
           ${CHANGELOG.slice(0, 3).map(clHTML).join('')}
           ${CHANGELOG.length > 3 ? `<details class="cl-more"><summary>Older updates</summary>${CHANGELOG.slice(3).map(clHTML).join('')}</details>` : ''}
@@ -585,7 +586,8 @@ function drawMain(root, go) {
     if (guTab === 'maker') load();
     else root.querySelector('[data-gu-tab="maker"]')?.addEventListener('click', load, { once: true });
   }
-  on(root, 'click', '[data-newicon]', () => showIconNotice());
+  on(root, 'click', '[data-newicon]', () => showIconNotice({ go, unlocked: true }));
+  on(root, 'click', '[data-welcome2]', () => { sfx.tap(); openWelcome2(p, go, { replay: true }); });
   on(root, 'click', '[data-howto]', () => { sfx.tap(); howToPlay(p, {}); });
   on(root, 'click', '[data-soundtest]', () => {
     const msg = root.querySelector('[data-soundmsg]');
