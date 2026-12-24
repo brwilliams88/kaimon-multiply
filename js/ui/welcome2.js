@@ -2,7 +2,7 @@
 // on this device, before Home. Teacher K hosts. One idea per card, and three of them have
 // something to do. Skip (or Escape) ends it at any time; the last card starts playing.
 // Who gets it and the names it uses: core/welcome2.js. Grown-ups, Help can replay it.
-import { sketchSrc } from './holo.js';
+import { drawnArt, drawnName, sketchSrc } from './holo.js';
 import { allProfiles, setLand } from '../core/store.js';
 import { VERSION } from '../data/changelog.js';
 import { byId } from '../data/creatures.js';
@@ -119,7 +119,7 @@ const numberCard = () => ({
 });
 
 const mini = (id) => { const s = byId(id); return `<figure>${creatureArt(s)}<figcaption>${esc(s.name)}</figcaption></figure>`; };
-const kidPic = (id) => mini(id).replace('<figcaption>', `<img class="w2-sketch" src="${sketchSrc(id)}" alt="" draggable="false"><figcaption>`);
+const kidPic = (id) => { const s = byId(id); return `<figure>${drawnArt(s)}<img class="w2-sketch" src="${sketchSrc(s.sketch)}" alt="" draggable="false"><figcaption>${esc(drawnName(s))}</figcaption></figure>`; };
 const kaimonCard = () => ({
   pose: 'talking', words: ['50 new Kaimon', 'This is Splitten. Something funny happens when you surprise it.'], btn: 'Surprise it!',
   pic: `<div class="w2-new40"><button class="w2-split" aria-label="Surprise Splitten"><span>${creatureArt(byId('splitten'))}</span><span>${creatureArt(byId('splitten'))}</span></button>
