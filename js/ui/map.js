@@ -15,7 +15,7 @@ import { bossUnlocked, gymOpen, papa2Open, papa2Won } from '../core/battle.js';
 import { towerState } from '../core/tower.js';
 import { hasArt, sceneSrc, gymSrc, mapSrc, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
 import { spinHTML, bindSpin } from './spin.js';
-import { esc, on, sheet, reducedMotion } from './dom.js';
+import { esc, signText, on, sheet, reducedMotion } from './dom.js';
 
 const INK = '#14213D';
 
@@ -302,10 +302,10 @@ export function openSpot(p, key, act) {
     d = regionSheet(p, key);
     html = `<div class="wms" style="${colors(r.type)}"><div class="wms-top">${art}<b class="wms-n" aria-hidden="true">${withSigns(esc(d.tag))}</b></div>
       <h2>${esc(d.title)}</h2><p class="wms-what">${esc(d.what)}</p>
-      <div class="wms-prog">${itemImg('medal-' + (d.top ? 'star' : d.next), d.top ? '' : 'wms-next')}<div><p>${esc(d.progress)}</p><span class="bar"><span style="width:${Math.round(d.frac * 100)}%"></span></span></div></div>
-      ${d.practice ? `<button class="btn-chunky btn-primary wms-go" data-do="practice">${esc(d.practice)}</button>` : ''}
+      <div class="wms-prog">${itemImg('medal-' + (d.top ? 'star' : d.next), d.top ? '' : 'wms-next')}<div><p>${signText(d.progress)}</p><span class="bar"><span style="width:${Math.round(d.frac * 100)}%"></span></span></div></div>
+      ${d.practice ? `<button class="btn-chunky btn-primary wms-go" data-do="practice">${signText(d.practice)}</button>` : ''}
       <div class="wms-gym ${d.on ? d.gym : 'locked'}"><span class="wms-gympic"${d.won ? '' : ' aria-hidden="true"'}>${gymImg(r.table)}${d.won ? spinHTML(`badge-${r.table}`, { label: r.badge, cls: 'wms-badge' }) : d.gymBtn ? '' : LOCK}</span>
-        <div><strong>${esc(r.champion)}'s gym</strong><p>${esc(d.gymLine)}</p></div>
+        <div><strong>${esc(r.champion)}'s gym</strong><p>${signText(d.gymLine)}</p></div>
         ${d.gymBtn ? `<button class="btn-chunky" data-do="gym">${d.gymBtn}</button>` : ''}</div></div>`;
   } else {
     d = placeState(p, key);

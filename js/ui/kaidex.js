@@ -340,7 +340,7 @@ function showEntry(p, s, onBuddy) {
         const r = RARITY[s.rarity] || RARITY.common;
         const rows = [
           ['Rarity', `<span class="rar-dots" aria-label="${r[2]} of 5">${'<i class="on"></i>'.repeat(r[2])}${'<i></i>'.repeat(5 - r[2])}</span> ${r[0]}`],
-          ['Found', esc(foundIn(s))],
+          ['Found', signText(foundIn(s))],
         ];
         if (st === 'caught' && e.caught > 0) {
           rows.push(['Caught', `<strong>${e.caught}</strong> time${e.caught === 1 ? '' : 's'}${e.shiny ? ` · <button class="shiny-word" data-showshiny>${shinyStar()}${e.shiny} shiny</button>` : ''}`]);

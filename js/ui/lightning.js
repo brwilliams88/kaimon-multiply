@@ -24,7 +24,7 @@ import { creatureArt } from '../core/art.js';
 import { BOLT_SVG } from './quests.js';
 import { rewardIcon, rewardName } from './items.js';
 import { trainerImg, trainerLook } from './avatars.js';
-import { $, $$, on, esc, sheet, soundButton, reducedMotion, toast, wirePad } from './dom.js';
+import { $, $$, on, esc, signText, sheet, soundButton, reducedMotion, toast, wirePad } from './dom.js';
 
 const R = 46, CIRC = 2 * Math.PI * R;
 const KEYPAD = `<div class="pad" role="group" aria-label="Number pad">
@@ -330,7 +330,7 @@ export function renderLightning(root, go) {
     else if (!nx) rows.push([rewardIcon(BOLT_RECORD, 're-ic'), `Beat ${res.best} for ${aName(rewardName(BOLT_RECORD))}`, 'Every new best wins one.']);
     return rows.slice(0, 2);
   }
-  const rowList = (rows, cls) => `<ul class="re-list ${cls}">${rows.map(([ic, name, why]) => `<li>${ic}<span><b>${esc(name)}</b><small>${esc(why)}</small></span></li>`).join('')}</ul>`;
+  const rowList = (rows, cls) => `<ul class="re-list ${cls}">${rows.map(([ic, name, why]) => `<li>${ic}<span><b>${esc(name)}</b><small>${signText(why)}</small></span></li>`).join('')}</ul>`;
 
   function showResults(res, won) {
     // Only your own best. Every round ends with a cheer, never a "too slow".

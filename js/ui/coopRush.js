@@ -19,7 +19,7 @@ import { trainerImg } from './avatars.js';
 import { gymSrc, gymInsideSrc, cssUrl, fxSrc, trainerFace, trainerBody, itemImg, trainerKey, uiSrc } from '../core/assets.js';
 import { ballIcon } from './home.js';
 import { quick } from '../core/prefs.js';
-import { $, on, esc, sheet, reducedMotion, soundButton, setFlame, fitText, say, wirePad, guideKeys } from './dom.js';
+import { $, on, esc, signText, sheet, reducedMotion, soundButton, setFlame, fitText, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
 import {
   playerFor, poolFor, PACKS, packTeam, teamOf, avgLevel, rushFoe, hitBack, gymLabel, allOut, snackBreak, supportRight, SUPPORT,
@@ -29,7 +29,7 @@ import {
 import { handoff, teamPatchHTML, faceOf } from './coop.js';
 import { GYM_SCENES } from '../data/gymScenes.js';
 import { DIV_GYMS } from '../data/dividia.js';
-import { currentLand, numberOf } from '../core/lands.js';
+import { currentLand, numberOf, regionTag } from '../core/lands.js';
 
 const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DEL = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
@@ -108,7 +108,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       <section class="screen play battle v2 coop-rush tt-l">
         <header class="play-top">
           <button class="icon-btn" data-exit aria-label="Stop Gym Rush"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
-          <div class="vs-chip"><span class="vs-av">${leaderFace}</span><span><strong>${esc(opp.name)}</strong><small>Gym ${run.step + 1} of ${ORDER.length} · ${isPapaGym(g) ? (land === 'div' ? 'all of Dividia' : 'every table') : withSigns(gymLabel(g))}</small></span></div>
+          <div class="vs-chip"><span class="vs-av">${leaderFace}</span><span><strong>${esc(opp.name)}</strong><small>Gym ${run.step + 1} of ${ORDER.length} · ${isPapaGym(g) ? (land === 'div' ? 'all of Dividia' : 'every table') : land === 'div' ? withSigns(regionTag(g)) : gymLabel(g)}</small></span></div>
           ${soundButton(host.settings.sound)}
           <div class="streak" data-tier="0" aria-live="polite" title="Team streak"><span class="streak-flame" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fl-out" d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" stroke="#14213D" stroke-width="1.5" stroke-linejoin="round"/><path class="fl-in" d="M12.1 10.6c.4 1.7-.6 2.6-1.3 3.5-.5.6-.9 1.3-.9 2.1a2.2 2.2 0 0 0 4.4 0c0-1.3-.7-2.1-1.2-2.8-.2.7-.5 1-1 1.2.2-1.4 0-2.7 0-4z"/></svg></span><span class="streak-num">0</span></div>
         </header>
@@ -183,7 +183,8 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     box.style.setProperty('--tc', who.c);
     box.querySelector('.tt-cut-who').textContent = who.n;
     const text = box.querySelector('.tt-cut-text');
-    text.textContent = ln.t.replace(/\{A\}/g, A.n).replace(/\{B\}/g, B.n);
+    const words = ln.t.replace(/\{A\}/g, A.n).replace(/\{B\}/g, B.n);
+    text.innerHTML = signText(words);
     text.classList.remove('pop'); void text.offsetWidth; text.classList.add('pop');
     say(text.textContent);
     const last = S.line === S.lines.length - 1;
@@ -502,7 +503,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       <p class="tt-check-snack">${itemImg('power-snack')}<span>Snack break! Every Kaimon healed a little${run.teams.some((t) => t.some((m) => m.hp > 0)) ? '' : ''}.</span></p>
       ${rest ? `<p class="tt-check-rest">That's ${run.sit} gyms today. A great spot for a break!</p>` : ''}
       <div class="tt-check-actions">
-        <button class="btn-chunky btn-primary btn-xl" data-next>Next gym: ${withSigns(gymLabel(nextG))}</button>
+        <button class="btn-chunky btn-primary btn-xl" data-next>${signText(`Next gym: ${gymLabel(nextG)}`)}</button>
         <button class="btn-chunky" data-break>Take a break</button>
       </div>
     </section>`;
@@ -540,7 +541,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
         <span class="tt-vs-kid r">${trainerImg(B.look || null, 'lost')}</span>
       </div>
       <h1 class="screen-title">Your team needs a rest!</h1>
-      <div class="tt-check-card">${teamPatchHTML(A, B, { size: 'md' })}<div><strong>${far} gym${far === 1 ? '' : 's'} beaten</strong><p>${far ? `You made it to ${gymLabel(ORDER[far])}. ` : ''}Every Kaimon gave it their all. Try again and go even further!</p></div></div>
+      <div class="tt-check-card">${teamPatchHTML(A, B, { size: 'md' })}<div><strong>${far} gym${far === 1 ? '' : 's'} beaten</strong><p>${far ? `You made it to ${signText(gymLabel(ORDER[far]))}. ` : ''}Every Kaimon gave it their all. Try again and go even further!</p></div></div>
       <div class="tt-check-actions">
         <button class="btn-chunky btn-primary btn-xl" data-again>New run</button>
         <button class="btn-chunky" data-home>Done</button>
@@ -601,7 +602,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     });
     on(root, 'click', '.arena', () => { if (S.phase === 'result' && !S.skip) { S.skip = true; [...wakers].forEach((w) => w()); } });
     on(root, 'click', '[data-exit]', () => {
-      const sh = sheet(`<h2>Stop Gym Rush?</h2><p>Your team is saved at ${gymLabel(ORDER[run.step])}. Come back to keep going.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
+      const sh = sheet(`<h2>Stop Gym Rush?</h2><p>Your team is saved at ${signText(gymLabel(ORDER[run.step]))}. Come back to keep going.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
       sh.el.querySelector('[data-stop]').addEventListener('click', () => {
         sh.close();
         // Back to the checkpoint before this gym: HP as it was saved, this gym starts fresh.

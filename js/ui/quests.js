@@ -8,13 +8,13 @@ import { syncNow } from '../core/sync.js';
 import { questStatus, claimRewards } from '../core/quests.js';
 import { lanternLeft } from '../core/items.js';
 import { boltUnlocked, boltToGo, boltFactsToGo, boltBest, calmMode } from '../core/lightning.js';
-import { regionByKey, regionTag, saveKeyOf } from '../core/lands.js';
+import { currentLand, regionByKey, regionTag, saveKeyOf } from '../core/lands.js';
 import { itemImg, ballImg, typeIcon, trainerFace } from '../core/assets.js';
 import { limitReached } from '../core/playtime.js';
 import { sfx, unlock } from '../core/sound.js';
 import { itemIcon, rewardIcon, rewardName, rewardChip, SPIN_ITEMS } from './items.js';
 import { heroHTML, turnOnce, turnWhenSeen } from './heroSpin.js';
-import { esc, on, reducedMotion } from './dom.js';
+import { esc, signText, on, reducedMotion } from './dom.js';
 
 const CARD = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="5" fill="#fff" stroke="#14213D" stroke-width="2.6"/><path d="M11.5 12.5 L20.5 21.5 M20.5 12.5 L11.5 21.5" stroke="#FF6B4A" stroke-width="3" stroke-linecap="round"/></svg>';
 const SWORDS = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5 L19 18 M26 5 L13 18" stroke="#14213D" stroke-width="6" stroke-linecap="round"/><path d="M6 5 L19 18 M26 5 L13 18" stroke="#DDE3EC" stroke-width="2.6" stroke-linecap="round"/><path d="M9 21 L15 27 M23 21 L17 27" stroke="#14213D" stroke-width="5" stroke-linecap="round"/><path d="M9 21 L15 27 M23 21 L17 27" stroke="#F2B705" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -147,7 +147,7 @@ export function rewardPop(won) {
   el.innerHTML = `<div class="rw-pop-in">
     <span class="rw-burst" aria-hidden="true"></span>
     <strong>${won.length === 1 ? (won[0].quest ? 'Quest done!' : 'Reward!') : won.length > 3 ? 'Rewards for all your practice!' : `${won.length} rewards!`}</strong>
-    <ul>${shown.map((w) => `<li>${w.gives.map((g) => wonIcon(g, 'rw-pop-ic')).join('')}<span><b>${esc(w.gives.map(rewardName).join(' + '))}</b><small>${esc(w.text)}</small></span></li>`).join('')}</ul>
+    <ul>${shown.map((w) => `<li>${w.gives.map((g) => wonIcon(g, 'rw-pop-ic')).join('')}<span><b>${esc(w.gives.map(rewardName).join(' + '))}</b><small>${signText(w.text)}</small></span></li>`).join('')}</ul>
     ${won.length > shown.length ? `<small class="rw-more">and ${won.length - shown.length} more in your items</small>` : ''}
   </div>`;
   document.body.appendChild(el);
@@ -168,9 +168,9 @@ export function afterRound(p, root) {
   const next = qs.find((q) => !q.done);
   const lit = lanternLeft(p);
   const html = `<section class="sum-quests" aria-label="Quests and rewards">
-    ${won.length ? `<div class="sq-won"><h2 class="section-title">You earned</h2><div class="sq-chips">${won.map((w) => `<div class="sq-win">${w.gives.map((g) => rewardChip(g, wonIcon(g))).join('')}<small>${esc(w.text)}</small></div>`).join('')}</div></div>` : ''}
+    ${won.length ? `<div class="sq-won"><h2 class="section-title">You earned</h2><div class="sq-chips">${won.map((w) => `<div class="sq-win">${w.gives.map((g) => rewardChip(g, wonIcon(g))).join('')}<small>${signText(w.text)}</small></div>`).join('')}</div></div>` : ''}
     <div class="sq-today"><span class="sq-label">Today's quests</span>${questStars(done)}
-      <span class="sq-next">${next ? `Next: ${esc(next.text)} <b>${next.n}/${next.goal}</b>` : 'All done for today!'}</span></div>
+      <span class="sq-next">${next ? `Next: ${signText(next.text)} <b>${next.n}/${next.goal}</b>` : 'All done for today!'}</span></div>
     ${lit ? `<p class="sq-lantern">${itemIcon('lantern', 'sq-ic')}Lucky Lantern: ${lit} lucky Kaimon left</p>` : ''}
   </section>`;
   // The practice results screen: a card at the end of its last column.

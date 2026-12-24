@@ -79,23 +79,27 @@
 .hd-isle b { position: absolute; inset: 22%; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 30%; background: var(--paper); font-size: clamp(34px, 11vw, 50px); line-height: 1; color: var(--ink); }
 .hd-isle small { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); padding: 1px 12px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--paper); font-size: 15px; font-weight: 700; }
 .hd-k.hd-k-lands { left: auto; right: -9%; height: 84%; bottom: -5%; }
-/* The drawn ÷ sign (js/ui/equation.js). Two clear dots and a bar, with the sticker
-   outline drawn around each piece so they never close up into a plus sign. */
+/* The drawn ÷ sign (js/ui/equation.js): two clear dots and a bar, in the color of the
+   words around it. Where those words wear the sticker outline, --op-sw draws one around
+   each piece of the sign, so the pieces never close up into a plus sign. */
 .op-div { display: inline-block; width: .82em; height: .82em; vertical-align: -.09em; overflow: visible; }
-.op-div g { fill: currentColor; stroke: var(--op-ink, var(--ink)); stroke-width: var(--op-sw, 7); stroke-linejoin: round; paint-order: stroke fill; }
-.times.is-div { -webkit-text-stroke: 0; }
+.op-div g { fill: currentColor; stroke: var(--op-ink, var(--ink)); stroke-width: var(--op-sw, 0); stroke-linejoin: round; paint-order: stroke fill; }
+.op-tag { position: relative; white-space: nowrap; }
+.op-tag .sr-only { left: 0; top: 0; margin: 0; }
+.op-tag .op-div { margin-right: .05em; }
+.times.is-div { -webkit-text-stroke: 0; --op-sw: 7; }
 .card-q .times.is-div, .q .times.is-div, .qplate .times.is-div { font-size: .86em; }
-.bolt-q .op-div { --op-sw: 0; }
+.bolt-q .times.is-div { --op-sw: 0; }
 .wms-n .op-div { --op-sw: 9; width: .78em; height: .78em; }
 .wm-n small:has(.op-div) { font-size: .86em; margin-right: .04em; }
 .wm-n small .op-div { --op-sw: 13; width: .9em; height: .9em; vertical-align: -.06em; }
-.wm-sym .op-div { --op-sw: 0; width: .8em; height: .8em; }
+.wm-sym .op-div { width: .8em; height: .8em; }
 
 /* The drawn ÷ on these screens: plain text around it has no outline, so neither does the sign. */
 :is(.gl-sym, .gl-tab, .nx, .tg, .tt, .wr-land, .lic-sym, .trc-tag, .bd-where, .badge-detail > p, .hd-isle) .op-div { --op-sw: 0; }
 :is(.gl-sym, .lic-sym, .hd-isle, .gl-tab) .op-div { display: block; width: .86em; height: .86em; margin: auto; }
 /* A sheet title is white with a thick outline: the sign there is plain navy, so it stays clear. */
-.badge-detail > h2 .op-div { --op-sw: 0; color: var(--ink); margin-right: 3px; }
+.sheet .sheet-title .op-div { color: var(--ink); margin-right: 3px; }
 .tg-corner .op-div, .tg-rh .op-div, .trc-tag .op-div { width: .86em; height: .86em; }
 .trc-tag .op-div { margin-right: 1px; }
 .tg-rh span { white-space: nowrap; }
@@ -182,8 +186,6 @@
 .story-facts span:not(.sr-only) { padding: 4px 16px 6px; border: 3px solid #14213D; border-radius: 16px; background: #CFE8FF; white-space: nowrap; }
 .story-facts span + span { background: #E9E0FF; }
 .story-facts b { color: #C2370F; }
-/* Small or plain text around the drawn sign has no outline, so the sign has none either. */
-:is(.story, .co-sub, .res, .chip, .vsi-stake, .vs-chip, .btn-chunky, .tt-seg-b, .tt-vx-name) .op-div { --op-sw: 0; }
 .story-sky { background: linear-gradient(#FFB277, #FFE3B0); }
 .story-sketch { position: absolute; height: 84%; border: 3px solid #14213D; transform: rotate(-4deg); animation: sketchOut 1s ease-in .9s forwards; }
 @keyframes sketchOut { 60% { opacity: .5; transform: rotate(0) scale(1.05); } to { opacity: 0; transform: scale(1.15); } }

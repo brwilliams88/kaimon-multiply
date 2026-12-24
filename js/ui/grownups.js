@@ -175,7 +175,7 @@ function insightsHTML(p, ins) {
             <div class="nx-body">
               <p class="nx-title">${withSigns(esc(w.title))}</p>
               <p class="nx-why">${withSigns(esc(w.why))} <span class="nx-act">${withSigns(esc(w.act))}</span></p>
-              ${label ? `<button class="btn-chunky btn-sm nx-go" data-nx-play="${tip.t || ''}"><span>${withSigns(label)}</span>${CHEVRON}</button>` : ''}
+              ${label ? `<button class="btn-chunky btn-sm nx-go" data-nx-play="${tip.t || ''}"><span>${signText(label)}</span>${CHEVRON}</button>` : ''}
             </div>
           </li>`;
         }).join('')}
@@ -192,7 +192,7 @@ function talkHTML(p, ins) {
       <div class="nx-talk-body">
         <p class="nx-talk-h">Talk about it <span>About 2 minutes</span></p>
         <p class="nx-talk-q">${esc(t.q)}</p>
-        <p class="nx-talk-a"><b>If they get stuck:</b> ${esc(t.a)}</p>
+        <p class="nx-talk-a"><b>If they get stuck:</b> ${signText(t.a)}</p>
         <p class="nx-talk-tip">${esc(TALK_TIP)}</p>
       </div>
     </section>`;
@@ -353,7 +353,7 @@ function bindProgress(panel, p, go) {
 }
 
 // A quiet entry (quiet: true) shows its plain title only.
-const clHTML = (c) => `<div class="cl"><p class="cl-head"><strong>v${c.version}</strong> ${esc(c.title)}<span>${c.date}</span></p>${c.quiet ? '' : `<ul>${(c.items || []).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`}</div>`;
+const clHTML = (c) => `<div class="cl"><p class="cl-head"><strong>v${c.version}</strong> ${esc(c.title)}<span>${c.date}</span></p>${c.quiet ? '' : `<ul>${(c.items || []).map((i) => `<li>${signText(i)}</li>`).join('')}</ul>`}</div>`;
 const GU_TABS = [['progress', 'Progress'], ['settings', 'Settings'], ['family', 'Family'], ['help', 'Help']];
 // The Maker tab only shows when the family sync email is on the admin list (Blair).
 const MAKER_IC = '<svg class="gu-maker-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="8" rx="1.2" fill="currentColor"/><rect x="10" y="7" width="4" height="13" rx="1.2" fill="currentColor"/><rect x="17" y="3" width="4" height="17" rx="1.2" fill="currentColor"/></svg>';

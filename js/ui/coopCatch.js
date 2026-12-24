@@ -23,7 +23,7 @@ import { ballSrc, sceneSrc, cssUrl, sceneKey, fxSrc, typeIcon, itemImg, trainerF
 import { fxImg, glowBall } from './moments.js';
 import { heroHTML, holdSpin, warmSpin } from './heroSpin.js';
 import { quick } from '../core/prefs.js';
-import { $, on, esc, sheet, wait, toast, soundButton, reducedMotion, setFlame, say, wirePad, guideKeys } from './dom.js';
+import { $, on, esc, signText, sheet, wait, toast, soundButton, reducedMotion, setFlame, say, wirePad, guideKeys } from './dom.js';
 import {
   playerFor, poolFor, isStretch, coopEncounter, CATCH_LENGTHS, totalCards, powerFull, catchPoints, catchStars,
   recordGame, bestRecord, crateDue, gamesWith, friendLevel, nextFriendLevel, sideColor, LEFT_COLOR,
@@ -416,7 +416,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
             <div class="res-card tt-res-pts"><span><b>${T.pts.toLocaleString()}</b><small>team points</small></span>${newRecord ? '<em class="tt-newrec">New team record!</em>' : `<small class="tt-rec-was">Team record: ${(before?.pts || 0).toLocaleString()}</small>`}</div>
             <ul class="res-card tt-goals">${goals.map((g) => `<li class="${g.ok ? 'ok' : ''}"><span aria-hidden="true">${g.ok ? '★' : '☆'}</span>${esc(g.text)}</li>`).join('')}</ul>
             <div class="res-card tt-highs">
-              ${players.map((pl) => `<p>${faceOf(pl.look, pl.side + ' sm')}<span><b>${esc(pl.n)}</b>: ${esc(high(pl))}</span></p>`).join('')}
+              ${players.map((pl) => `<p>${faceOf(pl.look, pl.side + ' sm')}<span><b>${esc(pl.n)}</b>: ${signText(high(pl))}</span></p>`).join('')}
             </div>
           </div>
           <div class="tt-res-col">
