@@ -486,7 +486,7 @@ function newsStory_(version) {
   if (version === '2.0.0') return {
     dir: 'news-2.0/',
     subject: 'Kaimon Multiply grew up. Meet Kaimon Math',
-    preheader: 'A whole land for division, 50 new Kaimon, and everything your kid earned is still there.',
+    preheader: 'Kaimon can divide now: a new land and 50 new Kaimon.',
     eyebrow: 'The biggest update yet',
     title: 'Kaimon Multiply grew up',
     hero: { img: 'hero.jpg', alt: 'Kaimon Math. Kai and three Kaimon stand on a hill above the sea, with two lands behind them.' },
@@ -503,8 +503,8 @@ function newsStory_(version) {
           'Sail across on the S.S. Equals, or stop at the Missing Number Bridge and find the number that is hiding.'] },
       { img: 'kaimon.jpg', alt: 'Eleven of the new Kaimon in a meadow, with a pizza dinosaur, a bee, a clover horse and a kitten that splits in two.', title: '50 new Kaimon. Now there are 110',
         text: ['A kitten that splits in two. A dinosaur with a pizza for a frill. A few legendary ones that take real work to find.', 'And some were drawn by real kids:'],
-        img2: { img: 'drawings.jpg', alt: 'Two kids\u2019 drawings, each next to the Kaimon it became: Slip-o-croc by Maxwell and Octobuddy by Sebby.' },
-        caption: 'Slip-o-croc, drawn by Maxwell. Octobuddy, drawn by Sebby.' },
+        img2: { img: 'drawings.jpg', alt: 'Two kids\u2019 drawings, each next to the Kaimon it became: Slip-o-croc by Maxwell and Mega Octobuddy by Sebby.' },
+        caption: 'Slip-o-croc, drawn by Maxwell. Mega Octobuddy, drawn by Sebby.' },
       { img: 'battle.jpg', alt: 'Maxbetter gives a thumbs up, Seb-Bee cheers in his bee hoodie, and a Kaimon splits into three copies.', title: 'A rival, a Honey Gym and Split Strike',
         text: ['Maxbetter gets better every time you meet him. His little brother Seb-Bee runs the Honey Gym.',
           'Get 3 answers right in a Dividia battle to charge a Split Strike. Your Kaimon splits into copies, and they all attack together.'] },
@@ -533,7 +533,7 @@ function newsStory_(version) {
     ], care: { title: 'Please don\u2019t remove the old app first', text: ['Taking Kaimon off a Home Screen erases everything saved only on that device. Back up with ' + SAVE_NAME + ' **before** you remove it.',
       'Want the new icon on an iPhone or iPad? In the app, go to Grown-ups, Help, **New icon help**. It checks that every trainer is safe, then shows the steps. Add the new one first and remove the old one last.'] } },
     thanks: { title: 'Thank you', text: ['To Kai, Maxwell and Sebby, who drew some of these Kaimon. And to you, for letting your kid play a game that a dad makes for his son.',
-      'If something is broken, confusing or great, just reply. I would love to hear it.'], sign: 'Kai\u2019s dad' },
+      'If something is broken, confusing or great, just reply. I would love to hear it.'], sign: 'Blair (Kai\u2019s dad)' },
   };
   return null;
 }
