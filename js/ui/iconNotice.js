@@ -5,6 +5,7 @@
 // (the rules are in core/welcome2.js), the new one is added before the old one goes, and
 // it always says that the old icon keeps working.
 // Opened from the 2.0 welcome (once per device) and from Grown-ups, Help.
+import { cancelReset } from '../core/pinReset.js';
 import { active, allProfiles, checkPin, exportBackup, hasPin, switchProfile, syncState } from '../core/store.js';
 import { markFromBefore, onlyHere } from '../core/onlyHere.js';
 import { proveInLog } from '../core/logCheck.js';
@@ -124,6 +125,7 @@ export function showIconNotice({ go, unlocked = false, onLeave } = {}) {
     if (pin.length < 4) return;
     checking = true;
     const ok = await checkPin(pin);
+    if (ok) cancelReset(); // the PIN is known after all
     checking = false; pin = '';
     if (ok) { open = true; draw(); sh.el.scrollTop = 0; } else { dots(); toast('That PIN isn’t right.'); }
   };

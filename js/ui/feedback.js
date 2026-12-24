@@ -27,6 +27,8 @@ import { IS_PREVIEW } from '../core/env.js';
 import { deviceKind, browserKind, currentPlace } from '../core/analytics.js';
 import { registerOutbox, outboxChanged } from '../core/outbox.js';
 import { NAMES } from '../core/welcome2.js';
+import { storyNext } from '../core/legends.js';
+import { currentLand } from '../core/lands.js';
 
 const SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
 const SB_KEY = 'sb_publishable_6VwJkmR4SMSCs7WXQKjbnA_R0hK8OUW';
@@ -36,6 +38,7 @@ const ASKED = 'kaimon.rateAsked';  // last time the rating prompt showed (ms)
 const ASKS = 'kaimon.rateAsks';    // when the prompt showed in the last year (ms list)
 const RATED = 'kaimon.rated';      // when this device last rated (ms), from before v1.0.6
 const MINE = 'kaimon.myRating';    // { stars, text, name, t, v }: this device's last rating
+const ROUND = 'kaimon.rateRound';  // the version a practice round was last finished in, on this device
 const DAY = 86400000;
 export const ASK_GAP = 60 * DAY;     // "Not now" (or closing the prompt) waits this long
 export const REASK_GAP = 90 * DAY;   // after a rating, at least this long before asking again
@@ -500,8 +503,13 @@ function asksThisYear(now) {
   } catch { return []; }
 }
 
+export const noteRound = () => { try { localStorage.setItem(ROUND, VERSION); } catch { /* private mode */ } };
+// Has anyone here finished a round since this big version came?
+const playedThis = (version) => { try { const v = localStorage.getItem(ROUND); return !!v && !bigUpdateSince(v, version); } catch { return false; } };
+
 // The rules, in one place (the tests call this with a fake clock and version):
 //   - only after a happy moment (3 badges or 7 days of play)
+//   - only once a round has been finished in this big version
 //   - never rated: ask; rated: only after a big update AND 90 days since that rating
 //   - 60 days after any ask ("Not now" or closing it), 3 asks a year at most
 export function shouldAskRating(p = active(), now = Date.now(), version = VERSION) {
@@ -509,6 +517,7 @@ export function shouldAskRating(p = active(), now = Date.now(), version = VERSIO
     if (now - (+localStorage.getItem(ASKED) || 0) < ASK_GAP) return false;
     if (asksThisYear(now).length >= ASKS_PER_YEAR) return false;
   } catch { return false; }
+  if (!playedThis(version)) return false;
   const mine = myRating();
   if (mine && !(bigUpdateSince(mine.v, version) && now - mine.t >= REASK_GAP)) return false;
   return happyMoment(p);
@@ -524,8 +533,8 @@ export function noteAsked(now = Date.now()) {
 export function maybeAskRating({ delay = 1600 } = {}) {
   if (!shouldAskRating()) return false;
   setTimeout(() => {
-    const screen = document.getElementById('app')?.dataset.screen;
-    if (screen !== 'home' || document.querySelector('.sheet-wrap, .sup-scene') || !shouldAskRating()) return;
+    const screen = document.getElementById('app')?.dataset.screen, p = active();
+    if (screen !== 'home' || document.querySelector('.sheet-wrap, .sup-scene, .story, .w2, .tt-intro, .overlay, .coach') || storyNext(p, currentLand(p)) || !shouldAskRating()) return;
     try { noteAsked(); } catch { return; }
     open('rate', { prompt: true, place: 'prompt' });
   }, delay);

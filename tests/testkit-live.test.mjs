@@ -47,6 +47,6 @@ test('only the preview panel loads the test files, and only a test copy opens th
   assert.deepEqual(using('testPanel'), ['ui/previewPanel.js']);
   assert.deepEqual(using('testTrainers'), ['ui/testPanel.js']);
   assert.match(src('ui/previewPanel.js'), /import\('\.\/testPanel\.js'\)/);
-  assert.equal(src('ui/grownups.js').match(/previewPanel\(savePanel/g).length, 1);
-  assert.match(src('ui/grownups.js'), /if \(IS_PREVIEW\) previewPanel\(savePanel/);
+  assert.equal(src('ui/grownups.js').match(/previewPanel\(tools/g).length, 1);
+  assert.match(src('ui/grownups.js'), /if \(IS_PREVIEW\) \{ showSavePanel\(savePanel\); previewPanel\(tools/);
 });
