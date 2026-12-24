@@ -172,7 +172,8 @@
 .story-facts span:not(.sr-only) { padding: 4px 16px 6px; border: 3px solid #14213D; border-radius: 16px; background: #CFE8FF; white-space: nowrap; }
 .story-facts span + span { background: #E9E0FF; }
 .story-facts b { color: #C2370F; }
-.story .op-div, .co-sub .op-div, .res .op-div, .chip .op-div, .vsi-stake .op-div { --op-sw: 0; }
+/* Small or plain text around the drawn sign has no outline, so the sign has none either. */
+:is(.story, .co-sub, .res, .chip, .vsi-stake, .vs-chip, .btn-chunky, .tt-seg-b, .tt-vx-name) .op-div { --op-sw: 0; }
 .story-sky { background: linear-gradient(#FFB277, #FFE3B0); }
 .story-sketch { position: absolute; height: 84%; border: 3px solid #14213D; transform: rotate(-4deg); animation: sketchOut 1s ease-in .9s forwards; }
 @keyframes sketchOut { 60% { opacity: .5; transform: rotate(0) scale(1.05); } to { opacity: 0; transform: scale(1.15); } }
@@ -190,3 +191,5 @@
 @keyframes holoPop { from { opacity: 0; transform: scale(.2) rotate(-8deg); } }
 .catch-zone.holo-in > .catch-art { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .catch-holo { animation: none; } }
+.vsi-tag small .op-div { --op-sw: 10; width: 1.1em; height: 1.1em; margin-right: 1px; vertical-align: -.2em; }
+.screen-title .op-div { --op-sw: 12; }
