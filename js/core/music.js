@@ -1,149 +1,34 @@
 // Music: original looping themes played by the browser's synth. No audio files,
 // so it works offline and costs nothing. Kaimon core: any game can use it.
-//   menu   - a light, bouncy loop for Home and the menus (C major)
+//   menu   - the Kaimon theme: a light, bouncy loop for the title and Multara (C major)
+//   harbor - Dividia: the same theme on an island trip, steel pan and shaker (F major)
 //   battle - the fast, heroic battle theme (A minor, the same key family)
 //   boss   - Papa's Gym: a big, stompy villain march for Boss Papa (A minor)
-// Practice cards stay quiet so the player can think. Screens crossfade into each
+//   boss2  - his second gym, in Dividia: the same march in half time (A minor)
+//   mystery - a quiet, curious loop for a later update; no screen plays it yet
+// Home, the Kaidex and the trainer screen play the tune of the land the trainer is in
+// (landMusic below). Practice cards stay quiet so the player can think. Screens crossfade into each
 // other. The music follows the in-app Sound switch, ducks while the mic listens,
 // pauses in the background, and never starts without a tap (iPhone rule).
 import { audioCtx, unlock, soundOn, onSoundChange, micBusy, hz } from './sound.js';
+import { TRACKS } from './scores.js';
 
-// One token per 16th note. '.' holds the note before it; '-' is silence.
-const seq = (str) => str.trim().split(/\s+/);
-const chords = (str) => str.trim().split(/\s*\|\s*/).map((c) => c.split(/\s+/));
-
-const TRACKS = {
-  menu: {
-    bpm: 112, vol: 0.46,
-    // C Am F G C Am Dm G | F G Em Am F G C C
-    lead: seq(`
-      E5 . . . G5 . E5 . C5 . D5 . E5 . - -
-      C5 . . . A4 . C5 . E5 . D5 . C5 . - -
-      A4 . C5 . F5 . . . E5 . D5 . C5 . A4 .
-      B4 . D5 . G5 . . . A5 . G5 . D5 . - -
-      E5 . . . G5 . E5 . C6 . . . B5 . A5 .
-      G5 . . . E5 . . . A5 . G5 . E5 . - -
-      D5 . F5 . A5 . . . G5 . F5 . E5 . D5 .
-      B4 . . . D5 . . . G5 . . . - - - -
-      A5 . . . G5 . F5 . E5 . . . C5 . . .
-      D5 . . . E5 . G5 . B5 . . . A5 . G5 .
-      E5 . . . G5 . . . B5 . A5 . G5 . E5 .
-      A5 . . . . . G5 . E5 . . . C5 . - -
-      F5 . . . A5 . . . C6 . A5 . F5 . . .
-      G5 . . . B5 . . . D6 . B5 . G5 . . .
-      C6 . . . G5 . E5 . G5 . . . E5 . D5 .
-      C5 . . . E5 . G5 . C6 . . . - - - -`),
-    roots: ['C3', 'A2', 'F2', 'G2', 'C3', 'A2', 'D3', 'G2', 'F2', 'G2', 'E2', 'A2', 'F2', 'G2', 'C3', 'C3'],
-    stabs: chords('C4 E4 G4 | A3 C4 E4 | F3 A3 C4 | G3 B3 D4 | C4 E4 G4 | A3 C4 E4 | A3 D4 F4 | G3 B3 D4 | F3 A3 C4 | G3 B3 D4 | G3 B3 E4 | A3 C4 E4 | F3 A3 C4 | G3 B3 D4 | C4 E4 G4 | C4 E4 G4'),
-  },
-  // Catch Party: the music under the cards. Its own tune, calmer than the menus:
-  // rolling marimba chords that bounce between the left and right speakers (one
-  // player, then the other), a few bells, a soft beat. Leaves room to think.
-  party: {
-    bpm: 104, vol: 0.3,
-    // F C Dm Bb | F C Bb C
-    lead: seq(`
-      - - - - - - - - C6 . . . A5 . . .
-      - - - - - - - - - - - - - - - -
-      - - - - - - - - D6 . . . A5 . . .
-      - - - - - - - - - - - - - - - -
-      - - - - - - - - C6 . . . F6 . . .
-      E6 . . . . . . . - - - - - - - -
-      - - - - - - - - D6 . C6 . A5 . . .
-      G5 . . . . . . . - - - - - - - -`),
-    roots: ['F2', 'C3', 'D3', 'A#2', 'F2', 'C3', 'A#2', 'C3'],
-    stabs: chords('F4 A4 C5 | E4 G4 C5 | D4 F4 A4 | D4 F4 A#4 | F4 A4 C5 | E4 G4 C5 | D4 F4 A#4 | E4 G4 C5'),
-  },
-  // Times Two: a call and answer. One voice plays from the left speaker, the other
-  // answers from the right (two players, two voices), then they play together.
-  duet: {
-    bpm: 120, vol: 0.44,
-    // C G Am F C G F G | Am F C G F G C C
-    lead: seq(`
-      C5 . E5 . G5 . . . E5 . G5 . C6 . . .
-      B4 . D5 . G5 . . . F5 . E5 . D5 . . .
-      - - - - - - - - - - - - - - - -
-      - - - - - - - - - - - - - - - -
-      E5 . G5 . C6 . G5 . E5 . . . C5 . . .
-      D5 . G5 . B5 . . . A5 . G5 . D5 . . .
-      - - - - - - - - - - - - - - - -
-      - - - - - - - - - - - - - - - -
-      A4 . C5 . E5 . A5 . . . . . - - - -
-      - - - - - - - - - - - - - - - -
-      E5 . G5 . C6 . G5 . . . . . - - - -
-      - - - - - - - - - - - - - - - -
-      A5 . . . C6 . A5 . F5 . . . A5 . . .
-      B5 . . . D6 . B5 . G5 . . . B5 . . .
-      C6 . . . G5 . E5 . G5 . . . E5 . D5 .
-      C5 . . . E5 . G5 . C6 . . . - - - -`),
-    leadB: seq(`
-      - - - - - - - - - - - - - - - -
-      - - - - - - - - - - - - - - - -
-      A5 . . . G5 . E5 . C6 . . . A5 . . .
-      F5 . A5 . C6 . . . A5 . G5 . F5 . . .
-      - - - - - - - - - - - - - - - -
-      - - - - - - - - - - - - - - - -
-      C6 . A5 . F5 . A5 . C6 . . . . . . .
-      B5 . . . A5 . G5 . D6 . . . . . - -
-      - - - - - - - - - - - - - - - -
-      F5 . A5 . C6 . A5 . . . . . - - - -
-      - - - - - - - - - - - - - - - -
-      D6 . B5 . G5 . B5 . D6 . . . . . . .
-      F5 . . . A5 . F5 . C5 . . . F5 . . .
-      G5 . . . B5 . G5 . D5 . . . G5 . . .
-      E5 . . . E5 . C5 . E5 . . . C5 . B4 .
-      E4 . . . G4 . C5 . E5 . . . - - - -`),
-    roots: ['C3', 'G2', 'A2', 'F2', 'C3', 'G2', 'F2', 'G2', 'A2', 'F2', 'C3', 'G2', 'F2', 'G2', 'C3', 'C3'],
-    stabs: chords('C4 E4 G4 | G3 B3 D4 | A3 C4 E4 | F3 A3 C4 | C4 E4 G4 | G3 B3 D4 | F3 A3 C4 | G3 B3 D4 | A3 C4 E4 | F3 A3 C4 | C4 E4 G4 | G3 B3 D4 | F3 A3 C4 | G3 B3 D4 | C4 E4 G4 | C4 E4 G4'),
-  },
-  battle: {
-    bpm: 156, pinchBpm: 172, vol: 0.42,
-    // Am F G E Am F D E | F G Em Am F G E E
-    lead: seq(`
-      A4 . C5 . E5 . D5 C5 B4 . A4 . - - E4 .
-      F4 . A4 . C5 . D5 C5 A4 . - - F4 . G4 A4
-      B4 . D5 . G5 . F5 E5 D5 . B4 . - - G4 .
-      G#4 . B4 . E5 . D5 . C5 . B4 . G#4 . E4 .
-      A4 C5 E5 A5 . . G5 E5 C5 . E5 . A5 . . .
-      F5 . E5 . D5 . C5 . A4 . C5 . F5 . . .
-      F#5 . E5 . D5 . A4 . D5 . F#5 . A5 . . .
-      G#5 . . . B5 . . . E5 . D5 . B4 . G#4 .
-      C5 . F5 . A5 . . . G5 . F5 . E5 . C5 .
-      D5 . G5 . B5 . . . A5 . G5 . F5 . D5 .
-      E5 . G5 . B5 . . . C6 . B5 . G5 . E5 .
-      A5 . . . E5 . A5 . C6 . . . B5 . A5 .
-      A5 . . . C6 . A5 . F5 . A5 . C6 . F5 .
-      D6 . . . B5 . G5 . D5 . G5 . B5 . D6 .
-      E6 . . . D6 . C6 . B5 . . . G#5 . . .
-      E5 . G#5 . B5 . E6 . - - - - G#5 . B5 .`),
-    roots: ['A2', 'F2', 'G2', 'E2', 'A2', 'F2', 'D2', 'E2', 'F2', 'G2', 'E2', 'A2', 'F2', 'G2', 'E2', 'E2'],
-    stabs: chords('A3 C4 E4 | F3 A3 C4 | G3 B3 D4 | G#3 B3 E4 | A3 C4 E4 | F3 A3 C4 | F#3 A3 D4 | G#3 B3 E4 | F3 A3 C4 | G3 B3 D4 | G3 B3 E4 | A3 C4 E4 | F3 A3 C4 | G3 B3 D4 | G#3 B3 E4 | G#3 B3 E4'),
-  },
-  boss: {
-    bpm: 150, pinchBpm: 166, vol: 0.42,
-    // Am Am F E Am F Dm E | C G Am F Dm Am E E
-    lead: seq(`
-      A4 . - A4 . - C5 . E5 . . . D5 . C5 .
-      A4 . - A4 . - C5 . E5 . G5 . A5 . . .
-      F5 . - F5 . - E5 . C5 . . . A4 . C5 .
-      B4 . . . G#4 . . . E4 . . . - - - -
-      A5 . - A5 . - G5 . E5 . . . C5 . E5 .
-      F5 . - F5 . - E5 . D5 . . . C5 . D5 .
-      D5 . F5 . A5 . . . G5 . F5 . E5 . D5 .
-      E5 . . . G#5 . . . B5 . . . E6 . . .
-      E5 . . . G5 . . . C6 . . . B5 . G5 .
-      D5 . . . G5 . . . B5 . . . A5 . G5 .
-      C6 . . . B5 . A5 . E5 . . . A5 . C6 .
-      A5 . . . . . G5 . F5 . . . E5 . F5 .
-      F5 . . . A5 . . . D6 . . . C6 . A5 .
-      E5 . . . A5 . . . C6 . . . B5 . A5 .
-      G#5 . . . B5 . . . E6 . . . D6 . B5 .
-      E6 . . . . . . . B5 . G#5 . E5 . - -`),
-    roots: ['A2', 'A2', 'F2', 'E2', 'A2', 'F2', 'D2', 'E2', 'C3', 'G2', 'A2', 'F2', 'D2', 'A2', 'E2', 'E2'],
-    stabs: chords('A3 E4 A4 | A3 E4 A4 | F3 C4 F4 | E3 B3 E4 | A3 E4 A4 | F3 C4 F4 | D3 A3 D4 | E3 B3 E4 | C4 G4 C5 | G3 D4 G4 | A3 E4 A4 | F3 C4 F4 | D3 A3 D4 | A3 E4 A4 | E3 B3 E4 | E3 B3 E4'),
-  },
-};
 export const MUSIC_TRACKS = Object.keys(TRACKS);
+
+// The tunes for walking around. They keep one tempo, so one can melt into the other
+// on the beat, without the short hush that sits between two other tracks.
+const LAND_TUNES = { mul: 'menu', div: 'harbor' };
+const isHomeTune = (track) => track === 'menu' || track === 'harbor';
+const landTune = (land) => LAND_TUNES[land] || 'menu';
+
+// Every fade. Smooth: both tunes stay warm in the middle (0.7 each, equal power).
+// Otherwise one dips out before the next swells in.
+function ramp(gain, from, to, at, secs, smooth) {
+  gain.setValueAtTime(Math.max(from, 0.0001), at);
+  if (!smooth) { gain.exponentialRampToValueAtTime(Math.max(to, 0.0001), at + secs); return; }
+  gain.linearRampToValueAtTime(Math.max(from, to) * 0.707, at + secs / 2);
+  gain.linearRampToValueAtTime(Math.max(to, 0.0001), at + secs);
+}
 
 // ---------- the sound of it ----------
 // Shared nodes per audio engine: everything goes through a duck (for the mic) and
@@ -164,12 +49,12 @@ function makeGraph(ctx) {
 }
 
 // One playing track: its own fade (for crossfades) and an echo for the lead.
-function makePlayer(g, track, at, fadeIn) {
+function makePlayer(g, track, at, fadeIn, smooth = false) {
   const { ctx } = g;
   const T = TRACKS[track];
   const out = ctx.createGain();
-  out.gain.setValueAtTime(0.0001, at);
-  out.gain.exponentialRampToValueAtTime(T.vol, at + Math.max(0.05, fadeIn));
+  out.gain.value = 0.0001; // silent until its fade begins, even if that is a moment away
+  ramp(out.gain, 0, T.vol, at, Math.max(0.05, fadeIn), smooth);
   out.connect(g.duck);
   const send = ctx.createGain(); send.gain.value = 0.22;
   const delay = ctx.createDelay(1); delay.delayTime.value = (60 / T.bpm) * 0.75; // a dotted 8th
@@ -205,8 +90,23 @@ function mallet(pl, f, t, dur, vol, echo, to) {
   tone(pl, 'sine', f, t, dur, vol, { echo, to });
   tone(pl, 'sine', f * 4, t, Math.min(dur, 0.06), vol * 0.25, { a: 0.002, to });
 }
+// A steel pan: a round sine whose octave blooms a moment later, with a tiny ping on top.
+function pan(pl, f, t, dur, vol, to) {
+  tone(pl, 'sine', f, t, dur, vol, { a: 0.006, echo: true, to });
+  tone(pl, 'sine', f * 2, t, dur * 0.8, vol * 0.34, { a: 0.03, detune: 4, to });
+  tone(pl, 'sine', f * 3, t, Math.min(dur, 0.12), vol * 0.1, { a: 0.004, to });
+}
 function drum(pl, kind, t, vol = 1) {
   const { ctx, g } = pl;
+  if (kind === 'conga') { tone(pl, 'sine', 232, t, 0.16, 0.09 * vol, { a: 0.003 }); tone(pl, 'sine', 345, t, 0.05, 0.03 * vol, { a: 0.002 }); return; }
+  if (kind === 'shaker') { // beads in a gourd: a soft swish, no click
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+    src.buffer = g.noise; f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = 0.9;
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(0.06 * vol, t + 0.018); gn.gain.exponentialRampToValueAtTime(0.0005, t + 0.075);
+    src.connect(f).connect(gn).connect(pl.out);
+    src.start(t, Math.random() * 0.5); src.stop(t + 0.09);
+    return;
+  }
   if (kind === 'kick') {
     const o = ctx.createOscillator(), gn = ctx.createGain();
     o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
@@ -237,7 +137,57 @@ function leadNote(pl, i, L = pl.T.lead) {
   return { f: hz(tok), len };
 }
 
+// Dividia. The off 16ths come a touch late, which is what makes it sway.
+function harbor(pl, i, t0) {
+  const T = pl.T, bar = Math.floor(i / 16) % T.roots.length, s = i % 16, sl = stepLen(pl);
+  const t = t0 + (s % 2 ? sl * T.swing : 0), part = Math.floor(bar / 8);
+  const stab = T.stabs[bar].map(hz), n = leadNote(pl, i);
+  if (n) {
+    pan(pl, n.f, t, Math.min(sl * n.len * 1.7, 0.95), 0.1);
+    // From the second time round, a marimba joins on the chord note under the tune.
+    if (part === 1 || part === 3) {
+      const under = stab.flatMap((f) => [f, f * 2]).filter((f) => f < n.f / 1.17).sort((a, b) => b - a)[0];
+      if (under) mallet(pl, under, t, sl * 2.2, 0.04);
+    }
+  }
+  // The B part: long notes shimmer, the way a pan player rolls them.
+  if (part === 2) {
+    const L = T.lead, at = i % L.length;
+    let back = 0;
+    while (L[at - back] === '.' && back < 7) back++;
+    if (back >= 2 && L[at - back] !== '.' && L[at - back] !== '-') tone(pl, 'sine', hz(L[at - back]), t, sl * 1.3, 0.022, { echo: true });
+  }
+  // The walking bass, with a quiet octave so phone speakers hear it.
+  if (s % 4 === 0) {
+    const b = hz(T.walk[bar][s / 4]);
+    tone(pl, 'triangle', b, t, sl * 3.4, s === 0 ? 0.17 : 0.14); tone(pl, 'sine', b * 2, t, sl * 2.6, 0.045);
+  }
+  // Marimba chords on the skipping beats between.
+  if ([3, 6, 11, 14].includes(s)) stab.forEach((f, k) => mallet(pl, f, t + k * 0.008, sl * 1.8, s === 6 || s === 14 ? 0.036 : 0.027));
+  drum(pl, 'shaker', t, [0.6, 0.35, 1, 0.45][s % 4]);
+  if (s === 0 || s === 8) drum(pl, 'kick', t, 0.34);
+  if (s === 6 || s === 14 || (s === 15 && bar % 4 === 3)) drum(pl, 'conga', t, s === 15 ? 0.7 : 1);
+}
+// The secret island: glass bells, slow broken chords like far lights, a deep soft floor.
+function mystery(pl, i, t) {
+  const T = pl.T, bar = Math.floor(i / 16) % T.roots.length, s = i % 16, sl = stepLen(pl);
+  const root = hz(T.roots[bar]), stab = T.stabs[bar].map(hz), n = leadNote(pl, i);
+  if (n) {
+    const d = Math.min(sl * n.len * 2, 1.8);
+    tone(pl, 'sine', n.f, t, d, 0.085, { a: 0.012, echo: true });
+    tone(pl, 'sine', n.f * 2, t, d * 0.6, 0.02, { a: 0.02, detune: 5, echo: true });
+  }
+  if (s % 2 === 0) tone(pl, 'sine', stab[[0, 2, 1, 3, 2, 1, 3, 2][s / 2]], t, sl * 3, s % 8 === 0 ? 0.04 : 0.028, { a: 0.01, echo: true });
+  if (s === 0) {
+    tone(pl, 'triangle', root, t, sl * 15, 0.12, { a: 0.12 }); tone(pl, 'sine', root * 2, t, sl * 14, 0.05, { a: 0.2 });
+    stab.slice(0, 3).forEach((f) => tone(pl, 'sine', f / 2, t, sl * 15.5, 0.02, { a: 0.5 }));
+  }
+  if (s === 12 && bar % 2 === 1) tone(pl, 'sine', stab[2] * 4, t, 0.7, 0.007, { echo: true });
+}
+
 function schedule(pl, i, t) {
+  if (pl.track === 'harbor') return harbor(pl, i, t);
+  if (pl.track === 'mystery') return mystery(pl, i, t);
   const T = pl.T, bars = T.roots.length;
   const bar = Math.floor(i / 16) % bars, s = i % 16, sl = stepLen(pl);
   const root = hz(T.roots[bar]), stab = T.stabs[bar].map(hz);
@@ -297,6 +247,26 @@ function schedule(pl, i, t) {
     if (s === 0 && bar % 4 === 0) drum(pl, 'open', t, 1.4);
     return;
   }
+  if (pl.track === 'boss2') {
+    // Papa's second gym: the same brass, but stomping at half the speed.
+    if (n) {
+      const d = sl * n.len * 0.94;
+      tone(pl, 'sawtooth', n.f, t, d, 0.03, { cut: 2100, echo: true, hold: true });
+      tone(pl, 'sawtooth', n.f, t, d, 0.02, { cut: 2100, detune: 9, hold: true });
+      tone(pl, 'square', n.f / 2, t, d, 0.014, { cut: 1100, hold: true });
+    }
+    // A tuba: down, up a fifth, and a quick step back in.
+    const bass = { 0: [1, 5], 8: [1.5, 3], 14: [2, 1.6] }[s];
+    if (bass) { tone(pl, 'sawtooth', root * bass[0], t, sl * bass[1], 0.08, { cut: 700 }); tone(pl, 'sine', root * bass[0], t, sl * bass[1], 0.08); }
+    // The island answers: a cheeky pan on the off beats.
+    if (s === 4 || s === 12) stab.forEach((f) => pan(pl, f * 2, t, sl * 1.7, 0.02));
+    if (s === 6 && bar % 2) pan(pl, stab[2] * 2, t, sl * 2, 0.026);
+    if (s === 0 || s === 3) drum(pl, 'kick', t, s ? 0.45 : 0.75);
+    if (s === 8) { drum(pl, 'clap', t, 0.9); drum(pl, 'snare', t, 0.6); }
+    if (s === 12) drum(pl, 'open', t);
+    if (s % 4 === 0 || pl.pinch) drum(pl, 'hat', t, 0.6);
+    return;
+  }
   // Boss: Papa's Gym. Brassy lead, stomping four-on-the-floor, power-chord hits.
   if (n) {
     tone(pl, 'sawtooth', n.f, t, sl * n.len * 0.92, 0.03, { cut: 2400, echo: true, hold: true });
@@ -319,19 +289,19 @@ let timer = 0;
 const DUCK = 0.12; // music level while the mic listens
 const FADE = 0.9; // crossfade between screens (s)
 const live = () => players.filter((p) => p.until === Infinity);
-const micModeBattle = () => live().some((p) => p.track !== 'menu') && !!document.querySelector('[data-mic].mode-on');
+const micModeBattle = () => live().some((p) => !isHomeTune(p.track)) && !!document.querySelector('[data-mic].mode-on');
 
 function ensureTimer() {
   if (!timer && players.length && document.visibilityState !== 'hidden') timer = setInterval(tick, 25);
 }
-function fadeOut(pl, secs) {
+function fadeOut(pl, secs, smooth = false) {
   if (pl.until !== Infinity) return;
   const now = pl.ctx.currentTime;
   pl.until = now + secs;
   try {
+    const v = pl.out.gain.value;
     pl.out.gain.cancelScheduledValues(now);
-    pl.out.gain.setValueAtTime(Math.max(pl.out.gain.value, 0.0001), now);
-    pl.out.gain.exponentialRampToValueAtTime(0.0001, now + secs);
+    ramp(pl.out.gain, v, 0, now, secs, smooth);
   } catch {}
 }
 function drop(pl) {
@@ -379,6 +349,12 @@ function tick() {
   if (!players.length) { clearInterval(timer); timer = 0; }
 }
 
+// The next half beat of a playing track (its 16th notes are booked ahead of time).
+function onBeat(pl, from) {
+  const at = pl.next + (pl.step % 2) * stepLen(pl);
+  return at >= from && at < from + 0.45 ? at : from;
+}
+
 // Start a track, crossfading from whatever is playing. Needs an engine made during
 // a tap; without one the track waits for the next tap.
 function play(track, fade = FADE) {
@@ -389,24 +365,27 @@ function play(track, fade = FADE) {
   follow(ctx);
   const cur = live();
   if (cur.length === 1 && cur[0].track === track) return;
-  cur.forEach((p) => fadeOut(p, fade));
-  const pl = makePlayer(graph, track, ctx.currentTime + 0.03, cur.length ? fade : 0.5);
-  pl.next = ctx.currentTime + 0.03;
+  // One land's tune into the other's: a warm blend, and the new one comes in on the beat.
+  const now = ctx.currentTime, smooth = cur.length > 0 && isHomeTune(track) && cur.every((p) => isHomeTune(p.track));
+  const at = smooth ? onBeat(cur[0], now + 0.03) : now + 0.03;
+  cur.forEach((p) => fadeOut(p, smooth ? fade + at - now : fade, smooth));
+  const pl = makePlayer(graph, track, at, cur.length ? fade : 0.5, smooth);
   players.push(pl);
   ensureTimer();
   tick();
 }
 
-const battleTrack = () => (document.querySelector('.battle-boss') ? 'boss' : 'battle');
+let battleKind = ''; // 'dboss' is Boss Papa at his second gym
+const battleTrack = () => (!document.querySelector('.battle-boss') ? 'battle' : battleKind === 'dboss' ? 'boss2' : 'boss');
 
-// startMusic(): the battle theme (the boss one in Papa's Gym), from a tap.
+// startMusic(): the battle theme (Boss Papa's own at his gyms), from a tap.
 export function startMusic(track) {
   if (!soundOn()) return;
   unlock();
   play(track || battleTrack());
 }
 
-export function setPinch(on) { live().forEach((p) => { if (p.track !== 'menu') p.pinch = on; }); }
+export function setPinch(on) { live().forEach((p) => { if (!isHomeTune(p.track)) p.pinch = on; }); }
 
 export function stopMusic(fade = 0.4) {
   // Turning Sound off keeps the screen's wish, so the music comes back with it.
@@ -414,19 +393,32 @@ export function stopMusic(fade = 0.4) {
   players.forEach((p) => fadeOut(p, fade));
 }
 
-// Which music a screen gets. Called on every screen change.
-const MENU_SCREENS = new Set(['welcome', 'newTrainer', 'meetPartner', 'home', 'kaidex', 'trainer']);
-export function musicFor(screen, allowed = true) {
+// Which music a screen gets. Called on every screen change, with the land the trainer is
+// in ('mul' or 'div') and the kind of battle, when there is one.
+const TITLE_SCREENS = new Set(['welcome', 'newTrainer', 'meetPartner']); // always the Kaimon theme
+const LAND_SCREENS = new Set(['home', 'kaidex', 'trainer', 'coop']); // coop: the same tune as Home, so going in feels seamless
+let inLand = false; // this screen follows the trainer's land
+export function musicFor(screen, allowed = true, { land = 'mul', kind = '' } = {}) {
+  battleKind = screen === 'battle' ? kind : '';
+  inLand = allowed && LAND_SCREENS.has(screen);
   if (!allowed) return stopMusic(0.3);
-  if (MENU_SCREENS.has(screen)) return play('menu');
-  // Times Two: the menu tune on its setup screens, a calmer tune under Catch Party
+  if (TITLE_SCREENS.has(screen)) return play('menu');
+  if (inLand) return play(landTune(land));
+  // Times Two: the land's tune on its setup screens, a calmer tune under Catch Party
   // cards, and the Times Two theme under the Gym Rush scenes (battle starts at VS).
-  if (screen === 'coop') return play('menu'); // the same tune as Home, so going in feels seamless
   if (screen === 'coopCatch') return play('party');
   if (screen === 'coopRush') return play('duet'); // the Times Two theme under the gym scenes; battle at VS
-  // A battle keeps the menu music through the intro, then crossfades on Start.
-  if (screen === 'battle' && live().some((p) => p.track === 'menu')) return;
+  // A battle keeps the land's music through the intro, then crossfades on Start.
+  if (screen === 'battle' && live().some((p) => isHomeTune(p.track))) return;
   stopMusic(screen === 'play' ? 0.8 : 0.4);
+}
+
+// The trainer moved to another land without leaving the screen. A tab or a swipe is a
+// quick change; on the ferry the tunes cross over during the trip. Screens that don't
+// play a land's tune (Grown-ups, the welcome) take no notice.
+const LAND_FADE = 0.6, FERRY_FADE = 1.4;
+export function landMusic(land, { ferry = false } = {}) {
+  if (inLand) play(landTune(land), ferry ? FERRY_FADE : LAND_FADE);
 }
 
 export const musicPlaying = () => live().length > 0;
@@ -468,19 +460,20 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- offline previews ----------
 // Render a track (and optionally a crossfade into another) with an OfflineAudioContext.
-export async function renderMusic(track, seconds, { pinch = false, then = null, at = 0 } = {}) {
+// fade: how long the crossfade takes. bar: start at this bar.
+export async function renderMusic(track, seconds, { pinch = false, then = null, at = 0, fade = FADE, bar = 0 } = {}) {
   const rate = 44100;
   const ctx = new OfflineAudioContext(1, Math.ceil(rate * seconds), rate);
   const g = makeGraph(ctx);
   const parts = [makePlayer(g, track, 0, 0.3)];
   parts[0].pinch = pinch;
+  parts[0].step = bar * 16;
   if (then) {
-    parts[0].until = at + FADE;
-    parts[0].out.gain.setValueAtTime(TRACKS[track].vol, at);
-    parts[0].out.gain.exponentialRampToValueAtTime(0.0001, at + FADE);
-    const b = makePlayer(g, then, at, FADE);
-    b.next = at;
-    parts.push(b);
+    const smooth = isHomeTune(track) && isHomeTune(then);
+    if (smooth) { const half = stepLen(parts[0]) * 2; at = Math.ceil(at / half) * half; }
+    parts[0].until = at + fade;
+    ramp(parts[0].out.gain, TRACKS[track].vol, 0, at, fade, smooth);
+    parts.push(makePlayer(g, then, at, fade, smooth));
   }
   for (const pl of parts) {
     while (pl.next < Math.min(seconds, pl.until)) { schedule(pl, pl.step, pl.next); pl.step++; pl.next += stepLen(pl); }
