@@ -252,7 +252,8 @@
   .story-card { gap: 10px; padding: 12px; }
   .story-foot.end { bottom: -12px; margin: 0 -12px -12px; padding: 6px 12px 16px; }
   .story-gift, .story-sky { height: 30vh; }
-  .story-gift .kart { width: auto; height: 84%; aspect-ratio: 1; }
+  .story-gift { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .story-gift .kart { width: auto; height: 88%; aspect-ratio: 1; }
   .story-k { gap: 8px; }
   .story-teacher { width: 62px; }
   .story-say { padding: 8px 11px; font-size: 15.5px; line-height: 1.28; }
