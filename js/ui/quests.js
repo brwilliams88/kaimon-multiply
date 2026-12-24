@@ -8,7 +8,7 @@ import { syncNow } from '../core/sync.js';
 import { questStatus, claimRewards } from '../core/quests.js';
 import { lanternLeft } from '../core/items.js';
 import { boltUnlocked, boltToGo, boltFactsToGo, boltBest, calmMode } from '../core/lightning.js';
-import { regionOf } from '../data/creatures.js';
+import { regionByKey, regionTag, saveKeyOf } from '../core/lands.js';
 import { itemImg, ballImg, typeIcon, trainerFace } from '../core/assets.js';
 import { limitReached } from '../core/playtime.js';
 import { sfx, unlock } from '../core/sound.js';
@@ -27,7 +27,7 @@ function questIcon(q) {
   switch (q.kind) {
     case 'right': return itemImg('xp-star', 'qx-img');
     case 'streak': return itemImg('streak-flame', 'qx-img');
-    case 'table': return typeIcon(regionOf(q.t).type, 'qx-img');
+    case 'table': return typeIcon(regionByKey(q.t).type, 'qx-img');
     case 'catch': return ballImg('capture', 'qx-img');
     case 'battle': return SWORDS;
     default: return CARD;
@@ -35,7 +35,7 @@ function questIcon(q) {
 }
 
 function questRow(q) {
-  const go = !q.done && q.kind === 'table' ? `<button class="qx-go" data-qgo="${q.t}" aria-label="Practice the ${q.t}s">Go</button>` : '';
+  const go = !q.done && q.kind === 'table' ? `<button class="qx-go" data-qgo="${q.t}" aria-label="Practice the ${regionTag(q.t)}">Go</button>` : '';
   const prize = q.reward.map(rewardName).join(', ');
   return `<li class="qx-q${q.done ? ' done' : ''}" data-qkey="${q.key}">
     <span class="qx-ic" aria-hidden="true">${questIcon(q)}</span>
@@ -103,7 +103,7 @@ export function bindQuests(root, go) {
   on(root, 'click', '[data-qgo]', (e, el) => {
     e.stopPropagation(); unlock(); sfx.tap();
     if (limitReached(p)) return;
-    go('play', { table: +el.dataset.qgo });
+    go('play', { table: saveKeyOf(el.dataset.qgo) });
   });
   on(root, 'click', '[data-bolt]', () => {
     unlock(); sfx.tap();

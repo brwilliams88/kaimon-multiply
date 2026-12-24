@@ -1,11 +1,13 @@
 // Kaimon core battle rules. Every move is an answer: a right answer attacks,
 // a wrong answer lets the other side hit back. Subject packs only supply the cards.
-import { SPECIES, byId, REGIONS, MYTHIC_ID } from '../data/creatures.js';
+import { SPECIES, byId, MYTHIC_ID } from '../data/creatures.js';
+import { regionByKey, numberOf, regionTag, tablesFor, sortTables } from './lands.js';
 import { tableTier, levelRank, levelOf, factsForTables } from './facts.js';
 import { roster, buddyOf, current, ownedList, hpForLevel, powerForLevel } from './levels.js';
 import { towerOpponent, towerReward } from './tower.js'; // Hundred Tower hook
 import { megaForm, MEGA_HP, MEGA_POWER } from './megas.js'; // Mega hook
 import { matchup } from '../data/types.js'; // type matchups
+import { regionSpecies } from './game.js';
 import { gymNeedsBronze } from './surprise.js'; // a surprise's gym rule
 
 export const MY_HP = 40;      // a Lv 5 Kaimon (HP grows with level: levels.js)
@@ -29,7 +31,8 @@ export function powerFor(ms) {
 }
 export const powerLabel = (pw) => pw >= 0.9 ? 'Perfect' : pw >= 0.6 ? 'Great' : 'Nice';
 
-const regional = (t) => SPECIES.filter((s) => s.region === t);
+// The Kaimon a trainer from that region may bring.
+const regional = (t) => regionSpecies(t).filter((s) => !s.wildOnly);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // Your battle team: your Buddy leads, then the two you picked on the trainer page
@@ -52,7 +55,7 @@ export function teamMons(profile, R = roster(profile)) {
   const lines = new Set(team.map((m) => m.species.line));
   for (const m of ownedList(profile, R)) {
     if (team.length >= 3) break;
-    if (lines.has(m.species.line) || team.some((x) => x.key === m.key) || typeof m.species.region !== 'number') continue;
+    if (lines.has(m.species.line) || team.some((x) => x.key === m.key) || !(typeof m.species.region === 'number' || regionByKey(m.species.region))) continue;
     lines.add(m.species.line);
     team.push(m);
   }
@@ -63,11 +66,13 @@ export function myTeam(profile) {
   return teamMons(profile).map((m) => { const s = megaForm(profile, m.species); return { species: s, key: m.key, lv: m.level, hp: maxHpFor(s, m.level), max: maxHpFor(s, m.level) }; }); // Mega hook: Mega forms battle
 }
 
-// Opponents. kind: 'champ' (one table), 'grunt' (Team Papa ambush), 'boss' (Boss Papa).
+// Opponents. kind: 'champ' (one table: a save key, 7 or 'd7'), 'grunt' (Team Papa
+// ambush), 'boss' (Boss Papa). Ambushes and quizzes ask the land the trainer is in;
+// Boss Papa belongs to Multara and always asks its tables.
 export function opponent(profile, kind, table, grunt) {
   if (kind === 'tower') return towerOpponent(profile, table); // Hundred Tower hook: table is the floor
   if (kind === 'champ') {
-    const r = REGIONS.find((x) => x.table === table);
+    const r = regionByKey(table);
     const beaten = profile.battles.champs[table] || 0;
     const mons = regional(table);
     const lines = [...new Set(mons.map((s) => s.line))];
@@ -80,16 +85,17 @@ export function opponent(profile, kind, table, grunt) {
     ];
     const hp = beaten ? 64 : 55;
     return {
-      kind, table, name: r.champion, title: `${r.table}s Gym Leader · ${r.name}`, rematch: beaten > 0,
+      kind, table, name: r.champion, title: `${regionTag(table)} Gym Leader · ${r.name}`, rematch: beaten > 0,
       team: team.map((s, i) => ({ species: s, lv: foeLevel(table, beaten, i), hp: hp + i * 5, max: hp + i * 5 })),
       tables: [table],
     };
   }
-  const tables = profile.settings.tables.length ? profile.settings.tables : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const tables = kind === 'boss' ? tablesFor(profile, 'mul') : tablesFor(profile);
+  const local = new Set(tables.flatMap(regional));
   // Teacher K's Pop Quiz: once a week, built from the facts that keep getting away.
   if (kind === 'quiz') {
     const facts = quizFacts(profile, tables);
-    const finals = SPECIES.filter((s) => typeof s.region === 'number' && s.region > 0 && s.stage === 3 && tables.includes(s.region));
+    const finals = SPECIES.filter((s) => s.stage === 3 && local.has(s));
     const pool = finals.length >= 3 ? finals : SPECIES.filter((s) => typeof s.region === 'number' && s.region > 0 && s.stage >= 2);
     const team = [];
     while (team.length < 3) { const s = pick(pool); if (!team.includes(s)) team.push(s); }
@@ -105,12 +111,12 @@ export function opponent(profile, kind, table, grunt) {
     const s = pick(regional(t).filter((x) => x.stage === 1));
     return {
       kind, table: t, name: GRUNTS[g], grunt: g + 1, title: 'Team Papa', rematch: false,
-      team: [{ species: s, lv: 4 + t, hp: 50, max: 50 }],
+      team: [{ species: s, lv: 4 + numberOf(t), hp: 50, max: 50 }],
       tables,
     };
   }
   // Boss Papa: two big regional Kaimon, then Papazilla.
-  const finals = SPECIES.filter((s) => typeof s.region === 'number' && s.region > 0 && s.stage === 3 && tables.includes(s.region));
+  const finals = SPECIES.filter((s) => s.stage === 3 && local.has(s));
   const a = pick(finals.length ? finals : SPECIES.filter((s) => s.stage === 3 && typeof s.region === 'number' && s.region > 0));
   const b = pick((finals.length > 1 ? finals : SPECIES.filter((s) => s.stage === 3 && typeof s.region === 'number' && s.region > 0)).filter((s) => s.id !== a.id));
   return {
@@ -122,7 +128,7 @@ export function opponent(profile, kind, table, grunt) {
 
 // Opponents show a level too. It's for looks: their HP stays as set above.
 // A Gym Leader's Kaimon: about Lv 5 for the 1s up to Lv 23 for the 10s, more in a rematch.
-export const foeLevel = (table, beaten, i) => 3 + 2 * table + i * 2 + (beaten ? 8 : 0);
+export const foeLevel = (table, beaten, i) => 3 + 2 * numberOf(table) + i * 2 + (beaten ? 8 : 0);
 
 // In the same order as their art (assets/trainers/grunt-1 to grunt-6).
 export const GRUNTS = ['Grunt Squat Sam', 'Grunt Jump Rope Jo', 'Grunt Deadlift Dan', 'Grunt Kettlebell Kat', 'Grunt Med Ball Max', 'Grunt Snatch Sasha'];
@@ -168,18 +174,17 @@ export const quizNextIn = (profile) => Math.max(0, Math.ceil(((profile.battles.q
 
 // Who can be challenged right now.
 export function bossUnlocked(profile) {
-  const tables = profile.settings.tables.length ? profile.settings.tables : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  return tables.every((t) => profile.battles.champs[t]);
+  return tablesFor(profile, 'mul').every((t) => profile.battles.champs[t]); // Multara badges only
 }
 
 export function champReady(profile, table) {
   return levelRank(tableTier(profile, table) || 'learning') >= 2;
 }
 
-// The next gym to beat: the first open one without a badge, else the first without
+// The next gym to beat in the land the trainer is in: the first open one without a badge, else the first without
 // one. null once every badge is won. (The team picker shows types against it.)
 export function nextGym(profile) {
-  const tables = (profile.settings.tables.length ? profile.settings.tables : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).slice().sort((a, b) => a - b);
+  const tables = sortTables(tablesFor(profile));
   const left = tables.filter((t) => !profile.battles.champs[t]);
   return left.find((t) => champReady(profile, t)) ?? left[0] ?? null;
 }

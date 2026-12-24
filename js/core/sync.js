@@ -6,6 +6,7 @@ import { apply, emit, evolveReady } from './actions.js';
 import { mergeMonsSnap, monsSnap } from './levels.js';
 import { catchUp, needsCatchUp, stamp } from './catchup.js'; // after an update: what an older version read past
 import { mergeTowerSnap } from './tower.js'; import { mergeMegaSnap } from './megas.js'; // Hundred Tower and Mega hooks
+import { IS_PREVIEW, readOnlyCall } from './env.js'; // a test copy may read, never write
 import { systemsSnap, mergeSystems } from './items.js'; // [systems] items, quests, Lightning Round
 import { SUP, surpriseSnap, mergeSurprises, mergeWins, gotCounts } from './surprise.js'; // one-time surprises
 
@@ -26,6 +27,7 @@ export function status() {
 }
 
 async function api(path, { method = 'GET', body, token, headers = {} } = {}) {
+  if (IS_PREVIEW && !readOnlyCall(path, method)) throw new Error('This is a private test copy. It never changes your family\u2019s real progress.');
   const res = await fetch(URL + path, {
     method,
     headers: { apikey: KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...headers },
@@ -43,20 +45,24 @@ async function api(path, { method = 'GET', body, token, headers = {} } = {}) {
 
 // Step 1: email a 6-digit code.
 export async function requestCode(email) {
-  const back = encodeURIComponent(location.origin + location.pathname);
-  await api('/auth/v1/otp?redirect_to=' + back, { method: 'POST', body: { email: email.trim().toLowerCase(), create_user: true } });
+  // A test copy only signs in emails that already play, and never starts a new account.
+  const back = IS_PREVIEW ? '' : '?redirect_to=' + encodeURIComponent(location.origin + location.pathname);
+  await api('/auth/v1/otp' + back, { method: 'POST', body: { email: email.trim().toLowerCase(), create_user: !IS_PREVIEW } });
 }
+
+// This email's family. The real game starts one if there is none; a test copy only looks.
+const familyOf = (token) => api('/rest/v1/rpc/' + (IS_PREVIEW ? 'my_family' : 'ensure_family'), { method: 'POST', body: {}, token });
 
 // Step 2: check the code, then find this email's family (or start a new one).
 // existingOnly: only emails that already set up family sync pass (used for PIN resets).
 export async function verifyCode(email, code, { existingOnly = false } = {}) {
   const e = email.trim().toLowerCase();
   const r = await api('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: e, token: code.trim() } });
-  if (existingOnly) {
+  if (existingOnly || IS_PREVIEW) {
     const known = await api('/rest/v1/rpc/my_family', { method: 'POST', body: {}, token: r.access_token });
     if (!known) throw new Error('That email isn\u2019t set up for family sync on this game. Use the email you sync with.');
   }
-  const family = await api('/rest/v1/rpc/ensure_family', { method: 'POST', body: {}, token: r.access_token });
+  const family = await familyOf(r.access_token);
   if (!family) throw new Error('Couldn\u2019t set up family sync for that email. Try again.');
   startSession({ email: e, access: r.access_token, refresh: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
   notify();
@@ -71,7 +77,7 @@ export async function completeLinkSignIn() {
   if (!access || !refresh) return null;
   let email = '';
   try { email = JSON.parse(atob(access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch {}
-  const family = await api('/rest/v1/rpc/ensure_family', { method: 'POST', body: {}, token: access });
+  const family = await familyOf(access);
   if (!family) throw new Error('Couldn\u2019t set up family sync for that email. Try again.');
   startSession({ email, access, refresh, exp: Date.now() + (+q.get('expires_in') || 3600) * 1000, family, lastSeq: 0, lastSync: 0 });
   notify();
@@ -129,7 +135,7 @@ const profileRow = (p) => ({
 const NOT_SETTINGS = new Set(['starter', 'look', 'team', 'lookAt', 'teamAt', 'setAt']);
 // Settings this version can change. Any other one belongs to a newer version: this device
 // never changes it, so the family's copy always wins and goes back up as it was.
-const MY_SETTINGS = new Set(['tables', 'sessionLength', 'fastMs', 'sound', 'voice', 'music', 'dailyLimit', 'quick', 'micMode', 'calm', 'reportOn', 'reportFrom', 'reportTo', 'reportSent']);
+const MY_SETTINGS = new Set(['tables', 'divTables', 'sessionLength', 'fastMs', 'sound', 'voice', 'music', 'dailyLimit', 'quick', 'micMode', 'calm', 'reportOn', 'reportFrom', 'reportTo', 'reportSent']);
 function mergePicks(p, r, remoteNewer) {
   const st = r.settings || {};
   // Settings: the newest change to each one wins. Old rows without change times
@@ -154,6 +160,7 @@ function profileFromRow(r) {
   p.createdAt = r.created_at;
   p.updatedAt = r.updated_at;
   p.starter = (r.settings || {}).starter || 'kaimo';
+  p.readTo = 0;
   mergePicks(p, r, true);
   return stamp(p); // its whole log is read by this version
 }
@@ -182,25 +189,50 @@ export async function addBackFromFamily(id) {
     for (const ev of evs) { after = ev.seq; tryRemote(p, ev); }
     if (evs.length < 1000) break;
   }
+  p.readTo = after;
   putProfile(p);
   return p;
 }
 
-// Turn on family sync for a trainer on this device. Their progress so far
-// goes up as one snapshot; everything after that goes as events.
+// Test copies only: read the family's trainers and their whole history once, and keep
+// them here as trainers that belong to this device. They never sync, and the sign-in
+// is forgotten right after. Doing it again starts over from the real progress.
+// Returns the trainers' names.
+export async function copyFamilyHere() {
+  if (!IS_PREVIEW) throw new Error('Only a test copy can do this.');
+  const t = await token();
+  const rows = await api('/rest/v1/profiles?select=*', { token: t });
+  const copies = new Map(rows.filter((r) => !r.deleted).map((r) => [r.id, profileFromRow(r)]));
+  for (let after = 0; ;) {
+    const evs = await api(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&seq=gt.${after}&order=seq.asc&limit=1000`, { token: t });
+    for (const ev of evs) { after = ev.seq; const p = copies.get(ev.profile_id); if (p) tryRemote(p, ev); }
+    if (evs.length < 1000) break;
+  }
+  for (const p of copies.values()) { p.family = false; p.outbox = []; putProfile(p); }
+  signOut();
+  return [...copies.values()].map((p) => p.name);
+}
+
+// Turn on family sync for a trainer on this device. The first time, their progress so far
+// goes up as one snapshot; everything after that goes as events. A trainer switched on again
+// (p.joined) sends only what happened in between: a second snapshot would count it all twice.
 export function joinFamily(p) {
-  if (p.family) return;
+  if (p.family || IS_PREVIEW) return;
   p.family = true;
   p.updatedAt = Date.now();
+  p.readTo ??= syncState()?.lastSeq || -1;
+  p.snapped = 1;
+  if (p.joined) { save(); syncNow(); return; }
   p.outbox = [];
-  emit(p, 'snap', { facts: p.facts, dex: p.dex, balls: p.balls, items: p.items, stats: p.stats, mythic: p.mythic, battles: p.battles, play: p.play, xp: p.xp, tips: p.tips, ...monsSnap(p), wardrobe: p.wardrobe || {}, tower: p.tower, megas: p.megas, ...systemsSnap(p), ...surpriseSnap(p), ...coopSnap(p) }); // tower, megas: Hundred Tower and Mega hooks; [systems] items, rewards, Lightning best
+  const ev = emit(p, 'snap', JSON.parse(JSON.stringify({ facts: p.facts, dex: p.dex, balls: p.balls, items: p.items, stats: p.stats, mythic: p.mythic, battles: p.battles, play: p.play, xp: p.xp, tips: p.tips, ...monsSnap(p), wardrobe: p.wardrobe || {}, tower: p.tower, megas: p.megas, ...systemsSnap(p), ...surpriseSnap(p), ...coopSnap(p) }))); // a copy, so play from now on goes only as events. tower, megas: Hundred Tower and Mega hooks; [systems] items, rewards, Lightning best
+  p.firstSnap = ev.id; // checked by syncNow: a version before p.joined may have switched it off
   save();
   syncNow();
 }
 
 export function leaveFamily(p) {
   p.family = false;
-  p.outbox = [];
+  p.joined = 1;
   save();
 }
 
@@ -244,7 +276,7 @@ export function applySnapshot(p, d) {
     // Weekly report tallies (see apply in actions.js). Older saves don't have them.
     for (const k of ['k', 'b', 'w']) if (r[k]) cur[k] = (cur[k] || 0) + r[k];
     if (r.s) cur.s = Math.max(cur.s || 0, r.s);
-    for (const [tb, x] of Object.entries(r.t || {})) { const c = (cur.t = cur.t || {})[tb] || (cur.t[tb] = [0, 0]); c[0] += x[0] || 0; c[1] += x[1] || 0; }
+    for (const f of ['t', 'td']) for (const [tb, x] of Object.entries(r[f] || {})) { const c = (cur[f] = cur[f] || {})[tb] || (cur[f][tb] = [0, 0]); c[0] += x[0] || 0; c[1] += x[1] || 0; }
     for (const k of ['m', 'kn']) for (const [id, n] of Object.entries(r[k] || {})) { const o = cur[k] = cur[k] || {}; o[id] = (o[id] || 0) + n; }
     for (const [id, lv] of Object.entries(r.up || {})) { const o = cur.up = cur.up || {}; o[id] = Math.max(o[id] || 0, lv); }
   }
@@ -252,8 +284,29 @@ export function applySnapshot(p, d) {
   mergeCoopSnap(p, d); // Times Two friends, team records and a saved Gym Rush
 }
 
+// Counts that applySnapshot adds up.
+const ADDS = ['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.seen', 'dex.*.caught', 'dex.*.shiny', 'mythic.sightings', 'bolt.runs', 'tower.floors.*.p', 'tower.floors.*.w',
+  ...['answers', 'correct', 'sessions', 'msPlayed', 'catches', 'stars'].map((k) => 'stats.' + k), ...['played', 'wins', 'grunts', 'boss', 'champs.*'].map((k) => 'battles.' + k),
+  ...['open', 'ms', 'a', 'c', 'n', 'bonus', 'k', 'b', 'w', 'lr', 'h.*', 't.*.*', 'td.*.*', 'm.*', 'kn.*'].map((k) => 'play.*.' + k), ...['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.caught', 'dex.*.shiny'].map((k) => 'pals.*.' + k)].map((s) => s.split('.'));
+function most(now, was, [k, ...rest]) {
+  if (!now || typeof now !== 'object') return;
+  for (const x of k === '*' ? Object.keys(now) : k in now ? [k] : []) {
+    if (rest.length) most(now[x], was?.[x], rest);
+    else { const w = was?.[x] || 0; now[x] = Math.max(w, now[x] - w); }
+  }
+}
+// A trainer's first snapshot is added. A later one (switched off and on again in family sync)
+// holds mostly the same play, so the bigger count wins, and balls and items stay as they are.
+function snapFrom(p, d) {
+  if (!p.snapped) { applySnapshot(p, d); p.snapped = 1; return; }
+  const was = JSON.parse(JSON.stringify(p));
+  applySnapshot(p, d);
+  for (const path of ADDS) most(p, was, path);
+  p.balls = was.balls; p.items = was.items;
+}
+
 function applyRemote(p, ev) {
-  if (ev.k === 'snap') applySnapshot(p, ev.d);
+  if (ev.k === 'snap') snapFrom(p, ev.d);
   else apply(p, ev);
 }
 
@@ -262,6 +315,12 @@ function applyRemote(p, ev) {
 function tryRemote(p, ev) {
   try { applyRemote(p, ev); } catch (e) { console.warn('Skipped an event', ev.id, e); }
 }
+
+// p.readTo: how far into the family log (seq) this trainer has been read. It stays with the
+// trainer when someone signs out, so signing in again never counts the same play twice.
+// -1: not known (signed out before this was kept). Nothing in the log up to now is used then:
+// some of it is already in, and leaving it out can never double or lower anything. What the
+// others played in between stays in the log; removing and adding back the trainer gets it.
 
 // After an update: read each family trainer's whole log once and add what the older
 // version read past (catchup.js). Reads everything first, then applies in one go. If it
@@ -281,13 +340,13 @@ async function catchUpAll(call, t, me) {
       for (const r of rows) { after = r.seq; logs[r.profile_id]?.push(r); }
       if (rows.length < 1000) break;
     }
-    const opts = { cut: st.catchTo || 0, me, applyOne: applyRemote };
+    const opts = { me, applyOne: applyRemote };
     for (const p of list) if (!logs[p.id].length) noLog.set(p.id, session + ':' + st.lastSeq);
     const now = list.filter((p) => logs[p.id].length && profileById(p.id) === p && p.family);
     // Try it on copies first, so a slip can never leave a trainer half done.
     for (const p of now) catchUp(JSON.parse(JSON.stringify(p)), logs[p.id], opts);
     for (const p of now) catchUp(p, logs[p.id], opts);
-    setSyncState({ ...syncState(), catchTo: allProfiles().some(needsCatchUp) ? st.catchTo : undefined, catchWait: undefined });
+    setSyncState({ ...syncState(), catchWait: undefined });
   } catch (e) {
     if (mine !== session) throw e;
     console.warn('Catch-up will try again later', e);
@@ -297,6 +356,7 @@ async function catchUpAll(call, t, me) {
 }
 
 export function syncNow() {
+  if (IS_PREVIEW) return Promise.resolve(false); // a test copy is its own: see copyFamilyHere
   // A sync from before a sign-in stops by itself; then this one gets its turn.
   if (syncing) return syncingFor === session ? syncing : syncing.then(() => syncNow());
   const s = syncState();
@@ -317,6 +377,12 @@ export function syncNow() {
       // Trainers deleted everywhere disappear from this device too.
       for (const r of remote) if (r.deleted && profileById(r.id)?.family) deleteProfile(r.id);
       const toUpsert = [];
+      // Already in the family log: its progress went up the first time it was switched on.
+      for (const p of allProfiles().filter((x) => x.family && x.firstSnap)) {
+        if (remoteById[p.id]) p.outbox = p.outbox.filter((e) => e.id !== p.firstSnap);
+        delete p.firstSnap;
+        save();
+      }
       for (const p of allProfiles().filter((x) => x.family)) {
         const r = remoteById[p.id];
         if (r) mergePicks(p, r, false); // never push an older team or look over a newer one
@@ -338,7 +404,7 @@ export function syncNow() {
       }
 
       // 2. Push this device's new events.
-      for (const p of allProfiles().filter((x) => x.family && x.outbox.length)) {
+      for (const p of allProfiles().filter((x) => x.family && x.outbox.length && !x.firstSnap)) {
         while (p.outbox.length) {
           const batch = p.outbox.slice(0, 500);
           await api('/rest/v1/events', {
@@ -352,23 +418,33 @@ export function syncNow() {
         }
       }
 
-      // After an update, remember how far the older version had read (see step 5).
-      if (syncState().catchTo == null && allProfiles().some(needsCatchUp)) setSyncState({ ...syncState(), catchTo: syncState().lastSeq || 0 });
+      const mineNow = () => allProfiles().filter((p) => p.family);
+      for (const p of mineNow()) {
+        // From before places were kept: this device's place, or -1 (not known) if it was signed out.
+        if (p.readTo == null) { p.readTo = syncState().lastSeq || -1; p.snapped = 1; }
+        // After an update, remember how far the older version had read (see step 5).
+        if (needsCatchUp(p) && p.cut == null) p.cut = Math.max(0, p.readTo);
+      }
 
       // 3. Pull everyone else's events since last time. The place is saved with each
       // page, so a page is never counted twice if a later one doesn't arrive.
-      let lastSeq = syncState().lastSeq || 0;
+      // It starts where the trainer furthest behind is (one that was switched off for a while).
+      let lastSeq = Math.min(syncState().lastSeq || 0, ...mineNow().filter((p) => p.readTo >= 0).map((p) => p.readTo));
       for (;;) {
         const rows = await call(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&seq=gt.${lastSeq}&order=seq.asc&limit=1000`, { token: t });
         for (const r of rows) {
           lastSeq = r.seq;
           if (r.device === me) continue;
           const p = profileById(r.profile_id);
-          if (p && p.family) tryRemote(p, r);
+          if (p && p.family && p.readTo >= 0 && r.seq > p.readTo) tryRemote(p, r);
         }
+        for (const p of mineNow()) if (p.readTo >= 0) p.readTo = Math.max(p.readTo, lastSeq);
         setSyncState({ ...syncState(), lastSeq });
         if (rows.length < 1000) break;
       }
+      // Kinds of events the older version couldn't use are surely not in yet: step 5 may use them all.
+      for (const p of mineNow()) if (p.readTo < 0) { p.readTo = lastSeq; if (needsCatchUp(p)) p.cut = lastSeq; }
+      save();
       // 4. Once per device: look again for surprises (k = 'sup'). A version of the game
       // from before surprises read past them without using them. Using one twice is safe.
       if (!syncState().supScan) {

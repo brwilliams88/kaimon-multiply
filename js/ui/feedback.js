@@ -20,8 +20,10 @@ import { esc, sheet, toast } from './dom.js';
 import { uiImg } from '../core/assets.js';
 import { sfx } from '../core/sound.js';
 import { active, deviceId } from '../core/store.js';
+import { badgeCount } from '../core/game.js';
 import { REPORT_ENDPOINT, cleanEmail, validEmail } from '../core/mailer.js';
 import { VERSION } from '../data/changelog.js';
+import { IS_PREVIEW } from '../core/env.js';
 import { deviceKind, browserKind, currentPlace } from '../core/analytics.js';
 import { registerOutbox, outboxChanged } from '../core/outbox.js';
 
@@ -136,6 +138,7 @@ export function buildNote({ kind, stars = 0, text = '', love, better, name = '',
 // All the rows of one Send go in one request (one insert: both get in, or neither).
 async function sendRows(rows) {
   if (!rows.length) return true;
+  if (IS_PREVIEW) return 'drop'; // a test copy sends nothing
   const res = await fetch(SB_URL + '/rest/v1/feedback', {
     method: 'POST',
     headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
@@ -148,7 +151,7 @@ async function sendRows(rows) {
   return false;
 }
 async function sendMail(body) {
-  if (!REPORT_ENDPOINT) return 'drop';
+  if (!REPORT_ENDPOINT || IS_PREVIEW) return 'drop';
   // Apps Script can't answer a CORS preflight, so this is a simple text/plain POST.
   const res = await fetch(REPORT_ENDPOINT, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' });
   let out = null;
@@ -458,7 +461,7 @@ export const openFeedback = (opts = {}) => open('feedback', opts);
 // A happy moment: 3 or more badges, or 7 or more days of play.
 export function happyMoment(p) {
   if (!p) return false;
-  const badges = Object.keys(p.battles?.champs || {}).filter((k) => p.battles.champs[k] > 0).length;
+  const badges = badgeCount(p);
   const days = Object.values(p.play || {}).filter((r) => (r.a || 0) > 0 || (r.ms || 0) > 0).length;
   return badges >= 3 || days >= 7;
 }

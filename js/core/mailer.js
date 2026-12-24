@@ -5,12 +5,13 @@
 import { allProfiles, setSetting, deviceId, syncState } from './store.js';
 import { weeklyReport, lastFullWeek, mondayOf } from './report.js';
 import { registerOutbox, outboxChanged } from './outbox.js';
+import { IS_PREVIEW } from './env.js';
 
 // The web app URL from Deploy > Manage deployments in Apps Script. Empty means
 // the sender is not set up yet: Grown-ups then offers "Copy report" instead.
 export const REPORT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwKPSCF8wmDgn9KPxz0-YkBUCEYjqv3PjD_ynytTcLiyS0colGFhqKhLJxZ7IUuxou5bA/exec';
 export const MAX_RECIPIENTS = 5;
-export const senderReady = () => !!REPORT_ENDPOINT;
+export const senderReady = () => !!REPORT_ENDPOINT && !IS_PREVIEW; // a test copy never emails anyone
 
 export const cleanEmail = (s) => String(s || '').trim().toLowerCase();
 export const validEmail = (s) => s.length <= 254 && /^[^\s@,;:<>()"'\\]+@[^\s@,;:<>()"'\\]+\.[a-z]{2,}$/i.test(s);
@@ -18,7 +19,7 @@ export const validEmail = (s) => s.length <= 254 && /^[^\s@,;:<>()"'\\]+@[^\s@,;
 // Apps Script can't answer a CORS preflight, so this is a "simple" request:
 // text/plain body, no custom headers. The reply comes back as JSON.
 async function post(body, ms = 20000) {
-  if (!REPORT_ENDPOINT) throw new Error('not-set-up');
+  if (!senderReady()) throw new Error('not-set-up');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
@@ -85,9 +86,17 @@ registerOutbox('mail', { count: () => readOutbox().length, flush: flushMailOutbo
 // Which emails said yes. Returns { confirmed: [], pending: [], stopped: [] }.
 export const recipientStatus = (p) => post({ type: 'status', to: p.settings.reportTo || [], pid: p.id });
 
+// The email script draws each Kaimon from its picture's number (1 to 60). Kairo's
+// Kaidex number is higher than its picture's now, and new Kaimon have no number, so
+// send picture numbers and leave out the ones the script can't draw yet.
+export const forEmail = (r) => {
+  const mons = (list) => (list || []).filter((x) => /^\d+$/.test(x.art)).map((x) => ({ ...x, num: +x.art }));
+  return { ...r, caughtList: mons(r.caughtList), newEntries: mons(r.newEntries) };
+};
+
 // Send one report. image: a data: URL (PNG) of the trainer, or null.
 export function sendReport(p, report, image, { test = false } = {}) {
-  return post({ type: 'report', to: p.settings.reportTo || [], trainer: p.name, pid: p.id, week: report.week, test, report, image: image || null }, 40000);
+  return post({ type: 'report', to: p.settings.reportTo || [], trainer: p.name, pid: p.id, week: report.week, test, report: forEmail(report), image: image || null }, 40000);
 }
 
 // Friendly words for errors from post().

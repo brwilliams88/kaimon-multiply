@@ -34,7 +34,7 @@ export function typesGuide(opts = {}) {
     <p class="tg-how">Every Kaimon has a type. Battle with one that is <b>strong against</b> your foe, and every right answer hits harder!</p>
     <div class="tg-key" aria-hidden="true"><span class="tg-key-up">${arrowSVG('up')}Super effective: big hits</span><span class="tg-key-down">${arrowSVG('down')}Not very effective: smaller hits</span></div>
     <div class="tg-list">${order.map((t) => card(t, focus)).join('')}</div>
-    <p class="tg-note">Tower legendaries battle as a type too. A few very special Kaimon have no type match at all.</p>
+    <p class="tg-note">Some Kaimon have two types: they attack with the first, and both count when they get hit. Tower legendaries battle as a type too. A few very special Kaimon have no type match at all.</p>
     <button class="btn-chunky btn-primary tg-done" data-close>Got it</button>
   </div>`, { cls: 'types-sheet', x: true, ...rest });
   return sh;

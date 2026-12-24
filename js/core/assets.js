@@ -1,6 +1,15 @@
 // Approved art (assets/). One place that knows every file name, so screens never
 // build paths by hand. All art is WebP with transparency unless noted.
-import { REGIONS } from '../data/creatures.js';
+import { TYPES } from '../data/creatures.js';
+import { ART_FILES } from '../data/artFiles.js';
+import { regionByKey, standInFor } from './lands.js';
+
+// Is this picture in assets/? artFiles.js is written by tools/gen-sw.mjs from the
+// folders themselves, so new art shows up on its own and a missing file is never asked for.
+const SETS = Object.fromEntries(Object.entries(ART_FILES).map(([dir, names]) => [dir, new Set(names)]));
+export const hasArt = (dir, name) => !!SETS[dir]?.has(String(name));
+// A small drawing as an image address, for pictures that don't exist yet.
+export const svgUri = (svg) => 'data:image/svg+xml,' + encodeURIComponent(svg);
 
 const img = (src, cls = '', alt = '') => `<img class="${cls}" src="${src}" alt="${alt}" draggable="false" decoding="async">`;
 
@@ -14,7 +23,14 @@ export const itemImg = (name, cls = '') => img(`assets/items/${name}.webp`, `ite
 export const typeSrc = (type) => `assets/types/${type}.webp`;
 export const typeIcon = (type, cls = '') => img(typeSrc(type), `type-ic ${cls}`);
 
-export const badgeImg = (table, cls = '') => img(`assets/badges/${table}.webp`, `badge-img ${cls}`);
+// A Dividia badge that isn't drawn yet is a plain round badge with its number on it.
+function badgeSrc(table) {
+  const r = regionByKey(table);
+  if (!r || hasArt('badges', r.table)) return `assets/badges/${table}.webp`;
+  const t = TYPES[r.type];
+  return svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="${t.color}" stroke="#14213D" stroke-width="6"/><circle cx="50" cy="50" r="31" fill="${t.light}" stroke="#14213D" stroke-width="4"/><text x="50" y="62" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="34" fill="#14213D">${r.n}</text></svg>`);
+}
+export const badgeImg = (table, cls = '') => img(badgeSrc(table), `badge-img ${cls}`);
 
 export const uiSrc = (name) => `assets/ui/${name}.webp`;
 export const uiImg = (name, cls = '') => img(uiSrc(name), `ui-img ${cls}`);
@@ -28,10 +44,20 @@ export function trainerKey(opp) {
   if (opp.kind === 'boss') return 'boss-papa';
   if (opp.kind === 'quiz') return 'teacher-k';
   if (opp.kind === 'grunt') return 'grunt-' + (opp.grunt || 1);
-  return LEADERS[opp.table] || 'nozomi';
+  const r = regionByKey(opp.table);
+  return r?.land === 'div' ? 'leader-' + r.key : LEADERS[opp.table] || 'nozomi'; // Dividia: leader-d1 to leader-d10
+}
+// A Dividia leader with no art yet: a plain trainer shape in the region's color.
+function leaderShape(r) {
+  const t = TYPES[r?.type] || TYPES.dragon;
+  return svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g stroke="#14213D" stroke-width="12" stroke-linejoin="round"><path d="M206 372 H306 L312 498 H266 L256 420 L246 498 H200 Z" fill="${t.ink}"/><path d="M182 236 C140 250 128 300 122 372 L160 380 L186 312 V386 H326 V312 L352 380 L390 372 C384 300 372 250 330 236 Z" fill="${t.color}"/><circle cx="256" cy="144" r="92" fill="${t.light}"/></g></svg>`);
 }
 // pose: base | talking | won | lost. Won and lost fall back to base and talking.
 export function trainerSrc(key, pose = 'base') {
+  if (/^leader-/.test(key)) {
+    const have = [pose, pose === 'won' ? 'talking' : 'base', 'base'].find((x) => hasArt('trainers', `${key}/${x}`));
+    return have ? `assets/trainers/${key}/${have}.webp` : leaderShape(regionByKey(key.slice(7)));
+  }
   if (!FULL_POSES.has(key)) pose = pose === 'won' ? 'talking' : pose === 'lost' ? 'base' : pose;
   return `assets/trainers/${key}/${pose}.webp`;
 }
@@ -52,7 +78,7 @@ export const playerHatSrc = (folder, pose, hat) => `assets/trainers/${folder}/${
 const FACE_CROP = { 'boss-papa': { x: 274 / 512, y: 102 / 512, w: 228 / 512 } };
 export function trainerFace(key, cls = '') {
   const c = FACE_CROP[key];
-  if (!c) return img(`assets/trainers/${key}/face.webp`, `face-img ${cls}`);
+  if (!c) return img(/^leader-/.test(key) ? trainerSrc(key, 'face') : `assets/trainers/${key}/face.webp`, `face-img ${cls}`);
   const pct = (n) => `${(n * 100).toFixed(2)}%`;
   return img(trainerSrc(key, 'base'), `face-img face-crop ${cls}`).replace('<img ', `<img style="--fc-s:${(1 / c.w).toFixed(3)};--fc-x:${pct(0.5 - c.x)};--fc-y:${pct(0.5 - c.y)}" `);
 }
@@ -63,23 +89,27 @@ export function sceneKey({ table, kind } = {}) {
   if (kind === 'boss' || kind === 'grunt') return 'papa';
   if (kind === 'legend' || kind === 'tower') return 'tower'; // Hundred Tower hook
   if (kind === 'quiz') return 'training';
-  if (table && REGIONS.some((r) => r.table === table)) return String(table);
+  if (table && regionByKey(table)) return String(table);
   return 'training';
 }
-export const sceneSrc = (key, thumb = false) => `assets/scenes/${thumb ? 'thumb/' : ''}${key}.webp`;
+// A Dividia place that isn't painted yet borrows the Multara one of the same type.
+const place = (dir, key) => `assets/${dir}/${hasArt(dir, key) ? key : standInFor(key)?.table ?? key}.webp`;
+export const sceneSrc = (key, thumb = false) => place(thumb ? 'scenes/thumb' : 'scenes', key);
 // Where a Kaimon lives, for its Kaidex page (thumb size): its region, the training field
 // for starters, Papa's Gym for Papazilla, the Hundred Tower for legendaries. The mythic
 // line lives nowhere anyone knows, so it gets no scene.
-export function habitatSrc(region) {
+export function habitatSrc(s) {
+  const region = s.region;
+  if (region === 'legend' && s.land === 'div') return null; // nobody knows where Dividia's legendaries live
   if (region === 0) return sceneSrc('training', true);
   if (region === 'papa' || region === 'legend') return sceneSrc(region === 'papa' ? 'papa' : 'tower', true);
-  return REGIONS.some((r) => r.table === region) ? sceneSrc(String(region), true) : null;
+  return regionByKey(region) ? sceneSrc(String(region), true) : null;
 }
 // Gym buildings: one per table, plus 'papa' (Papa's Gym). Same sizes as scenes.
-export const gymSrc = (key, thumb = false) => `assets/scenes/gyms/${thumb ? 'thumb/' : ''}${key}.webp`;
+export const gymSrc = (key, thumb = false) => place(thumb ? 'scenes/gyms/thumb' : 'scenes/gyms', key);
 export const gymImg = (key, cls = '') => img(gymSrc(key, true), `gym-img ${cls}`);
 // Inside each gym: the battle hall (Times Two's Gym Rush). Papa's Gym uses its own scene.
-export const gymInsideSrc = (key) => (key === 'papa' ? sceneSrc('papa') : `assets/scenes/gyms/inside/${key}.webp`);
+export const gymInsideSrc = (key) => (key === 'papa' ? sceneSrc('papa') : place('scenes/gyms/inside', key));
 
 export const LOGO = 'assets/brand/logo.webp';
 export const CARD_BACK = 'assets/brand/card-back.webp';

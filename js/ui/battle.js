@@ -1,9 +1,12 @@
 // Flashcard battles. Every move is an answer: right answers attack, wrong answers
 // let the other side hit back. Rewards come only from answering.
 import { active, save } from '../core/store.js';
-import { regionOf, TYPES, byId, MYTHIC_ID, REGIONS } from '../data/creatures.js';
+import { TYPES, byId, MYTHIC_ID } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
-import { factsForTables, pickNext, onAnswer, answerOf, parseFact, hintLadder } from '../core/facts.js';
+import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords } from '../core/facts.js';
+import { regionByKey, regionsOf, regionTag } from '../core/lands.js';
+import { eqHTML } from './equation.js';
+import { lessonInline } from './trickArt.js';
 import { answer, ball as giveBall, battle as recordBattle, session, caught as catchIt, escaped } from '../core/actions.js';
 import { myTeam, opponent, attack, powerFor, powerLabel, moveName, HIT_BACK, rewardFor, gymOpen } from '../core/battle.js';
 import { BALLS, ballForStreak } from '../core/game.js';
@@ -24,9 +27,9 @@ import { limitReached } from '../core/playtime.js';
 import { startMusic, stopMusic, setPinch } from '../core/music.js';
 import { $, on, esc, sheet, reducedMotion, soundButton, setFlame, fitText, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
-import { vsHint, matchType } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
+import { vsHint, matchType, matchTypes } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
 import { pendingPrize } from '../core/surprise.js'; import { byId as wearItem } from '../core/wardrobe.js'; import { hatPic } from './wardrobe.js'; import { trainerLook as lookFor, charLook } from './avatars.js'; // a surprise's Boss Papa prize
-import { canSnack, useSnack, itemCount, claimSurprisePrize } from '../core/items.js'; import { towerCrystal } from '../core/tower.js'; import { itemIcon } from './items.js'; // [systems] Power Snack
+import { canSnack, useSnack, itemCount, claimSurprisePrize } from '../core/items.js'; import { towerCrystal } from '../core/tower.js'; import { claimGymCrystals } from '../core/megas.js'; import { itemIcon } from './items.js'; // [systems] Power Snack
 
 // Special hit-back moves for the big opponents. Papazilla lifts.
 const FOE_MOVES = { papa: 'Dumbbell Drop', legend: 'Hundred Blast', mythic: 'Dream Burst' };
@@ -90,7 +93,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     me: 0, foe: 0, n: 0, streak: 0, best: 0, correct: 0, answered: 0, recent: [], requeue: [],
     fact: null, shownAt: 0, input: '', phase: 'intro', mustType: null, listening: false, startedAt: Date.now(), raf: 0,
   };
-  const region = opp.table ? regionOf(opp.table) : null;
+  const region = kind === 'tower' ? null : regionByKey(opp.table);
   const t = opp.ui?.type ? TYPES[opp.ui.type] : region ? TYPES[region.type] : kind === 'quiz' ? TYPES.dragon : TYPES.papa;
   root.style.setProperty('--rc', t.color);
   root.style.setProperty('--rl', t.light);
@@ -98,7 +101,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   // The arena is the place itself: the Gym Leader's region, or Papa's Gym for Team Papa.
   root.style.setProperty('--scene', cssUrl(sceneSrc(sceneKey({ kind, table: opp.table }))));
 
-  const introLine = opp.ui?.intro || (kind === 'champ' ? CHAMP_LINES[opp.table] : kind === 'quiz' ? 'Pop Quiz! These are the facts that keep getting away from you. Let\u2019s catch them today!' : kind === 'boss' ? bossHello() : dadJoke('appear')); // Hundred Tower hook: opp.ui.intro
+  const introLine = opp.ui?.intro || (kind === 'champ' ? (CHAMP_LINES[opp.table] || `Welcome to ${region.name}! Can you divide by ${region.n}?`) : kind === 'quiz' ? 'Pop Quiz! These are the facts that keep getting away from you. Let\u2019s catch them today!' : kind === 'boss' ? bossHello() : dadJoke('appear')); // Hundred Tower hook: opp.ui.intro
 
   // What this battle is for, shown at the top of the intro.
   function stakeHTML() {
@@ -123,7 +126,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       <header class="play-top">
         <button class="icon-btn" data-exit aria-label="Leave battle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
         ${isWild ? `<div class="vs-chip wild-chip-top"><span class="vs-av wild-av">${creatureArt(opp.team[0].species)}</span><span><strong>Wild ${esc(opp.name)}</strong><small class="wild-turns" aria-live="polite"></small></span></div>`
-        : `<div class="vs-chip"><span class="vs-av">${trainerArt(opp)}</span><span><strong>${esc(opp.name)}</strong><small>${esc(opp.ui?.chip || (opp.kind === 'champ' ? `${opp.table}s Gym Leader` : opp.kind === 'boss' ? 'The final gym' : opp.kind === 'quiz' ? 'Pop Quiz' : 'Team Papa'))}</small></span></div>`}
+        : `<div class="vs-chip"><span class="vs-av">${trainerArt(opp)}</span><span><strong>${esc(opp.name)}</strong><small>${esc(opp.ui?.chip || (opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.kind === 'boss' ? 'The final gym' : opp.kind === 'quiz' ? 'Pop Quiz' : 'Team Papa'))}</small></span></div>`}
         ${soundButton(p.settings.sound)}
         <div class="streak" data-tier="0" aria-live="polite" title="Streak: right answers in a row" aria-label="Streak"><span class="streak-flame" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fl-out" d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" stroke="#14213D" stroke-width="1.5" stroke-linejoin="round"/><path class="fl-in" d="M12.1 10.6c.4 1.7-.6 2.6-1.3 3.5-.5.6-.9 1.3-.9 2.1a2.2 2.2 0 0 0 4.4 0c0-1.3-.7-2.1-1.2-2.8-.2.7-.5 1-1 1.2.2-1.4 0-2.7 0-4z"/></svg></span><span class="streak-num">0</span></div>
       </header>
@@ -143,7 +146,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
                 <div class="vsi-body">${trainerFull(opp, kind === 'quiz' ? 'quiz' : 'talking')}</div>
                 <div class="vsi-info">
                   <p class="vsi-speech">${esc(introLine)}</p>
-                  <div class="vsi-tag"><small>${esc(opp.kind === 'champ' ? `${opp.table}s Gym Leader` : opp.title)}</small><strong>${esc(opp.name)}</strong></div>
+                  <div class="vsi-tag"><small>${esc(opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.title)}</small><strong>${esc(opp.name)}</strong></div>
                   <span class="team-row vsi-team">${opp.team.map((m) => `<span class="mini">${creatureArt(m.species, { mode: 'seen' })}</span>`).join('')}</span>
                 </div>
               </div>
@@ -426,9 +429,9 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const id = pickNext(p, pool, S.recent, S.requeue, S.n);
     S.recent.push(id); if (S.recent.length > 3) S.recent.shift();
     S.fact = id;
-    const [a, b] = parseFact(id);
-    el.q.innerHTML = `<span>${a}</span><span class="times">×</span><span>${b}</span><span class="eq">=</span><span class="answer-val empty" data-ph="?"></span>`;
-    say(`What is ${a} times ${b}?`);
+    S.card = cardFor(id);
+    el.q.innerHTML = eqHTML(S.card);
+    say(askWords(S.card));
     el.qcard.className = 'q-card';
     el.msg.textContent = S.n === 0 ? 'Answer to attack!' : '';
     setInput('');
@@ -477,9 +480,8 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const ms = performance.now() - S.shownAt;
     const pw = calm ? WILD.calmPower : powerFor(ms);
     S.lastPw = pw;
-    const ans = answerOf(S.fact);
+    const ans = S.card.answer;
     const ok = parseInt(S.input, 10) === ans;
-    const [a, b] = parseFact(S.fact);
     // The Buddy gets the XP; the other two on the team get half (levels.js).
     const res = answer(p, S.fact, ok, ms, via, crew.slice(1).map((m) => m.key));
     if (res.xp) S.teamXP = (S.teamXP || 0) + Math.round(res.xp * SHARE);
@@ -495,7 +497,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       lockPower(pw);
       sfx.correct();
       el.qcard.classList.add('right');
-      el.q.innerHTML = `<span>${a}</span><span class="times">×</span><span>${b}</span><span class="eq">=</span><span class="ans">${ans}</span>`;
+      el.q.innerHTML = eqHTML(S.card, { done: true });
       const me = mine[S.me], foe = opp.team[S.foe];
       const hit = attack(me, pw, S.streak, foe); // [types] x1.5 strong, x0.75 weak
       const move = moveName(me.species), effType = matchType(me.species);
@@ -540,8 +542,8 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       sfx.wrong();
       const foe = opp.team[S.foe], me = mine[S.me];
       el.qcard.classList.add('wrong');
-      say(`Not quite. ${a} times ${b} is ${ans}.`);
-      el.q.innerHTML = `<span>${a}</span><span class="times">×</span><span>${b}</span><span class="eq">=</span><span class="ans">${ans}</span>`;
+      say(`Not quite. ${tellWords(S.card)}.`);
+      el.q.innerHTML = eqHTML(S.card, { done: true });
       const fm = FOE_MOVES[foe.species.type];
       el.msg.textContent = fm ? `${foe.species.name} used ${fm}!` : `${foe.species.name} hits back!`;
       if (fm) callout(`${fm}!`, { type: foe.species.type, at: 'me' });
@@ -573,7 +575,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         }
       }
       // Learn the fact before moving on.
-      el.msg.innerHTML = `<span class="retype-k">${trainerFace('teacher-k')}</span><span class="retype-body"><span class="ladder-inline">${hintLadder(S.fact).map((v, i, arr) => `<span class="${i === arr.length - 1 ? 'last' : ''}">${v}</span>`).join('')}</span><span class="retype">Type <span class="answer-val empty" data-ph="${ans}"></span> to keep going</span></span>`;
+      el.msg.innerHTML = `<span class="retype-k">${trainerFace('teacher-k')}</span><span class="retype-body"><span class="ladder-inline">${lessonInline(S.card)}</span><span class="retype">Type <span class="answer-val empty" data-ph="${ans}"></span> to keep going</span></span>`;
       el.msg.classList.add('learn');
       S.phase = 'learn';
       S.skip = false;
@@ -803,7 +805,8 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   // with a kind word, and it drops into its slot in your badge case.
   function ceremony() {
     return new Promise((resolve) => {
-      const have = REGIONS.filter((r) => p.battles.champs[r.table]).length;
+      const cases = regionsOf(region.land);
+      const have = cases.filter((r) => p.battles.champs[r.table]).length;
       const rm = reducedMotion();
       const ov = document.createElement('div');
       ov.className = 'overlay ceremony' + (rm ? ' rm' : '');
@@ -816,14 +819,14 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
           <div class="cer-prize">
             <div class="cer-badge" aria-hidden="true"><img class="cer-burst" src="${fxSrc('badge-burst')}" alt="" draggable="false">${badgeImg(opp.table, 'cer-badge-img')}</div>
             <h2 class="cer-title"><small>You earned the</small><strong>${esc(region.badge)}!</strong></h2>
-            <div class="cer-case" role="img" aria-label="Badge case: ${have} of ${REGIONS.length} badges">
-              ${REGIONS.map((r) => `<span class="cer-slot${r.table === opp.table ? ' new' : p.battles.champs[r.table] ? ' won' : ''}">${badgeImg(r.table)}${r.table === opp.table ? fxImg('capture-burst', 'cer-slot-fx') : ''}</span>`).join('')}
+            <div class="cer-case" role="img" aria-label="Badge case: ${have} of ${cases.length} badges">
+              ${cases.map((r) => `<span class="cer-slot${r.table === opp.table ? ' new' : p.battles.champs[r.table] ? ' won' : ''}">${badgeImg(r.table)}${r.table === opp.table ? fxImg('capture-burst', 'cer-slot-fx') : ''}</span>`).join('')}
             </div>
-            <p class="cer-count"><strong>${have}</strong> of ${REGIONS.length} badges</p>
+            <p class="cer-count"><strong>${have}</strong> of ${cases.length} badges</p>
           </div>
           <div class="cer-leader">
             <div class="cer-body">${poseSwap(trainerFull(opp, 'lost'), trainerFull(opp, 'base'), 'cer-swap')}</div>
-            <p class="cer-speech"><small>${esc(opp.name)}</small>${esc(GIFT_LINES[opp.table] || 'You earned it!')} Here is the ${esc(region.badge)}.</p>
+            <p class="cer-speech"><small>${esc(opp.name)}</small>${esc(GIFT_LINES[opp.table] || `You earned it! You can divide by ${region.n} like a champ.`)} Here is the ${esc(region.badge)}.</p>
           </div>
           <div class="cer-actions"><button class="btn-chunky btn-primary btn-xl" data-continue>Continue</button></div>
         </div>`;
@@ -869,6 +872,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     if (reward) giveBall(p, reward.ball, reward.n);
     if (prize) claimSurprisePrize(p, prize);
     if (won && kind === 'tower') towerCrystal(p, opp.table); // Hundred Tower: a floor's first win gives a Mega Crystal, once ever
+    const crystal = won && region?.land === 'div' && claimGymCrystals(p).length > 0; // Dividia: a first gym win gives a Mega Crystal
     endTime();
     save();
     syncNow();
@@ -876,7 +880,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     if (firstBadge) await ceremony();
 
     const line = opp.ui ? (won ? opp.ui.win : opp.ui.lose) : kind === 'champ'
-      ? (won ? (opp.rematch ? `You won the rematch! ${region.badge} polished.` : `You did it! You earned the ${region.badge}!`) : `Great battle! Practice your ${opp.table}s and come back.`)
+      ? (won ? (opp.rematch ? `You won the rematch! ${region.badge} polished.` : `You did it! You earned the ${region.badge}!`) : `Great battle! Practice your ${regionTag(opp.table)} and come back.`)
       : kind === 'quiz' ? (won ? 'A+! Those tricky facts didn’t stand a chance. See you at next week’s quiz!' : 'Good try! Every miss is a fact you’re about to learn. You can take the quiz again anytime this week.')
       : kind === 'boss' ? (won ? bossLoses() : dadJoke('papaWins')) : dadJoke(won ? 'kidWins' : 'papaWins');
 
@@ -903,6 +907,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
           ${bonusXP ? `<span class="br-stat xp"><strong>+${bonusXP}</strong><small>win bonus XP</small></span>` : ''}
         </div>
         ${reward ? `<p class="result-reward br-prize"><span class="br-ball">${glowBall(reward.ball) ? fxImg('shiny-ring', 'br-aura') : ''}${ballIcon(reward.ball)}</span><span>You got a <strong>${BALLS[reward.ball].name}</strong>!</span></p>` : ''}
+        ${crystal ? `<p class="result-reward br-prize"><span class="br-ball">${itemIcon('megaCrystal')}</span><span>You found a <strong>Mega Crystal</strong>!</span></p>` : ''}
         ${prize ? prizeHTML(prize) : ''}
         ${teamLine()}
         ${won ? '' : '<p class="br-kind">Every answer still counts as practice.</p>'}
@@ -1001,7 +1006,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       const hint = root.querySelector('.vsi-types'), tip = typesHintHTML(); // [types] the tip follows the new team
       if (hint) hint.outerHTML = tip; else if (tip) root.querySelector('[data-start]')?.insertAdjacentHTML('beforebegin', tip);
       drawMons();
-    }, { vs: { types: [...new Set(opp.team.map((m) => matchType(m.species)).filter(Boolean))], label: opp.name } });
+    }, { vs: { types: [...new Set(opp.team.flatMap((m) => matchTypes(m.species)))], label: opp.name } });
   });
   on(root, 'click', '[data-types]', (e, b) => { // [types] the Types guide, from the VS screen
     if (S.phase !== 'intro') return;

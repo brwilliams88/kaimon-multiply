@@ -7,6 +7,7 @@
 // when you throw, the easier the catch. A battle is about 3 to 6 answers.
 import { hpForLevel } from './levels.js';
 import { BALLS } from './game.js';
+import { regionByKey } from './lands.js';
 
 export const WILD = {
   turns: 6,        // the throw comes after this many answers at most
@@ -67,8 +68,8 @@ export const runLine = (r = Math.random) => RUN_LINES[Math.floor(r() * RUN_LINES
 export function wildOpponent(species, lv, table) {
   const hp = wildHp(lv);
   return {
-    kind: 'wild', table: typeof table === 'number' ? table : null, name: species.name, title: 'Wild Kaimon', rematch: false,
+    kind: 'wild', table: regionByKey(table) ? table : null, name: species.name, title: 'Wild Kaimon', rematch: false,
     team: [{ species, lv, hp, max: hp }],
-    tables: typeof table === 'number' ? [table] : [],
+    tables: regionByKey(table) ? [table] : [],
   };
 }

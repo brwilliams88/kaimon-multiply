@@ -118,3 +118,35 @@ test('vsHint: names a strong one, warns about a weak lead, or gives a tip', () =
   assert.match(tower.sub, /Multiplix battles as Rock/);
   for (const h of [good, warn, tip, tower]) assert.ok(!/[\u2014\u2013]/.test(h.text + h.sub));
 });
+
+test('two types: results multiply, and the first type is the one that attacks', () => {
+  const croc = byId('slipocroc'), xy = byId('xybuddy'); // Grass + Dragon, Fire + Flying
+  assert.deepEqual(T.matchTypes(croc), ['leaf', 'dragon']);
+  assert.equal(T.matchType(croc), 'leaf');
+  assert.equal(T.typeMult('fire', ['leaf']), 1.5);
+  assert.equal(T.typeMult('frost', ['leaf', 'dragon']), 1.5);
+  assert.equal(T.typeMult('stone', ['leaf', 'dragon']), 0.75);
+  assert.equal(T.typeMult('leaf', ['fire', 'metal']), 0.75);
+  assert.equal(T.typeMult('spark', ['water', 'wind']), 2.25);
+  assert.equal(T.typeMult('metal', ['stone', 'dragon']), 1.125);
+  const ice = T.matchup(byId('flurrypup'), croc);
+  assert.deepEqual([ice.mult, ice.eff, ice.a, ice.d], [1.5, 'strong', 'frost', 'dragon']);
+  assert.match(ice.why, /Dragons/);
+  assert.equal(T.matchup({ types: ['metal'] }, { types: ['stone', 'dragon'] }).eff, null, 'strong and weak together: nothing to call out');
+  assert.equal(T.matchup(croc, byId('puddlepup')).eff, 'strong', 'attacks as Grass');
+  assert.equal(T.matchup(croc, byId('kittnyx')).eff, 'weak', 'not as Dragon');
+  assert.equal(T.matchup(byId('voltfoal'), xy).eff, 'strong');
+  const plain = attack({ species: byId('unibud'), lv: 10 }, 0.5, 1).dmg;
+  assert.equal(attack({ species: byId('voltfoal'), lv: 10 }, 0.5, 1, { species: { types: ['water', 'wind'] } }).dmg, Math.round((8 + 5 + 2) * 2.25));
+  assert.ok(plain > 0);
+});
+
+test('VS hint names the type that matters on a Kaimon with two', () => {
+  const croc = byId('slipocroc');
+  const h = T.vsHint([byId('flurrypup')], [croc]);
+  assert.equal(h.tone, 'good');
+  assert.equal(h.text, 'Ice is strong against Dragon!');
+  const tip = T.vsHint([byId('gemmo')], [croc]);
+  assert.equal(tip.tone, 'warn');
+  assert.ok(!/undefined/.test(tip.text + tip.sub));
+});

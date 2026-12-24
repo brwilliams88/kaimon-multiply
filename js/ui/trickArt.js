@@ -1,6 +1,6 @@
 // Picture hints for a miss: a dot array that shows why Teacher K's trick works.
 // Drawn as inline SVG from trickSplit, so the picture and the trick text agree.
-import { trickSplit, trickFor, turnaroundHint } from '../core/facts.js';
+import { trickSplit, trickFor, turnaroundHint, hintLadder, missingLine } from '../core/facts.js';
 import { itemImg } from '../core/assets.js';
 import { esc } from './dom.js';
 
@@ -70,12 +70,60 @@ export function trickPicture(id) {
   return `<svg class="trick-art ta-${s.kind}" viewBox="-4 -2 ${W + 6} ${H + 2}" style="--ta-w:${Math.round(W + 6)};--ta-h:${Math.round(H + 2)}" role="img" aria-label="${esc(desc)}">${dots}${cuts}${labels}${tot}</svg>`;
 }
 
+// ---------- the fact family ----------
+// Dividing uses a multiply fact with a number missing, so a ÷ card is taught with its
+// family: 6, 7 and 42 in one triangle, the product on top. Cover the top and the
+// bottom two multiply; cover a bottom number and the other two divide.
+// hide: put a ? in place of the answer.
+export function triangleSVG(card, { hide = false } = {}) {
+  const [a, b, total] = card.family;
+  const dot = (x, y, r, v, cls) => `<g class="${cls}"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y + 1}">${v}</text></g>`;
+  // The number being looked for: the partner on a ÷ card, whichever is missing on a × one.
+  const miss = card.op === 'div' || card.ask === 'b' ? 'b' : card.ask === 'a' ? 'a' : 'total';
+  const num = (k, v) => (hide && k === miss ? '?' : v);
+  const cls = (k) => (k === miss ? 'tri-new' : 'tri-n');
+  return `<svg class="tri" viewBox="0 0 132 108" role="img" aria-label="Fact family: ${num('a', a)}, ${num('b', b)} and ${num('total', total)}">
+    <path class="tri-bg" d="M66 18 L112 86 H20 Z"/>
+    <text class="tri-op" x="66" y="70">×</text>
+    ${dot(66, 24, 22, num('total', total), cls('total'))}${dot(24, 82, 20, num('a', a), cls('a'))}${dot(108, 82, 20, num('b', b), cls('b'))}
+  </svg>`;
+}
+const usesFamily = (card) => card.op === 'div' || !!card.ask;
+const teacherSays = (text) => `<p class="trick"><span class="trick-tag">${itemImg('hint-lamp')}Teacher K's trick</span> ${esc(text)}</p>`;
+
 // The whole trick block for the hint scroll: turnaround line first (if the partner
-// fact is known), then the dot picture beside Teacher K's trick.
+// fact is known), otherwise Teacher K's trick.
 export function trickHTML(profile, id) {
   // One simple hint, easy to read: the turnaround if Kai already knows the partner fact, otherwise Teacher K's trick.
   // (The dot pictures were too busy on a phone, so they are no longer shown.)
   const turn = turnaroundHint(profile, id);
   if (turn) return `<p class="trick turn"><span class="trick-tag turn-tag">Turnaround!</span> ${esc(turn.replace(/^Turnaround! /, ''))}</p>`;
-  return `<p class="trick"><span class="trick-tag">${itemImg('hint-lamp')}Teacher K's trick</span> ${esc(trickFor(id))}</p>`;
+  return teacherSays(trickFor(id));
+}
+
+// The lesson after a miss (practice and Catch Party): count up to it, then the trick.
+// A ÷ or missing-number card shows the family triangle beside Teacher K's line.
+export function lessonHTML(profile, card) {
+  const steps = card.ask === 'a' ? Array.from({ length: card.a }, (_, i) => card.b * (i + 1)) : hintLadder(card.id);
+  const ladder = `<p>Count by ${steps[0]}s</p><div class="ladder">${steps.map((v, i, arr) => `<span class="${i === arr.length - 1 ? 'last' : ''}">${v}</span>`).join('')}</div>`;
+  if (!usesFamily(card)) return ladder + trickHTML(profile, card.id);
+  return `${ladder}<div class="trick-row fam">${triangleSVG(card)}${teacherSays(card.op === 'div' ? trickFor(card.id) : `${steps.length} jumps of ${steps[0]} make ${card.total}, so the missing number is ${card.answer}.`)}</div>`;
+}
+
+// The same lesson in one short row, for the message under a battle card.
+export function lessonInline(card) {
+  if (usesFamily(card)) return `<span>${missingLine(card.id)}</span><span class="last">${missingLine(card.id).replace('?', card.family[1])}</span>`;
+  return hintLadder(card.id).map((v, i, arr) => `<span class="${i === arr.length - 1 ? 'last' : ''}">${v}</span>`).join('');
+}
+
+// Teacher K's hint before answering: the same idea, but the kid still finds the answer.
+export function hintHTML(profile, card) {
+  if (usesFamily(card)) {
+    const by = card.ask === 'a' ? card.b : card.family[0];
+    return `<div class="trick-row fam">${triangleSVG(card, { hide: true })}${teacherSays(`Count by ${by}s until you get to ${card.total}. How many jumps?`)}</div>`;
+  }
+  // The trick, with its last "= answer" turned into "= ?".
+  const html = trickHTML(profile, card.id);
+  const h = [...html.matchAll(new RegExp(`= ${card.answer}(?!\\d)`, 'g'))].pop();
+  return h ? html.slice(0, h.index) + '= ?' + html.slice(h.index + h[0].length) : html;
 }

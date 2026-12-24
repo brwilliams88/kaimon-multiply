@@ -1,0 +1,22 @@
+/* Lands: Dividia's cards and the fact family triangle. */
+.trick-row.fam { align-items: center; }
+.tri { flex: none; width: clamp(74px, 24cqh, 150px); height: auto; aspect-ratio: 132 / 108; }
+.tri-bg { fill: #fff; stroke: #14213D; stroke-width: 4; stroke-linejoin: round; }
+.tri circle { fill: #fff; stroke: #14213D; stroke-width: 3.5; }
+.tri .tri-new circle { fill: var(--sun, #FFD23F); }
+.tri text { font-family: Fredoka, system-ui, sans-serif; font-weight: 700; font-size: 23px; fill: #14213D; text-anchor: middle; dominant-baseline: central; }
+.tri .tri-op { font-size: 24px; fill: var(--rc, #2D7FF9); }
+.scroll-hint .trick-row.fam { margin: 0; gap: 8px; }
+.scroll-hint .tri { width: 78px; }
+
+/* A private test copy says so (js/core/env.js). */
+.preview-banner { margin: 0; padding: 3px 12px; text-align: center; font-size: 13px; font-weight: 600; color: #14213D; background: #FFD23F; border: 2.5px solid #14213D; border-radius: 99px; justify-self: center; align-self: center; }
+
+/* TEMP: the land buttons on Home, until the world map. */
+.land-temp { display: flex; gap: 10px; justify-content: center; margin: 8px 0; }
+
+/* The widest equations (100 ÷ 10) get smaller on a narrow card instead of touching its edges. */
+.play.v2 .qplate:not(.done):has(.times.long) { font-size: min(clamp(40px, 15cqh, 104px), 16.5cqw); }
+.face.back .card-q:has(.times.long) { font-size: min(clamp(30px, 12cqh, 96px), 15cqw); }
+/* Small phones: the triangle and Teacher K's line are the lesson; the counting row gives them its room. */
+@container (max-height: 340px) { .hint-scroll:has(.fam) > p, .hint-scroll:has(.fam) > .ladder { display: none; } }

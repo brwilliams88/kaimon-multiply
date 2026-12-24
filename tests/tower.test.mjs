@@ -220,8 +220,9 @@ test('the crystal key is the one items.js grantMegaCrystal() fills', () => {
   assert.equal(M.crystals({ items: { megaCrystal: 2 } }), 2);
 });
 
-test('mega list: the 8 fully evolved Kaimon with Mega art', () => {
-  assert.equal(M.MEGA_IDS.length, 8);
+test('mega list: the first 8 fully evolved Kaimon, then Octobuddy', () => {
+  assert.equal(M.MEGA_IDS.length, 9);
+  assert.equal(M.MEGA_IDS.at(-1), 'octobuddy');
   for (const id of M.MEGA_IDS) { const s = byId(id); assert.equal(s.stage, s.stages); assert.ok(s.mega.name.startsWith('Mega ')); }
   assert.ok(!M.MEGA_IDS.includes('mythic') && !M.MEGA_IDS.includes('kairos'));
   assert.equal(M.hasMega(byId('kaimo')), false);
@@ -337,5 +338,51 @@ test('Kairo keeps its own mythic stats on a team with Megas', () => {
   const k = byId('mythic');
   assert.equal(maxHpFor(k), 120);
   assert.equal(M.megaForm(p, k), k);
-  assert.ok(SPECIES.find((s) => s.id === 'kairos').num === 60);
+  assert.ok(SPECIES.at(-1).id === 'kairos');
+});
+
+test('Dividia crystals: one per first gym win, never more than there are Mega forms', () => {
+  const p = fresh({ boss: true });
+  const win = (n) => apply(p, ev('battle', { o: 'champ', tb: 'd' + n, w: 1 }));
+  assert.deepEqual(M.claimGymCrystals(p), []);
+  win(7);
+  assert.deepEqual(M.claimGymCrystals(p), ['d7']);
+  assert.equal(M.crystals(p), 1);
+  assert.ok(p.got['d:mega:7']);
+  win(7);
+  assert.deepEqual(M.claimGymCrystals(p), [], 'a rematch gives none');
+  for (let n = 1; n <= 10; n++) win(n);
+  M.claimGymCrystals(p);
+  assert.equal(M.crystals(p), M.MEGA_IDS.length - T.FLOORS.length, 'the Tower keeps its own');
+  for (const f of T.FLOORS) { apply(p, towerWin(f.n)); assert.ok(T.towerCrystal(p, f.n)); }
+  assert.equal(M.crystals(p), M.MEGA_IDS.length);
+  // Using them makes no room for more.
+  for (const id of M.MEGA_IDS) { apply(p, catchEv(id)); apply(p, ev('mega', { n: id, u: 1 })); }
+  assert.equal(M.megaCount(p), M.MEGA_IDS.length);
+  assert.equal(M.crystals(p), 0);
+  assert.deepEqual(M.claimGymCrystals(p), []);
+});
+
+test('a Multara gym gives no crystal, and Dividia wins never count toward Papa or badges', async () => {
+  const { bossUnlocked } = await import('../js/core/battle.js');
+  const { badgeCount, trainerTitle } = await import('../js/core/game.js');
+  const p = fresh();
+  apply(p, ev('battle', { o: 'champ', tb: 3, w: 1 }));
+  assert.deepEqual(M.claimGymCrystals(p), []);
+  for (let n = 1; n <= 10; n++) apply(p, ev('battle', { o: 'champ', tb: 'd' + n, w: 1 }));
+  assert.equal(badgeCount(p), 1);
+  assert.equal(bossUnlocked(p), false);
+  assert.equal(trainerTitle(p), 'Rookie');
+});
+
+test('Octobuddy wakes its Mega form like the others', () => {
+  const p = fresh(), s = byId('octobuddy');
+  assert.equal(M.megaState(p, s), 'unknown');
+  apply(p, catchEv('octobuddy'));
+  assert.equal(M.megaState(p, s), 'need');
+  p.items.megaCrystal = 1;
+  assert.equal(M.megaState(p, s), 'ready');
+  apply(p, ev('mega', { n: 'octobuddy', u: 1 }));
+  assert.equal(M.megaForm(p, s).name, 'Mega Octobuddy');
+  assert.match(creatureArt(M.megaForm(p, s)), /<img src=/);
 });

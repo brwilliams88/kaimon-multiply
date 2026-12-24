@@ -67,7 +67,7 @@ export const ITEM_INFO = {
   charm: { name: 'Second Chance Charm', art: 'sparkle-charm', does: 'Miss a card on a streak of 3 or more? Try it once more and keep your streak.', earn: 'Daily quests, long streaks and Gold medals.' },
   lantern: { name: 'Lucky Lantern', art: 'hint-lamp', does: 'Light it, then practice. Rare and shiny Kaimon show up more for 15 cards.', earn: 'Daily quests, right-answer milestones and Silver medals.' },
   evolve: { name: 'Evolve Crystal', art: 'evolution-crystal', does: 'Evolves your Buddy right now, when it is 3 levels or less from evolving.', earn: 'Right-answer milestones and Lightning Round bests.' },
-  megaCrystal: { name: 'Mega Crystal', art: 'evolution-crystal', does: 'Wakes up a Kaimon’s Mega form.', earn: 'Climb the Hundred Tower.' },
+  megaCrystal: { name: 'Mega Crystal', art: 'evolution-crystal', does: 'Wakes up a Kaimon’s Mega form.', earn: 'Climb the Hundred Tower, or win your first battle at a Dividia gym.' },
 };
 // Other spellings of the same item.
 const ALIAS = { powerSnack: 'snack', secondChance: 'charm', secondChanceCharm: 'charm', luckyLantern: 'lantern', evolveCrystal: 'evolve', evolutionCrystal: 'evolve', megacrystal: 'megaCrystal', hintScroll: 'scroll' };

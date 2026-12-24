@@ -15,15 +15,10 @@ import { typeIcon, habitatSrc, cssUrl } from '../core/assets.js';
 // Names of the kids who drew a Kaimon stay off the cards until this is true.
 export const CREDITS_ON = true;
 
-// Stand-in until creatures.js has `sketch` and `drawnBy`. The species' own fields win.
-const SKETCHES = {
-  mythic: { sketch: 'mythic', drawnBy: 'Kai' },
-  kairos: { sketch: 'kairos', drawnBy: 'Kai' },
-};
-export const sketchKey = (s) => s.sketch || SKETCHES[s.id]?.sketch || null;
+export const sketchKey = (s) => s.sketch || null;
 export const sketchSrc = (key) => `assets/sketches/${key}.webp`;
 export function creditLine(s, on = CREDITS_ON) {
-  const by = s.drawnBy || SKETCHES[s.id]?.drawnBy;
+  const by = s.drawnBy;
   return on && by ? `Drawn by ${by}` : 'A kid drew this one';
 }
 
@@ -61,7 +56,7 @@ const artHTML = (s, { mode, shiny, mega }) => {
 //   scene: a picture URL (its home scene by default); foot: HTML for the bottom of the front
 //   back: HTML for the back (no back means the card does not flip)
 //   nameTag: 'h2' when the name is the title of the screen or sheet
-export function holoCardHTML(s, { mode = 'full', shiny = false, mega = false, name = mega ? s.mega?.name || s.name : s.name, num = '', scene = habitatSrc(s.region), foot = typeChips(s), back = '', nameTag = 'p' } = {}) {
+export function holoCardHTML(s, { mode = 'full', shiny = false, mega = false, name = mega ? s.mega?.name || s.name : s.name, num = '', scene = habitatSrc(s), foot = typeChips(s), back = '', nameTag = 'p' } = {}) {
   const t = TYPES[typesOf(s)[0]];
   return `<div class="holo holo-${mode}${scene ? '' : ' holo-sky'}" data-foil="${foilFor(s, { shiny, mega, mode })}" style='--rc:${t.color};--rl:${t.light}${scene ? `;--scene:${cssUrl(scene)}` : ''}'>
     <div class="holo-tilt"><div class="holo-flip">

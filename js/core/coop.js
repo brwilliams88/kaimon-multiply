@@ -14,9 +14,10 @@ import { today, allProfiles, profileById } from './store.js';
 import { emit } from './actions.js';
 import { applyAnswer, factsForTables, cardKind, levelOf, levelRank } from './facts.js';
 import { SPECIES, byId, REGIONS } from '../data/creatures.js';
-import { pickEncounter } from './game.js';
+import { pickEncounter, regionSpecies, canCatch } from './game.js';
 import { myTeam, maxHpFor, opponent, HIT_BACK } from './battle.js';
 import { limitReached } from './playtime.js';
+import { keyOf, saveKeyOf, tablesFor } from './lands.js';
 
 // ---------- open to everyone (since 1.2.0) ----------
 // Times Two shows on Home once a trainer has played a first game.
@@ -193,23 +194,27 @@ export const initials = (a, b) => `${(a || '?').trim()[0] || '?'}+${(b || '?').t
 // in a game opens one more for that game (extra).
 export const PAL_START = [1, 10, 2, 5];
 export const PAL_NEXT = [3, 4, 9, 6, 8, 7];
-export function palTables(pal, extra = 0) {
+// land: which land's tables ('mul' gives 1, 'div' gives 'd1').
+export function palTables(pal, extra = 0, land = 'mul') {
   const right = (t) => factsForTables([t]).filter((id) => pal.facts?.[id]?.c > 0).length;
-  const out = [...PAL_START];
+  const keys = (ns) => ns.map((n) => saveKeyOf(keyOf(land, n)));
+  const out = keys(PAL_START), more = keys(PAL_NEXT);
   let open = 0;
-  for (const t of PAL_NEXT) { const prev = out[out.length - 1]; if (right(prev) >= 6) { out.push(t); continue; } break; }
-  for (const t of PAL_NEXT) { if (open >= extra) break; if (!out.includes(t)) { out.push(t); open++; } }
+  for (const t of more) { const prev = out[out.length - 1]; if (right(prev) >= 6) { out.push(t); continue; } break; }
+  for (const t of more) { if (open >= extra) break; if (!out.includes(t)) { out.push(t); open++; } }
   return out;
 }
-export const poolFor = (pl, extra = 0) => factsForTables(pl.k === 'pal' ? palTables(pl.pal, extra) : (pl.prof.settings.tables?.length ? pl.prof.settings.tables : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+// Catch Party plays in the host's land. Gym Rush is Multara's (its saved run has no land).
+export const poolFor = (pl, extra = 0, land = 'mul') => factsForTables(pl.k === 'pal' ? palTables(pl.pal, extra, land) : tablesFor(pl.prof, land));
 
 // A stretch card: a fact just past what this player knows (new to them, or not
 // solid yet). Each player's own stretch cards bring the rarer Kaimon, so a newer
 // player catches rares as often as a stronger one.
 export const isStretch = (prof, id) => { const k = cardKind(prof, id); return k === 'new' || k === 'unknown'; };
-const regional = (t) => SPECIES.filter((s) => s.region === t && s.rarity !== 'legendary' && s.rarity !== 'mythic');
+const regional = (t) => regionSpecies(t).filter((s) => s.rarity !== 'legendary' && s.rarity !== 'mythic');
 export function coopEncounter(prof, table, { stretch = false, rare = false } = {}, r = Math.random) {
-  const pool = regional(table);
+  // A friend has no Buddy of their own, so shy Kaimon stay away from them.
+  const pool = regional(table).filter((s) => (prof.pal ? !s.minBuddy : canCatch(prof, s)));
   if (rare) {
     const top = pool.filter((s) => s.rarity === 'rare');
     if (top.length) return top[Math.floor(r() * top.length)];

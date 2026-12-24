@@ -8,6 +8,7 @@ import { join } from 'node:path';
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 globalThis.history = { state: null, replaceState() {} };
+globalThis.location = { hostname: 'brwilliams88.github.io' }; // usage counts only run in the real game (env.js)
 
 const { APP_URL, SHORT_URL, SHORT_TEXT } = await import('../js/core/urls.js');
 const { GAME_URL, classLink } = await import('../js/core/classBeta.js');

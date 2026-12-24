@@ -2,6 +2,7 @@ import { buddyOf, roster, everOwned } from './levels.js';
 // Kaimon core rules: encounters, Capture Balls, catching, partner evolution, mythic cameos.
 import { SPECIES, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { tableTier, levelRank, countAtLeast } from './facts.js';
+import { standInFor } from './lands.js';
 import { luckWeight } from './items.js'; // [systems] Lucky Lantern
 
 export const BALLS = {
@@ -13,15 +14,31 @@ export const BALLS = {
 
 const BASE_CATCH = { common: 0.62, uncommon: 0.45, rare: 0.28, legendary: 0.12, mythic: 0.05 };
 
+// The Kaimon that live in a region (its save key). A Dividia region with none of its
+// own yet borrows the Multara region of the same type.
+export function regionSpecies(table) {
+  const own = SPECIES.filter((s) => s.region === table);
+  return own.length ? own : SPECIES.filter((s) => s.region === standInFor(table)?.table && !s.wildOnly);
+}
+// Some Kaimon only come close to a strong Buddy (minBuddy in creatures.js).
+export const canCatch = (profile, s) => !s.minBuddy || buddyOf(profile).level >= s.minBuddy;
+// Until then one may slip past on a card in its region: seen, but not caught. Returns
+// the species or null. More likely until it has been seen once.
+export function shyPeek(profile, table) {
+  const s = regionSpecies(table).find((x) => !canCatch(profile, x));
+  return s && Math.random() < (profile.dex[s.id]?.seen ? 1 / 60 : 1 / 20) ? s : null;
+}
+
 // Which wild Kaimon shows up for a fact. Higher stages appear once the
 // region's table reaches Bronze (stage 2) and Silver (stage 3).
 export function pickEncounter(profile, table) {
   const tier = levelRank(tableTier(profile, table) || 'learning');
-  const pool = SPECIES.filter((s) => s.region === table);
+  const pool = regionSpecies(table).filter((s) => canCatch(profile, s));
   const weighted = [];
   for (const s of pool) {
     let w = 0;
-    if (s.stages === 1) w = 25;
+    if (s.rarity === 'rare' && s.stages === 1) w = 8;
+    else if (s.stages === 1) w = 25;
     else if (s.stage === 1) w = 50;
     else if (s.stage === 2 && tier >= 2) w = 16;
     else if (s.stage === 3 && tier >= 3) w = 6;
@@ -64,7 +81,7 @@ export const dexState = (profile, id, R) => {
 };
 
 // Kairos (Kairo's future form) looks like any empty sleeve until a trainer first spots it.
-export const dexVisible = () => true; // all 60 show; Kairos is an ordinary empty sleeve until spotted
+export const dexVisible = () => true; // all of them show; Kairos is an ordinary empty sleeve until spotted
 
 export function dexCounts(profile) {
   let seen = 0, caught = 0, total = 0;

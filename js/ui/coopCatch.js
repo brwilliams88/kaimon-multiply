@@ -4,9 +4,11 @@
 // one Team Power bar; when it's full, the next card is a rare one and the partner
 // jumps in beside the thrower for a Team Throw. Every reward comes from answering.
 import { active, save } from '../core/store.js';
-import { regionOf, TYPES, byId } from '../data/creatures.js';
+import { TYPES, byId } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
-import { pickNext, onAnswer, answerOf, parseFact, hintLadder, levelRank, LEVEL_LABEL } from '../core/facts.js';
+import { pickNext, onAnswer, cardFor, askWords, tellWords, factText, levelRank, LEVEL_LABEL } from '../core/facts.js';
+import { regionByKey, currentLand } from '../core/lands.js';
+import { eqHTML } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, item as giveItem, session, emit } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
 import { ballForStreak, rollCatch, BALLS, dexState, partnerOf } from '../core/game.js';
@@ -15,7 +17,7 @@ import { arrivalLevel } from '../core/levels.js';
 import { sfx, setSound, unlock } from '../core/sound.js';
 import { trainerImg } from './avatars.js';
 import { startMusic } from '../core/music.js';
-import { trickHTML } from './trickArt.js';
+import { lessonHTML } from './trickArt.js';
 import { ballIcon } from './home.js';
 import { ballSrc, sceneSrc, cssUrl, sceneKey, fxSrc, typeIcon, itemImg, trainerFace, trainerBody, uiSrc } from '../core/assets.js';
 import { fxImg, glowBall } from './moments.js';
@@ -37,6 +39,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
   if (!A || !B || !CATCH_LENGTHS[len]) { queueMicrotask(() => go('coop')); return; }
   setSound(host.settings.sound);
   unlock();
+  const land = currentLand(host); // both players answer cards from the host's land
   const L = CATCH_LENGTHS[len];
   const FULL = powerFull(len);
   const players = [A, B];
@@ -123,28 +126,29 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
   function next() {
     if (T.card >= L.cards) return endTurn();
     const pl = me();
-    const pool = poolFor(pl, pl.extra);
+    const pool = poolFor(pl, pl.extra, land);
     const fid = pickNext(pl.prof, pool, pl.sc.recent, pl.sc.requeue, pl.sc.n);
     pl.sc.recent.push(fid); if (pl.sc.recent.length > 3) pl.sc.recent.shift();
     T.fact = fid;
-    const [a, b] = parseFact(fid);
+    T.shown = cardFor(fid);
+    const at = T.shown.table;
     T.team = T.power >= FULL;
     T.stretch = isStretch(pl.prof, fid);
     const lingering = !T.team && T.linger && T.linger.cur === T.cur ? T.linger : null;
     T.linger = null;
-    const species = lingering ? lingering.species : coopEncounter(pl.prof, a, { stretch: T.stretch, rare: T.team });
+    const species = lingering ? lingering.species : coopEncounter(pl.prof, at, { stretch: T.stretch, rare: T.team });
     T.species = species;
     T.wildLv = lingering ? lingering.lv : arrivalLevel(pl.k === 'pal' ? host : pl.prof, species);
     if (pl.k !== 'pal' && !lingering) seen(pl.prof, species.id);
-    const region = regionOf(a);
+    const region = regionByKey(at);
     const t = TYPES[region.type];
     root.style.setProperty('--rc', t.color); root.style.setProperty('--rl', t.light); root.style.setProperty('--ri', t.ink);
-    root.style.setProperty('--scene', cssUrl(sceneSrc(sceneKey({ table: a }))));
+    root.style.setProperty('--scene', cssUrl(sceneSrc(sceneKey({ table: at }))));
     const known = pl.k !== 'pal' && dexState(pl.prof, species.id) === 'caught';
     const rare = species.rarity === 'rare';
     el.front.innerHTML = `
       <div class="card-head"><span class="chip wild-chip">${T.team ? '<strong>Team Throw!</strong> A rare one' : lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `Wild <strong>${esc(species.name)}</strong>${!known && pl.k !== 'pal' ? ' <span class="wild-new">New!</span>' : ''}`}</span><span class="chip card-type">${typeIcon(region.type)}${t.name}</span></div>
-      <div class="qplate"><span>${a}</span><span class="times">×</span><span>${b}</span><span class="eq">=</span><span class="answer-val empty" data-ph="?"></span><span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
+      <div class="qplate">${eqHTML(T.shown)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
       <div class="card-wild${T.team ? ' tt-teamcard' : ''}"><div class="wild-art">${T.team ? fxImg('shiny-ring', 'tt-rare-ring') : ''}${creatureArt(species)}<span class="wild-lv">Lv ${T.wildLv}</span></div>${rare && !T.team ? '<span class="tt-rare-tag">Rare!</span>' : ''}</div>
       <span class="tt-name-tag">${esc(pl.n)}</span>`;
     el.front.classList.remove('catching', 'has-belt');
@@ -155,7 +159,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     T.phase = 'ask';
     T.mustType = null; guideKeys(root, null);
     T.shownAt = performance.now();
-    say(`${pl.n}. What is ${a} times ${b}?`);
+    say(`${pl.n}. ${askWords(T.shown)}`);
     el.stage.dataset.left = Math.max(0, Math.min(2, L.cards - T.card - 1));
     drawHud();
     runPower();
@@ -207,10 +211,9 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     const pl = me();
     const ms0 = performance.now() - T.shownAt;
     const ms = ms0;
-    const ans = answerOf(T.fact);
+    const ans = T.shown.answer;
     const ok = parseInt(T.input, 10) === ans;
-    const [a, b] = parseFact(T.fact);
-    const region = regionOf(a);
+    const region = regionByKey(T.shown.table);
     record(pl, ok, ms);
     onAnswer(pl.sc, T.fact, ok);
     save();
@@ -244,11 +247,11 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
       T.pts += gained;
       save();
       drawHud();
-      say(`Right! ${a} times ${b} is ${ans}.`);
+      say(`Right! ${tellWords(T.shown)}.`);
       el.front.classList.add('catching');
       el.front.innerHTML = `
         <div class="card-head"><span class="chip">${esc(region.name)}</span><span class="head-tags">${fast ? '<span class="chip card-type fast">Fast</span>' : ''}<span class="chip xp-chip">+${gained}</span></span></div>
-        <div class="qplate done"><span>${a}</span><span class="times">×</span><span>${b}</span><span class="eq">=</span><span class="ans">${ans}</span></div>
+        <div class="qplate done">${eqHTML(T.shown, { done: true })}</div>
         <div class="catch-zone${glowBall(ball) ? ' ball-glow' : ''}${team ? ' tt-team-zone' : ''}">
           <div class="catch-art">${res?.isNew && pl.k !== 'pal' ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(T.species, { shiny: res?.shiny })}</div>
           ${team ? `<div class="tt-buddy" aria-hidden="true">${trainerImg(other().look || null, 'won')}</div>` : ''}
@@ -281,13 +284,13 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
       }
       el.back.innerHTML = `
         <div class="card-head"><span class="chip">Not quite</span></div>
-        <div class="card-q answer-reveal"><span>${a}</span><span class="times">×</span><span>${b}</span><span class="eq">=</span><span class="ans">${ans}</span></div>
-        <div class="hint-scroll"><p>Count by ${a}s</p><div class="ladder">${hintLadder(T.fact).map((v, i, arr) => `<span class="${i === arr.length - 1 ? 'last' : ''}">${v}</span>`).join('')}</div>${trickHTML(pl.prof, T.fact)}<span class="hint-teacher" aria-hidden="true">${trainerBody('teacher-k', 'point')}</span></div>
+        <div class="card-q answer-reveal">${eqHTML(T.shown, { done: true })}</div>
+        <div class="hint-scroll">${lessonHTML(pl.prof, T.shown)}<span class="hint-teacher" aria-hidden="true">${trainerBody('teacher-k', 'point')}</span></div>
         <div class="retype"><span class="learn-teacher">${trainerFace('teacher-k')}</span><span class="retype-label">Type it to keep going</span><span class="answer-val empty" data-ph="${ans}"></span></div>`;
       flip(true, 'wrong');
       T.phase = 'learn';
       T.mustType = ans;
-      say(`Not quite. ${a} times ${b} is ${ans}. Type ${ans} to keep going.`);
+      say(`Not quite. ${tellWords(T.shown)}. Type ${ans} to keep going.`);
       setInput('');
       el.val.dataset.ph = `Type ${ans}`;
     }
@@ -381,7 +384,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     save();
     syncNow();
     const high = (pl) => {
-      if (pl.firsts.length) { const [a, b] = parseFact(pl.firsts[0]); return `${a} × ${b} right for the first time!`; }
+      if (pl.firsts.length) return `${factText(pl.firsts[0])} right for the first time!`;
       if (pl.rares.length) return `caught the rare ${byId(pl.rares[0]).name}!`;
       if (pl.best >= 5) return `${pl.best} right in a row!`;
       if (pl.catches.length) return `caught ${pl.catches.length} Kaimon`;

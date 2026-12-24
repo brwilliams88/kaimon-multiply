@@ -18,6 +18,7 @@
 // Everything else (level, stage, who you own) is worked out from these when asked.
 import { SPECIES, byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { tableTier, countAtLeast } from './facts.js';
+import { numberOf } from './lands.js';
 
 export const CAP = 50;          // top level
 export const CURVE = 3;       // XP for a level: CURVE * 50 * L * (L - 1)
@@ -61,11 +62,12 @@ export function arrivalLevel(p, s, r = Math.random) {
   if (s.id === MYTHIC_ID) return 40;
   if (s.id === FUTURE_ID) return 45;
   if (s.region === 'papa') return 45;
-  const t = typeof s.region === 'number' ? s.region : 0;
-  const m = (t && MEDAL[tableTier(p, t)]) || 0;
+  const t = numberOf(s.region); // 0 for starters
+  const m = (t && MEDAL[tableTier(p, s.region)]) || 0;
   const roll = (n) => Math.floor(r() * n);
   let lv;
-  if (s.stages === 1) lv = 3 + Math.floor(t / 2) + roll(4) + m;
+  if (s.arrive) lv = s.arrive + roll(4);
+  else if (s.stages === 1) lv = 3 + Math.floor(t / 2) + roll(4) + m;
   else if (s.stage === 1) lv = Math.min(s.evolveAt - 1, 1 + Math.floor(t / 2) + roll(4) + m);
   else lv = (prevForm(s)?.evolveAt || 10) + roll(3) + Math.floor(m / 2);
   return Math.max(1, Math.min(CAP, lv));
@@ -75,6 +77,7 @@ export function arrivalLevel(p, s, r = Math.random) {
 // every device agrees). At or above every evolve level, so nothing goes backwards.
 export function migrationLevel(s) {
   if (s.region === 'legend' || s.region === 'papa' || s.region === 'mythic') return arrivalLevel({}, s, () => 0);
+  if (s.arrive) return s.arrive;
   if (s.stages === 1) return 6;
   if (s.stage === 1) return Math.min(5, s.evolveAt - 1);
   return (prevForm(s)?.evolveAt || 10) + 2;

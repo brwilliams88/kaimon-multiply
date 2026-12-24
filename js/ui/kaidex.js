@@ -1,5 +1,6 @@
 import { active } from '../core/store.js';
-import { SPECIES, TYPES, REGIONS, byId, lineOf, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
+import { regionByKey, regionsOf, regionTag } from '../core/lands.js';
+import { SPECIES, TYPES, byId, lineOf, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
 import { typeIcon } from '../core/assets.js';
 import { dexState, dexCounts, dexVisible } from '../core/game.js';
@@ -41,8 +42,9 @@ const RARITY = {
 };
 function foundIn(s) {
   if (s.region === 0) return 'Your partner from the start';
-  if (typeof s.region === 'number') return `Shows up while practicing the ${s.region}s`;
-  if (s.region === 'legend') return 'Guards a floor of the Hundred Tower';
+  if (s.minBuddy && regionByKey(s.region)) return `Shows up while practicing the ${regionTag(s.region)}, once your Buddy is Lv ${s.minBuddy}`;
+  if (regionByKey(s.region)) return `Shows up while practicing the ${regionTag(s.region)}`;
+  if (s.region === 'legend') return s.land === 'div' ? 'Somewhere in Dividia' : 'Guards a floor of the Hundred Tower';
   if (s.region === 'papa') return 'Boss Papa’s own Kaimon';
   if (s.id === FUTURE_ID) return 'Kairo grows into it, a year after it’s caught';
   if (s.id === MYTHIC_ID) return 'Lands for the trainer who beats Boss Papa';
@@ -51,10 +53,10 @@ function foundIn(s) {
 
 function regionLabel(s) {
   if (s.region === 0) return 'Starter';
-  if (s.region === 'legend') return 'The Hundred Tower';
+  if (s.region === 'legend') return s.land === 'div' ? 'Dividia' : 'The Hundred Tower';
   if (s.region === 'papa') return 'Papa\u2019s Gym';
   if (s.region === 'mythic') return 'Unknown';
-  return REGIONS.find((r) => r.table === s.region).name;
+  return regionByKey(s.region)?.name || 'Unknown';
 }
 
 // Binder layout: sleeves per page, and pages side by side (2 = an open binder).
@@ -68,8 +70,9 @@ export function binderLayout(w = innerWidth, h = innerHeight) {
 const FILTERS = [
   { f: 'all', label: 'All', title: 'All Kaimon', test: () => true },
   { f: 'starters', label: 'Starters', title: 'Starters', test: (s) => s.region === 0 },
-  ...REGIONS.map((r) => ({ f: String(r.table), label: `${r.table}s`, title: r.name, rc: TYPES[r.type].color, test: (s) => s.region === r.table })),
-  { f: 'special', label: 'Special', title: 'Special Kaimon', test: (s) => typeof s.region !== 'number' },
+  // Dividia's regions join in once they have Kaimon of their own.
+  ...[...regionsOf('mul'), ...regionsOf('div')].filter((r) => SPECIES.some((s) => s.region === r.table)).map((r) => ({ f: String(r.table), label: regionTag(r.table), title: r.name, rc: TYPES[r.type].color, test: (s) => s.region === r.table })),
+  { f: 'special', label: 'Special', title: 'Special Kaimon', test: (s) => s.region !== 0 && !regionByKey(s.region) },
 ];
 
 // One card sleeve. Caught: the card with art. Seen: a silhouette. Unseen: an empty
@@ -299,7 +302,8 @@ function cardBack(p, s, R) {
     ${sk ? `<div class="hb-mid"><figure class="hb-sketch"><div class="hb-paper"><img src="${esc(sketchSrc(sk))}" alt="The first drawing of ${esc(s.name)}" draggable="false" decoding="async"></div><figcaption>${esc(creditLine(s))}</figcaption></figure>${line.length > 1 ? family : ''}</div>`
       : `<p class="hb-desc">${esc(s.desc)}</p>${family}`}
     <p class="hb-evo">${esc(evoLine(p, s, R))}</p>
-    ${sk ? '' : `<div class="hb-meta hb-rar"><span>${rar}</span>${dotsHTML(s)}</div>`}
+    ${!sk && s.drawnBy ? `<p class="hb-evo"><b>${esc(creditLine(s))}</b></p>` : ''}
+    ${sk || s.drawnBy ? '' : `<div class="hb-meta hb-rar"><span>${rar}</span>${dotsHTML(s)}</div>`}
   </div>`;
 }
 const FLIP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5 A8 8 0 0 1 18.6 7.2 M19.5 13.5 A8 8 0 0 1 5.4 16.8 M19.4 3 V7.8 H14.6 M4.6 21 V16.2 H9.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';

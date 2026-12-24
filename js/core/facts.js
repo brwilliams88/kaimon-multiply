@@ -1,19 +1,67 @@
-// Multiply subject pack: facts, fact levels and the practice scheduler.
+// Subject pack: multiply and divide facts, fact levels and the practice scheduler.
+//
+// Fact ids: '6x7' is 6 × 7, '42/6' is 42 ÷ 6. A multiply fact belongs to its first
+// number (6x7 is a 6s fact), a divide fact to the number it divides by (42/6 is a
+// ÷6s fact). Each has its own record in p.facts, so knowing 6 × 7 never fills in
+// 42 ÷ 6. A `table` is a region's save key: 7 in Multara, 'd7' in Dividia (lands.js).
 import { today } from './store.js';
+import { landById, landOfFact, regionByKey, regionsOf, numberOf } from './lands.js';
 
 export const LEVELS = ['new', 'learning', 'bronze', 'silver', 'gold', 'star'];
 export const LEVEL_LABEL = { new: 'Not tried', learning: 'Learning', bronze: 'Bronze', silver: 'Silver', gold: 'Gold', star: 'Star' };
 export const RULES = { bronzeDays: 2, silverDays: 5, goldDays: 10, starDays: 20, starCleanDays: 7 };
 
 export const factId = (a, b) => a + 'x' + b;
-export const parseFact = (id) => id.split('x').map(Number);
-export const answerOf = (id) => { const [a, b] = parseFact(id); return a * b; };
+export const divId = (dividend, divisor) => dividend + '/' + divisor;
+// The two numbers on the card, left to right: [6, 7] or [42, 6].
+export const parseFact = (id) => id.split(landOfFact(id) === 'div' ? '/' : 'x').map(Number);
+export const answerOf = (id) => { const [a, b] = parseFact(id); return landOfFact(id) === 'div' ? a / b : a * b; };
 
-export function factsForTables(tables) {
-  const out = [];
-  for (const a of tables) for (let b = 1; b <= 10; b++) out.push(factId(a, b));
-  return out;
+// Everything about a fact. The card reads: left sym right = ?
+//   '42/6' -> { id, op: 'div', a: 42, b: 6, answer: 7, left: 42, sym: '÷', right: 6,
+//               region: 'd6', table: 'd6', family: [6, 7, 42] }
+// family: the region's number, its partner and their product.
+export function parseFactId(id) {
+  const land = landById(landOfFact(id));
+  const [a, b] = parseFact(id);
+  const answer = answerOf(id);
+  const region = regionByKey(land.id === 'div' ? 'd' + b : a);
+  return { id, op: land.op, a, b, answer, left: a, sym: land.sym, right: b, region: region?.key || null, table: region?.table ?? null, family: land.id === 'div' ? [b, answer, a] : [a, b, answer] };
 }
+// The save key of the region a fact belongs to: 6 or 'd6'.
+export const tableOfFact = (id) => parseFactId(id).table;
+// "6 × 7" or "42 ÷ 6", and the same with its answer.
+export const factText = (id) => { const f = parseFactId(id); return `${f.left} ${f.sym} ${f.right}`; };
+export const factTextFull = (id) => `${factText(id)} = ${answerOf(id)}`;
+// The multiply facts behind a divide fact: 42/6 -> ['6x7', '7x6'].
+export const twinsOf = (id) => { const { b, answer } = parseFactId(id); return landOfFact(id) === 'div' ? [factId(b, answer), factId(answer, b)] : []; };
+
+// A region's ten facts, in order. Takes a region key or a save key.
+export function factsForRegion(key) {
+  const r = regionByKey(key);
+  if (!r) return [];
+  return Array.from({ length: 10 }, (_, i) => (r.land === 'div' ? divId(r.n * (i + 1), r.n) : factId(r.n, i + 1)));
+}
+export const factsForTables = (tables) => tables.flatMap(factsForRegion);
+// Every fact in a land, or only those in the regions given.
+export const factsForLand = (landId, keys = null) => factsForTables(keys || regionsOf(landId).map((r) => r.key));
+
+// ---------- cards ----------
+// A card is one way to ask a fact. Plain: 6 × 7 = ?  Missing number: 6 × ? = 42
+// (ask 'b') or ? × 7 = 42 (ask 'a'), which is how multiplying turns into dividing.
+// A missing-number card is still an answer to its multiply fact: record it with
+// answer(..., { ask: MISS }), and it counts for that fact and makes no divide record.
+export const MISS = 'miss';
+export function cardFor(id, ask = null) {
+  const f = parseFactId(id);
+  if (ask === MISS) ask = f.a === f.b || (f.a + f.b) % 2 ? 'b' : 'a';
+  if (f.op !== 'mul' || (ask !== 'a' && ask !== 'b')) return { ...f, ask: null, total: f.answer };
+  return { ...f, ask, total: f.answer, answer: f[ask] };
+}
+// The card in words, for the voice: "What is 6 times 7?" and "6 times 7 is 42".
+const spoken = (c) => `${c.left} ${landById(c.op).verb} ${c.right}`;
+export const askWords = (c) => c.ask === 'a' ? `What times ${c.right} is ${c.total}?` : c.ask === 'b' ? `${c.left} times what is ${c.total}?` : `What is ${spoken(c)}?`;
+export const tellWords = (c) => `${spoken(c)} is ${c.total}`;
 
 export function levelOf(rec) {
   if (!rec || !rec.a) return 'new';
@@ -43,10 +91,12 @@ export function tableProgress(profile, table) {
   return sum / 50;
 }
 
-export function countAtLeast(profile, level) {
+// Facts at this level or better in one land. Multara unless told otherwise: its
+// ranks, frames and colors never count another land.
+export function countAtLeast(profile, level, land = 'mul') {
   const r = levelRank(level);
   let n = 0;
-  for (const id of factsForTables([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])) if (levelRank(levelOf(profile.facts[id])) >= r) n++;
+  for (const id of factsForLand(land)) if (levelRank(levelOf(profile.facts[id])) >= r) n++;
   return n;
 }
 
@@ -78,8 +128,9 @@ const RECENT_MISS_MS = 3 * DAY;
 // comes in first and what Home suggests next.
 const FOUNDATION = [1, 2, 10, 5];
 const DERIVED = [3, 4, 9, 6, 8, 7];
+// A divide fact is ranked by its divisor and answer, so ÷ comes in the same order.
 export function learnRank(id) {
-  const [a, b] = parseFact(id);
+  const [a, b] = parseFactId(id).family;
   const f = FOUNDATION.findIndex((x) => x === a || x === b);
   if (f >= 0) return f * 100 + (a === FOUNDATION[f] ? b : a);
   if (a === b) return 1000 + a;
@@ -88,19 +139,26 @@ export function learnRank(id) {
 }
 
 // ---------- Turnaround facts ----------
-// 3 × 7 and 7 × 3 are partners. Squares have no partner. Medals are never shared.
+// 3 × 7 and 7 × 3 are partners, and so are 21 ÷ 3 and 21 ÷ 7. Squares have no
+// partner. Medals are never shared.
 export function partnerFact(id) {
-  const [a, b] = parseFact(id);
-  return a === b ? null : factId(b, a);
+  const [a, b, total] = parseFactId(id).family;
+  return a === b ? null : landOfFact(id) === 'div' ? divId(total, b) : factId(b, a);
 }
 const isKnownRec = (rec) => levelRank(levelOf(rec)) >= 2;
 export function partnerKnown(profile, id) {
   const q = partnerFact(id);
   return !!q && isKnownRec(profile.facts[q]);
 }
+// Smart start for Dividia: a trainer who has 6 × 7 or 7 × 6 at Gold already knows
+// everything 42 ÷ 6 needs, so those divide facts come in first.
+export const twinGold = (profile, id) => twinsOf(id).some((t) => levelRank(levelOf(profile.facts[t])) >= levelRank('gold'));
+// A new fact with a head start: its partner is known, or its multiply twin is Gold.
+const headStart = (profile, id) => partnerKnown(profile, id) || twinGold(profile, id);
+
 // "Turnaround!" line for the hint scroll after a miss, or null.
 export function turnaroundHint(profile, id) {
-  if (!partnerKnown(profile, id)) return null;
+  if (landOfFact(id) !== 'mul' || !partnerKnown(profile, id)) return null; // dividing teaches the family instead
   const [a, b] = parseFact(id);
   return `Turnaround! You know ${b} × ${a} = ${a * b}, so ${a} × ${b} = ${a * b} too.`;
 }
@@ -115,13 +173,15 @@ export function tableSolid(profile, table) {
 // 2. other tables that are not solid, most head start first (facts already known
 //    or with a known turnaround partner), then 3, 4, 9, 6, 8, 7;
 // 3. solid tables, weakest first, for review.
-export function suggestedTables(profile) {
-  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// Dividia uses the same order by number, and its head start counts Gold multiply twins.
+export function suggestedTables(profile, land = 'mul') {
+  const all = regionsOf(land).map((r) => r.table);
+  const order = (ns) => ns.map((n) => all[n - 1]);
   const solid = Object.fromEntries(all.map((t) => [t, tableSolid(profile, t)]));
-  const headStart = (t) => factsForTables([t]).filter((id) => isKnownRec(profile.facts[id]) || partnerKnown(profile, id)).length;
-  const found = FOUNDATION.filter((t) => !solid[t]);
-  const rest = DERIVED.filter((t) => !solid[t])
-    .map((t) => ({ t, h: headStart(t), d: DERIVED.indexOf(t) }))
+  const ahead = (t) => factsForTables([t]).filter((id) => isKnownRec(profile.facts[id]) || headStart(profile, id)).length;
+  const found = order(FOUNDATION).filter((t) => !solid[t]);
+  const rest = order(DERIVED).filter((t) => !solid[t])
+    .map((t) => ({ t, h: ahead(t), d: DERIVED.indexOf(numberOf(t)) }))
     .sort((x, y) => y.h - x.h || x.d - y.d).map((x) => x.t);
   const review = all.filter((t) => solid[t])
     .map((t) => ({ t, s: tableProgress(profile, t), o: all.indexOf(t) }))
@@ -176,10 +236,10 @@ function bestOf(list, score) {
   return best;
 }
 
-// Kind of card for mixing: 'known', 'unknown' (tried), 'new' (never tried) or 'easy' (new, partner known).
+// Kind of card for mixing: 'known', 'unknown' (tried), 'new' (never tried) or 'easy' (new, with a head start).
 export function cardKind(profile, id, now = Date.now()) {
   const rec = profile.facts[id];
-  if (!rec || !rec.a) return partnerKnown(profile, id) ? 'easy' : 'new';
+  if (!rec || !rec.a) return headStart(profile, id) ? 'easy' : 'new';
   if (isKnownRec(rec) && !(rec.lastMiss && now - rec.lastMiss < RECENT_MISS_MS)) return 'known';
   return 'unknown';
 }
@@ -221,8 +281,10 @@ export function pickNext(profile, pool, recent = [], requeue = [], n = 0, opts =
   const kinds = new Map(cands.map((id) => [id, cardKind(profile, id, now)]));
   const known = cands.filter((id) => kinds.get(id) === 'known');
   const tried = cands.filter((id) => kinds.get(id) === 'unknown');
+  // New facts in order: Gold multiply twins (Dividia only), other easy ones, then the rest.
+  const turn = (id) => (kinds.get(id) !== 'easy' ? 2 : twinGold(profile, id) ? 0 : 1);
   const fresh = cands.filter((id) => kinds.get(id) === 'new' || kinds.get(id) === 'easy')
-    .sort((x, y) => (kinds.get(x) === 'easy' ? 0 : 1) - (kinds.get(y) === 'easy' ? 0 : 1) || learnRank(x) - learnRank(y));
+    .sort((x, y) => turn(x) - turn(y) || learnRank(x) - learnRank(y));
   const nextEasy = fresh.find((id) => kinds.get(id) === 'easy');
   const nextNew = fresh.find((id) => kinds.get(id) === 'new');
   // New facts get a fair chance against facts already in progress.
@@ -296,9 +358,10 @@ export function hintWorthy(profile, id, now = Date.now()) {
   return null;
 }
 
-// Skip-count ladder used by Teacher K's hint and the lesson after a miss.
+// Skip-count ladder used by Teacher K's hint and the lesson after a miss. For
+// 42 ÷ 6: count by 6s up to 42, and the number of jumps is the answer.
 export function hintLadder(id) {
-  const [a, b] = parseFact(id);
+  const [a, b] = parseFactId(id).family;
   return Array.from({ length: b }, (_, i) => a * (i + 1));
 }
 
@@ -307,7 +370,7 @@ export function hintLadder(id) {
 const TRICK_ORDER = [1, 10, 2, 5, 9, 4, 3, 8, 6, 7];
 // The trick factor t and the other factor n, so trickFor and trickSplit always agree.
 export function trickFactor(id) {
-  const [a, b] = parseFact(id);
+  const [a, b] = parseFactId(id).family;
   const t = TRICK_ORDER.find((x) => x === a || x === b);
   return { t, n: t === a ? b : a };
 }
@@ -330,7 +393,14 @@ export function trickSplit(id) {
   return { t, n, kind, parts, total: t * n };
 }
 
+// Dividing is multiplying with a number missing: 42 ÷ 6 = ? is 6 × ? = 42.
+export const missingLine = (id) => { const [a, , total] = parseFactId(id).family; return `${a} × ? = ${total}`; };
+
 export function trickFor(id) {
+  if (landOfFact(id) === 'div') {
+    const [a, b, total] = parseFactId(id).family;
+    return `Think ${missingLine(id)}. ${a} × ${b} = ${total}, so ${total} ÷ ${a} = ${b}.`;
+  }
   const { t, n } = trickFactor(id);
   const ans = t * n;
   switch (t) {
