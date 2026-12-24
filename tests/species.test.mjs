@@ -57,7 +57,7 @@ test('the new Kaimon', () => {
   }
 });
 
-test('the Dividia roster: every region has its own, forms name a real Kaimon, and only what can join you counts', () => {
+test('the Dividia roster: every region has its own, forms name a real Kaimon, and all of them count', () => {
   assert.equal(SPECIES.filter((s) => s.land === 'div').length, 44);
   for (const r of regionsOf('div')) {
     const own = G.regionSpecies(r.table);
@@ -67,7 +67,7 @@ test('the Dividia roster: every region has its own, forms name a real Kaimon, an
   }
   for (const s of SPECIES) { if (s.variantOf) assert.equal(byId(s.variantOf).land, 'mul'); if (s.stage < s.stages && s.region !== 'mythic') assert.ok(s.evolveAt > 0, s.id); }
   const p = newProfile('Kai', 0); p.starter = 'kaimo';
-  assert.equal(G.dexCounts(p).total, SPECIES.length - 2, 'not Papazilla or Halfzilla');
+  assert.equal(G.dexCounts(p).total, SPECIES.length, 'Papazilla and Halfzilla too');
   for (const s of SPECIES) if (!A.REAL_ART.has(s.art)) assert.match(A.kaimonSrc(s), /^data:/, 'a stand-in, never another picture');
 });
 

@@ -249,8 +249,6 @@ export const EVOLVE = {
 };
 for (const s of SPECIES) s.evolveAt = s.stage < s.stages ? EVOLVE[s.line]?.[s.stage - 1] ?? null : null;
 
-// Everyone but another trainer's own partner (Papazilla, Halfzilla) can join you.
-export const canJoin = (s) => s.region !== 'papa';
 export const byNum = (n) => SPECIES.find((s) => s.num === n);
 export const byId = (id) => SPECIES.find((s) => s.id === id);
 // Multara only. For any land, use regionByKey in js/core/lands.js.
