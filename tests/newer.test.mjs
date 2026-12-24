@@ -3,7 +3,10 @@
 // Run: node --test tests/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
@@ -134,11 +137,13 @@ test('unknown settings on the family row are never dropped or rolled back', asyn
   // This device changed something later than the 2.0 device did, so it writes the row.
   r.settings = { ...r.settings, divTables: [6, 7], land: 'd', newAt: 5, setAt: { divTables: 50, gone: 9 } }; r.updated_at = p.updatedAt - 1000;
   await sync2();
+  await new Promise((r) => setTimeout(r, 3));
   store.setSetting(p, 'sound', false); await sync2();
   assert.deepEqual(db.profiles[0].settings.divTables, [6, 7]); assert.equal(db.profiles[0].settings.land, 'd');
   assert.deepEqual([db.profiles[0].settings.setAt.divTables, db.profiles[0].settings.setAt.gone], [50, 9]);
   // The 2.0 device changes it again; this one writes later still, with an older copy.
   db.profiles[0].settings = { ...db.profiles[0].settings, divTables: [8], land: 'm' };
+  await new Promise((r) => setTimeout(r, 3)); // a later moment than the last write
   store.setSetting(p, 'music', false); await sync2();
   assert.deepEqual(db.profiles[0].settings.divTables, [8]); assert.equal(db.profiles[0].settings.land, 'm');
   assert.equal(db.profiles[0].settings.sound, false);
@@ -283,4 +288,69 @@ test('KINDS lists every event kind the code can apply', () => {
   const kinds = new Set([...[...src.matchAll(/case '([a-z]+)':/g)].map((m) => m[1]), ...[...src.matchAll(/ev\.k === '([a-z]+)'/g)].map((m) => m[1]), 'sup', 'snap']);
   assert.deepEqual([...kinds].sort(), [...C.KINDS].sort());
   assert.ok(M.MEGA_IDS.every((id) => byId(id)));
+});
+
+// ---- signing out or in while a sync runs ----
+// Runs act() while the first request matching re is on its way.
+const during = (re, act) => { let done = false; db.fail = (u) => { if (!done && re.test(decodeURIComponent(u.search))) { done = true; act(); } return false; }; };
+const CATCH = /profile_id=in/;
+const signedInto = (family) => { const old = globalThis.fetch; globalThis.fetch = async (url, o) => (/verify/.test(url) ? reply({ access_token: 'a2', refresh_token: 'r2', expires_in: 9e5 }) : /rpc\//.test(url) ? reply(family) : old(url, o)); return () => { globalThis.fetch = old; }; };
+
+test('signing out while the catch-up runs leaves no session, and changes nothing', async () => {
+  for (const re of [CATCH, /seq=gt\.0&/, /select=\*/]) {
+    const p = device();
+    push(...NEW()); await sync2();
+    asOld(p); const old = copy(p);
+    store.setSyncState({ ...store.syncState(), ...(re === CATCH ? {} : { lastSeq: 0 }) });
+    during(re, () => sync.signOut());
+    assert.equal(await sync.syncNow(), false);
+    assert.equal(store.syncState(), null);
+    assert.deepEqual(copy({ ...p, readTo: 0 }), copy({ ...old, readTo: 0 }));
+  }
+});
+
+test('signing into another family while the catch-up runs: the new session starts from its own beginning', async () => {
+  const p = device();
+  push(...NEW()); await sync2();
+  asOld(p);
+  const back = signedInto('fam2');
+  try {
+    let v; during(CATCH, () => { v = sync.verifyCode('y', '1'); });
+    // The sign-in lands before the catch-up's answer does.
+    const slow = globalThis.fetch;
+    globalThis.fetch = async (u, o) => { const r = await slow(u, o); if (CATCH.test(decodeURIComponent(u))) await v; return r; };
+    assert.equal(await sync.syncNow(), false);
+    const s = store.syncState();
+    assert.deepEqual([s.family, s.refresh, s.lastSeq, s.lastSync], ['fam2', 'r2', 0, 0]);
+    assert.equal(p.caughtUp, undefined);
+  } finally { back(); }
+});
+
+test('a trainer with nothing in this family’s log is not marked as caught up, and is asked about once', async () => {
+  const p = device();
+  delete p.caughtUp;
+  await sync2(); assert.equal(p.caughtUp, undefined);
+  db.reads = []; await sync2(); await sync2();
+  assert.ok(!db.reads.some((r) => CATCH.test(decodeURIComponent(r))));
+});
+
+test('two tabs catching up at once end up the same as one', async () => {
+  const p = device();
+  push(...NEW()); await sync2();
+  const want = copy(p);
+  asOld(p); store.save();
+  // A second copy of the game with its own memory and the same saved data.
+  const dir = mkdtempSync(join(tmpdir(), 'kaimon-tab-'));
+  try {
+    cpSync(new URL('../js', import.meta.url), join(dir, 'js'), { recursive: true });
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+    const sync2nd = await import(pathToFileURL(join(dir, 'js/core/sync.js')));
+    const store2nd = await import(pathToFileURL(join(dir, 'js/core/store.js')));
+    assert.deepEqual(await Promise.all([sync.syncNow(), sync2nd.syncNow()]), [true, true]);
+    assert.deepEqual(copy(p), want);
+    assert.deepEqual(copy(store2nd.profileById('pKai')), want);
+    assert.deepEqual(JSON.parse(mem.get('kaimon.save.v1')).profiles.pKai, want);
+    assert.equal(await sync2nd.syncNow(), true); assert.equal(await sync.syncNow(), true);
+    assert.deepEqual(JSON.parse(mem.get('kaimon.save.v1')).profiles.pKai, want);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
