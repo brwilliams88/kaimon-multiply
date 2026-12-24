@@ -52,7 +52,7 @@ const starterKey = (p) => keyOf(p.starter || 'kaimo');
 
 // ---------- arrival levels ----------
 const MEDAL = { bronze: 1, silver: 2, gold: 3, star: 4 };
-const LEGEND_LV = { multiplix: 30, aurorix: 34, hundragon: 38, bridgeon: 32, dividix: 36, xybuddy: 41 };
+const LEGEND_LV = { multiplix: 30, aurorix: 34, hundragon: 38, bridgeon: 32, dividix: 36, xybuddy: 41, mossyshark: 35, glitcher: 37 };
 const prevForm = (s) => SPECIES.find((x) => x.line === s.line && x.stage === s.stage - 1) || null;
 
 // The level a wild Kaimon has when it is caught. Higher tables and better medals

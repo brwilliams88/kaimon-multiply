@@ -34,6 +34,8 @@ const EXPECT = {
   cave5: { badges: [10, 10], papa: true, papa2: true, cave: [4, 5], dex: 28 },
   xy: { badges: [10, 10], papa: true, papa2: true, cave: [5, null], dex: 29 },
   nz1: { badges: [10, 2], papa: true, papa2: false, cave: [0, 1], dex: 17 },
+  mossy: { badges: [10, 2], papa: true, papa2: false, cave: [0, 1], dex: 17 },
+  glitch: { badges: [5, 0], papa: false, papa2: false, cave: [0, 1], dex: 11 },
   nz3: { badges: [10, 2], papa: true, papa2: false, cave: [0, 1], dex: 17 },
 };
 

@@ -99,7 +99,7 @@ export function dexCounts(profile, list = SPECIES) {
 // which count each of them once, on the first day it was written down.
 // daily: count it once on every day it was written down (the day's quest). An older join that
 // arrives late by sync then never takes a catch away from today.
-export const JOINERS = SPECIES.filter((s) => s.region === 'papa' || s.id === 'xybuddy').map((s) => s.id);
+export const JOINERS = SPECIES.filter((s) => s.region === 'papa' || s.id === 'xybuddy' || s.id === 'mossyshark').map((s) => s.id);
 export function dayCatches(profile, day, { daily = false } = {}) {
   const r = profile.play?.[day] || {}, kn = { ...r.kn };
   let k = r.k || 0;

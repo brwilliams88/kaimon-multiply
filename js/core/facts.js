@@ -58,6 +58,13 @@ export function cardFor(id, ask = null) {
   if (f.op !== 'mul' || (ask !== 'a' && ask !== 'b')) return { ...f, ask: null, total: f.answer };
   return { ...f, ask, total: f.answer, answer: f[ask] };
 }
+// Any fact with a number missing, × or ÷ (Glitcher's Unknown, glitcher.js). On a ÷ card the
+// number we divide by is the one to find: 42 ÷ ? = 7. Record it with { ask: MISS } too.
+// miss: which corner of the fact family it is, as on an x card.
+export function missCard(id) {
+  const f = parseFactId(id);
+  return f.op === 'mul' ? cardFor(id, MISS) : { ...f, ask: 'b', total: f.answer, answer: f.b, miss: 'a' };
+}
 // A "solve for x" card (the Cave of X, isle.js): a letter stands for one of the two
 // numbers, on a × or a ÷ fact. spot 'a' hides the first number, 'b' the second:
 //   xCard('6x7', 'a')   x × 7 = 42, x = 6        xCard('42/6', 'a')   x ÷ 6 = 7, x = 42
@@ -72,7 +79,7 @@ export function xCard(id, spot = 'b') {
 // The card in words, for the voice: "What is 6 times 7?" and "6 times 7 is 42".
 const spoken = (c) => `${c.left} ${landById(c.op).verb} ${c.right}`;
 const xSaid = (c, x) => `${c.ask === 'a' ? x : c.a} ${landById(c.op).verb} ${c.ask === 'b' ? x : c.b} is ${c.total}`;
-export const askWords = (c) => c.x ? `${xSaid(c, 'x')}. What is x?` : c.ask === 'a' ? `What times ${c.right} is ${c.total}?` : c.ask === 'b' ? `${c.left} times what is ${c.total}?` : `What is ${spoken(c)}?`;
+export const askWords = (c) => c.x ? `${xSaid(c, 'x')}. What is x?` : c.ask && c.op === 'div' ? `What do you divide ${c.left} by to get ${c.total}?` : c.ask === 'a' ? `What times ${c.right} is ${c.total}?` : c.ask === 'b' ? `${c.left} times what is ${c.total}?` : `What is ${spoken(c)}?`;
 export const tellWords = (c) => c.x ? `x is ${c.answer}. ${xSaid(c, c.answer)}` : `${spoken(c)} is ${c.total}`;
 
 export function levelOf(rec) {

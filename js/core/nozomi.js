@@ -7,8 +7,9 @@
 //   a card       is an ordinary answer for its own fact
 //   a lesson     is a prize claim that gives nothing: 'nz:l:<n>:<day>'
 //   the battle   is a battle with a Team Papa grunt ('battle', o: 'grunt')
-//   winning it   is a claim that gives nothing: 'nz:win', and the Mega Crystal has a claim
-//                of its own, 'nz:mega', so it is given once ever on any device
+//   winning it   is a claim that gives nothing: 'nz:win'. Her two prizes come from that one
+//                claim, so they are given once ever on any device: the Swim Goggles
+//                (wardrobe.js) and the Harbor Bell, a keepsake for the trophy case
 //   a daily lap  is a claim that gives nothing: 'nz:lap:<day>'
 // The day is part of the key, so every device ends up with the same claims in any order. A
 // version that doesn't know the quest keeps the claims and does nothing with them.
@@ -17,8 +18,7 @@ import { today } from './store.js';
 import { tablesFor } from './lands.js';
 import { factsForTables, pickNext } from './facts.js';
 import { divBadges, myTeam, attack } from './battle.js';
-import { claimed, grant, grantMegaCrystal } from './items.js';
-import { crystalRoom } from './megas.js';
+import { claimed, grant } from './items.js';
 import { trainerBody, trainerFace, iconImg } from './assets.js';
 
 export const SWIM = { name: 'Nozomi’s Swim Lessons', place: 'Halfmoon Harbor', region: 'd2', who: 'Nozomi', art: 'nozomi-swim' };
@@ -37,7 +37,7 @@ export const lessonOf = (n) => LESSONS.find((l) => l.n === +n) || null;
 const KEY = /^nz:l:([1-3]):(\d{4}-\d\d-\d\d)$/;
 export const lessonKey = (n, day) => `nz:l:${n}:${day}`;
 export const lapKey = (day) => `nz:lap:${day}`;
-export const WIN_KEY = 'nz:win', PRIZE_KEY = 'nz:mega';
+export const WIN_KEY = 'nz:win';
 // The first day each lesson was passed: { 1: '2026-12-26', 2: '2026-12-27' }.
 export function lessonDays(p) {
   const out = {};
@@ -79,9 +79,9 @@ export function winFinale(p, now = Date.now()) {
   if (nozomiQuest(p, now).state === 'finale') grant(p, WIN_KEY, []);
   return nozomiWon(p);
 }
-// The Mega Crystal for it, given like the ones from Dividia's gyms (megas.js): never more
-// crystals than Mega forms. If there is no room now it waits. Safe to call any time.
-export const claimNozomiPrize = (p) => !!(nozomiWon(p) && !claimed(p, PRIZE_KEY) && crystalRoom(p) > 0 && grantMegaCrystal(p, PRIZE_KEY));
+// The Harbor Bell: the brass bell from the buoy, on the keepsake shelf of the trophy case
+// (js/ui/trophy.js). It is there as soon as the battle is won, and it stays.
+export const HARBOR_BELL = { id: 'harbor-bell', name: 'The Harbor Bell', tag: 'Harbor Bell', icon: 'bell', about: 'Nozomi rang it at the end of her first big swim. Then you two saved the cove, and she gave it to her coach.' };
 export const finishLap = (p, now = Date.now()) => (nozomiQuest(p, now).lap ? grant(p, lapKey(today(now)), []) : null);
 
 // ---------- cards ----------

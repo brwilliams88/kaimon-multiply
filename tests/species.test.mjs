@@ -50,8 +50,8 @@ test('the new Kaimon', () => {
   assert.deepEqual(pick('dividix'), [['legend'], 'legend', 'div', 'legendary', 1, null]);
   assert.equal(byId('xybuddy').minBuddy, undefined); // caught in the Cave of X (isle.js)
   assert.equal(byId('xybuddy').name, 'XYbuddy');
-  assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebby'], ['xybuddy', 'Maxwell'], ['mythic', 'Kai'], ['kairos', 'Kai']]);
-  assert.deepEqual(SPECIES.filter((s) => s.sketch).map((s) => s.id), ['slipocroc', 'octobuddy', 'xybuddy', 'mythic', 'kairos'], 'every drawing has its kid');
+  assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebby'], ['xybuddy', 'Maxwell'], ['mossyshark', 'Kai'], ['glitcher', 'Kai'], ['mythic', 'Kai'], ['kairos', 'Kai']]);
+  assert.deepEqual(SPECIES.filter((s) => s.sketch).map((s) => s.id), ['slipocroc', 'octobuddy', 'xybuddy', 'mossyshark', 'glitcher', 'mythic', 'kairos'], 'every drawing has its kid');
   for (const s of SPECIES) {
     assert.ok(!s.desc.includes('\u2014') && s.desc.length < 160, s.name);
     for (const t of s.types) assert.ok(TYPES[t], s.name);
@@ -64,7 +64,7 @@ test('the Dividia roster: every region has its own, forms name a real Kaimon, an
     const own = G.regionSpecies(r.table);
     assert.ok(own.length >= 3 && own.some((s) => s.stage === 1), r.key);
     assert.ok(own.every((s) => s.land === 'div' && s.types[0] === r.type), r.key);
-    assert.equal(own.filter((s) => s.variantOf).length, 1, r.key);
+    assert.equal(own.filter((s) => s.variantOf).length, ['d6', 'd8'].includes(r.key) ? 0 : 1, r.key); // those two made room for Kai's Mossyshark and Glitcher
   }
   for (const s of SPECIES) { if (s.variantOf) assert.equal(byId(s.variantOf).land, 'mul'); if (s.stage < s.stages && s.region !== 'mythic') assert.ok(s.evolveAt > 0, s.id); }
   const p = newProfile('Kai', 0); p.starter = 'kaimo';
