@@ -468,7 +468,7 @@ test('place unknown: nothing doubles, even if the first sign-in stops half way; 
 });
 
 // ---- switching a trainer off and on again in family sync ----
-const counts = (p) => [p.stats.answers, p.stats.catches, p.facts['3x4']?.a, p.facts['6x7'].a, p.dex.bolty.caught, p.dex.mossfawn.caught, p.xp, p.balls.super, p.items.snack, p.battles.champs[6], p.play[store.today()].a];
+const counts = (p) => [p.stats.answers, p.stats.catches, p.facts['3x4']?.a, p.facts['6x7'].a, p.dex.bolty.caught, p.dex.mossfawn.caught, p.xp, p.balls.super, p.items.snack, p.battles.champs[6], p.play[store.today(T0)].a]; // T0's day: the play is an hour old, which is yesterday just after midnight
 
 test('switching a trainer off and on twice counts everything once, here and on every other device', async () => {
   const p = device(); push(...PLAY()); await sync2();
