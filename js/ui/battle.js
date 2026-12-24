@@ -18,7 +18,7 @@ import { SHARE, DUP_XP } from '../core/levels.js';
 import { syncNow } from '../core/sync.js';
 import { dadJoke, DAD_JOKES } from '../data/dadjokes.js';
 import { DIV_GYMS } from '../data/dividia.js';
-import { SPLIT, splitStep, splitHit, papa2Open, rivalReady, RIVAL_AT, rivalKey } from '../core/battle.js';
+import { SPLIT, stretch, splitStep, splitHit, papa2Open, rivalReady, RIVAL_AT, rivalKey } from '../core/battle.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
 import { sfx, setSound, unlock } from '../core/sound.js';
@@ -99,6 +99,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   if (opp.ui?.go) go = opp.ui.go(go); // Hundred Tower hook: every way out goes back to the Tower
   let crew = myTeam(p);
   let mine = isWild ? crew.slice(0, 1) : crew;
+  if (!isWild) stretch(p, opp, mine); // Dividia: more HP for a strong team, so Split Strike gets its turn
   const pool = isWild && wild.pool?.length ? wild.pool : opp.facts || factsForTables(opp.tables);
   const useVoice = p.settings.voice && voiceSupported();
   const S = {
@@ -1091,6 +1092,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     sfx.tap();
     teamSheet(p, () => {
       crew = mine = myTeam(p);
+      stretch(p, opp, mine);
       const row = root.querySelector('.team-change');
       if (row) row.innerHTML = mine.map((m) => `<span class="mini">${creatureArt(m.species)}</span>`).join('') + '<span class="tc-label">Change team</span>';
       const hint = root.querySelector('.vsi-types'), tip = typesHintHTML(); // [types] the tip follows the new team
