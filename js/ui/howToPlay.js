@@ -102,7 +102,7 @@ function cards(p) {
     },
     {
       key: 'kaidex', title: 'Fill your Kaidex',
-      text: `Every Kaimon you catch goes in your Kaidex. There are ${dexCounts(p).total} to find!`,
+      text: `Every Kaimon you catch goes in your Kaidex. There are ${dexCounts(p).total} to find! Some were drawn by kids. Flip those cards to see the drawings.`,
       art: `<div class="hd-art hd-scene" ${scene('6')}>
         <span class="hd-dex">${uiImg('kaidex-a')}</span>
         <span class="hd-kaizo hd-search">${uiImg('kaizo-search')}</span>

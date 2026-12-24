@@ -111,9 +111,9 @@ const RAW = [
   ['Papazilla', 'papa', 'papa', 'papazilla', 1, 'Boss Papa\u2019s grumpy partner, in a matching black trucker hat. Big, loud, and secretly a softie.'],
   // ---- new in 2.0 ----
   ['Slip-o-croc', ['leaf', 'dragon'], 1, 'slipocroc', 1, 'A mossy crocodile that slides down the meadow river on its belly. Its eyes peek out long before it lets you near.', null,
-    { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true, drawnBy: 'Maxwell' }],
+    { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true, sketch: 'slipocroc', drawnBy: 'Maxwell' }],
   ['Octobuddy', 'metal', 8, 'octobuddy', 1, 'A small helper robot with gear eyes and eight handy arms. It fixes things and waves hello with all of them.',
-    ['Mega Octobuddy', 'Every arm becomes a different tool, and the little lock on its head pops open with a click.'], { wildOnly: true, drawnBy: 'Sebi' }],
+    ['Mega Octobuddy', 'Every arm becomes a different tool, and the little lock on its head pops open with a click.'], { wildOnly: true, sketch: 'octobuddy', drawnBy: 'Sebi' }],
 
   // ---- Dividia ----
   // Gift
@@ -180,7 +180,7 @@ const RAW = [
 
   // Legendaries (land div)
   ['XYbuddy', ['fire', 'wind'], 'legend', 'xybuddy', 1, 'The great fire bird from the drawings. They say a Mega Kaiblaze once flew across the sea and became the first one.', null,
-    { land: 'div', minBuddy: 41, drawnBy: 'Maxwell' }],
+    { land: 'div', minBuddy: 41, sketch: 'xybuddy', drawnBy: 'Maxwell' }],
   ['Dividix', 'legend', 'legend', 'dividix', 1, 'The twin of Multiplix. It shared one island into ten fair pieces so every Kaimon had a home.', null, { land: 'div' }],
   ['Bridgeon', 'legend', 'legend', 'bridgeon', 1, 'A long, calm serpent that became the first bridge. It holds the islands together.', null, { land: 'div' }],
 

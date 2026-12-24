@@ -22,6 +22,11 @@ export function creditLine(s, on = CREDITS_ON) {
   return on && by ? `Drawn by ${by}` : 'A kid drew this one';
 }
 
+// The "drawn by a kid" mark: a pencil in front of a star. It goes on the sleeve and the card.
+export const kidMark = (cls = '') => `<svg class="kid-mark ${cls}" viewBox="0 0 48 48" aria-hidden="true"><path d="M20 2 L25.4 13.6 L38 15 L28.6 23.6 L31.2 36 L20 29.7 L8.8 36 L11.4 23.6 L2 15 L14.6 13.6 Z" fill="#FFD23F" stroke="#14213D" stroke-width="3" stroke-linejoin="round"/><g transform="translate(46 13) rotate(135)" stroke="#14213D" stroke-width="2.8" stroke-linejoin="round"><path d="M0 -6.5 H27 L38 0 L27 6.5 H0 Q-3 6.5 -3 3.5 V-3.5 Q-3 -6.5 0 -6.5 Z" fill="#fff"/><path d="M0 -6.5 H27 V6.5 H0 Q-3 6.5 -3 3.5 V-3.5 Q-3 -6.5 0 -6.5 Z" fill="#FF6B4A"/><path d="M5 -6.5 V6.5" fill="none"/><path d="M33.5 -2.7 L38 0 L33.5 2.7 Z" fill="#14213D"/></g></svg>`;
+// Said once, when a trainer gets one for the first time.
+export const kidLine = (s) => (s.sketch && s.drawnBy && CREDITS_ON ? `A kid named ${s.drawnBy} drew this Kaimon! Flip its Kaidex card to see the drawing.` : '');
+
 export const typesOf = (s) => (s.types?.length ? s.types : [s.type]);
 export const typeChips = (s) => typesOf(s).map((k) => `<span class="type-tag" style="--rc:${TYPES[k].color}">${typeIcon(k)}${TYPES[k].name}</span>`).join('');
 
@@ -69,6 +74,7 @@ export function holoCardHTML(s, { mode = 'full', shiny = false, mega = false, na
         <div class="holo-arts">${artHTML(s, { mode, shiny, mega })}</div>
         <div class="holo-stars" aria-hidden="true"><div>${stars(SPOTS[0])}</div><div>${stars(SPOTS[1])}</div></div>
         <div class="holo-foot">${foot}</div>
+        ${s.sketch && mode === 'full' ? kidMark('holo-kid') : ''}
         <div class="holo-clip holo-over" aria-hidden="true"><div class="holo-glare"></div></div>
       </div>
       ${back ? `<div class="holo-face holo-back" aria-hidden="true" inert>${back}<div class="holo-clip holo-over" aria-hidden="true"><div class="holo-glare"></div></div></div>` : ''}

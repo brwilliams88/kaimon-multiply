@@ -3,7 +3,7 @@ import { TYPES, byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
 import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText, MISS, levelRank, LEVEL_LABEL, tableTier } from '../core/facts.js';
 import { regionByKey, regionsOf, landOfKey, tablesFor, regionTag, currentLand } from '../core/lands.js';
-import { holoCardHTML, bindHolo, typeChips } from './holo.js';
+import { holoCardHTML, bindHolo, typeChips, kidMark, kidLine } from './holo.js';
 import { eqHTML, eqFit, withSigns } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, sighting, session } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
@@ -243,7 +243,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       el.front.classList.remove('catching');
       if (el.inner.classList.contains('flipped')) flip(false);
     }
-    if (!S.pack && !S.wildBattle) warmSpin(ballForStreak(p, S.streak + 1)); // the ball a right answer throws
+    if (!S.wildBattle) warmSpin(S.pack ? 'split' : ballForStreak(p, S.streak + 1)); // the ball a right answer throws
     setInput('');
     el.hint.textContent = '';
     el.val.dataset.ph = '?';
@@ -398,7 +398,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       // Give a new Kaimon its moment; repeats stay quick but visible. Quick mode
       // keeps only a short look. A tap moves on at any time.
       const q = quick(p);
-      await wait(caught ? (result.isNew ? (q ? 1500 : 2400) : (q ? 650 : 1300)) : (q ? 500 : 850));
+      await wait(caught ? (result.isNew ? (kidLine(S.species) ? 4200 : q ? 1500 : 2400) : (q ? 650 : 1300)) : (q ? 500 : 850));
       if (S.phase === 'done') advance();
     } else {
       S.streak = 0;
@@ -595,8 +595,9 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (result.isNew) {
       sfx.newCatch();
       const head = result.firstEver ? 'Your first catch!' : 'New Kaimon!';
-      holoReveal(zone, s, result.shiny, head);
-      msg.innerHTML = `You caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
+      const kid = kidLine(s); // drawn by a kid: said once, with the first catch
+      msg.innerHTML = `You caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}${kid ? `<span class="catch-kid">${kidMark()}<span>${esc(kid)}</span></span>` : ''}`;
+      holoReveal(zone, s, result.shiny, head); // after the words, so the card fits above them
     } else {
       sfx.caught();
       // Already have one: yours gets stronger. Otherwise a new one joins at its own level.

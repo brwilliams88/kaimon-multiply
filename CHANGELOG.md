@@ -12,10 +12,11 @@ All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` 
 - Split Strike splits your Kaimon into copies that attack together. Fair Share catches bring a whole pack at once.
 - Playing with a friend in Dividia is called Share Two. Every card is dividing, and you share the prize.
 - Boss Papa opened a second gym, and he brought Halfzilla.
+- Beat Boss Papa 3 times at each of his gyms, and his own Kaimon may want to join you.
 - New legendary Kaimon are waiting. Can you find them?
 - More ways to earn Mega Crystals: your first win at each Dividia gym can give you one.
 - Holo cards you can tilt and flip, plus balls, badges and crystals that turn in 3D.
-- Some Kaimon were drawn by kids: Kai, Maxwell and Sebi. Flip a card to see who, and to see Kai's drawings.
+- Kai, Maxwell and Sebi drew some of these Kaimon! Flip their cards to see the real drawings, or tap Drawn by kids in the Kaidex.
 - Thank you, Maxwell, for the ideas: division, legendary Kaimon and more Mega Crystals.
 
 ## v1.2.3 (2026-12-23) Small fixes

@@ -104,3 +104,6 @@
 @keyframes w2Card { from { opacity: 0; transform: translateX(var(--from)); } }
 @keyframes w2Pop { from { opacity: 0; scale: .6; } }
 @media (prefers-reduced-motion: reduce) { .w2, .w2-pic, .w2-eq2 { animation: none !important; } .w2-flip, .w2-burst, .w2-split > span { transition: none !important; } }
+
+.w2-kids figure { position: relative; }
+.w2-sketch { position: absolute; top: -14px; right: -4px; width: 44%; padding: 3px; background: #fff; border: 2px solid var(--ink); border-radius: 6px; transform: rotate(6deg); }

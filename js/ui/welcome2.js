@@ -2,6 +2,7 @@
 // on this device, before Home. Teacher K hosts. One idea per card, and three of them have
 // something to do. Skip (or Escape) ends it at any time; the last card starts playing.
 // Who gets it and the names it uses: core/welcome2.js. Grown-ups, Help can replay it.
+import { sketchSrc } from './holo.js';
 import { allProfiles, setLand } from '../core/store.js';
 import { VERSION } from '../data/changelog.js';
 import { byId } from '../data/creatures.js';
@@ -114,17 +115,18 @@ const numberCard = () => ({
 });
 
 const mini = (id) => { const s = byId(id); return `<figure>${creatureArt(s)}<figcaption>${esc(s.name)}</figcaption></figure>`; };
+const kidPic = (id) => mini(id).replace('<figcaption>', `<img class="w2-sketch" src="${sketchSrc(id)}" alt="" draggable="false"><figcaption>`);
 const kaimonCard = () => ({
-  pose: 'talking', words: ['Over 40 new Kaimon', 'This is Splitten. Something funny happens when you surprise it.'], btn: 'Surprise it!',
+  pose: 'talking', words: ['50 new Kaimon', 'This is Splitten. Something funny happens when you surprise it.'], btn: 'Surprise it!',
   pic: `<div class="w2-new40"><button class="w2-split" aria-label="Surprise Splitten"><span>${creatureArt(byId('splitten'))}</span><span>${creatureArt(byId('splitten'))}</span></button>
-    <div class="w2-minis"><div class="w2-kids">${mini('slipocroc')}${mini('octobuddy')}<p>Drawn by kids</p></div><div>${mini('halfin')}${mini('equalope')}</div></div></div>`,
+    <div class="w2-minis"><div class="w2-kids">${kidPic('slipocroc')}${kidPic('octobuddy')}<p>Drawn by kids</p></div><div>${mini('halfin')}${mini('equalope')}</div></div></div>`,
   bind({ pic, done }) {
     const b = pic.querySelector('.w2-split');
     const split = () => {
       if (b.classList.contains('on')) return;
       b.classList.add('on'); b.setAttribute('aria-label', 'Splitten is now two Splittens');
       sfx.newCatch();
-      done('cheer', ['It splits in two!', 'Now Kaidex cards tilt and shine, and your badges turn in 3D.']);
+      done('cheer', ['It splits in two!', 'Kaidex cards tilt and flip now. Some have a kid’s drawing on the back!']);
     };
     b.addEventListener('click', split);
     return split;

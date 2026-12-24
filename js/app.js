@@ -23,7 +23,7 @@ import { coachEnd } from './ui/coach.js';
 import { openTime } from './core/actions.js';
 import { stopMusic, startMusic, musicFor } from './core/music.js';
 import { save, touch, setSetting, landWatch } from './core/store.js';
-import { tellStory, divLesson, storyOpen } from './ui/story.js'; import { needsDivLesson } from './core/legends.js'; import { currentLand, landOfKey } from './core/lands.js'; // Dividia's story
+import { tellStory, divLesson, storyOpen } from './ui/story.js'; import { papaSoon } from './ui/papaJoin.js'; import { needsDivLesson } from './core/legends.js'; import { currentLand, landOfKey } from './core/lands.js'; // Dividia's story
 import { startUpdates, justUpdated } from './core/update.js';
 import './ui/install.js'; // listens for Chrome's install prompt from the start
 import { welcomeDue, welcomeOpen, openWelcome2 } from './ui/welcome2.js'; // the 2.0 welcome, once; must load before justUpdated() runs
@@ -95,7 +95,7 @@ function go(name, params = {}) {
   nameScreen(root, name);
   window.scrollTo(0, 0);
   if (backTo) { window.scrollTo(0, backTo); requestAnimationFrame(() => { if (document.body.dataset.nav === String(navCount) && Math.abs(window.scrollY - backTo) > 1) window.scrollTo(0, backTo); }); }
-  if (name === 'home' && !params.guide) storySoon(700);
+  if (name === 'home' && !params.guide) { storySoon(700); papaSoon(); }
   if (name === 'home') maybeAskRating(); // gentle one-time Rate the game, after a happy moment
   afterScreen(name, root); // offline chip, storage protection, a waiting "Back online" note
   // The title screen is one fixed screen: no rubber-band scrolling on iPhone.

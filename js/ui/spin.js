@@ -7,7 +7,7 @@
 //   const spin = bindSpin(el.querySelector('.sp3'), { hello: true });
 //   await spin.play({ turns: 1, ms: 900 }); spin.stop(); spin.destroy();
 //
-// Names: 'capture', 'super', 'mega', 'legend' (the balls), 'badge-<table>' ('badge-7',
+// Names: 'capture', 'super', 'mega', 'legend', 'split' (the balls), 'badge-<table>' ('badge-7',
 // 'badge-d3'), 'crystal-evolve', 'crystal-mega'. A name with no strip yet gives back the
 // flat picture, and bindSpin(null) is fine, so callers never need to check.
 //
@@ -60,13 +60,15 @@ const MAX_ROCK = 70; // degrees a badge leans at frame 6
 const PEEK = 3;      // the three-quarter view, for reduced motion
 const LATE = 400;    // ms: a turn that could not start by then is skipped
 
-const BALLS = new Set(['capture', 'super', 'mega', 'legend']);
+const BALLS = new Set(['capture', 'super', 'mega', 'legend', 'split']);
 export const kindOf = (name) => (name.startsWith('badge-') ? 'rock' : 'turn');
 // Each strip, nudged so frame 0 lies exactly on its flat picture: [x %, y %, scale].
 const FIT = {
-  capture: [-0.5, 0, 0.98], super: [-0.5, 0, 0.98], mega: [-0.5, 0, 0.98], legend: [-0.5, 0.5, 0.98],
+  capture: [-0.5, 0, 0.98], super: [-0.5, 0, 0.98], mega: [-0.5, 0, 0.98], legend: [-0.5, 0.5, 0.98], split: [-0.5, 0, 0.98],
   'badge-1': [-0.5, 1.5, 1.01], 'badge-2': [-0.5, 1, 0.99], 'badge-3': [-1, 1.5, 1], 'badge-4': [-0.5, 0.5, 1.01], 'badge-5': [0.5, -1.5, 0.95],
   'badge-6': [-0.5, 0.5, 1.04], 'badge-7': [0, -0.5, 1.02], 'badge-8': [0, 0.5, 0.99], 'badge-9': [-0.5, 0.5, 0.99], 'badge-10': [-0.5, -1, 0.99],
+  'badge-d1': [-0.5, -1, 0.99], 'badge-d2': [-3.6, 0.5, 0.96], 'badge-d3': [-0.5, 1, 0.99], 'badge-d4': [0, -0.5, 0.99], 'badge-d5': [-0.5, 0.5, 0.98],
+  'badge-d6': [-0.5, 1.5, 1], 'badge-d7': [-0.5, 0.5, 1.01], 'badge-d8': [-0.5, 2.6, 1.02], 'badge-d9': [-1, 0.5, 1.01], 'badge-d10': [-0.5, 1, 0.97],
   'crystal-evolve': [-0.5, 1, 1.1], 'crystal-mega': [-0.5, 1, 1.1],
 };
 
