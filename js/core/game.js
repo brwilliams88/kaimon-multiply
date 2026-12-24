@@ -79,8 +79,8 @@ export const dexState = (profile, id, R) => {
 export const dexVisible = () => true; // all of them show; Kairos is an ordinary empty sleeve until spotted
 
 // How many Kaimon the Kaidex has and how many this trainer has. Every screen that says a
-// number uses this. All of them count, Boss Papa's own two as well (Papazilla and Halfzilla
-// can be met but not caught). list: count only these species (one tab of the binder).
+// number uses this. All of them count, Boss Papa's own two as well (they join you after
+// enough wins, see papaJoin.js). list: count only these species (one tab of the binder).
 export function dexCounts(profile, list = SPECIES) {
   let seen = 0, caught = 0, total = 0;
   const R = roster(profile);

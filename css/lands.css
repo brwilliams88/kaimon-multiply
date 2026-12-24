@@ -270,3 +270,12 @@
   .battle .play-top:has(.mic) .vs-av { display: none; }
   .battle .play-top:has(.mic) .vs-chip strong { font-size: 12.5px; letter-spacing: -.02em; }
 }
+
+/* Papazilla or Halfzilla joins (js/ui/papaJoin.js), and the line about it before a battle. */
+.papa-join .story-gift .kart { filter: drop-shadow(0 6px 0 rgba(20, 33, 61, .3)); }
+.pj-head { margin: 4px 0 0; font-size: clamp(23px, 6.4vw, 32px); line-height: 1.15; text-align: center; }
+.pj-head small { display: block; font-size: .62em; color: #C2370F; }
+.pj-holo { display: grid; place-items: center; padding: 6px 0; }
+.pj-holo .holo { --holo-w: min(66vw, 38dvh, 300px); }
+.pj-text { margin: 0; font-size: 18px; line-height: 1.35; text-align: center; }
+.vsi-join { margin: 0; padding: 7px 14px; border: 2.5px solid var(--ink); border-radius: 16px; background: #FFF1C2; font-size: 15px; font-weight: 600; line-height: 1.25; text-align: center; }

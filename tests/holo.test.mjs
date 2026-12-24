@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { SPECIES, byId } from '../js/data/creatures.js';
-import { CREDITS_ON, MAX_TILT, creditLine, foilFor, holoCardHTML, pointOn, sketchKey, sketchSrc, tiltFor, typesOf } from '../js/ui/holo.js';
+import { CREDITS_ON, MAX_TILT, creditLine, foilFor, holoCardHTML, kidLine, pointOn, sketchKey, sketchSrc, tiltFor, typesOf } from '../js/ui/holo.js';
 
 globalThis.document = { baseURI: 'http://localhost/' };
 
@@ -30,7 +30,7 @@ test('two types and drawings: species fields win over the stand-ins', () => {
   assert.deepEqual(typesOf({ type: 'leaf', types: ['leaf', 'dragon'] }), ['leaf', 'dragon']);
   assert.equal(sketchKey(byId('kaimo')), null);
   assert.equal(sketchKey({ id: 'mythic', sketch: 'other' }), 'other');
-  for (const id of ['mythic', 'kairos']) assert.ok(existsSync(new URL('../' + sketchSrc(sketchKey(byId(id))), import.meta.url)), id);
+  for (const id of ['mythic', 'kairos', 'slipocroc', 'octobuddy', 'xybuddy']) assert.ok(existsSync(new URL('../' + sketchSrc(sketchKey(byId(id))), import.meta.url)), id);
 });
 
 test('a kid\'s name shows only when credits are on', () => {
@@ -40,6 +40,14 @@ test('a kid\'s name shows only when credits are on', () => {
   assert.equal(creditLine(s, false), 'A kid drew this one');
   assert.equal(creditLine(s, true), 'Drawn by Sam');
   assert.equal(creditLine({ id: 'x' }, true), 'A kid drew this one');
+});
+
+test('the kid mark and line: only on Kaimon a kid drew, and only once caught', () => {
+  assert.match(holoCardHTML(byId('octobuddy')), /holo-kid/);
+  assert.doesNotMatch(holoCardHTML(byId('octobuddy'), { mode: 'seen' }), /holo-kid/);
+  assert.doesNotMatch(holoCardHTML(byId('kaimo')), /holo-kid/);
+  assert.equal(kidLine(byId('xybuddy')), 'A kid named Maxwell drew this Kaimon! Flip its Kaidex card to see the drawing.');
+  assert.equal(kidLine(byId('kaimo')), '');
 });
 
 test('every Kaimon makes a card, and only a card with a back can flip', () => {
