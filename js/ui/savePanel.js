@@ -53,11 +53,17 @@ const box = (key, on, label) => `<label class="sv-box"><input type="checkbox" da
 const steps = (n) => `<p class="sv-steps" aria-label="Step ${n} of 2">${['Your email', 'The code'].map((t, i) => `<span class="${i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''}"><i>${i + 1 < n ? CHECK : i + 1}</i>${t}</span>`).join('')}</p>`;
 const top = (img, tone, title, line) => `<header class="sv-top ${tone}">${uiImg(img, 'sv-kaizo')}<div><p class="sv-tag">${SAVE_NAME}</p><h2>${title}</h2>${line ? `<p>${line}</p>` : ''}</div></header>`;
 
+const picks = () => allProfiles().filter((p) => !p.family);
+// Nothing in a trainer says it belongs to a visiting friend, so the panel asks (see the line above the list).
+const ticked = (p) => S.ticks[p.id] ?? (S.only ? p.id === S.only : realProgress(p) && !isGuest(p));
+// The heading names exactly the trainers that are ticked.
+const saveTitle = (none) => { const l = picks().filter(ticked); return l.length ? `Save ${esc(listNames(l.map((p) => p.name)))}’s progress` : none; };
+
 function emailHTML() {
-  const list = toSave(), names = list.length < 3 ? listNames(list.map((p) => p.name)) : '';
+  const list = toSave();
   const back = !list.length && allProfiles().some((p) => p.family);
   return `${back ? top('kaizo-wave', '', 'Sign in to keep saving', 'This device is signed out, so new play is only saved here. Use the same email as before.')
-    : top('kaizo-hint', '', names ? `Save ${esc(names)}’s progress` : 'Save your family’s progress', list.length ? 'Right now it’s only on this device. If the browser is cleared or the app is removed, it’s gone.' : 'With a grown-up’s email. It’s free.')}
+    : top('kaizo-hint', '', saveTitle('Save your family’s progress'), list.length ? 'Right now it’s only on this device. If the browser is cleared or the app is removed, it’s gone.' : 'With a grown-up’s email. It’s free.')}
     <div class="sv-body">
       ${back ? '' : reasonsHTML()}
       <form class="sv-form" data-sv-form novalidate>
@@ -82,13 +88,12 @@ const codeHTML = () => `${top('kaizo-search', '', 'Check your email', `We sent a
       <div class="sv-links"><button type="button" class="link-btn" data-resend>Send a new code</button><button type="button" class="link-btn" data-change>Use a different email</button></div>
     </form></div>`;
 
-const picks = () => allProfiles().filter((p) => !p.family);
-const ticked = (p) => S.ticks[p.id] ?? (S.only ? p.id === S.only : realProgress(p) && !isGuest(p));
 const saveLabel = () => { const l = picks().filter(ticked).map((p) => p.name); return l.length ? `Save ${esc(l.length < 4 ? listNames(l) : `${l.length} trainers`)}` : 'Pick a trainer to save'; };
 function pickHTML() {
   const mine = new Set(allProfiles().filter((p) => p.family).map((p) => p.name.trim().toLowerCase()));
-  return `${top('kaizo-map', '', 'Who should we save?', `You’re signed in as <b class="sv-mail">${esc(status().email)}</b>. Leave out a friend who only plays here as a guest.`)}
+  return `${top('kaizo-map', '', saveTitle('Who should we save?'), `You’re signed in as <b class="sv-mail">${esc(status().email)}</b>.`)}
     <div class="sv-body"><form class="sv-form" data-sv-form novalidate>
+      <p class="sv-friend">A friend’s trainer on this device? Untick it.</p>
       <div class="sv-list">${picks().map((p) => `<label class="sv-who sv-pick">${face(p)}<span class="sv-name"><b>${esc(p.name)}</b><small>${has(p)}${mine.has(p.name.trim().toLowerCase()) ? '. Another one with this name is already saved. Both are kept.' : ''}</small></span><input type="checkbox" data-sv-pick="${esc(p.id)}" ${ticked(p) ? 'checked' : ''} aria-label="Save ${esc(p.name)}"><i aria-hidden="true">${CHECK}</i></label>`).join('')}</div>
       ${box('report', S.report, 'Email me a weekly report for each trainer')}
       <button class="btn-chunky btn-primary btn-xl sv-go" data-sv-save ${picks().some(ticked) ? '' : 'disabled'}>${saveLabel()}</button>
@@ -201,6 +206,7 @@ export function bindSavePanel(panel, { redraw }) {
   on(panel, 'change', '[data-sv-want]', (e, el) => { S[el.dataset.svWant] = el.checked; keep(); });
   on(panel, 'change', '[data-sv-pick]', (e, el) => {
     S.ticks[el.dataset.svPick] = el.checked;
+    panel.querySelector('.sv-top h2').innerHTML = saveTitle('Who should we save?');
     const go = panel.querySelector('[data-sv-save]');
     go.innerHTML = saveLabel(); go.disabled = !picks().some(ticked);
   });

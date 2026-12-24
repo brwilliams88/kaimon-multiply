@@ -72,19 +72,25 @@ export function defaultReport(p, email, want, now = Date.now()) {
 
 const REPORTS = 'kaimon.saveReport'; // { email, ids: trainers just saved whose report is still to be set }
 let settling = null;
-// After the first sync, so a choice made earlier on another device is in and always wins.
+// A choice made on another device always wins, so nothing is set until a sync that began
+// after the save has gone all the way up and down. An old lastSync proves nothing: the
+// trainer may have been out of the family for weeks. Until then the list waits here.
 // Returns { trainer id: 'confirmed' | 'invited' | 'queued' | 'stopped' | 'unsent' }.
 export function settleReports() {
   if (settling) return settling;
-  const st = status(), due = read(REPORTS);
-  if (!due.ids || !st.signedIn || st.busy || st.error || !st.lastSync) return Promise.resolve({});
-  localStorage.removeItem(REPORTS);
-  if (cleanEmail(st.email) !== due.email) return Promise.resolve({});
+  if (!read(REPORTS).ids) return Promise.resolve({});
   settling = (async () => {
     const out = {};
-    const set = due.ids.map(profileById).filter((p) => p?.family && defaultReport(p, due.email, true));
-    for (const p of set) for (const [k, v] of Object.entries(defaultReport(p, due.email, true))) if (k !== 'reportOn') setSetting(p, k, v);
-    for (const p of set) setSetting(p, 'reportOn', true);
+    await null; // sync.js says it is starting a moment before status() calls it busy
+    const st = status();
+    if (!st.signedIn || st.busy || st.error || !(await syncNow())) return out; // not busy: this one is new
+    const due = read(REPORTS), mine = cleanEmail(status().email) === due.email;
+    const list = (due.ids || []).map(profileById).filter((p) => p?.family);
+    if (mine && !list.every((p) => wentUp(p))) return out;
+    localStorage.removeItem(REPORTS);
+    // Asked again now that the family's latest settings are in.
+    const set = mine ? list.filter((p) => defaultReport(p, due.email, true)) : [];
+    for (const p of set) for (const [k, v] of Object.entries(defaultReport(p, due.email, true)).reverse()) setSetting(p, k, v);
     if (set.length) syncNow();
     for (const p of set) {
       try { out[p.id] = (await invite(p, due.email, { mine: true })).state || 'invited'; } catch { out[p.id] = 'unsent'; }
@@ -109,7 +115,7 @@ export async function saveTrainers(ids, { report }) {
     if (report && list.length) write(REPORTS, { email: cleanEmail(status().email), ids: list.map((p) => p.id) });
     for (const p of list) { setGuest(p, false); joinFamily(p); }
     // A sync that was already running doesn't have them all yet, so it may take another.
-    for (let i = 0; i < 3 && !list.every((p) => wentUp(p)); i++) if (!(await syncNow())) break;
+    for (let i = 0; i < 3 && (!i || !list.every((p) => wentUp(p))); i++) if (!(await syncNow())) break;
     return { ok: list.every((p) => wentUp(p)), reports: await settleReports() };
   } finally { saving = false; }
 }

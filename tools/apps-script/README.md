@@ -77,6 +77,14 @@ old one answers `bad-request` to `owner`, and the game sends the usual "say yes"
 5. Paste `supabase/templates/sign-in.html` into Supabase again (see the end of this file).
    Only the name in it changed.
 
+### Known gap
+
+Reports to the email a trainer was saved with have no overall daily cap of their own.
+The sign-in checks are capped per device only (30 a day), and once confirmed, those
+reports share the one limit of 80 emails a day with everything else. With many families
+on the same Sunday they could use it all up, and the rest wait for a later try. Add a
+separate total for owner checks and reports before that happens.
+
 ## Preview the email
 
 ```sh
