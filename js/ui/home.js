@@ -1,42 +1,42 @@
 import { active } from '../core/store.js';
 import { TYPES } from '../data/creatures.js';
-import { LANDS, landById, currentLand, regionsOf, regionByKey, saveKeyOf, regionTag, tablesFor } from '../core/lands.js';
+import { landById, currentLand, regionByKey, saveKeyOf, regionTag } from '../core/lands.js';
 import { previewBanner } from '../core/env.js';
 import { creatureArt } from '../core/art.js';
-import { tableTier, tableProgress, LEVEL_LABEL, factText } from '../core/facts.js';
+import { MISS, LEVEL_LABEL, factText } from '../core/facts.js';
 import { dexCounts, trainerTitle, regionSpecies } from '../core/game.js';
 import { roster, buddyOf, parseKey } from '../core/levels.js';
 import { teamSheet } from './teamPicker.js';
-import { bossUnlocked, quizReady, quizNextIn, champReady, gymOpen } from '../core/battle.js';
+import { quizReady, quizNextIn } from '../core/battle.js';
 import { limitReached, cardsToday, roundSize, roundsToday, GOAL_ROUNDS } from '../core/playtime.js';
 import { nextUp, quizUseful } from '../core/nextup.js';
 import { VERSION } from '../data/changelog.js';
 import { evolveMoment, poseSwap, kairoArrive, kairoCaught, legendThrow, unlockCardHTML, wireUnlockCard } from './moments.js';
 import { wardrobeCheck, WD_NEW, clearWardrobeNews } from './wardrobe.js';
 import { byId as wearItem } from '../core/wardrobe.js';
-import { ballImg, itemImg, sceneSrc, gymSrc, gymImg, badgeImg, cssUrl, uiImg, trainerFace, trainerBody, trainerKey, CARD_BACK, LOGO } from '../core/assets.js';
+import { ballImg, itemImg, sceneSrc, gymSrc, badgeImg, uiImg, trainerFace, trainerBody, trainerKey, CARD_BACK, LOGO } from '../core/assets.js';
 import { evolveReady, boostLeft, ball as giveBall, caught as catchIt } from '../core/actions.js';
 import { BOOST } from '../core/levels.js';
 import { save, touch, setSetting, setLand } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
 import { byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { avatarSVG, trainerLook } from './avatars.js';
-import { esc, on, $, sheet, soundIcon, toast, fitText, reducedMotion } from './dom.js';
+import { esc, on, $, sheet, soundIcon, toast, fitText, reducedMotion, say } from './dom.js';
 import { sfx, unlock } from '../core/sound.js';
 import { shareGame, shareIcon } from './share.js';
 import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
-import { towerTile } from './tower.js'; // Hundred Tower hook
+import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, bridgeTable } from './map.js'; // the world map
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
 import { questsCard, bindQuests, boltLockedNote } from './quests.js'; // [systems] daily quests, Lightning Round
 import { boltUnlocked, boltBest, calmMode } from '../core/lightning.js'; // [systems] Lightning Round in the Menu
 import { offlineBadgeHTML } from './offline.js';
-import { homeTour } from './firstGame.js';
+import { homeTour, wantsFirstGame } from './firstGame.js';
 import { howToPlay } from './howToPlay.js';
 import { typesGuide } from './typesGuide.js'; // [types]
 import { typeIcon } from '../core/assets.js'; // [types]
-import { sceneToShow, gymNeedsBronze } from '../core/surprise.js'; // one-time surprises
+import { sceneToShow } from '../core/surprise.js'; // one-time surprises
 import { showSurprise } from './surprise.js';
 import { hatCheck } from '../core/wardrobe.js';
 import { onSyncChange } from '../core/sync.js';
@@ -55,7 +55,6 @@ export const medal = (tier) => tier
   ? `<span class="medal medal-${tier}" title="${LEVEL_LABEL[tier]} medal">${itemImg('medal-' + tier)}</span>`
   : '';
 
-const LOCK = '<span class="rg-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="currentColor"/><path d="M8.2 10.5 V8 a3.8 3.8 0 0 1 7.6 0 V10.5" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="15.2" r="1.7" fill="#fff"/></svg></span>';
 const ARROW = '<svg class="nu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M13 6.5 L18.5 12 L13 17.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // A region's star Kaimon for the Next up card: the most evolved one this trainer
@@ -122,11 +121,11 @@ function nextCard(p, nu) {
     <span class="nu-art" aria-hidden="true">
       <img class="nu-bg" src="${c.bg}" alt="" draggable="false" decoding="async">
       <span class="nu-who">${c.who}</span>
-      <span class="nu-kicker">${esc(c.kicker)}</span>
     </span>
+    <span class="nu-kicker">${esc(c.kicker)}</span>
     <span class="nu-body">
       <span class="nu-title">${c.title}</span>
-      <span class="nu-sub">${c.sub}</span>
+      <span class="nu-sub${c.extra ? ' has-extra' : ''}">${c.sub}</span>
       ${c.extra || ''}
       <span class="nu-go">${esc(c.cta)}${ARROW}</span>
     </span>
@@ -147,29 +146,20 @@ function todayRing(p) {
   </div>`;
 }
 
-// TEMP: two buttons to change lands until the world map is Home. Remove this function,
-// its use in renderHome, the [data-land-temp] handler and .land-temp in css/lands.css.
-const landSwitchTEMP = (p) => `<div class="land-temp" role="group" aria-label="Pick a land">${LANDS.map((l) => `<button class="btn-chunky btn-sm${currentLand(p) === l.id ? ' btn-primary' : ''}" data-land-temp="${l.id}" aria-pressed="${currentLand(p) === l.id}">${l.sym} ${l.name}</button>`).join('')}</div>`;
+// Quick practice, Times Two, the Kaidex and the Pop Quiz.
+function actionsHTML(p) {
+  const mul = currentLand(p) === 'mul', dex = dexCounts(p);
+  const qReady = quizReady(p) && quizUseful(p), qNext = quizNextIn(p);
+  return `
+          <button class="quick" data-play="mix" aria-label="Quick practice. ${mul ? 'Mixed times tables' : 'Mixed division'}.">
+            <span class="quick-cards" aria-hidden="true"><img src="${CARD_BACK}" alt="" draggable="false"><img src="${CARD_BACK}" alt="" draggable="false"><img src="${CARD_BACK}" alt="" draggable="false"></span>
+            <span class="quick-text"><strong>Quick practice</strong><small>${mul ? 'Mixed times tables' : 'Mixed division'}</small></span>
+            <span class="quick-go" aria-hidden="true">${ARROW}</span>
+          </button>
 
-function regionRow(p, r, nu, glow = false) {
-  const t = TYPES[r.type];
-  const tier = tableTier(p, r.table);
-  const prog = tableProgress(p, r.table);
-  const enabled = tablesFor(p, r.land).includes(r.table);
-  const tag = regionTag(r.table);
-  const won = p.battles.champs[r.table];
-  const now = nu.table === r.table && ['region', 'shine', 'gym', 'weak'].includes(nu.kind);
-  const gymState = !gymOpen(p, r.table) ? 'locked' : won ? 'won' : 'ready';
-  const rule = gymNeedsBronze(p); // a surprise's rule: every gym battle needs Bronze
-  const gymLabel = gymState === 'locked' ? (rule ? `${r.champion}'s gym is locked. Get a Bronze medal in the ${tag} to battle this gym.` : `${r.champion}'s gym is locked. Get a Bronze medal on the ${tag} to open it.`) : `Battle ${r.champion} at the ${tag} gym${won ? '. Badge earned' : '. Ready!'}`;
-  const lock = rule ? `<span class="rg-lock rg-bronze" aria-hidden="true">${itemImg('medal-bronze')}</span>` : LOCK;
-  return `<div class="rg-row${enabled ? '' : ' off'}${now ? ' now' : ''}" style="--rc:${t.color};--rl:${t.light};--ri:${t.ink}">
-    <button class="rg" data-play="${r.table}" ${enabled ? '' : 'aria-disabled="true"'} aria-label="${esc(r.name)}, the ${tag}${tier ? `, ${LEVEL_LABEL[tier]} medal` : ''}">
-      <span class="rg-thumb" style="--scene:${esc(cssUrl(sceneSrc(String(r.table), true)))}" aria-hidden="true"><b>${tag.slice(0, -1)}<small>s</small></b></span>
-      <span class="rg-text"><strong>${esc(r.name)}</strong><span class="rg-prog"><span class="bar mini"><span style="width:${Math.round(prog * 100)}%"></span></span>${medal(tier)}</span></span>
-    </button>
-    ${enabled ? `<button class="rg-gym ${gymState}${glow && gymState === 'ready' ? ' sup-glow' : ''}" data-champ="${r.table}" aria-label="${esc(gymLabel)}">${gymImg(r.table)}${gymState === 'won' ? badgeImg(r.table, 'rg-badge') : gymState === 'ready' ? '<span class="rg-ready">Battle!</span>' : `${lock}<span class="rg-gym-tag">Get Bronze</span>`}</button>` : ''}
-  </div>`;
+            ${coopTileHTML(p) /* Times Two (preview) */}
+            <button class="tile tile-dex" data-dex aria-label="Kaidex. ${dex.caught} of ${dex.total} caught."><span class="tile-ic" aria-hidden="true">${kaidexIcon()}</span><span class="tile-text"><strong>Kaidex</strong><small>${dex.caught} of ${dex.total}</small></span></button>
+            <button class="tile tile-quiz${qReady ? ' ready' : ''}" data-quiz><span class="tile-ic tile-face" aria-hidden="true">${trainerFace('teacher-k')}</span><span class="tile-text"><strong>Pop Quiz</strong><small>${qReady ? 'Ready!' : !quizUseful(p) ? 'Opens soon' : `In ${qNext} day${qNext === 1 ? '' : 's'}`}</small></span></button>`;
 }
 
 export function renderHome(root, go, params = {}) {
@@ -178,14 +168,7 @@ export function renderHome(root, go, params = {}) {
   if (evolveReady(p).length) { save(); syncNow(); }
   if (hatCheck(p)) { touch(p); syncNow(); } // a hat a surprise took back comes off
   const partner = buddyOf(p);
-  const dex = dexCounts(p);
   const nu = nextUp(p);
-  const land = landById(currentLand(p)), mul = land.id === 'mul';
-  const tables = tablesFor(p);
-  const total = tables.length;
-  const beaten = tables.filter((t) => p.battles.champs[t]).length;
-  const open = bossUnlocked(p);
-  const qReady = quizReady(p) && quizUseful(p), qNext = quizNextIn(p);
   const wn = params.guide ? { items: [], fresh: [] } : wardrobeNews(p);
   root.innerHTML = `
     <section class="screen home home2">
@@ -197,27 +180,16 @@ export function renderHome(root, go, params = {}) {
         <button class="icon-btn menu-btn" data-menu aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 H19 M5 12 H19 M5 17 H19" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
       </header>
       ${previewBanner()}
-      ${landSwitchTEMP(p)}
 
       <div class="home-main">
         <div class="home-side">
-          ${nextCard(p, nu)}
+          <div class="hm-next" data-slot="next">${nextCard(p, nu)}</div>
           ${wn.items.length ? unlockCardHTML(p, wn.items, { close: true, cls: 'home-wd' }) : ''}
-
-          <div class="actions">
-          <button class="quick" data-play="mix" aria-label="Quick practice. ${mul ? 'Mixed times tables' : 'Mixed division'}.">
-            <span class="quick-cards" aria-hidden="true"><img src="${CARD_BACK}" alt="" draggable="false"><img src="${CARD_BACK}" alt="" draggable="false"><img src="${CARD_BACK}" alt="" draggable="false"></span>
-            <span class="quick-text"><strong>Quick practice</strong><small>${mul ? 'Mixed times tables' : 'Mixed division'}</small></span>
-            <span class="quick-go" aria-hidden="true">${ARROW}</span>
-          </button>
-
-            ${coopTileHTML(p) /* Times Two (preview) */}
-            <button class="tile tile-dex" data-dex aria-label="Kaidex. ${dex.caught} of ${dex.total} caught."><span class="tile-ic" aria-hidden="true">${kaidexIcon()}</span><span class="tile-text"><strong>Kaidex</strong><small>${dex.caught} of ${dex.total}</small></span></button>
-            <button class="tile tile-quiz${qReady ? ' ready' : ''}" data-quiz><span class="tile-ic tile-face" aria-hidden="true">${trainerFace('teacher-k')}</span><span class="tile-text"><strong>Pop Quiz</strong><small>${qReady ? 'Ready!' : !quizUseful(p) ? 'Opens soon' : `In ${qNext} day${qNext === 1 ? '' : 's'}`}</small></span></button>
-          </div>
+          <div class="actions" data-slot="actions">${actionsHTML(p)}</div>
         </div>
 
         <div class="home-regions">
+          <section class="wm" aria-label="World map">${tabsHTML(p)}<div class="wm-box"></div></section>
           <div class="buddy">
             <button class="buddy-art" data-buddyteam aria-label="Your Buddy, ${esc(partner.species.name)}, level ${partner.level}. Tap to switch.">${creatureArt(partner.species)}</button>
             <span class="buddy-info">
@@ -235,22 +207,7 @@ export function renderHome(root, go, params = {}) {
               ${p.items.snack ? `<span class="ball-count" title="Power Snacks">${snackIcon()}${p.items.snack}</span>` : ''}
             </button>
           </div>
-          ${questsCard(p) /* [systems] daily quests */}
-
-          <div class="rg-head"><h2 class="section-title">Pick a region</h2><span class="rg-count">${ribbon()}${beaten} of ${total} badges</span></div>
-          <p class="section-sub">${mul ? 'Tap a region to practice its times table.' : 'Tap a region to practice dividing.'} Tap a gym to battle.</p>
-          <div class="rg-list">
-            ${regionsOf(land.id).map((r) => regionRow(p, r, nu, !!params.glow)).join('')}
-            ${mul ? `<button class="rg-boss${open ? ' open' : ''}" data-boss ${open ? '' : 'aria-disabled="true"'}>
-              <span class="rg-thumb rg-thumb-gym" aria-hidden="true">${gymImg('papa')}</span>
-              <span class="rg-text"><strong>Papa's Gym</strong>
-                <small>${open ? (p.battles.boss ? 'Boss Papa wants a rematch.' : 'Boss Papa is waiting!') : `The final gym. Win all ${total} badges to get in.`}</small>
-                ${open ? '' : `<span class="bar mini"><span style="width:${Math.round((beaten / total) * 100)}%"></span></span>`}
-              </span>
-              <span class="rg-boss-face" aria-hidden="true">${trainerFace('boss-papa')}</span>
-            </button>
-            ${towerTile(p)}` : ''}<!-- Hundred Tower hook; Papa's Gym and the Tower are in Multara -->
-          </div>
+          <div class="hm-quests" data-slot="quests">${questsCard(p) /* [systems] daily quests */}</div>
         </div>
         <p class="ver-foot">© 2026 Kaimon Games · Kaimon Multiply v${VERSION}</p>
       </div>
@@ -280,12 +237,10 @@ export function renderHome(root, go, params = {}) {
       <button class="btn-chunky btn-primary" data-close>Okay</button></div>`);
     return true;
   };
-  on(root, 'click', '[data-play]', (e, el) => {
+  on(root, 'click', '[data-play]', () => { // Quick practice: a mixed round
     unlock(); sfx.tap();
     if (timesUp()) return;
-    const t = saveKeyOf(el.dataset.play); // 'mix' has none
-    if (t && !tablesFor(p).includes(t)) return;
-    go('play', { table: t });
+    go('play', { table: null });
   });
   // Remember where the player was, so coming back from a battle (or backing out of
   // a Gym Leader's intro) lands in the same spot instead of the top of the page.
@@ -305,20 +260,46 @@ export function renderHome(root, go, params = {}) {
       default: return go('play', { table: t });
     }
   });
-  on(root, 'click', '[data-champ]', (e, el) => {
+
+  // ---------- the world map ----------
+  const box = root.querySelector('.wm-box'), wide = matchMedia('(min-width: 600px)');
+  let map = null, L = null;
+  const drawMap = () => {
+    map?.destroy();
+    L = wide.matches ? LAYOUTS.wide : LAYOUTS.phone;
+    box.innerHTML = mapHTML(p, L, { face: avatarSVG(trainerLook(p)), glow: !!params.glow });
+    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand });
+  };
+  // Going to the other land: the map slides, and the cards around it change to match.
+  const pickLand = (id) => {
+    if (id === currentLand(p)) return;
+    setLand(p, id);
+    map.slideTo(id);
+    root.querySelectorAll('[data-land]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.land === id));
+    const put = (slot, html) => { root.querySelector(`[data-slot="${slot}"]`).innerHTML = html; };
+    put('next', nextCard(p, nextUp(p))); put('actions', actionsHTML(p)); put('quests', questsCard(p));
+    say(landById(id).name);
+  };
+  drawMap();
+  // Turning the device can change the layout.
+  const turned = () => { if (root.isConnected) drawMap(); else wide.removeEventListener('change', turned); };
+  wide.addEventListener('change', turned);
+  on(root, 'click', '[data-land]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.land); });
+  const leave = (name, prm) => { if (timesUp()) return; keepPlace(); go(name, prm); };
+  on(root, 'click', '[data-spot]', (e, el) => {
     unlock(); sfx.tap();
-    const t = saveKeyOf(el.dataset.champ);
-    if (!gymOpen(p, t)) return gymLocked(p, t, go, timesUp);
-    if (timesUp()) return;
-    keepPlace(); go('battle', { kind: 'champ', table: t });
+    openSpot(p, el.dataset.spot, {
+      practice: (table) => { sfx.tap(); if (!timesUp()) go('play', { table }); },
+      gym: (table) => { sfx.tap(); leave('battle', { kind: 'champ', table }); },
+      boss: () => { sfx.tap(); leave('battle', { kind: 'boss' }); },
+      tower: () => { sfx.tap(); keepPlace(); go('tower'); }, // Hundred Tower hook
+    });
   });
-  on(root, 'click', '[data-boss]', () => {
+  // The Missing Number Bridge. A trainer's very first game is always the guided one.
+  on(root, 'click', '[data-bridge]', () => {
     unlock(); sfx.tap();
-    if (timesUp()) return;
-    if (bossUnlocked(p)) { keepPlace(); go('battle', { kind: 'boss' }); }
-    else sheet(`<h2>Papa's Gym</h2><p>The final gym, and a CrossFit gym. Boss Papa only battles trainers who have every Gym Leader badge. Come back when you have them all.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-close>Okay</button></div>`);
+    if (!timesUp()) go('play', { table: bridgeTable(p), ask: wantsFirstGame(p) ? null : MISS });
   });
-  on(root, 'click', '[data-land-temp]', (e, el) => { sfx.tap(); setLand(p, el.dataset.landTemp); go('home'); }); // TEMP
   on(root, 'click', '[data-menu]', () => { unlock(); sfx.tap(); homeMenu(p, go); });
   on(root, 'click', '[data-balls]', () => { unlock(); sfx.tap(); ballsHelp(p); });
   // Evolution moments: each evolution is shown once on this device, for any Kaimon.
@@ -339,7 +320,6 @@ export function renderHome(root, go, params = {}) {
   if (!sup && p.battles.boss > 0 && !p.dex[MYTHIC_ID]?.caught) setTimeout(() => kairoWaiting(p, go), 600);
   on(root, 'click', '[data-dex]', () => { sfx.tap(); go('kaidex'); });
   on(root, 'click', '[data-coop]', () => { unlock(); sfx.tap(); if (timesUp()) return; keepPlace(); go('coop'); }); // Times Two
-  on(root, 'click', '[data-tower]', () => { unlock(); sfx.tap(); keepPlace(); go('tower'); }); // Hundred Tower hook
   on(root, 'click', '[data-quiz]', () => { unlock(); sfx.tap(); if (timesUp()) return; keepPlace(); go('battle', { kind: 'quiz' }); });
   on(root, 'click', '[data-trainer]', () => { sfx.tap(); trainerChipSheet(go); }); // trainer page or Switch trainer
   bindQuests(root, go); // [systems] daily quests
@@ -386,23 +366,6 @@ function wardrobeNews(p) {
   for (const it of fresh) if (!ids.includes(it.id)) ids.push(it.id);
   try { if (ids.length) localStorage.setItem(WD_NEW(p), JSON.stringify(ids)); } catch {}
   return { items: ids.map(wearItem).filter(Boolean), fresh };
-}
-
-// A locked gym: say how to open it, with one tap to practice that table.
-function gymLocked(p, table, go, timesUp) {
-  const R = regionByKey(table), T = TYPES[R.type], tag = regionTag(table);
-  const sh = sheet(`<div class="gym-locked" style="--rc:${T.color};--rl:${T.light};--ri:${T.ink}">
-    <div class="gym-locked-art" aria-hidden="true">${gymImg(table)}${LOCK}</div>
-    <h2>${esc(R.champion)}'s gym is locked</h2>
-    ${gymNeedsBronze(p) ? `<p>Get a Bronze medal in the ${tag} to battle this gym.</p><p class="note">The Gym Leaders got stronger. Now every gym battle needs that table's Bronze medal, even a rematch.</p>` : `<p>Get a Bronze medal on the ${tag} to open this gym.</p>`}
-    <p class="note">${medal('bronze')}Bronze: every ${tag} fact right on 2 different days.</p>
-    <div class="sheet-actions"><button class="btn-chunky" data-close>Okay</button><button class="btn-chunky btn-primary" data-practice>Practice the ${tag}</button></div>
-  </div>`);
-  sh.el.querySelector('[data-practice]').addEventListener('click', () => {
-    sfx.tap(); sh.close();
-    if (timesUp()) return;
-    go('play', { table });
-  });
 }
 
 function kairoWaiting(p, go) {

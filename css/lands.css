@@ -12,9 +12,6 @@
 /* A private test copy says so (js/core/env.js). */
 .preview-banner { margin: 0; padding: 3px 12px; text-align: center; font-size: 13px; font-weight: 600; color: #14213D; background: #FFD23F; border: 2.5px solid #14213D; border-radius: 99px; justify-self: center; align-self: center; }
 
-/* TEMP: the land buttons on Home, until the world map. */
-.land-temp { display: flex; gap: 10px; justify-content: center; margin: 8px 0; }
-
 /* The widest equations (100 ÷ 10) get smaller on a narrow card instead of touching its edges. */
 .play.v2 .qplate:not(.done):has(.times.long) { font-size: min(clamp(40px, 15cqh, 104px), 16.5cqw); }
 .face.back .card-q:has(.times.long) { font-size: min(clamp(30px, 12cqh, 96px), 15cqw); }
@@ -37,8 +34,8 @@
 .gl-tab[aria-pressed="true"] small { color: var(--ink); }
 .gl-wide { display: none; }
 @container prog (min-width: 460px) { .gl-wide { display: inline; } }
-.tg-how { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
-.tg-how b { color: var(--ink); }
+.gl-how { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.gl-how b { color: var(--ink); }
 
 /* Settings: a label for each land's switches. */
 .gl-label { display: flex; align-items: center; gap: 8px; margin-bottom: 0; }

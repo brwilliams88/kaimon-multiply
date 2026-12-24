@@ -216,7 +216,7 @@ function gridHTML(p, now, ins, land) {
         </div>
       </div>
       <p class="tg-heart"><b>${esc(heartText(ins.heart, 'last7'))}</b></p>
-      ${div ? '<p class="tg-how">Pick a row to divide by. The number at the top of the column is the answer: <b>42</b> in the <b>÷6</b> row is 42 ÷ 6 = 7.</p>' : ''}
+      ${div ? '<p class="gl-how">Pick a row to divide by. The number at the top of the column is the answer: <b>42</b> in the <b>÷6</b> row is 42 ÷ 6 = 7.</p>' : ''}
       <div class="tg-layout">
         <div class="tg-main">
           <table class="tg-grid">
