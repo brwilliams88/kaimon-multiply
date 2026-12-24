@@ -413,6 +413,7 @@ export function syncNow() {
             headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
             body: batch.map((ev) => ({ id: ev.id, profile_id: p.id, device: ev.dev || me, t: ev.t, k: ev.k, d: ev.d })),
           });
+          p.back = [...(p.back || []), ...batch.map((ev) => ev.id)]; // for a backup code made before they are read back
           p.outbox.splice(0, batch.length);
           save();
           check();
@@ -437,7 +438,7 @@ export function syncNow() {
           lastSeq = r.seq;
           if (r.device === me) continue;
           const p = profileById(r.profile_id);
-          if (p && p.family && p.readTo >= 0 && r.seq > p.readTo) tryRemote(p, r);
+          if (p && p.family && p.readTo >= 0 && r.seq > p.readTo && !p.back?.includes(r.id)) tryRemote(p, r);
         }
         for (const p of mineNow()) if (p.readTo >= 0) p.readTo = Math.max(p.readTo, lastSeq);
         setSyncState({ ...syncState(), lastSeq });
@@ -445,6 +446,8 @@ export function syncNow() {
       }
       // Kinds of events the older version couldn't use are surely not in yet: step 5 may use them all.
       for (const p of mineNow()) if (p.readTo < 0) { p.readTo = lastSeq; if (needsCatchUp(p)) p.cut = lastSeq; }
+      // Read past everything sent so far: only what still waits to go up can come back.
+      for (const p of mineNow()) if (p.back) { const wait = new Set(p.outbox.map((e) => e.id)); p.back = p.back.filter((id) => wait.has(id)); if (!p.back.length) delete p.back; }
       save();
       // 4. Once per device: look again for surprises (k = 'sup'). A version of the game
       // from before surprises read past them without using them. Using one twice is safe.
