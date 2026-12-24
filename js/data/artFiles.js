@@ -9,5 +9,8 @@ export const ART_FILES = {
   'scenes/gyms': ["1","10","2","3","4","5","6","7","8","9","papa"],
   'scenes/gyms/thumb': ["1","10","2","3","4","5","6","7","8","9","papa"],
   'scenes/gyms/inside': ["1","10","2","3","4","5","6","7","8","9"],
+  'balls': ["capture-closed","capture-open","legend-closed","legend-open","mega-closed","mega-open","super-closed","super-open"],
+  'items': ["bag","evolution-crystal","good-work-stamp","hint-lamp","lucky-clover","medal-bronze","medal-gold","medal-silver","medal-star","power-snack","sparkle-charm","streak-flame","time-freeze","xp-star"],
+  'story': [],
   'trainers': [],
 };

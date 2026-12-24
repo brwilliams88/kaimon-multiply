@@ -7,7 +7,7 @@ import { active, save } from '../core/store.js';
 import { TYPES, byId } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
 import { pickNext, onAnswer, cardFor, askWords, tellWords, factsForTables } from '../core/facts.js';
-import { eqHTML } from './equation.js';
+import { eqHTML, withSigns } from './equation.js';
 import { lessonInline } from './trickArt.js';
 import { answer, session, emit, ball as giveBall, item as giveItem } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
@@ -23,11 +23,13 @@ import { $, on, esc, sheet, reducedMotion, soundButton, setFlame, fitText, say, 
 import { shootFx } from './shot.js';
 import {
   playerFor, poolFor, PACKS, packTeam, teamOf, avgLevel, rushFoe, hitBack, gymLabel, allOut, snackBreak, supportRight, SUPPORT,
-  RUSH_ORDER, RUSH_LENGTHS, TURN_CARDS, TAG_STRIKE, savedRun, saveRun, clearRun, unpackRun, savePal, recordGame, records, crateDue,
+  rushOrder, rushGame, isPapaGym, gymKey, RUSH_LENGTHS, TURN_CARDS, TAG_STRIKE, savedRun, saveRun, clearRun, unpackRun, savePal, recordGame, records, crateDue,
   sideColor, LEFT_COLOR, gamesWith, friendLevel, initials,
 } from '../core/coop.js';
 import { handoff, teamPatchHTML, faceOf } from './coop.js';
 import { GYM_SCENES } from '../data/gymScenes.js';
+import { DIV_GYMS } from '../data/dividia.js';
+import { currentLand, numberOf } from '../core/lands.js';
 
 const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DEL = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
@@ -37,7 +39,8 @@ const hpBar = (who) => `<div class="hp hp-${who}"><div class="hp-top"><span clas
 export function renderCoopRush(root, go, { partner, len = 'normal', fresh = false } = {}) {
   const host = active();
   const A = playerFor(host, { k: 'host' }, 'l');
-  const saved = savedRun(host);
+  const land = currentLand(host), ORDER = rushOrder(land); // each land has its own run
+  const saved = savedRun(host, land);
   const resume = !fresh && saved && (!partner || saved.with.id === partner.id);
   const B = playerFor(host, resume ? saved.with : partner || {}, 'r');
   if (!A || !B) { queueMicrotask(() => go('coop')); return; }
@@ -75,7 +78,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       const ta = teamOf(host);
       const lv = avgLevel(ta);
       const tb = B.k === 'pro' ? teamOf(B.prof) : packTeam(B.pal?.pk || 'splash', lv);
-      run = { id: 'r' + Date.now().toString(36), with: { k: B.k, id: B.id, n: B.n, look: B.look || null }, len, lv: avgLevel([...ta, ...tb]), step: 0, sit: 0, cur: 0, teams: [ta, tb], act: [0, 0], sup: [0, 0], pts: 0, best: 0 };
+      run = { id: 'r' + Date.now().toString(36), ...(land === 'div' ? { land } : {}), with: { k: B.k, id: B.id, n: B.n, look: B.look || null }, len, lv: avgLevel([...ta, ...tb]), step: 0, sit: 0, cur: 0, teams: [ta, tb], act: [0, 0], sup: [0, 0], pts: 0, best: 0 };
       saveRun(host, run);
       save();
     }
@@ -88,24 +91,24 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     // comes back here (each gym only asks its own times table).
     for (const pl of players) pl.sc = { recent: [], requeue: [], n: 0 };
     S = { phase: 'intro', streak: 0, cards: 0, input: '', skip: false, fact: null, foe: 0 };
-    opp = rushFoe(host, run.step, run.lv);
+    opp = rushFoe(host, run.step, run.lv, land);
     foe = opp.team.map((m) => ({ ...m }));
     const g = opp.g;
-    const leaderKey = g === 'papa' ? 'boss-papa' : null;
-    const region = typeof g === 'number' ? TYPES[byId(foe[0].species.id).type] : TYPES.papa;
+    const leaderKey = isPapaGym(g) ? 'boss-papa' : null;
+    const region = !isPapaGym(g) ? TYPES[byId(foe[0].species.id).type] : TYPES.papa;
     root.style.setProperty('--rc', region?.color || '#2D7FF9'); root.style.setProperty('--rl', region?.light || '#DCEBFF'); root.style.setProperty('--ri', region?.ink || '#123F8C');
     // Each Gym Leader battles in front of their own gym (Papa's Gym for Boss Papa).
-    root.style.setProperty('--scene', cssUrl(gymInsideSrc(g === 'papa' ? 'papa' : String(g))));
-    const scene = GYM_SCENES[g] || GYM_SCENES[1];
+    root.style.setProperty('--scene', cssUrl(gymInsideSrc(gymKey(g))));
+    const scene = GYM_SCENES[g] || (DIV_GYMS[g] && { gym: DIV_GYMS[g].gym, ...DIV_GYMS[g].scene }) || GYM_SCENES[1];
     S.lines = [...scene.out.map(([w, t]) => ({ w, t, at: 'out' })), ...scene.in.map(([w, t]) => ({ w, t, at: 'in' }))];
     S.line = -1;
-    const leaderFace = g === 'papa' ? trainerFace('boss-papa') : champFace(g);
+    const leaderFace = isPapaGym(g) ? trainerFace('boss-papa') : champFace(g);
     const teamInitials = initials(A.n, B.n);
     root.innerHTML = `
       <section class="screen play battle v2 coop-rush tt-l">
         <header class="play-top">
           <button class="icon-btn" data-exit aria-label="Stop Gym Rush"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
-          <div class="vs-chip"><span class="vs-av">${leaderFace}</span><span><strong>${esc(opp.name)}</strong><small>Gym ${run.step + 1} of ${RUSH_ORDER.length} · ${g === 'papa' ? 'every table' : `the ${g}s`}</small></span></div>
+          <div class="vs-chip"><span class="vs-av">${leaderFace}</span><span><strong>${esc(opp.name)}</strong><small>Gym ${run.step + 1} of ${ORDER.length} · ${isPapaGym(g) ? (land === 'div' ? 'all of Dividia' : 'every table') : withSigns(gymLabel(g))}</small></span></div>
           ${soundButton(host.settings.sound)}
           <div class="streak" data-tier="0" aria-live="polite" title="Team streak"><span class="streak-flame" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fl-out" d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" stroke="#14213D" stroke-width="1.5" stroke-linejoin="round"/><path class="fl-in" d="M12.1 10.6c.4 1.7-.6 2.6-1.3 3.5-.5.6-.9 1.3-.9 2.1a2.2 2.2 0 0 0 4.4 0c0-1.3-.7-2.1-1.2-2.8-.2.7-.5 1-1 1.2.2-1.4 0-2.7 0-4z"/></svg></span><span class="streak-num">0</span></div>
         </header>
@@ -131,19 +134,19 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
           </div>
         </div>
         <div class="tt-cut at-out" role="dialog" aria-modal="true" aria-label="Arriving at ${esc(scene.gym)}">
-          <div class="tt-cut-bg out" style='background-image:${cssUrl(gymSrc(g === 'papa' ? 'papa' : String(g)))}'></div>
-          <div class="tt-cut-bg in" style='background-image:${cssUrl(gymInsideSrc(g === 'papa' ? 'papa' : String(g)))}'></div>
-          <div class="tt-cut-top"><span class="tt-vs-gym">Gym ${run.step + 1} of ${RUSH_ORDER.length} · ${esc(scene.gym)}</span><button class="tt-cut-skip" data-cut-skip>Skip</button></div>
-          <div class="tt-cut-leader" data-who="L">${g === 'papa' ? trainerBody('boss-papa', 'talking') : champBody(g)}</div>
+          <div class="tt-cut-bg out" style='background-image:${cssUrl(gymSrc(gymKey(g)))}'></div>
+          <div class="tt-cut-bg in" style='background-image:${cssUrl(gymInsideSrc(gymKey(g)))}'></div>
+          <div class="tt-cut-top"><span class="tt-vs-gym">Gym ${run.step + 1} of ${ORDER.length} · ${esc(scene.gym)}</span><button class="tt-cut-skip" data-cut-skip>Skip</button></div>
+          <div class="tt-cut-leader" data-who="L">${isPapaGym(g) ? trainerBody('boss-papa', 'talking') : champBody(g)}</div>
           <div class="tt-cut-kids"><span class="tt-cut-kid l" data-who="A">${trainerImg(A.look || null, 'won')}</span><span class="tt-cut-kid r" data-who="B">${trainerImg(B.look || null, 'won')}</span></div>
-          <div class="tt-strip tt-cut-strip" aria-label="Gyms">${RUSH_ORDER.map((x, i) => `<span class="${i < run.step ? 'done' : i === run.step ? 'now' : ''}${x === 'papa' ? ' papa' : ''}">${x === 'papa' ? 'P' : x}</span>`).join('')}</div>
+          <div class="tt-strip tt-cut-strip" aria-label="Gyms">${ORDER.map((x, i) => `<span class="${i < run.step ? 'done' : i === run.step ? 'now' : ''}${isPapaGym(x) ? ' papa' : ''}">${isPapaGym(x) ? 'P' : numberOf(x)}</span>`).join('')}</div>
           <div class="tt-cut-box" aria-live="polite"><span class="tt-cut-who"></span><p class="tt-cut-text"></p>
             <div class="tt-cut-foot"><span class="tt-cut-next" aria-hidden="true">Tap to keep going ▸</span><button class="btn-chunky btn-primary tt-cut-go" data-start hidden>Battle!</button></div></div>
           <div class="tt-vx" aria-hidden="true" style="--lc:${LEFT_COLOR};--rc2:${sideColor(B.look)};--fc:${region?.color || '#E8492A'};--fi:${region?.ink || '#7A1E0C'}">
             <div class="tt-vx-half us"><span class="tt-vx-kid a">${trainerImg(A.look || null, 'won')}</span><span class="tt-vx-kid b">${trainerImg(B.look || null, 'won')}</span></div>
-            <div class="tt-vx-half them"><span class="tt-vx-foe">${g === 'papa' ? trainerBody('boss-papa', 'talking') : champBody(g)}</span></div>
+            <div class="tt-vx-half them"><span class="tt-vx-foe">${isPapaGym(g) ? trainerBody('boss-papa', 'talking') : champBody(g)}</span></div>
             <span class="tt-vx-seam"></span>
-            <span class="tt-vx-name us"><b>${esc(A.n)} <i>&amp;</i> ${esc(B.n)}</b><small>Team ${esc(teamInitials)}</small></span><span class="tt-vx-name them"><b>${esc(opp.name)}</b><small>${esc(scene.gym)} · ${g === 'papa' ? 'every table' : `the ${g}s`}</small></span>
+            <span class="tt-vx-name us"><b>${esc(A.n)} <i>&amp;</i> ${esc(B.n)}</b><small>Team ${esc(teamInitials)}</small></span><span class="tt-vx-name them"><b>${esc(opp.name)}</b><small>${esc(scene.gym)} · ${isPapaGym(g) ? (land === 'div' ? 'all of Dividia' : 'every table') : withSigns(gymLabel(g))}</small></span>
             <span class="tt-vx-tap">Tap to battle!</span>
             <span class="tt-vx-badge"><i class="tt-vx-ring"></i><img src="${uiSrc('tt-burst')}" alt="" draggable="false"><b>VS</b></span>
           </div>
@@ -276,7 +279,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
 
   // ---------- cards ----------
   function poolNow(pl) {
-    if (opp.g === 'papa') return poolFor(pl);
+    if (isPapaGym(opp.g)) return poolFor(pl, 0, land);
     return factsForTables([opp.g]);
   }
   function next() {
@@ -385,7 +388,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
         el.foeMon.classList.remove('faint');
         if (S.foe + 1 >= foe.length) return gymWon();
         S.foe++;
-        if (foe[S.foe].species.id === 'papazilla') { setPinch(true); el.msg.textContent = 'Boss Papa sends out Papazilla!'; }
+        if (['papazilla', 'halfzilla'].includes(foe[S.foe].species.id)) { setPinch(true); el.msg.textContent = `Boss Papa sends out ${foe[S.foe].species.name}!`; }
         drawAll();
         await nap(q ? 300 : 500);
       }
@@ -471,10 +474,10 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     for (const i of [0, 1]) { const ix = run.teams[i].findIndex((m) => m.hp > 0); run.act[i] = ix >= 0 ? ix : 0; }
     // The other player starts the next gym.
     run.cur = 1 - run.cur;
-    const won = g === 'papa';
-    const rec = { r: run.id, g: 'rush', gy: run.step, pts: run.pts || 0, end: 1, ...(won ? { won: 1 } : {}) };
+    const won = isPapaGym(g);
+    const rec = { r: run.id, g: rushGame(land), gy: run.step, pts: run.pts || 0, end: 1, ...(won ? { won: 1 } : {}) };
     recordGame(host, B, rec);
-    if (won) { clearRun(host, run.id); save(); syncNow(); return winScreen(); }
+    if (won) { clearRun(host, run.id, land); save(); syncNow(); return winScreen(); }
     saveRun(host, run);
     save(); syncNow();
     checkpoint(g);
@@ -483,23 +486,23 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     if (host.settings.music !== false) startMusic('duet'); else stopMusic(0.4);
     const lenG = RUSH_LENGTHS[run.len]?.gyms || 3;
     const rest = run.sit >= lenG;
-    const nextG = RUSH_ORDER[run.step];
+    const nextG = ORDER[run.step];
     root.innerHTML = `<section class="screen coop tt-check">
-      <div class="tt-check-art" aria-hidden="true" style='--hall:${cssUrl(gymInsideSrc(beaten === 'papa' ? 'papa' : String(beaten)))}'>
+      <div class="tt-check-art" aria-hidden="true" style='--hall:${cssUrl(gymInsideSrc(gymKey(beaten)))}'>
         <img class="tt-check-burst" src="${fxSrc('badge-burst')}" alt="" draggable="false">
         <span class="tt-vs-kid l">${trainerImg(A.look || null, 'won')}</span>
         <span class="tt-vs-kid r">${trainerImg(B.look || null, 'won')}</span>
       </div>
-      <h1 class="screen-title">You beat ${beaten === 'papa' ? 'Boss Papa' : `the ${beaten}s gym`}!</h1>
+      <h1 class="screen-title">You beat ${isPapaGym(beaten) ? 'Boss Papa' : `${withSigns(gymLabel(beaten))} gym`}!</h1>
       <div class="tt-check-card">
         ${teamPatchHTML(A, B, { size: 'md' })}
         <div><strong>Checkpoint!</strong><p>${run.step} gym${run.step === 1 ? '' : 's'} beaten. Your team is saved, so you can stop any time.</p></div>
       </div>
-      <div class="tt-strip big" aria-label="Gyms">${RUSH_ORDER.map((x, i) => `<span class="${i < run.step ? 'done' : i === run.step ? 'now' : ''}${x === 'papa' ? ' papa' : ''}">${x === 'papa' ? 'P' : x}</span>`).join('')}</div>
+      <div class="tt-strip big" aria-label="Gyms">${ORDER.map((x, i) => `<span class="${i < run.step ? 'done' : i === run.step ? 'now' : ''}${isPapaGym(x) ? ' papa' : ''}">${isPapaGym(x) ? 'P' : numberOf(x)}</span>`).join('')}</div>
       <p class="tt-check-snack">${itemImg('power-snack')}<span>Snack break! Every Kaimon healed a little${run.teams.some((t) => t.some((m) => m.hp > 0)) ? '' : ''}.</span></p>
       ${rest ? `<p class="tt-check-rest">That's ${run.sit} gyms today. A great spot for a break!</p>` : ''}
       <div class="tt-check-actions">
-        <button class="btn-chunky btn-primary btn-xl" data-next>Next gym: ${gymLabel(nextG)}</button>
+        <button class="btn-chunky btn-primary btn-xl" data-next>Next gym: ${withSigns(gymLabel(nextG))}</button>
         <button class="btn-chunky" data-break>Take a break</button>
       </div>
     </section>`;
@@ -513,7 +516,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
   function winScreen() {
     endSession();
     root.innerHTML = `<section class="screen coop tt-check tt-win">
-      <div class="tt-check-art" aria-hidden="true" style='--hall:${cssUrl(gymInsideSrc('papa'))}'>
+      <div class="tt-check-art" aria-hidden="true" style='--hall:${cssUrl(gymInsideSrc(gymKey(ORDER[ORDER.length - 1])))}'>
         <img class="tt-check-burst" src="${fxSrc('badge-burst')}" alt="" draggable="false">
         <span class="tt-vs-kid l">${trainerImg(A.look || null, 'won')}</span>
         <span class="tt-vs-papa">${trainerBody('boss-papa', 'lost')}</span>
@@ -527,17 +530,17 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
   function runOver() {
     S.phase = 'over';
     stopMusic(0.4);
-    recordGame(host, B, { r: run.id, g: 'rush', gy: run.step, pts: run.pts || 0, end: 1 });
-    clearRun(host, run.id);
+    recordGame(host, B, { r: run.id, g: rushGame(land), gy: run.step, pts: run.pts || 0, end: 1 });
+    clearRun(host, run.id, land);
     endSession();
     const far = run.step;
     root.innerHTML = `<section class="screen coop tt-check tt-over">
-      <div class="tt-check-art" aria-hidden="true" style='--hall:${cssUrl(gymInsideSrc(String(RUSH_ORDER[run.step] ?? 1)))}'>
+      <div class="tt-check-art" aria-hidden="true" style='--hall:${cssUrl(gymInsideSrc(gymKey(ORDER[run.step] ?? ORDER[0])))}'>
         <span class="tt-vs-kid l">${trainerImg(A.look || null, 'lost')}</span>
         <span class="tt-vs-kid r">${trainerImg(B.look || null, 'lost')}</span>
       </div>
       <h1 class="screen-title">Your team needs a rest!</h1>
-      <div class="tt-check-card">${teamPatchHTML(A, B, { size: 'md' })}<div><strong>${far} gym${far === 1 ? '' : 's'} beaten</strong><p>${far ? `You made it to ${gymLabel(RUSH_ORDER[far])}. ` : ''}Every Kaimon gave it their all. Try again and go even further!</p></div></div>
+      <div class="tt-check-card">${teamPatchHTML(A, B, { size: 'md' })}<div><strong>${far} gym${far === 1 ? '' : 's'} beaten</strong><p>${far ? `You made it to ${gymLabel(ORDER[far])}. ` : ''}Every Kaimon gave it their all. Try again and go even further!</p></div></div>
       <div class="tt-check-actions">
         <button class="btn-chunky btn-primary btn-xl" data-again>New run</button>
         <button class="btn-chunky" data-home>Done</button>
@@ -598,7 +601,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     });
     on(root, 'click', '.arena', () => { if (S.phase === 'result' && !S.skip) { S.skip = true; [...wakers].forEach((w) => w()); } });
     on(root, 'click', '[data-exit]', () => {
-      const sh = sheet(`<h2>Stop Gym Rush?</h2><p>Your team is saved at ${gymLabel(RUSH_ORDER[run.step])}. Come back to keep going.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
+      const sh = sheet(`<h2>Stop Gym Rush?</h2><p>Your team is saved at ${gymLabel(ORDER[run.step])}. Come back to keep going.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
       sh.el.querySelector('[data-stop]').addEventListener('click', () => {
         sh.close();
         // Back to the checkpoint before this gym: HP as it was saved, this gym starts fresh.

@@ -19,6 +19,7 @@ const R = await import('../js/core/report.js');
 const W = await import('../js/core/wild.js');
 const L = await import('../js/core/levels.js');
 const { answer, battle } = await import('../js/core/actions.js');
+const { byId } = await import('../js/data/creatures.js');
 const { regionsOf, tablesFor } = await import('../js/core/lands.js');
 
 const DAY = 86400000, now = Date.now();
@@ -50,8 +51,9 @@ test('every Dividia region has wild Kaimon and a Gym Leader', () => {
     assert.equal(o.name, r.champion);
     assert.equal(o.title, `÷${r.n}s Gym Leader · ${r.name}`);
     assert.deepEqual(o.tables, [r.table]);
-    assert.equal(o.team.length, 2);
+    assert.equal(o.team.length, r.n === 1 ? 3 : 2);
     assert.ok(o.team.every((m) => m.species && m.lv === (m.lv | 0) && m.hp > 0));
+    if (r.n > 1) assert.ok(o.team.every((m) => m.species.region === r.table), 'its own Kaimon');
     assert.deepEqual(W.wildOpponent(s, 5, r.table).tables, [r.table]);
   }
   for (const k of ['quiz', 'grunt']) { const o = B.opponent(p, k); assert.ok(o.team.every((m) => m.species && m.lv > 0)); assert.ok(o.tables.every((t) => /^d/.test(t))); }
@@ -134,4 +136,66 @@ test('nothing Dividia saves uses a plain 1 to 10', () => {
   for (const e of p.outbox) if (e.k === 'battle') assert.equal(typeof e.d.tb, 'string');
   assert.deepEqual(Object.keys(p.battles.champs), ['d6']);
   assert.deepEqual([...new Set(p.outbox.map((e) => e.k))].sort(), ['a', 'battle'], 'only event kinds older versions know');
+});
+
+test('the Little Leader: Wholet, Splitten and a Mega Octobuddy at Lv 9', () => {
+  const o = B.opponent(trainer(), 'champ', 'd1');
+  assert.deepEqual(o.team.map((m) => [m.species.name, m.lv]), [['Wholet', 5], ['Splitten', 7], ['Mega Octobuddy', 9]]);
+  assert.ok(o.team.reduce((n, m) => n + m.hp, 0) <= 125, 'about as long as any other gym');
+});
+
+test('the rival battles after 3, 6 and 9 Dividia badges, each until it is won', () => {
+  const p = trainer(), win = (n) => battle(p, 'champ', 'd' + n, true);
+  for (let n = 1; n <= 10; n++) battle(p, 'champ', n, true);
+  assert.equal(B.rivalReady(p), null, 'Multara badges do not count');
+  win(4); win(2);
+  assert.equal(B.rivalReady(p), null);
+  win(9);
+  assert.equal(B.rivalReady(p), 3);
+  const o = B.opponent(p, 'rival', 3);
+  assert.deepEqual(o.tables, ['d2', 'd4', 'd9'], 'only facts from gyms already won');
+  assert.ok(o.team.some((m) => m.species.id === 'slipocroc'));
+  battle(p, 'rival', o.table, true);
+  assert.equal(B.rivalReady(p), null);
+  assert.equal(B.divBadges(p).length, 3, 'a rival win is not a badge');
+  win(1); win(3); win(5);
+  assert.equal(B.rivalReady(p), 6);
+});
+
+test('Papa’s second gym: opens with every Dividia badge, never counts as the first one, and Halfzilla splits', () => {
+  const p = trainer(); p.family = true;
+  assert.equal(B.papa2Open(p), false);
+  for (let n = 1; n <= 10; n++) battle(p, 'champ', 'd' + n, true);
+  assert.equal(B.papa2Open(p), true);
+  const o = B.opponent(p, 'dboss');
+  assert.deepEqual(o.team.slice(2).map((m) => [m.species.id, m.split || 1]), [['halfzilla', 1], ['halfzilla', 2], ['halfzilla', 4]]);
+  assert.ok(o.team.slice(0, 2).every((m) => m.species.land === 'div'));
+  assert.notEqual(o.team[0].species.id, o.team[1].species.id);
+  assert.equal(B.rewardFor(p, 'dboss', o.table).ball, 'legend');
+  battle(p, 'dboss', o.table, true);
+  assert.equal(B.papa2Won(p), true);
+  assert.equal(p.battles.boss, 0);
+  assert.equal(B.rewardFor(p, 'dboss', o.table).ball, 'mega');
+  assert.deepEqual([...new Set(p.outbox.map((e) => e.d.o))], ['champ'], 'saved in a shape every version keeps');
+});
+
+test('Dividia words: every leader has all their lines, jokes are kind, and nothing has an em dash', async () => {
+  const D = await import('../js/data/dividia.js'), J = await import('../js/data/dadjokes.js');
+  for (const r of regionsOf('div')) { const g = D.DIV_GYMS[r.key]; assert.ok(g.gym && g.hello && g.gift && g.scene.out.length === 2 && g.scene.in.length === 3, r.key); }
+  const all = JSON.stringify([D, J.DIV_JOKES, regionsOf('div')]);
+  assert.ok(!/\u2014|pok[eé]mon|maxwell|sebi/i.test(all));
+  for (const l of Object.values(J.DIV_JOKES)) assert.ok(l.length >= 4);
+  for (let i = 0; i < 30; i++) assert.ok(J.DIV_JOKES.appear.includes(J.dadJoke('appear', 'div')));
+});
+
+test('Split Strike: three right answers fill it, the next one uses it, and it never stacks with a special move', () => {
+  let meter = 0; const fired = [];
+  for (let i = 1; i <= 12; i++) { const st = B.splitStep(meter); meter = st.meter; if (st.strike) fired.push(i); }
+  assert.deepEqual(fired, [4, 8, 12]);
+  assert.deepEqual(B.splitStep(3, 1), { meter: 3, strike: false });
+  const me = { species: byId('halfin'), lv: 10 };
+  const plain = B.attack(me, 0.5, 1), special = B.attack(me, 0.5, 3);
+  assert.equal(B.splitHit(special).special, false);
+  assert.ok(B.splitHit(plain).dmg > plain.dmg && B.splitHit(plain).dmg <= plain.dmg * 1.7);
+  assert.ok(Math.abs(B.splitHit(special).dmg - B.splitHit(plain).dmg) <= 1);
 });

@@ -1,19 +1,24 @@
 import { active, save } from '../core/store.js';
 import { TYPES, byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
-import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText, levelRank, LEVEL_LABEL, tableTier } from '../core/facts.js';
+import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText, MISS, levelRank, LEVEL_LABEL, tableTier } from '../core/facts.js';
 import { regionByKey, regionsOf, landOfKey, tablesFor, regionTag, currentLand } from '../core/lands.js';
-import { eqHTML } from './equation.js';
+import { holoCardHTML, bindHolo, typeChips } from './holo.js';
+import { eqHTML, withSigns } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, sighting, session } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
 import { pickEncounter, shyPeek, ballForStreak, rollCatch, mythicCameo, BALLS, dexState } from '../core/game.js';
-import { powerFor, powerLabel, GRUNTS } from '../core/battle.js';
+import { powerFor, powerLabel, GRUNTS, rivalReady, papa2Open, papa2Won } from '../core/battle.js';
+import { RIVAL_NAME } from '../data/dividia.js';
 import { dadJoke } from '../data/dadjokes.js';
 import { trainerArt } from './trainerArt.js';
 import { lessonHTML } from './trickArt.js';
 import { limitReached, roundsToday, GOAL_ROUNDS } from '../core/playtime.js';
 import { partnerOf } from '../core/game.js';
 import { DUP_XP, arrivalLevel } from '../core/levels.js';
+import { bridgePool, bridgeCount, legendVisit, legendFlyby, BRIDGE_NEED } from '../core/legends.js';
+import { FAIR, wantsPack, shareWords } from '../core/fairshare.js';
+import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
 import { wantsBattle, WILD } from '../core/wild.js'; // [wild] wild levels and wild battles
 import { renderBattle } from './battle.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
@@ -33,20 +38,30 @@ import { firstGameGuide, finishFirstGame, wantsFirstGame, GUIDE_FACTS } from './
 // The belt's streak ball wears a little flame (it comes from your streak, and it's free).
 const FLAME = '<svg viewBox="0 0 24 24"><path d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" fill="#FF8A3D" stroke="#14213D" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 
+// On the bridge's results: how far along Bridgeon is.
+function bridgeCard(p) {
+  const n = Math.min(bridgeCount(p), BRIDGE_NEED), here = n >= BRIDGE_NEED;
+  return `<section class="res-card res-sec bridge-goal"><h2 class="res-h">${here ? 'Something is on the bridge!' : 'Something lives here...'}<span class="res-count">${n}/${BRIDGE_NEED}</span></h2>
+    <span class="bar xp-bar"><span style="width:${Math.round((n / BRIDGE_NEED) * 100)}%"></span></span>
+    <p>${here ? 'Keep crossing. It can show up on any card.' : `Get ${BRIDGE_NEED} missing numbers right to meet it.`}</p></section>`;
+}
+
 // table: one region's save key (7 or 'd7'), or nothing for a mixed round in the
-// trainer's land. ask: MISS plays the round as missing-number cards (6 × ? = 42).
+// trainer's land. ask: MISS plays the round as missing-number cards (6 × ? = 42); with no
+// table that is the Missing Number Bridge, over the multiply facts this trainer knows.
 export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
   const p = active();
   // A trainer who has never answered a card (say the app closed during Teacher K's
   // hello) gets the guided first game from any Play button, once.
   if (!guide && !focus && wantsFirstGame(p)) guide = true;
   setSound(p.settings.sound);
-  const land = guide ? 'mul' : table ? landOfKey(table) : currentLand(p);
+  const bridge = !guide && ask === MISS && (!table || landOfKey(table) === 'mul');
+  const land = guide || bridge ? 'mul' : table ? landOfKey(table) : currentLand(p);
   const tables = table ? [table] : tablesFor(p, land);
   // focus 'tricky': a round of the facts that got away lately (from Home's Next up).
   const tricky = focus === 'tricky' ? trickyPool(p) : null;
   // guide: the guided first game with Teacher K (a few very easy cards).
-  const pool = guide ? GUIDE_FACTS : tricky?.length ? tricky : factsForTables(tables);
+  const pool = guide ? GUIDE_FACTS : tricky?.length ? tricky : bridge && !table ? bridgePool(p) : factsForTables(tables);
   const bestBefore = p.stats.bestStreak || 0;
   const goalBefore = roundsToday(p);
   const buddyBefore = partnerOf(p);
@@ -172,17 +187,23 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     const at = S.card.table;
     const lingering = S.linger;
     S.linger = null;
-    let species = lingering || pickEncounter(p, at);
+    // A legendary of Dividia can turn up, once a round at most (core/legends.js).
+    const legend = !guide && !lingering && !S.legend && S.n > 0 ? legendVisit(p, { land, table: at, ask }) : null;
+    if (legend) S.legend = legend.id;
+    let species = lingering || legend || pickEncounter(p, at);
     // [wild] Every wild Kaimon shows its level. Rare and legendary ones (and any far
     // above your Buddy) battle first; at most WILD.perRound of those in one round.
     const buddyLv = partnerOf(p).level;
     let lvl = lingering ? S.lingerLv : arrivalLevel(p, species);
-    if (!lingering && !guide && S.wildCount >= WILD.perRound) {
+    if (!lingering && !legend && !guide && S.wildCount >= WILD.perRound) {
       for (let i = 0; i < 8 && wantsBattle(species, lvl, buddyLv); i++) { species = pickEncounter(p, at); lvl = arrivalLevel(p, species); }
     }
     S.wildLv = lvl;
     S.wildBattle = !guide && !lingering && wantsBattle(species, lvl, buddyLv);
     S.species = species;
+    // Fair Share (Dividia): now and then a whole pack shows up (core/fairshare.js).
+    S.pack = land === 'div' && !lingering && !S.wildBattle && wantsPack({ fact: id, species, n: S.n, had: S.packs });
+    if (S.pack) S.packs = (S.packs || 0) + 1;
     const known = dexState(p, species.id) === 'caught';
     if (!lingering) seen(p, species.id);
     const region = regionByKey(at);
@@ -190,14 +211,15 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     root.style.setProperty('--rc', t.color);
     root.style.setProperty('--rl', t.light);
     root.style.setProperty('--ri', t.ink);
-    root.style.setProperty('--scene', cssUrl(sceneSrc(sceneKey({ table: at }))));
+    root.style.setProperty('--scene', cssUrl(sceneSrc(bridge ? 'bridge' : sceneKey({ table: at }))));
     el.front.innerHTML = `
-      <div class="card-head"><span class="chip wild-chip" aria-live="polite">${lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `Wild <strong>${esc(species.name)}</strong>${known ? '' : ' <span class="wild-new">New!</span>'}`}</span><span class="chip card-type" title="${esc(region.name)}">${typeIcon(region.type)}${t.name}</span></div>
+      <div class="card-head"><span class="chip wild-chip" aria-live="polite">${lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `${S.pack ? 'A pack of' : 'Wild'} <strong>${esc(species.name)}</strong>${known ? '' : ' <span class="wild-new">New!</span>'}`}</span><span class="chip card-type" title="${esc(region.name)}">${typeIcon(region.type)}${t.name}</span></div>
       <div class="qplate">${eqHTML(S.card)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
-      <div class="card-wild${lingering ? ' stay' : ''}${S.wildBattle ? ' strong' : ''}"><div class="wild-art">${creatureArt(species)}<span class="wild-lv" aria-label="Level ${S.wildLv}">Lv ${S.wildLv}</span></div>${S.wildBattle ? '<span class="wild-strong"><span>Strong one!</span> <span>Battle it first</span></span>' : ''}</div>
-      ${beltHTML(species)}`;
+      ${S.pack ? packHTML(species, S.card) : `<div class="card-wild${lingering ? ' stay' : ''}${S.wildBattle ? ' strong' : ''}"><div class="wild-art">${creatureArt(species)}<span class="wild-lv" aria-label="Level ${S.wildLv}">Lv ${S.wildLv}</span></div>${S.wildBattle ? '<span class="wild-strong"><span>Strong one!</span> <span>Battle it first</span></span>' : ''}</div>
+      ${beltHTML(species)}`}`;
+    el.front.classList.toggle('has-pack', !!S.pack);
     el.front.classList.toggle('has-belt', !!el.front.querySelector('.belt'));
-    say(`${lingering ? `${species.name} is still here.` : `Wild ${species.name}.`} ${askWords(S.card)}`);
+    say(`${lingering ? `${species.name} is still here.` : `${S.pack ? 'A pack of' : 'Wild'} ${species.name}.`} ${S.pack ? shareWords(S.card) : askWords(S.card)}`);
     el.stage.dataset.left = Math.max(0, Math.min(2, S.length - S.n - 1));
     if (S.n === 0 && !S.dealt && !quick(p)) {
       // The first card is dealt face down (the Kaimon card back), then flips up.
@@ -277,7 +299,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
 
   // A shy Kaimon that isn't ready to be caught (Slip-o-croc) slides past now and then.
   async function maybeShy() {
-    const s = shyPeek(p, S.card.table);
+    const s = shyPeek(p, S.card.table) || legendFlyby(p, { land, table: S.card.table });
     if (!s) return;
     await wait(900);
     if (S.phase !== 'ask') return;
@@ -305,7 +327,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (!ok && await secondChance(p, S)) { answer(p, S.fact, false, ms, via, null, { ask }); onAnswer(S, S.fact, false); save(); S.phase = 'ask'; setInput(''); S.shownAt = S.lastKey = performance.now(); armHint(); runPower(); S.mic?.ready(); return; } // [systems] Second Chance Charm: the miss counts, the streak and the Kaimon stay
     const region = regionByKey(S.card.table);
     const xp0 = p.xp || 0, pl0 = partnerOf(p);
-    const lv = answer(p, S.fact, ok, ms, via, null, { ask });
+    const lv = answer(p, S.fact, ok, ms, via, null, { ask, xp: S.pack ? FAIR.xp : 0 });
     onAnswer(S, S.fact, ok);
     const gained = (p.xp || 0) - xp0;
     S.xp = (S.xp || 0) + gained;
@@ -325,6 +347,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       sfx.correct();
       say(`Right! ${tellWords(S.card)}.`);
       if (S.wildBattle) return wildBattle(region, gained, lv, ms <= p.settings.fastMs); // [wild]
+      if (S.pack) return fairShare(region, gained, lv, ms <= p.settings.fastMs);
       // The ball the player picked on the belt, or the free one (streaks upgrade it).
       let ball = ballForStreak(p, S.streak);
       if (S.pick !== 'free' && (p.balls[S.pick] || 0) > 0) { ball = S.pick; giveBall(p, S.pick, -1); }
@@ -450,7 +473,8 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (out.caught && r) {
       S.catches.push({ id: sp.id, isNew: r.isNew, shiny: r.shiny });
       zone?.classList.add('caught');
-      if (zone) zone.querySelector('.catch-art').innerHTML = `${r.isNew ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(sp, { shiny: r.shiny })}`;
+      if (zone && r.isNew) holoReveal(zone, sp, r.shiny);
+      else if (zone) zone.querySelector('.catch-art').innerHTML = `${r.isNew ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(sp, { shiny: r.shiny })}`;
       if (msg) msg.innerHTML = r.dup ? `Caught ${esc(sp.name)}! <span class="catch-xp">+${DUP_XP} XP</span>` : `You caught ${esc(sp.name)}! <span class="catch-xp">Lv ${r.lv}</span>`;
       if (r.evolved?.length) setTimeout(() => toast(`${byId(r.evolved[0].from.split('.')[0]).name} is evolving! Check the home screen.`, 2600), 600);
     } else {
@@ -459,6 +483,39 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     }
     S.phase = 'done';
     await wait(quick(p) ? 500 : 900);
+    if (S.phase === 'done') advance();
+  }
+
+  // Fair Share: the right answer deals the berries out, and the pack always joins.
+  async function fairShare(region, gained, lv, fast) {
+    cancelAnimationFrame(S.raf);
+    const sp = S.species;
+    const result = catchIt(p, sp.id, sp, { lv: S.wildLv });
+    S.catches.push({ id: sp.id, isNew: result.isNew, shiny: result.shiny });
+    save();
+    updateStreak();
+    el.front.classList.add('catching');
+    el.front.innerHTML = `
+      <div class="card-head"><span class="chip">${region.name}</span><span class="head-tags">${fast ? '<span class="chip card-type fast">Fast</span>' : ''}<span class="chip xp-chip">${itemImg('xp-star')}+${gained} XP${lv.boosted ? '<span class="x3" aria-hidden="true">×3</span><span class="sr-only">, triple XP</span>' : ''}</span></span></div>
+      <div class="qplate done">${eqHTML(S.card, { done: true })}</div>
+      <div class="catch-zone fair absorbed">
+        <div class="catch-art">${result.isNew ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(sp, { shiny: result.shiny })}</div>
+        ${packCatchHTML(sp, S.card)}
+      </div>
+      <p class="catch-msg" aria-live="polite">${S.card.answer} each. Fair share!</p>`;
+    const zone = $('.catch-zone', el.front);
+    await animatePack(zone, { nap, quick: quick(p), sfx });
+    S.wake = null;
+    zone.querySelector('.pack-share')?.remove();
+    zone.classList.remove('absorbed');
+    caughtNow(zone, $('.catch-msg', el.front), result, 'The pack joins you!');
+    if (S.levelUps.length && S.levelUps[S.levelUps.length - 1].id === S.fact) {
+      sfx.levelUp();
+      toast(`${factText(S.fact)} reached ${LEVEL_LABEL[S.levelUps[S.levelUps.length - 1].level]}!`);
+    }
+    S.phase = 'done';
+    const q = quick(p);
+    await wait(result.isNew ? (q ? 1500 : 2400) : (q ? 650 : 1300));
     if (S.phase === 'done') advance();
   }
 
@@ -500,29 +557,46 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     for (let i = 0; i < shakes; i++) { await nap(q ? 200 : 260); sfx.wobble(); zone.classList.toggle('wob'); }
     await nap(shakes ? (q ? 140 : 220) : 120);
     S.wake = null;
-    if (caught) {
-      zone.classList.add('caught');
-      if (result.shiny) { zone.classList.add('shiny-catch'); setTimeout(() => sfx.shiny(), 700); }
-      const s = S.species;
-      const shinyTag = result.shiny ? `<span class="tags"><span class="new-tag shiny-tag">${shinyStar()}Shiny! A rare sparkly one!</span></span>` : '';
-      if (result.isNew) {
-        sfx.newCatch();
-        const hard = s.rarity === 'rare' || s.rarity === 'legendary';
-        const head = result.firstEver ? 'Your first catch!' : 'New Kaimon!';
-        zone.insertAdjacentHTML('beforeend', `<div class="new-banner${result.firstEver ? ' first' : ''}" aria-hidden="true"><span class="nb-rays"></span><strong>${head}</strong><small>${hard ? 'A rare find! ' : ''}#${String(s.num).padStart(3, '0')} added to your Kaidex</small></div>`);
-        msg.innerHTML = `You caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
-      } else {
-        sfx.caught();
-        // Already have one: yours gets stronger. Otherwise a new one joins at its own level.
-        msg.innerHTML = result.dup ? `Caught ${esc(s.name)}! <span class="catch-xp">+${DUP_XP} XP</span>${shinyTag}` : `Caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
-      }
-      if (result.evolved?.length) setTimeout(() => toast(`${byId(result.evolved[0].from.split('.')[0]).name} is evolving! Check the home screen.`, 2600), 900);
-    } else {
+    if (caught) caughtNow(zone, msg, result);
+    else {
       if (ballEl) ballEl.src = ballSrc(ball, true);
       zone.classList.add('escaped');
       sfx.escape();
       msg.textContent = roll.shakes === 2 ? 'Argh! So close! The answer still counts.' : roll.shakes === 1 ? 'It broke free! The answer still counts.' : 'It popped right out! The answer still counts.';
     }
+  }
+
+  // A Kaimon you never had before shows up as its Kaidex card (holo.js). It leans with a
+  // finger or the mouse; a tap still moves on to the next question.
+  function holoReveal(zone, s, shiny, head = 'New Kaimon!') {
+    zone.classList.add('holo-in');
+    zone.insertAdjacentHTML('beforeend', `<div class="catch-holo"><div class="catch-holo-in">${holoCardHTML(s, { shiny, num: '#' + String(s.num).padStart(3, '0'), foot: `<span class="holo-types">${typeChips(s)}</span>` })}<strong class="holo-new" aria-hidden="true">${head}</strong></div></div>`);
+    // Between the answer and the message, whatever their sizes are on this screen.
+    const box = zone.querySelector('.catch-holo'), z = zone.getBoundingClientRect(), of = (sel) => $(sel, el.front)?.getBoundingClientRect();
+    const top = of('.qplate'), low = of('.catch-msg');
+    if (top) box.style.top = `${Math.max(0, top.bottom - z.top + 8)}px`;
+    if (low) box.style.bottom = `${Math.max(0, z.bottom - low.top + 18)}px`;
+    bindHolo(zone.querySelector('.holo'), { species: s, tapFlips: false }).hint(900);
+  }
+
+  // It joined: the Kaimon pops back up, and a new one gets its banner.
+  function caughtNow(zone, msg, result, lead = '') {
+    zone.classList.add('caught');
+    if (result.shiny) { zone.classList.add('shiny-catch'); setTimeout(() => sfx.shiny(), 700); }
+    const s = S.species;
+    const shinyTag = result.shiny ? `<span class="tags"><span class="new-tag shiny-tag">${shinyStar()}Shiny! A rare sparkly one!</span></span>` : '';
+    if (result.isNew) {
+      sfx.newCatch();
+      const head = result.firstEver ? 'Your first catch!' : 'New Kaimon!';
+      holoReveal(zone, s, result.shiny, head);
+      msg.innerHTML = `You caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
+    } else {
+      sfx.caught();
+      // Already have one: yours gets stronger. Otherwise a new one joins at its own level.
+      msg.innerHTML = result.dup ? `Caught ${esc(s.name)}! <span class="catch-xp">+${DUP_XP} XP</span>${shinyTag}` : `Caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
+    }
+    if (result.evolved?.length) setTimeout(() => toast(`${byId(result.evolved[0].from.split('.')[0]).name} is evolving! Check the home screen.`, 2600), 900);
+    if (lead) msg.insertAdjacentHTML('afterbegin', `${lead} `);
   }
 
   // Done with a card: it slides off to the done pile, and the next one is dealt
@@ -568,6 +642,10 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     // Team Papa sometimes jumps out at the end of a practice.
     const ambush = !guide && S.answered >= 8 && Math.random() < 0.3 && !limitReached(p);
     const grunt = 1 + Math.floor(Math.random() * 6);
+    // Dividia: a rival battle or Papa's second gym that is waiting shows up here until it is won.
+    const rival = land === 'div' && !limitReached(p) ? rivalReady(p) : null;
+    const invite = rival ? { kind: 'rival', table: rival, head: `${esc(RIVAL_NAME)} is waving at you!`, text: `You have ${rival} Dividia badges. Time for a rival battle!` }
+      : land === 'div' && papa2Open(p) && !papa2Won(p) && !limitReached(p) ? { kind: 'dboss', head: 'Papa’s second gym is open!', text: 'You won every Dividia badge. Boss Papa is waiting.' } : null;
     const uniq = [];
     for (const c of S.catches) { const u = uniq.find((x) => x.id === c.id); if (!u) uniq.push({ ...c }); else { u.isNew ||= c.isNew; u.shiny ||= c.shiny; } }
     const ups = [];
@@ -621,7 +699,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
           <div class="res-col">
             ${newBadges.map((b) => `<div class="res-card res-newmedal">
               <span class="res-newmedal-art" aria-hidden="true"><img class="res-burst" src="${fxSrc('badge-burst')}" alt="" draggable="false">${itemImg('medal-' + b.tier)}</span>
-              <span class="res-newmedal-text"><strong>${LEVEL_LABEL[b.tier]} medal for the ${regionTag(b.t)}!</strong><small>You won a Legend Ball.</small></span>
+              <span class="res-newmedal-text"><strong>${LEVEL_LABEL[b.tier]} medal for the ${withSigns(regionTag(b.t))}!</strong><small>You won a Legend Ball.</small></span>
               <span class="res-newmedal-ball" aria-hidden="true">${ballIcon('legend')}</span>
             </div>`).join('')}
             ${wear.length ? unlockCardHTML(p, wear, { cls: 'res-wd' }) : ''}
@@ -630,14 +708,19 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
               ${uniq.length ? `<div class="res-catches">${uniq.map((c, i) => { const s = byId(c.id); return `<div class="res-catch${c.isNew ? ' new' : ''}" style="--i:${i}">${creatureArt(s, { shiny: c.shiny })}<span${s.name.length > 10 ? ' class="long"' : ''}>${esc(s.name)}</span>${c.isNew ? '<em>New!</em>' : ''}</div>`; }).join('')}</div>`
                 : `<p class="res-empty">${uiImg('kaizo-oops', 'res-empty-kaizo')}<span>No catches this time. Fast answers throw harder!</span></p>`}
             </section>
+            ${bridge && !p.dex.bridgeon?.caught ? bridgeCard(p) : ''}
             <section class="res-card res-sec">
               <h2 class="res-h"><img class="res-h-ic" src="${fxSrc('levelup-wings')}" alt="" aria-hidden="true" draggable="false">Medals moving up${ups.length ? `<span class="res-count">${ups.length}</span>` : ''}</h2>
-              ${ups.length ? `<div class="res-facts">${shown.map((l, i) => `<span class="res-fact lvl-${l.level}" style="--i:${i}">${itemImg('medal-' + l.level, 'res-fact-medal')}<b>${factText(l.id)}</b><small>${LEVEL_LABEL[l.level]}</small></span>`).join('')}${ups.length > shown.length ? `<span class="res-fact more">+${ups.length - shown.length} more</span>` : ''}</div>`
+              ${ups.length ? `<div class="res-facts">${shown.map((l, i) => `<span class="res-fact lvl-${l.level}" style="--i:${i}">${itemImg('medal-' + l.level, 'res-fact-medal')}<b>${withSigns(factText(l.id))}</b><small>${LEVEL_LABEL[l.level]}</small></span>`).join('')}${ups.length > shown.length ? `<span class="res-fact more">+${ups.length - shown.length} more</span>` : ''}</div>`
                 : `<p class="res-empty">${uiImg('kaizo-think', 'res-empty-kaizo')}<span>Get facts right and fast on different days to move them up: Bronze, Silver, Gold, then Star.</span></p>`}
             </section>
-            ${ambush ? `<div class="ambush">
+            ${invite ? `<div class="ambush">
+              <span class="ambush-av">${trainerArt({ kind: invite.kind })}</span>
+              <div class="ambush-text"><strong>${invite.head}</strong><p>${invite.text}</p></div>
+              <button class="btn-chunky" data-invite>Battle!</button>
+            </div>` : ambush ? `<div class="ambush">
               <span class="ambush-av">${trainerArt({ kind: 'grunt', grunt })}</span>
-              <div class="ambush-text"><strong>${esc(GRUNTS[grunt - 1])} jumps out!</strong><p>${esc(dadJoke('appear'))}</p></div>
+              <div class="ambush-text"><strong>${esc(GRUNTS[grunt - 1])} jumps out!</strong><p>${esc(dadJoke('appear', land))}</p></div>
               <button class="btn-chunky" data-ambush>Battle!</button>
             </div>` : ''}
           </div>
@@ -655,6 +738,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     on(root, 'click', '[data-home]', () => go('home', guide ? { guide: 'next' } : {}));
     if (G) G.results();
     if (wear.length) wireUnlockCard(root.querySelector('.res-wd'), p, wear, { onOpen: () => go('trainer', { wardrobe: true }) });
+    on(root, 'click', '[data-invite]', () => go('battle', { kind: invite.kind, table: invite.table }));
     on(root, 'click', '[data-ambush]', () => go('battle', { kind: 'grunt', grunt }));
   }
 

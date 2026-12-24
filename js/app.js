@@ -22,7 +22,8 @@ import { toast, soundIcon } from './ui/dom.js';
 import { coachEnd } from './ui/coach.js';
 import { openTime } from './core/actions.js';
 import { stopMusic, startMusic, musicFor } from './core/music.js';
-import { save, touch, setSetting } from './core/store.js';
+import { save, touch, setSetting, landWatch } from './core/store.js';
+import { tellStory, divLesson, storyOpen } from './ui/story.js'; import { needsDivLesson } from './core/legends.js'; import { currentLand, landOfKey } from './core/lands.js'; // Dividia's story
 import { startUpdates, justUpdated } from './core/update.js';
 import './ui/install.js'; // listens for Chrome's install prompt from the start
 import { maybeIconNotice } from './ui/iconNotice.js'; // must load before justUpdated() runs
@@ -47,12 +48,22 @@ const SCREENS = {
 
 const NEEDS_PROFILE = new Set(['home', 'play', 'kaidex', 'grownups', 'meetPartner', 'battle', 'trainer', 'lightning', 'tower', 'coop', 'coopCatch', 'coopRush']); // [systems] + lightning, tower; Times Two
 
+// The story of Dividia waits for the map to arrive, or for Home to settle.
+let storyTimer = 0;
+const storySoon = (ms) => { clearTimeout(storyTimer); storyTimer = setTimeout(tellStory, ms); };
+landWatch.push(() => storySoon(450));
+
 let navCount = 0;
 // Back from a screen opened from Home lands on the same spot of Home, not the top.
 // (Battles keep their own spot; see keepPlace in home.js.)
 const FROM_HOME = new Set(['kaidex', 'trainer', 'grownups', 'play']);
 let homePlace = null; // { to, y }
 function go(name, params = {}) {
+  // Dividia: one short lesson before the very first division round.
+  if (name === 'play' && active()?.tips?.first && !params.guide && !params.ask && !params.focus && (params.table ? landOfKey(params.table) : currentLand(active())) === 'div' && needsDivLesson(active())) {
+    if (!storyOpen()) divLesson(active()).then(() => go(name, params));
+    return;
+  }
   const from = document.body.dataset.screen;
   const fromY = window.scrollY || 0;
   if (from === 'home' && FROM_HOME.has(name)) homePlace = { to: name, y: fromY };
@@ -79,6 +90,7 @@ function go(name, params = {}) {
   window.scrollTo(0, 0);
   if (backTo) { window.scrollTo(0, backTo); requestAnimationFrame(() => { if (document.body.dataset.nav === String(navCount) && Math.abs(window.scrollY - backTo) > 1) window.scrollTo(0, backTo); }); }
   if (name === 'welcome' || name === 'home') maybeIconNotice();
+  if (name === 'home' && !params.guide) storySoon(700);
   if (name === 'home') maybeAskRating(); // gentle one-time Rate the game, after a happy moment
   afterScreen(name, root); // offline chip, storage protection, a waiting "Back online" note
   // The title screen is one fixed screen: no rubber-band scrolling on iPhone.

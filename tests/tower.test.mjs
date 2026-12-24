@@ -220,9 +220,9 @@ test('the crystal key is the one items.js grantMegaCrystal() fills', () => {
   assert.equal(M.crystals({ items: { megaCrystal: 2 } }), 2);
 });
 
-test('mega list: the first 8 fully evolved Kaimon, then Octobuddy', () => {
-  assert.equal(M.MEGA_IDS.length, 9);
-  assert.equal(M.MEGA_IDS.at(-1), 'octobuddy');
+test('mega list: 8 in Multara, Octobuddy, and 3 in Dividia', () => {
+  assert.equal(M.MEGA_IDS.length, 12);
+  assert.deepEqual(M.MEGA_IDS.slice(8), ['octobuddy', 'mooncleave', 'queenvolt', 'midknight']);
   for (const id of M.MEGA_IDS) { const s = byId(id); assert.equal(s.stage, s.stages); assert.ok(s.mega.name.startsWith('Mega ')); }
   assert.ok(!M.MEGA_IDS.includes('mythic') && !M.MEGA_IDS.includes('kairos'));
   assert.equal(M.hasMega(byId('kaimo')), false);

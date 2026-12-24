@@ -57,6 +57,20 @@ test('the new Kaimon', () => {
   }
 });
 
+test('the Dividia roster: every region has its own, forms name a real Kaimon, and only what can join you counts', () => {
+  assert.equal(SPECIES.filter((s) => s.land === 'div').length, 44);
+  for (const r of regionsOf('div')) {
+    const own = G.regionSpecies(r.table);
+    assert.ok(own.length >= 3 && own.some((s) => s.stage === 1), r.key);
+    assert.ok(own.every((s) => s.land === 'div' && s.types[0] === r.type), r.key);
+    assert.equal(own.filter((s) => s.variantOf).length, 1, r.key);
+  }
+  for (const s of SPECIES) { if (s.variantOf) assert.equal(byId(s.variantOf).land, 'mul'); if (s.stage < s.stages && s.region !== 'mythic') assert.ok(s.evolveAt > 0, s.id); }
+  const p = newProfile('Kai', 0); p.starter = 'kaimo';
+  assert.equal(G.dexCounts(p).total, SPECIES.length - 2, 'not Papazilla or Halfzilla');
+  for (const s of SPECIES) if (!A.REAL_ART.has(s.art)) assert.match(A.kaimonSrc(s), /^data:/, 'a stand-in, never another picture');
+});
+
 test('every picture asked for exists, or is a drawn stand-in', () => {
   const ok = (src) => src.startsWith('data:image/svg+xml,') || existsSync(root + src);
   for (const s of SPECIES) for (const o of [{}, { shiny: true }, { mega: true }]) assert.ok(ok(A.kaimonSrc(s, o)), s.id);
@@ -74,7 +88,7 @@ test('every picture asked for exists, or is a drawn stand-in', () => {
 
 test('artFiles.js matches the folders (if not: node tools/gen-sw.mjs)', () => {
   for (const [dir, names] of Object.entries(ART_FILES)) {
-    if (dir === 'trainers') continue;
+    if (dir === 'trainers' || !existsSync(`${root}assets/${dir}`)) continue;
     assert.deepEqual(names, readdirSync(`${root}assets/${dir}`).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)).sort(), dir);
   }
 });

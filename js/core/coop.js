@@ -13,11 +13,11 @@
 import { today, allProfiles, profileById } from './store.js';
 import { emit } from './actions.js';
 import { applyAnswer, factsForTables, cardKind, levelOf, levelRank } from './facts.js';
-import { SPECIES, byId, REGIONS } from '../data/creatures.js';
+import { SPECIES, byId } from '../data/creatures.js';
 import { pickEncounter, regionSpecies, canCatch } from './game.js';
 import { myTeam, maxHpFor, opponent, HIT_BACK } from './battle.js';
 import { limitReached } from './playtime.js';
-import { keyOf, saveKeyOf, tablesFor } from './lands.js';
+import { keyOf, saveKeyOf, tablesFor, regionByKey, regionTag } from './lands.js';
 
 // ---------- open to everyone (since 1.2.0) ----------
 // Times Two shows on Home once a trainer has played a first game.
@@ -73,16 +73,17 @@ export function gamesWith(p, partnerId) { return teams(p).filter((r) => r.w?.som
 export function friendLevel(n) { const f = FRIEND_LEVELS.find(([k]) => n >= k); return f ? f[1] : null; }
 export function nextFriendLevel(n) { const f = [...FRIEND_LEVELS].reverse().find(([k]) => n < k); return f ? { at: f[0], name: f[1], left: f[0] - n } : null; }
 
-// Top records per game, best first. Catch Party by points, Gym Rush by how far.
+// Top records per game, best first. Catch Party ('catch') by points, Gym Rush by how far
+// ('rush' in Multara, 'rushd' in Dividia).
 export function records(p, game, n = 10) {
   const list = teams(p).filter((r) => r.g === game && r.end);
-  const score = (r) => game === 'rush' ? (r.gy || 0) * 10000 + (r.pts || 0) : r.pts || 0;
+  const score = (r) => game !== 'catch' ? (r.gy || 0) * 10000 + (r.pts || 0) : r.pts || 0;
   return list.sort((a, b) => score(b) - score(a) || a.t - b.t).slice(0, n);
 }
 export const bestRecord = (p, game) => records(p, game, 1)[0] || null;
 
 // ---------- applying events (from actions.js) ----------
-export const COOP_KINDS = new Set(['pal', 'pa', 'pc', 'team', 'rsv']);
+export const COOP_KINDS = new Set(['pal', 'pa', 'pc', 'team', 'rsv', 'rsd']);
 // Kept by the other events, never set by 'pal'. Anything else in one is a field to save.
 const PAL_OWN = new Set(['id', 't', 'at', 'facts', 'dex', 'games', 'last']);
 export function applyCoop(p, ev) {
@@ -128,10 +129,15 @@ export function applyCoop(p, ev) {
       // The saved Gym Rush run (newest wins). { done: 1 } clears it.
       if (!p.rush || ev.t >= (p.rush.at || 0)) p.rush = d.done ? { id: d.id, done: 1, at: ev.t } : { ...d, at: ev.t };
       break;
+    case 'rsd':
+      // The same for Dividia's Gym Rush. A kind of its own, so an older version never
+      // reads a Dividia run as a Multara one.
+      if (!p.rushDiv || ev.t >= (p.rushDiv.at || 0)) p.rushDiv = d.done ? { id: d.id, done: 1, at: ev.t } : { ...d, at: ev.t };
+      break;
   }
 }
 // For family sync's first snapshot (sync.js joinFamily) and merging it back.
-export const coopSnap = (p) => ({ pals: p.pals || {}, teams: p.teams || [], rush: p.rush || null });
+export const coopSnap = (p) => ({ pals: p.pals || {}, teams: p.teams || [], rush: p.rush || null, rushDiv: p.rushDiv || null });
 export function mergeCoopSnap(p, d) {
   for (const [id, x] of Object.entries(d.pals || {})) {
     const cur = pals(p)[id];
@@ -153,6 +159,7 @@ export function mergeCoopSnap(p, d) {
   }
   for (const r of d.teams || []) if (!teams(p).some((x) => x.r === r.r)) teams(p).push(r);
   if (d.rush && (!p.rush || (d.rush.at || 0) > (p.rush.at || 0))) p.rush = d.rush;
+  if (d.rushDiv && (!p.rushDiv || (d.rushDiv.at || 0) > (p.rushDiv.at || 0))) p.rushDiv = d.rushDiv;
 }
 
 // ---------- partners ----------
@@ -204,7 +211,7 @@ export function palTables(pal, extra = 0, land = 'mul') {
   for (const t of more) { if (open >= extra) break; if (!out.includes(t)) { out.push(t); open++; } }
   return out;
 }
-// Catch Party plays in the host's land. Gym Rush is Multara's (its saved run has no land).
+// Both games play in the host's land.
 export const poolFor = (pl, extra = 0, land = 'mul') => factsForTables(pl.k === 'pal' ? palTables(pl.pal, extra, land) : tablesFor(pl.prof, land));
 
 // A stretch card: a fact just past what this player knows (new to them, or not
@@ -263,6 +270,11 @@ export function catchStars(len, { catches, stretchBy = {}, throws = 0 }, ids) {
 
 // ---------- Gym Rush ----------
 export const RUSH_ORDER = [1, 10, 2, 5, 3, 4, 9, 6, 7, 8, 'papa'];
+export const RUSH_DIV = ['d1', 'd10', 'd2', 'd5', 'd3', 'd4', 'd9', 'd6', 'd7', 'd8', 'dpapa'];
+export const rushOrder = (land = 'mul') => (land === 'div' ? RUSH_DIV : RUSH_ORDER);
+export const rushGame = (land = 'mul') => (land === 'div' ? 'rushd' : 'rush'); // its name in the records
+export const isPapaGym = (g) => g === 'papa' || g === 'dpapa';
+export const gymKey = (g) => (g === 'dpapa' ? 'papa2' : String(g)); // its pictures (assets.js)
 export const RUSH_LENGTHS = { quick: { label: 'Quick', gyms: 2, mins: 6 }, normal: { label: 'Normal', gyms: 3, mins: 9 }, long: { label: 'Long', gyms: 4, mins: 12 } };
 export const TURN_CARDS = 5;
 // The first right answer after a tag hits this much harder (a reason to switch).
@@ -296,23 +308,23 @@ export function packTeam(packId, lv) {
 // per gym. Boss Papa brings two.
 const expectedHit = (lv) => (8 + 10 * 0.6 + Math.floor(lv / 5)) * 1.15;
 export const gymHp = (lv) => Math.round(18 * expectedHit(lv) / 5) * 5;
-export function rushFoe(host, step, teamLv) {
-  const g = RUSH_ORDER[step];
+export function rushFoe(host, step, teamLv, land = 'mul') {
+  const g = rushOrder(land)[step];
   const lv = teamLv + step;
-  if (g === 'papa') {
-    const finals = SPECIES.filter((s) => typeof s.region === 'number' && s.region > 0 && s.stage === 3);
+  if (isPapaGym(g)) {
+    const finals = SPECIES.filter((s) => regionByKey(s.region)?.land === land && s.stage === 3);
     const a = finals[(teamLv * 7 + step) % finals.length];
     const hp = Math.round(gymHp(lv) * 0.6 / 5) * 5;
-    return { g, name: 'Boss Papa', lv, team: [{ species: a, lv: lv + 2, hp, max: hp }, { species: byId('papazilla'), lv: lv + 5, hp: hp + 20, max: hp + 20 }] };
+    return { g, name: 'Boss Papa', lv, team: [{ species: a, lv: lv + 2, hp, max: hp }, { species: byId(land === 'div' ? 'halfzilla' : 'papazilla'), lv: lv + 5, hp: hp + 20, max: hp + 20 }] };
   }
   const opp = opponent(host, 'champ', g);
   const ace = opp.team[opp.team.length - 1].species;
   const hp = gymHp(lv);
-  const region = REGIONS.find((r) => r.table === g);
+  const region = regionByKey(g);
   return { g, name: region?.champion || opp.name, lv, team: [{ species: ace, lv, hp, max: hp }] };
 }
 export const hitBack = (step) => HIT_BACK + step;
-export const gymLabel = (g) => (g === 'papa' ? 'Boss Papa' : `the ${g}s`);
+export const gymLabel = (g) => (isPapaGym(g) ? 'Boss Papa' : `the ${regionTag(g)}`);
 export const allOut = (team) => team.every((m) => m.hp <= 0);
 // Snack break between gyms: every Kaimon heals a quarter, and a fainted one gets up.
 export function snackBreak(team) {
@@ -338,10 +350,15 @@ export const unpackRun = (run) => ({
   teams: run.teams.map((t) => t.map((m) => ({ species: byId(m.n), lv: m.lv, key: m.key, hp: m.hp, max: m.max }))),
 });
 // A run from a newer version (a gym or Kaimon this one doesn't have) can't be played here.
-const canRun = (r) => RUSH_ORDER[r.step] != null && !!r.teams?.every((t) => t.every((m) => byId(m.n)));
-export const savedRun = (p) => (p.rush && !p.rush.done && p.rush.step != null && canRun(p.rush) ? p.rush : null);
-export const saveRun = (p, run) => emit(p, 'rsv', packRun(run));
-export const clearRun = (p, id) => emit(p, 'rsv', { id, done: 1 });
+const canRun = (r, land) => rushOrder(land)[r.step] != null && !!r.teams?.every((t) => t.every((m) => byId(m.n)));
+// Each land keeps its own run (run.land is only there for Dividia).
+export const savedRun = (p, land = 'mul') => { const r = land === 'div' ? p.rushDiv : p.rush; return r && !r.done && r.step != null && canRun(r, land) ? r : null; };
+export const saveRun = (p, run) => emit(p, run.land === 'div' ? 'rsd' : 'rsv', packRun(run));
+export const clearRun = (p, id, land = 'mul') => emit(p, land === 'div' ? 'rsd' : 'rsv', { id, done: 1 });
+// A friend was removed: their saved runs go too.
+export function clearRunsWith(p, partnerId) {
+  for (const land of ['mul', 'div']) { const r = savedRun(p, land); if (r && r.with.id === partnerId) clearRun(p, r.id, land); }
+}
 
 // ---------- records ----------
 // Each trainer who played keeps the record in their own list, so a game Kai and

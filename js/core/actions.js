@@ -39,6 +39,7 @@ export function apply(p, ev) {
       // misses per fact (m), and medals reached that day (up: fact -> level rank).
       const tb = tableOfFact(String(d.f));
       if (tb) { const k = typeof tb === 'number' ? 't' : 'td'; r[k] = r[k] || {}; const x = r[k][tb] || (r[k][tb] = [0, 0]); x[0]++; if (d.ok) x[1]++; }
+      if (d.ok && d.q === MISS) p.bridge = (p.bridge || 0) + 1; // right missing-number cards (legends.js)
       if (!d.ok) { r.m = r.m || {}; r.m[d.f] = (r.m[d.f] || 0) + 1; }
       const after = levelRank(levelOf(p.facts[d.f]));
       if (after >= 2 && after > levelRank(before)) { r.up = r.up || {}; r.up[d.f] = Math.max(r.up[d.f] || 0, after); }
@@ -127,7 +128,7 @@ export function apply(p, ev) {
       break;
     }
     case SUP: applySurprise(p, ev); break; // a one-time surprise from a grown-up (surprise.js)
-    case 'pal': case 'pa': case 'pc': case 'team': case 'rsv': applyCoop(p, ev); break; // Times Two (coop.js)
+    case 'pal': case 'pa': case 'pc': case 'team': case 'rsv': case 'rsd': applyCoop(p, ev); break; // Times Two (coop.js)
     default: applySystems(p, ev); // [systems] 'use', 'prize', 'bolt' events
   }
 }
@@ -164,6 +165,7 @@ export function boostLeft(p) {
 
 // Convenience actions used by the screens.
 // team: in battles, the keys of the other two team Kaimon (they get half the XP).
+// opts.xp: a little more for a right answer (a Fair Share pack), on top of any boost.
 // opts.ask: MISS for a missing-number card. It is saved as d.q, never d.x: d.x is the
 // XP of every answer event, and a word there would break p.xp on every device.
 export function answer(p, factId, ok, ms, via, team, opts = {}) {
@@ -172,6 +174,7 @@ export function answer(p, factId, ok, ms, via, team, opts = {}) {
   // Daily boost: the first right answers each day give more XP (Home shows how many are left).
   const boosted = !!x && boostLeft(p) > 0;
   if (boosted) x *= BOOST.x;
+  if (ok && opts.xp) x += opts.xp;
   const b = buddyOf(p).key;
   const d = { f: factId, ok: ok ? 1 : 0, ms: Math.round(ms), via, x, b };
   if (team?.length) d.s = team.filter((k) => k && k !== b);
@@ -211,7 +214,9 @@ export const bonusTime = (p, m) => emit(p, 'bonus', { m });
 // extra: more about it, like a wild battle's Kaimon (n), its level (lv) and if it was caught (c).
 export function battle(p, kind, table, won, team, extra = null) {
   const b = buddyOf(p).key;
-  const d = { o: kind, tb: table, w: won ? 1 : 0, b, x: won ? XP[kind] || 0 : 0 };
+  // The rival and Papa's second gym are saved like a Gym Leader, under keys of their own
+  // ('drival3', 'dpapa'), so every version keeps those wins.
+  const d = { o: kind === 'rival' || kind === 'dboss' ? 'champ' : kind, tb: table, w: won ? 1 : 0, b, x: won ? XP[kind] || 0 : 0 };
   if (team?.length) d.s = team.filter((k) => k && k !== b);
   if (extra) Object.assign(d, extra);
   const ev = emit(p, 'battle', d);

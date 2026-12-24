@@ -18,7 +18,7 @@ import { applyMega, mergeMegaSnap } from './megas.js';
 export const SCHEMA = 2; // 1: v1.2.3. 2: v2.0 (Dividia)
 export const OLD_KINDS = ['a', 'seen', 'esc', 'catch', 'ball', 'item', 'sight', 'sess', 'open', 'bonus', 'mega', 'evo', 'bud', 'tip', 'got', 'stamp', 'battle', 'sup', 'pal', 'pa', 'pc', 'team', 'rsv', 'use', 'prize', 'bolt', 'snap'];
 // Every event kind this version can apply (actions.js, items.js, coop.js, sync.js).
-export const KINDS = [...OLD_KINDS];
+export const KINDS = [...OLD_KINDS, 'rsd'];
 // Extra steps: (p, { scratch, events, from }) => void. scratch: the same trainer rebuilt
 // from the whole log by this version. events: that log, oldest first. from: the SCHEMA
 // before (0: none). A step can run more than once, so it must not add the same thing twice.
@@ -42,11 +42,15 @@ export const LATER = [
       if (sum(next) <= division) r.td = next;
     }
   },
+  // 2.0: right missing-number cards (p.bridge). The rebuilt count is the whole family's.
+  function bridgeCards(p, { scratch }) { if (scratch.bridge > (p.bridge || 0)) p.bridge = scratch.bridge; },
+  // 2.0: a saved Dividia Gym Rush that came in a first snapshot ('rsd' events are kinds of their own).
+  function dividiaRush(p, { scratch }) { if (scratch.rushDiv && (scratch.rushDiv.at || 0) > (p.rushDiv?.at || 0)) p.rushDiv = scratch.rushDiv; },
 ];
 // 2.0 also saves these, and none of them needs a step here:
 //   settings.divTables  comes with the family's trainer row, and 1.2.3 passes it on as it is
 //   land                which land this device is in: never sent, and Multara until picked
-//   d.q on an answer    only says how the card was asked; nothing is worked out from it
+//   d.q on an answer    says how the card was asked. Only p.bridge comes from it (see above)
 
 const OLD_SPECIES = new Set('kaimo kaizen kaizenith kaiko kaiflare kaiblaze kipbun kiplume kipstar mossfawn fernbuck elderoak unibud puddlepup wavehound tsunamastiff twinfin duoshark kindlekid cinderam triblaze coalbit magmaw zippit gustwing quadrastorm nimbaa voltfoal thundermare stormstallion fivolt pentavolt gemmo quartzadillo hexaguard glimmole flurrypup rimewolf blizzardfang snoozle yetitan bolty gearpus octomech arachnut kittnyx duskprowl ninefang lumoth moonmonarch twinklesaur meteorex supernovasaur saturnail multiplix aurorix hundragon papazilla mythic kairos'.split(' '));
 const OLD_MEGAS = new Set(['kaizenith', 'kaiblaze', 'kipstar', 'elderoak', 'triblaze', 'blizzardfang', 'octomech', 'supernovasaur']);

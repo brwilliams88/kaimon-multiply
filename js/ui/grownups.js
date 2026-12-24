@@ -1,4 +1,4 @@
-import { coopOpen, livePals, savePal, savedRun, clearRun } from '../core/coop.js'; // Times Two friends
+import { coopOpen, livePals, savePal, clearRunsWith } from '../core/coop.js'; // Times Two friends
 import { touch, setSetting, setLand, switchProfile, hideProfile, hiddenProfiles } from '../core/store.js';
 import { renameSheet } from './renameSheet.js';
 import { IS_PREVIEW } from '../core/env.js';
@@ -762,8 +762,7 @@ function drawMain(root, go) {
     const sh = sheet(`<h2>Remove ${esc(x.n)}?</h2><p>${esc(x.n)} comes off ${esc(p.name)}'s Times Two friends, with their levels and catches. Team Records stay.</p><div class="sheet-actions"><button class="btn-chunky btn-danger" data-do>Remove</button><button class="btn-chunky" data-close>Keep</button></div>`);
     sh.el.querySelector('[data-do]').addEventListener('click', () => {
       savePal(p, { id: x.id, gone: 1 });
-      const r = savedRun(p);
-      if (r && r.with.id === x.id) clearRun(p, r.id);
+      clearRunsWith(p, x.id);
       save(); syncNow(); sh.close(); toast(`${x.n} was removed`); after();
     });
   });

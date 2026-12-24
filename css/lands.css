@@ -97,3 +97,99 @@
 .tg-rh b, .nx-badge b { position: relative; }
 .tg-rh .sr-only, .nx-badge .sr-only { left: 0; top: 0; margin: 0; }
 .nx-go .op-div { width: .82em; height: .82em; }
+
+/* Halfzilla split into small ones (Papa's second gym). */
+.split-pack { display: grid; width: 100%; height: 100%; place-items: center; grid-template-columns: 1fr 1fr; }
+.mon .split-pack .kart { width: 100%; height: auto; aspect-ratio: 1; }
+
+/* Split Strike: a small meter on the card, and the copies that hit together. */
+.battle.v2 .center:has(.split-meter) { padding-top: 18px; }
+.split-meter { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 4px; padding: 1px 9px 2px; border: 2.5px solid #14213D; border-radius: 99px; background: #fff; font-size: 12px; line-height: 1.3; white-space: nowrap; color: #14213D; }
+.split-meter b { font-weight: 700; margin-right: 1px; }
+.split-meter i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #14213D; background: #E4E8EF; }
+.split-meter i.on { background: #A98BFF; }
+.split-meter.full { background: #FFD23F; }
+.split-meter.full i.on { background: #7C4DFF; }
+.split-mini { position: absolute; z-index: 5; display: block; transform-origin: 50% 50%; }
+.split-mini .kart { width: 100%; height: 100%; }
+
+/* Long region names give way to the XP chip. */
+.play.v2 .catching .card-head > .chip { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.play.v2 .catching .head-tags { flex: none; }
+
+/* Fair Share: a pack on the card, berries dealt out, and the Split Ball. */
+.share-ask { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto 0; padding: 2px 12px 3px 8px; border: 2.5px solid #14213D; border-radius: 99px; background: #fff; font-weight: 700; font-size: clamp(13px, min(4.4cqh, 4.5cqw), 22px); white-space: nowrap; }
+.share-ask .item-img { width: 1.35em; height: 1.35em; flex: none; }
+.pack { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 10px 8px; justify-items: center; }
+.pack-one { position: relative; display: grid; place-items: center; }
+.play.v2 .front .pack .pack-one .kart { position: relative !important; width: min(17cqw, 20cqh, 130px) !important; height: min(17cqw, 20cqh, 130px) !important; }
+.pack-wild .wild-art::after { display: none; }
+.pack-share { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; }
+.pack-got { position: absolute; z-index: 2; left: 50%; bottom: -8px; display: inline-flex; align-items: center; gap: 2px; padding: 0 7px 0 4px; border: 2.5px solid #14213D; border-radius: 99px; background: #fff; font-size: clamp(13px, 3.6cqh, 18px); line-height: 1.35; transform: translateX(-50%) scale(0); }
+.pack-got .item-img { width: 1.15em; height: 1.15em; }
+.dealt .pack-got { transform: translateX(-50%) scale(1); transition: transform .22s cubic-bezier(.3, 1.7, .5, 1) calc(var(--i) * 28ms); }
+.pack-ball { position: absolute; z-index: 3; left: 50%; top: 50%; width: clamp(24px, 9cqh, 44px); height: clamp(24px, 9cqh, 44px); margin: calc(clamp(24px, 9cqh, 44px) / -2); opacity: 0; }
+.split .pack-ball { opacity: 1; animation: packBall .3s cubic-bezier(.3, .7, .4, 1) backwards; }
+@keyframes packBall { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(.8); } }
+.in .pack-one .kart, .in .pack-got { opacity: 0; transform: scale(.1); transition: transform .16s ease-in, opacity .16s; }
+.split-ball { position: absolute; z-index: 4; left: 50%; top: 50%; width: clamp(52px, 17cqh, 96px); height: clamp(52px, 17cqh, 96px); margin: calc(clamp(52px, 17cqh, 96px) / -2); opacity: 0; transform: translateY(40cqh) rotate(-300deg); }
+.thrown .split-ball { opacity: 1; transform: none; transition: transform .26s cubic-bezier(.25, .8, .35, 1), opacity .05s; }
+.split .split-ball { opacity: 0; transform: scale(1.5); transition: transform .2s ease-out, opacity .2s; }
+.catch-zone.fair.caught .catch-art { transition-delay: .05s; }
+@media (prefers-reduced-motion: reduce) { .split .pack-ball { animation: none; } }
+
+/* The bridge's goal on the results. */
+.bridge-goal p { margin: 6px 0 0; font-weight: 600; }
+
+/* The story of Dividia (js/ui/story.js): one big card over everything. */
+.story-open, .story-open body { overflow: hidden; }
+.story { position: fixed; inset: 0; z-index: 58; display: grid; place-items: center; padding: max(14px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)); background: rgba(20, 33, 61, .62); animation: storyIn .24s ease-out; }
+.story.out { opacity: 0; transition: opacity .22s; pointer-events: none; }
+@keyframes storyIn { from { opacity: 0; } }
+.story-card { position: relative; display: flex; flex-direction: column; gap: 14px; width: min(100%, 620px); max-height: 100%; overflow: auto; padding: 16px; border: 4px solid #14213D; border-radius: 28px; background: #FFFDF6; box-shadow: 0 8px 0 #14213D; color: #14213D; animation: storyCard .32s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes storyCard { from { transform: translateY(22px) scale(.96); } }
+.story-skip { position: absolute; z-index: 2; top: 26px; right: 26px; min-height: 44px; }
+.story-pic { flex: none; overflow: hidden; border: 3.5px solid #14213D; border-radius: 18px; background: #CFE8FF; aspect-ratio: 7 / 4; }
+.story-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.story-text { margin: 0; min-height: 2.6em; display: grid; place-items: center; font-size: clamp(21px, 5.4vw, 28px); font-weight: 700; line-height: 1.3; text-align: center; text-wrap: balance; }
+.story-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; }
+.story-foot.end { justify-content: center; }
+.story-foot .btn-chunky { min-width: 140px; }
+.story-dots { display: flex; gap: 8px; }
+.story-dots i { width: 13px; height: 13px; border: 2.5px solid #14213D; border-radius: 50%; background: #fff; }
+.story-dots i.on { background: #FFD23F; }
+.story-gift, .story-sky { position: relative; flex: none; display: grid; place-items: center; height: clamp(150px, 34vh, 300px); border: 3.5px solid #14213D; border-radius: 18px; background: #CFE8FF var(--scene, none) center / cover; overflow: hidden; }
+.story-gift .kart { position: relative; width: min(70%, 220px); height: 82%; }
+.story .kart img { width: 100%; height: 100%; object-fit: contain; }
+.story-burst { position: absolute; width: 290px; max-width: 90%; }
+.story-k { display: flex; align-items: flex-end; gap: 10px; }
+.story-teacher { flex: none; width: clamp(84px, 24vw, 130px); }
+.story-teacher img { display: block; width: 100%; height: auto; }
+.story-say { flex: 1; padding: 10px 14px; border: 3px solid #14213D; border-radius: 18px 18px 18px 4px; background: #fff; font-size: clamp(17px, 4.4vw, 21px); font-weight: 600; line-height: 1.35; }
+.story-say p { margin: 0; }
+.story-say p + p { margin-top: 8px; }
+.story-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: clamp(24px, 6.6vw, 34px); font-weight: 700; }
+.story-facts span:not(.sr-only) { padding: 4px 16px 6px; border: 3px solid #14213D; border-radius: 16px; background: #CFE8FF; white-space: nowrap; }
+.story-facts span + span { background: #E9E0FF; }
+.story-facts b { color: #C2370F; }
+/* Small or plain text around the drawn sign has no outline, so the sign has none either. */
+:is(.story, .co-sub, .res, .chip, .vsi-stake, .vs-chip, .btn-chunky, .tt-seg-b, .tt-vx-name) .op-div { --op-sw: 0; }
+.story-sky { background: linear-gradient(#FFB277, #FFE3B0); }
+.story-sketch { position: absolute; height: 84%; border: 3px solid #14213D; transform: rotate(-4deg); animation: sketchOut 1s ease-in .9s forwards; }
+@keyframes sketchOut { 60% { opacity: .5; transform: rotate(0) scale(1.05); } to { opacity: 0; transform: scale(1.15); } }
+.story-flyer { position: absolute; width: min(60%, 260px); height: 92%; animation: birdIn 1.5s cubic-bezier(.3, .6, .3, 1) 1.3s backwards; }
+.story-flyer .kart { width: 100%; height: 100%; }
+@keyframes birdIn { from { opacity: 0; transform: translate(-20%, 34%) scale(.45); } 45% { opacity: 1; } }
+@media (max-height: 760px) and (min-width: 900px) { .story-card { width: min(100%, 560px); gap: 10px; padding: 12px; } .story-pic { aspect-ratio: 2 / 1; } .story-gift, .story-sky { height: 32vh; } }
+@media (prefers-reduced-motion: reduce) { .story, .story-card { animation: none; } .story-sketch { display: none; } .story-flyer { animation: none; } }
+
+/* A new catch shows its Kaidex card. */
+.catch-holo { position: absolute; inset: 0; z-index: 3; container-type: size; display: grid; place-items: center; animation: holoPop .5s cubic-bezier(.3, 1.5, .5, 1) .35s backwards; }
+.catch-holo-in { position: relative; }
+.catch-holo .holo { --holo-w: min(78cqw, 71cqh, 330px); }
+.holo-new { position: absolute; z-index: 7; left: 50%; bottom: -14px; transform: translateX(-50%) rotate(-2deg); padding: 1px 14px 3px; border: 3px solid #14213D; border-radius: 99px; background: #FFD23F; font-size: 18px; white-space: nowrap; }
+@keyframes holoPop { from { opacity: 0; transform: scale(.2) rotate(-8deg); } }
+.catch-zone.holo-in > .catch-art { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .catch-holo { animation: none; } }
+.vsi-tag small .op-div { --op-sw: 10; width: 1.1em; height: 1.1em; margin-right: 1px; vertical-align: -.2em; }
+.screen-title .op-div { --op-sw: 12; }

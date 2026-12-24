@@ -1,8 +1,7 @@
 import { buddyOf, roster, everOwned } from './levels.js';
 // Kaimon core rules: encounters, Capture Balls, catching, partner evolution, mythic cameos.
-import { SPECIES, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
+import { SPECIES, MYTHIC_ID, FUTURE_ID, canJoin } from '../data/creatures.js';
 import { tableTier, levelRank, countAtLeast } from './facts.js';
-import { standInFor } from './lands.js';
 import { luckWeight } from './items.js'; // [systems] Lucky Lantern
 
 export const BALLS = {
@@ -14,12 +13,8 @@ export const BALLS = {
 
 const BASE_CATCH = { common: 0.62, uncommon: 0.45, rare: 0.28, legendary: 0.12, mythic: 0.05 };
 
-// The Kaimon that live in a region (its save key). A Dividia region with none of its
-// own yet borrows the Multara region of the same type.
-export function regionSpecies(table) {
-  const own = SPECIES.filter((s) => s.region === table);
-  return own.length ? own : SPECIES.filter((s) => s.region === standInFor(table)?.table && !s.wildOnly);
-}
+// The Kaimon that live in a region (its save key).
+export const regionSpecies = (table) => SPECIES.filter((s) => s.region === table);
 // Some Kaimon only come close to a strong Buddy (minBuddy in creatures.js).
 export const canCatch = (profile, s) => !s.minBuddy || buddyOf(profile).level >= s.minBuddy;
 // Until then one may slip past on a card in its region: seen, but not caught. Returns
@@ -87,7 +82,7 @@ export function dexCounts(profile) {
   let seen = 0, caught = 0, total = 0;
   const R = roster(profile);
   for (const s of SPECIES) {
-    if (!dexVisible(profile, s)) continue;
+    if (!canJoin(s)) continue; // only Kaimon a trainer can really get count
     total++;
     const st = dexState(profile, s.id, R);
     if (st !== 'unknown') seen++;

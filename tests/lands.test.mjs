@@ -54,9 +54,3 @@ test('tablesFor: each land has its own list, all ten by default', () => {
   assert.equal(L.tablesFor(p, 'mul').length, 10);
   assert.deepEqual(L.sortTables(['d10', 'd2', 'd1']), ['d1', 'd2', 'd10']);
 });
-
-test('until Dividia has its own Kaimon, a region of the same type stands in', () => {
-  const used = L.regionsOf('div').map((r) => { const s = L.standInFor(r.key); assert.equal(s.type, r.type); return s.key; });
-  assert.equal(new Set(used).size, 10);
-  assert.equal(L.standInFor(7).key, 'm7');
-});

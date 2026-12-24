@@ -35,8 +35,8 @@ export const REGIONS = [
 ];
 
 // [name, type or [type, type], region, line, stage, desc, mega?, extra?]
-// region: a table number, a Dividia region key ('d7'), 0 for starters, or 'legend',
-// 'papa' or 'mythic'. Kaidex numbers are assigned in order, so #001 to #058 can never
+// region: a table number, a Dividia region key ('d7'), 0 for starters, or 'gift',
+// 'legend', 'papa' or 'mythic'. Kaidex numbers are assigned in order, so #001 to #058 can never
 // move: a new Kaimon always goes after Papazilla, and Kairo and Kairos stay last.
 // extra: any of the fields listed at SPECIES below.
 const RAW = [
@@ -114,9 +114,78 @@ const RAW = [
     { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true, drawnBy: 'Maxwell' }],
   ['Octobuddy', 'metal', 8, 'octobuddy', 1, 'A small helper robot with gear eyes and eight handy arms. It fixes things and waves hello with all of them.',
     ['Mega Octobuddy', 'Every arm becomes a different tool, and the little lock on its head pops open with a click.'], { wildOnly: true, drawnBy: 'Sebi' }],
+
+  // ---- Dividia ----
+  // Gift
+  ['Splitten', 'spark', 'gift', 'splitten', 1, 'A kitten that splits into two smaller kittens when it is surprised. Both halves purr.', null, { land: 'div' }],
+  ['Pairpurr', 'spark', 'gift', 'splitten', 2, 'Two sleek cats that move as one. Share a treat with one and both say thanks.', null, { land: 'div' }],
+
+  // d1 Lonestar Dunes (cosmic)
+  ['Wholet', 'cosmic', 'd1', 'wholet', 1, 'A round little owlet. Divide it by one and it stays exactly the same.'],
+  ['Wholowl', 'cosmic', 'd1', 'wholet', 2, 'It watches the one star over the dunes all night and never loses count.'],
+  ['Dune Twinklesaur', ['cosmic', 'stone'], 'd1', 'twinklesaur-d', 1, 'A sand-colored Twinklesaur with one big star on its back instead of many.', null, { id: 'twinklesaur-d', variantOf: 'twinklesaur' }],
+
+  // d2 Halfmoon Harbor (water)
+  ['Halfin', 'water', 'd2', 'halfin', 1, 'A little fish shaped like a half moon. Two of them make a full one.'],
+  ['Crescurl', 'water', 'd2', 'halfin', 2, 'It curls into a crescent and rides the harbor waves like a surfboard.'],
+  ['Mooncleave', 'water', 'd2', 'halfin', 3, 'A gentle whale that parts the sea into two equal halves as it swims.', ['Mega Mooncleave', 'The whole tide follows it, half to the left and half to the right.']],
+  ['Harbor Puddlepup', 'water', 'd2', 'puddlepup-d', 1, 'A Puddlepup in sailor colors with a crescent tail. It shares every stick it finds.', null, { id: 'puddlepup-d', variantOf: 'puddlepup' }],
+
+  // d3 Clover Fields (leaf)
+  ['Trefoal', 'leaf', 'd3', 'trefoal', 1, 'A foal with a three-leaf clover for a mane. It trots in threes.'],
+  ['Cloverstride', 'leaf', 'd3', 'trefoal', 2, 'Every step it takes leaves three clovers behind.'],
+  ['Equalope', 'leaf', 'd3', 'equalope', 1, 'An antelope with antlers shaped like an equals sign. It never takes more than its share.'],
+  ['Clover Unibud', 'leaf', 'd3', 'unibud-d', 1, 'A Unibud with three petals. It blooms a third at a time.', null, { id: 'unibud-d', variantOf: 'unibud' }],
+
+  // d4 Foursquare Quarry (stone)
+  ['Cubbit', 'stone', 'd4', 'cubbit', 1, 'A square little rock cub. It stacks itself into towers of four.'],
+  ['Blockbear', 'stone', 'd4', 'cubbit', 2, 'Its paws are perfect cubes. It breaks big boulders into equal blocks.'],
+  ['Quarrilla', 'stone', 'd4', 'cubbit', 3, 'A quarry giant with four square fists. It shares the heavy lifting.'],
+  ['Quarry Gemmo', 'stone', 'd4', 'gemmo-d', 1, 'A Gemmo with four square gems, one on each side.', null, { id: 'gemmo-d', variantOf: 'gemmo' }],
+
+  // d5 Highfive Volcano (fire)
+  ['Palmit', 'fire', 'd5', 'palmit', 1, 'A tiny lava gecko with big warm hands. It waves at everyone.'],
+  ['Fivecko', 'fire', 'd5', 'palmit', 2, 'Five fingers, five toes, five stripes. It climbs the volcano five rocks at a time.'],
+  ['Highfiver', 'fire', 'd5', 'palmit', 3, 'Its high five makes a ring of sparks. It gives one for every right answer.'],
+  ['Sliceratops', ['fire', 'stone'], 'd5', 'sliceratops', 1, 'Its frill looks like a fresh pizza, baked by the volcano. It always cuts fair slices.'],
+  ['Volcano Kindlekid', ['fire', 'stone'], 'd5', 'kindlekid-d', 1, 'A Kindlekid with five little flames instead of one.', null, { id: 'kindlekid-d', variantOf: 'kindlekid' }],
+
+  // d6 Honeycomb Hollow (spark)
+  ['Buzzlet', 'spark', 'd6', 'buzzlet', 1, 'A fuzzy bee that hums with static. It carries one drop of honey at a time.'],
+  ['Hexabee', 'spark', 'd6', 'buzzlet', 2, 'It builds six-sided rooms and shares them out, six bees to a comb.'],
+  ['Queenvolt', 'spark', 'd6', 'buzzlet', 3, 'The queen of the hollow. Her crown crackles and every bee gets an equal share.', ['Mega Queenvolt', 'Her hive floats behind her like six glowing shields.']],
+  ['Honey Voltfoal', 'spark', 'd6', 'voltfoal-d', 1, 'A Voltfoal with a honey-gold mane in six neat stripes.', null, { id: 'voltfoal-d', variantOf: 'voltfoal' }],
+
+  // d7 Rainbow Falls (frost)
+  ['Huedrop', 'frost', 'd7', 'huedrop', 1, 'A frozen water drop with seven tiny colors inside.'],
+  ['Prismoose', 'frost', 'd7', 'huedrop', 2, 'Its icy antlers split sunlight into seven colors over the falls.'],
+  ['Falls Flurrypup', 'frost', 'd7', 'flurrypup-d', 1, 'A Flurrypup with a seven-color scarf of frost.', null, { id: 'flurrypup-d', variantOf: 'flurrypup' }],
+
+  // d8 Octo Docks (metal)
+  ['Rivlet', 'metal', 'd8', 'rivlet', 1, 'A hermit crab that lives in a shiny rivet. It keeps the docks bolted tight.'],
+  ['Clampion', 'metal', 'd8', 'rivlet', 2, 'Its big clamp claws can lift a crate and split the load between eight piers.'],
+  ['Dock Bolty', ['metal', 'water'], 'd8', 'bolty-d', 1, 'A Bolty painted like a little tugboat, with a life ring around its middle.', null, { id: 'bolty-d', variantOf: 'bolty' }],
+
+  // d9 Cloud Nine (wind)
+  ['Puffinch', 'wind', 'd9', 'puffinch', 1, 'A puffy little finch that looks like a bit of cloud with a beak.'],
+  ['Cumulark', 'wind', 'd9', 'puffinch', 2, 'It sings from the top of the tallest cloud and counts the islands below.'],
+  ['Nimbusoar', 'wind', 'd9', 'puffinch', 3, 'A great cloud bird. Nine tail feathers trail behind it like streamers.'],
+  ['Cloud Zippit', 'wind', 'd9', 'zippit-d', 1, 'A Zippit as soft and white as the clouds it naps on.', null, { id: 'zippit-d', variantOf: 'zippit' }],
+
+  // d10 Countdown Castle (shadow)
+  ['Tickit', 'shadow', 'd10', 'tickit', 1, 'A tiny bat with a ticking heart. It counts down before every swoop.'],
+  ['Tockbat', 'shadow', 'd10', 'tickit', 2, 'Its wings swing like the hands of a clock. Ten, nine, eight...'],
+  ['Midknight', ['shadow', 'metal'], 'd10', 'tickit', 3, 'A friendly bat knight whose shield is a clock. At zero it cheers, never scares.', ['Mega Midknight', 'Ten clock shields circle it, each counting down to a hug.']],
+  ['Castle Kittnyx', 'shadow', 'd10', 'kittnyx-d', 1, 'A Kittnyx with ten bright stars on its tail, one for each tower.', null, { id: 'kittnyx-d', variantOf: 'kittnyx' }],
+
+  // Legendaries (land div)
   ['XYBUDDY', ['fire', 'wind'], 'legend', 'xybuddy', 1, 'The great fire bird from the drawings. They say a Mega Kaiblaze once flew across the sea and became the first one.', null,
     { land: 'div', minBuddy: 41, drawnBy: 'Maxwell' }],
   ['Dividix', 'legend', 'legend', 'dividix', 1, 'The twin of Multiplix. It shared one island into ten fair pieces so every Kaimon had a home.', null, { land: 'div' }],
+  ['Bridgeon', 'legend', 'legend', 'bridgeon', 1, 'A long, calm serpent that became the first bridge. It holds the islands together.', null, { land: 'div' }],
+
+  // Team Papa in Dividia
+  ['Halfzilla', 'papa', 'papa', 'halfzilla', 1, 'Papazilla\u2019s cousin from the second gym. Beat it and it splits into two half-size Halfzillas, then four. It hates sharing snacks.', null, { land: 'div' }],
 
   // ---- always last ----
   ['Kairo', 'mythic', 'mythic', 'mythic', 1, 'Nobody had ever caught it. Some say it was dreamed up by a trainer named Kai, and that it flew around until Kai was ready.', null, { sketch: 'mythic', drawnBy: 'Kai' }],
@@ -141,13 +210,13 @@ const KEEP_ART = { Kairo: '059', Kairos: '060' };
 //              artist's grown-up has said the picture may be used.
 //   minBuddy   can only be caught once your Buddy is this level (it may be seen before)
 //   arrive     about the level it arrives at
-//   wildOnly   met in the wild, never on another trainer's team
+//   wildOnly   met in the wild; only on another trainer's team when that team is written by hand
 export const SPECIES = RAW.map(([name, type, region, line, stage, desc, mega, extra = {}], i) => {
   const types = [].concat(type);
   const num = i + 1, id = extra.id || KEEP_ID[name] || name.toLowerCase();
   return {
     num, name, type: types[0], types, region, line, stage, desc, id,
-    land: String(region).startsWith('d') ? 'div' : 'mul',
+    land: /^d\d/.test(region) ? 'div' : 'mul',
     art: KEEP_ART[name] || (num <= 58 ? String(num).padStart(3, '0') : id),
     mega: mega ? { name: mega[0], desc: mega[1] } : null,
     ...extra,
@@ -174,10 +243,14 @@ export const EVOLVE = {
   kaimo: [10, 20], kaiko: [10, 20], kipbun: [10, 20],
   mossfawn: [10, 22], puddlepup: [10, 23], twinfin: [12], kindlekid: [11, 24], coalbit: [13],
   zippit: [11, 25], voltfoal: [12, 25], fivolt: [14], gemmo: [12, 26], flurrypup: [13, 26], snoozle: [15],
+  splitten: [16], wholet: [12], halfin: [10, 23], trefoal: [12], cubbit: [11, 25], palmit: [12, 25], buzzlet: [12, 26],
+  huedrop: [14], rivlet: [14], puffinch: [13, 27], tickit: [14, 28],
   bolty: [13, 27], kittnyx: [14, 28], lumoth: [16], twinklesaur: [14, 28],
 };
 for (const s of SPECIES) s.evolveAt = s.stage < s.stages ? EVOLVE[s.line]?.[s.stage - 1] ?? null : null;
 
+// Everyone but another trainer's own partner (Papazilla, Halfzilla) can join you.
+export const canJoin = (s) => s.region !== 'papa';
 export const byNum = (n) => SPECIES.find((s) => s.num === n);
 export const byId = (id) => SPECIES.find((s) => s.id === id);
 // Multara only. For any land, use regionByKey in js/core/lands.js.

@@ -89,6 +89,9 @@ export const recipientStatus = (p) => post({ type: 'status', to: p.settings.repo
 // The email script draws each Kaimon from its picture's number (1 to 60). Kairo's
 // Kaidex number is higher than its picture's now, and new Kaimon have no number, so
 // send picture numbers and leave out the ones the script can't draw yet.
+// TODO at the 2.0 launch, only AFTER the new email script (the one that draws a picture by
+// file name) is deployed: stop filtering here, and send every Kaimon with its art key
+// (x.art, a string). Doing it before that would put broken pictures in real emails.
 export const forEmail = (r) => {
   const mons = (list) => (list || []).filter((x) => /^\d+$/.test(x.art)).map((x) => ({ ...x, num: +x.art }));
   return { ...r, caughtList: mons(r.caughtList), newEntries: mons(r.newEntries) };

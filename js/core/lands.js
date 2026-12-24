@@ -72,13 +72,6 @@ export function tablesFor(profile, landId = currentLand(profile)) {
 // In region order, whatever order they were turned on in.
 export const sortTables = (tables) => [...tables].sort((a, b) => numberOf(a) - numberOf(b));
 
-// Dividia's own Kaimon come later. Until a region has some, the Multara region of
-// the same type lends its Kaimon and its scenery (every type appears once in each land).
-export function standInFor(k) {
-  const r = regionByKey(k);
-  return !r || r.land === 'mul' ? r : ALL.find((x) => x.land === 'mul' && x.type === r.type) || BY_KEY.get('m' + r.n);
-}
-
 // A day's answers in one region, from its play record: [answers, right].
 // Multara counts live in r.t (as always), Dividia's in r.td.
 export const dayTally = (rec, k) => (landOfKey(k) === 'mul' ? rec?.t?.[saveKeyOf(k)] : rec?.td?.[k]) || [0, 0];

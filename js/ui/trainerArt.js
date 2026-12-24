@@ -2,6 +2,7 @@
 // trainerArt() is the round face crop used in chips and lists; trainerFull() is the
 // full-body pose for intros and results.
 import { trainerKey, trainerFace, trainerBody } from '../core/assets.js';
+import { DIV_GYMS } from '../data/dividia.js';
 import { trainerImg, trainerLook } from './avatars.js';
 
 // opp.art: an opponent with no trainer (a Hundred Tower guardian) draws itself.
@@ -12,6 +13,7 @@ export const playerArt = (p, pose = 'base') => trainerImg(trainerLook(p), pose, 
 
 // Short intro lines for the Gym Leaders. Team Papa and Boss Papa use dad jokes.
 export const CHAMP_LINES = {
+  ...Object.fromEntries(Object.entries(DIV_GYMS).map(([k, g]) => [k, g.hello])), // Dividia (js/data/dividia.js)
   1: "I'm the Little Leader! I'm small, but my ones are mighty!",
   2: "Ahoy! Everything comes in twos at Tidepool Bay. Let's double up!",
   3: "Ember Canyon burns hot. Can your threes keep up?",
