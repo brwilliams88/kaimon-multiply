@@ -74,9 +74,10 @@ test('markup: a button with a name, decoration without one, flat when there is n
   assert.match(b, /aria-label="Gear &quot;Badge&quot;\. Tap to spin\."/);
   assert.ok(b.includes('assets/badges/7.webp') && !b.includes('assets/spin/')); // the strip is not asked for yet
   assert.match(spinHTML('capture'), /^<span [^>]*aria-hidden="true"/);
-  // Only the flat Mega Crystal is tinted. Its strip is gold already.
-  assert.match(spinHTML('crystal-mega'), /<img class="[^"]*item-mega/);
-  assert.doesNotMatch(spinHTML('crystal-mega').replace(/<img[^>]*>/, ''), /item-mega/);
+  // The Mega Crystal has its own gold picture. Nothing in the CSS tints it (a tint turned its ring pink).
+  assert.match(spinHTML('crystal-mega'), /assets\/items\/mega-crystal\.webp/);
+  assert.match(spinHTML('crystal-evolve'), /assets\/items\/evolution-crystal\.webp/);
+  for (const f of ['tower', 'systems', 'spin', 'trophy']) assert.doesNotMatch(readFileSync(new URL(`../css/${f}.css`, import.meta.url), 'utf8'), /hue-rotate\(-128deg\)|item-mega/, f);
   const none = spinHTML('badge-nope', { label: 'Soon', cls: 'x', size: 40 });
   assert.match(none, /^<img class="badge-img x"[^>]*alt="Soon"[^>]*width:40px/);
   assert.ok(!none.includes('sp3'));

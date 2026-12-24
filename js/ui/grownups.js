@@ -503,7 +503,7 @@ function drawMain(root, go) {
         </div>
         ${coopOpen(p) && livePals(p).length ? `<div class="panel tt-pals-panel">
           <h2>${esc(p.name)}'s Times Two friends</h2>
-          <p class="note">Friends made for Times Two. They save with ${esc(p.name)}. To change a name or look, tap the pencil next to the friend in Times Two.</p>
+          <p class="note">Friends made for Times Two${metDividia(p) ? ' (Share Two in Dividia)' : ''}. They save with ${esc(p.name)}. To change a name or look, tap the pencil next to the friend in Times Two.</p>
           <div class="tm-list">${livePals(p).map((x) => `
             <div class="tm"><span class="tm-main"><span class="tm-text"><strong>${esc(x.n)}</strong><small>Times Two friend</small></span></span>
               <div class="tm-actions"><button class="btn-chunky btn-sm btn-danger-soft" data-pal-remove="${esc(x.id)}">Remove</button></div></div>`).join('')}

@@ -47,8 +47,7 @@
 //
 // 3. The crystal moments (the Mega sheet and the Tower's "You found a Mega Crystal!")
 //      markup:  spinHTML('crystal-mega', { cls: 'mc-img' }) or 'crystal-evolve'. The gold is
-//               painted into the strip and spinHTML tints the flat picture itself, so any
-//               CSS tint on .mc-img (or its box) must come off, or the gold is tinted twice.
+//               painted into both the strip and the flat picture, so no CSS tint anywhere.
 //      find:    spin.play({ turns: 1, ms: 1200 }) once the card has popped in
 //      use:     spin.play({ turns: 3, ms: 1500 }) with the 1500 ms wait while the Kaimon
 //               glows, then stop() as the 'flash' class goes on.
@@ -96,11 +95,11 @@ export function pickSize(sizes, css, dpr = 1) {
 
 // ---------- markup ----------
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// The flat picture. The Mega Crystal is the Evolve Crystal with a gold tint.
+// The flat picture.
 function flat(name, cls = '') {
   if (BALLS.has(name)) return ballImg(name, cls);
   if (name.startsWith('badge-')) return badgeImg(name.slice(6), cls);
-  return itemImg('evolution-crystal', name === 'crystal-mega' ? `${cls} item-mega` : cls);
+  return itemImg(name === 'crystal-mega' ? 'mega-crystal' : 'evolution-crystal', cls);
 }
 export const canSpin = (name) => spinSizes(name).length > 0;
 

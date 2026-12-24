@@ -152,7 +152,7 @@ export function renderKaidex(root, go) {
     const list = listOf(filter);
     const fx = FILTERS.find((x) => x.f === filter);
     root.querySelector('.bh-title').textContent = fx.title;
-    const here = dexCounts(p, list); // Boss Papa's own Kaimon have a page but can't be caught, so they don't count
+    const here = dexCounts(p, list);
     root.querySelector('.bh-count').innerHTML = `<strong>${here.caught}</strong> of ${here.total}`;
     const pages = [];
     for (let i = 0; i < Math.max(1, list.length); i += per()) pages.push(list.slice(i, i + per()));

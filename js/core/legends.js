@@ -40,7 +40,7 @@ export function legendVisit(p, where, r = Math.random) {
   const id = legendNear(p, where);
   return id && r() < (p.dex[id]?.caught ? AGAIN : CHANCE) ? byId(id) : null;
 }
-// XYBUDDY flying past a trainer whose Buddy isn't strong enough yet: seen, not caught.
+// XYbuddy flying past a trainer whose Buddy isn't strong enough yet: seen, not caught.
 export function legendFlyby(p, { land, table }, r = Math.random) {
   const x = byId('xybuddy');
   if (land !== 'div' || !['d5', 'd9'].includes(table) || canCatch(p, x)) return null;

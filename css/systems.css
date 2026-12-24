@@ -56,8 +56,6 @@
 .qx-bolt.locked .qb-img { filter: grayscale(.7); }
 .qx-bolt.nudge { animation: sx-nudge .45s ease-in-out; }
 
-/* The same gold as .mc-img (css/tower.css) and the crystal's 3D spin. */
-.item-mega { filter: hue-rotate(-128deg) saturate(1.35) brightness(1.06); }
 .play.calm-mode .power-strip { display: none !important; } /* Calm mode: no speed meter */
 
 /* ---------- Rewards ---------- */

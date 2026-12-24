@@ -13,9 +13,9 @@ import { sfx } from '../core/sound.js';
 import { esc, sheet, wait, reducedMotion } from './dom.js';
 import { heroHTML, turnOnce } from './heroSpin.js';
 
-// The Mega Crystal: the crystal art in Mega gold, with a soft glow behind it.
+// The Mega Crystal, gold all over, with a soft glow behind it.
 // spin: this one can turn in 3D (heroSpin.js).
-export const crystalIcon = (cls = '', spin = false) => `<span class="mc-ic ${cls}" aria-hidden="true">${spin ? heroHTML('crystal-mega', 'mc-img') : itemImg('evolution-crystal', 'mc-img')}</span>`;
+export const crystalIcon = (cls = '', spin = false) => `<span class="mc-ic ${cls}" aria-hidden="true">${spin ? heroHTML('crystal-mega', 'mc-img') : itemImg('mega-crystal', 'mc-img')}</span>`;
 const glow = (cls = '') => `<img class="evo-glow ${cls}" src="${fxSrc('evolve-glow')}" alt="" draggable="false" decoding="async">`;
 const megaSpecies = () => MEGA_IDS.map((id) => SPECIES.find((s) => s.id === id));
 
