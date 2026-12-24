@@ -25,7 +25,7 @@ export function renderWelcome(root, go) {
   // how-to note shows only while a signed-in family device has no family trainers yet.
   const famFoot = st.signedIn
     ? `<div class="fam-foot${st.busy ? ' busy' : ''}" role="status"><p class="fam-status">${cloudIcon()}<span>${SAVE_NAME} on</span>${st.busy ? '<span class="fam-busy">Looking for trainers...</span>' : ''}</p>
-      ${!hasFamily && !st.busy ? `<p class="fam-help">No saved trainers yet. On your child's device, open Grown-ups and tap <strong>${SAVE_BTN}</strong>.</p>` : ''}</div>`
+      ${!hasFamily && !st.busy ? `<p class="fam-help">No trainers backed up yet. On your child's device, open Grown-ups and tap <strong>${SAVE_BTN}</strong>.</p>` : ''}</div>`
     : `<button class="link-btn fam-signin" data-famsignin>${SIGN_IN_LINE}</button>`;
   // The last trainer used on this device starts selected (and centered), so one tap on Play goes in.
   const lastId = active()?.id;

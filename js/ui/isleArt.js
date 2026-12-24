@@ -7,8 +7,12 @@ import { eqHTML } from './equation.js';
 const INK = '#14213D';
 const pathy = (d, fill, w = 5) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
 
+const FIRE = `${pathy('M30 4 C38 18 50 26 50 42 C50 56 41 64 30 64 C19 64 10 56 10 42 C10 30 19 26 21 15 C27 18 30 12 30 4 Z', '#FF8A3D')}<path d="M31 26 C36 34 41 38 41 46 C41 54 36 58 30 58 C24 58 19 54 19 46 C19 40 24 39 25 32 C29 34 31 31 31 26 Z" fill="#FFD23F"/>`;
+// A flame for the painted torches.
+export const flame = () => `<svg viewBox="0 0 60 68" aria-hidden="true">${FIRE}</svg>`;
+
 // ---------- a torch: out, or burning ----------
-export const torch = (lit = false, cls = '') => `<span class="tch${lit ? ' lit' : ''} ${cls}" aria-hidden="true"><svg viewBox="0 0 60 120"><g class="tch-fire"><ellipse class="tch-glow" cx="30" cy="40" rx="30" ry="36"/>${pathy('M30 4 C38 18 50 26 50 42 C50 56 41 64 30 64 C19 64 10 56 10 42 C10 30 19 26 21 15 C27 18 30 12 30 4 Z', '#FF8A3D')}<path d="M31 26 C36 34 41 38 41 46 C41 54 36 58 30 58 C24 58 19 54 19 46 C19 40 24 39 25 32 C29 34 31 31 31 26 Z" fill="#FFD23F"/></g><path class="tch-smoke" d="M30 46 q-9 -9 0 -18 q9 -9 0 -18" fill="none" stroke="#B9B2EE" stroke-width="5" stroke-linecap="round" opacity=".55"/>${pathy('M17 62 H43 L38 78 H22 Z', '#C9C4E8')}${pathy('M23 78 H37 L33 116 H27 Z', '#9A6236')}</svg></span>`;
+export const torch = (lit = false, cls = '') => `<span class="tch${lit ? ' lit' : ''} ${cls}" aria-hidden="true"><svg viewBox="0 0 60 120"><g class="tch-fire"><ellipse class="tch-glow" cx="30" cy="40" rx="30" ry="36"/>${FIRE}</g><path class="tch-smoke" d="M30 46 q-9 -9 0 -18 q9 -9 0 -18" fill="none" stroke="#B9B2EE" stroke-width="5" stroke-linecap="round" opacity=".55"/>${pathy('M17 62 H43 L38 78 H22 Z', '#C9C4E8')}${pathy('M23 78 H37 L33 116 H27 Z', '#9A6236')}</svg></span>`;
 
 // ---------- a door ----------
 // The equation on a chamber's lock, on one line.

@@ -102,7 +102,7 @@ export async function openPlayElsewhere(opts = {}) {
         <li>Tap the <strong>Share</strong> button ${ICON.share}.</li>
         <li>Tap <strong>Add to Home Screen</strong> ${ICON.plus}, then <strong>Add</strong>.</li>
       </ol>
-      <p class="pe-note">Progress stays on each device. To play the same trainer there, a grown-up turns on <strong>${SAVE_NAME}</strong> in Grown-ups here, then signs in there with the same email. <a href="install.html" target="_blank" rel="noopener">Help for other devices</a></p>
+      <p class="pe-note">Progress stays on each device. To play the same trainer there, a grown-up turns on <strong>${SAVE_NAME}</strong> (a cloud backup) in Grown-ups here, then signs in there with the same email. <a href="install.html" target="_blank" rel="noopener">Help for other devices</a></p>
     </div>
   </div>`, { cls: 'pe-sheet', x: true, back: opts.back || null, backLabel: opts.backLabel });
 

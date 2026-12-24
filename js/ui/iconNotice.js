@@ -54,7 +54,7 @@ function stepsHTML(plan, pf) {
     codes.length ? `<li>${synced.length ? 'Then' : 'Open the new icon and make a trainer with any name. Then'} go to <b>Grown-ups</b>, <b>Family</b>, <b>Restore from code</b>. Paste the code for ${esc(listNames(codes.map((t) => t.name)))}${codes.length > 1 ? ', one at a time' : ''}.</li>` : '',
   ].join('');
   return `${TAG}${ICON}<h2>Get the new icon</h2>
-    <p class="in2-ok">${plan.trainers.length ? `${names} ${plan.trainers.length > 1 ? 'are' : 'is'} saved outside this device. It’s safe to switch.` : 'There are no trainers on this device, so it’s safe to switch.'}</p>${OLD_OK}
+    <p class="in2-ok">${plan.trainers.length ? `${names} ${plan.trainers.length > 1 ? 'are' : 'is'} backed up outside this device. It’s safe to switch.` : 'There are no trainers on this device, so it’s safe to switch.'}</p>${OLD_OK}
     <div class="in-steps"><p><b>Want the new one?</b> ${pf === 'ipad' ? 'iPads' : 'iPhones'} need the app added again. Add the new one first, and remove the old one last.</p><ol>
       <li>Open Safari and go to <b>${esc(site)}</b>.</li>
       <li>Tap the Share button, then <b>Add to Home Screen</b>.</li>
@@ -74,7 +74,7 @@ function firstHTML(plan, copied) {
     ${OLD_OK}
     <div class="in-warn"><p><b>Please don’t remove the app yet.</b> A new icon means adding the app again, and removing the old one would erase:</p>
     <ul class="in2-lost">${plan.lost.map(row).join('')}</ul></div>
-    <p>${allFam ? `Want the new icon? First ${plan.lost.every((t) => t.why === 'waiting') ? `let ${SAVE_NAME} finish` : `turn on ${SAVE_NAME}`}, or save a backup code for each trainer above.` : 'Want the new icon? First save a backup code for each trainer above.'} The steps show up here once everyone is safe.</p>
+    <p>${allFam ? `Want the new icon? First ${plan.lost.every((t) => t.why === 'waiting') ? `let ${SAVE_NAME} finish` : `turn on ${SAVE_NAME} (a cloud backup)`}, or save a backup code for each trainer above.` : 'Want the new icon? First save a backup code for each trainer above.'} The steps show up here once everyone is safe.</p>
     ${fam ? `<button class="btn-chunky btn-primary" data-sync>${SAVE_BTN}</button>` : ''}${again ? '<button class="btn-chunky" data-again>Check again</button>' : ''}
     <button class="btn-chunky${fam ? '' : ' btn-primary'}" data-close>Keep the old icon</button>`;
 }

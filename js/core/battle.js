@@ -88,6 +88,10 @@ export function opponent(profile, kind, table, grunt) {
       mons.find((s) => s.line === other && s.stage === 1),
       mons.find((s) => s.line === big && s.stage === aceStage),
     ];
+    // Two gyms have a team picked by hand. Seb-Bee brings only bees. Dockmaster Otto's star
+    // has eight arms, like the 8s, and it is always in its Mega form.
+    if (table === 'd6') team[0] = mons.find((s) => s.line === 'buzzlet' && s.stage === aceStage - 1);
+    if (table === 'd8') { team[0] = byId('clampion'); team[1] = asMega('octobuddy'); }
     const hp = beaten ? 64 : 55;
     return {
       kind, table, name: r.champion, title: `${regionTag(table)} Gym Leader · ${r.name}`, rematch: beaten > 0,
@@ -134,13 +138,13 @@ export function opponent(profile, kind, table, grunt) {
 
 // ---------- Dividia's special battles ----------
 const foe = (id, lv, hp, extra = {}) => ({ species: byId(id), lv, hp, max: hp, ...extra });
-const megaFoe = (id, lv, hp) => { const s = byId(id); return { species: { ...s, name: s.mega.name, megaForm: true }, lv, hp, max: hp }; };
-// The first gym is the friendliest: small Kaimon, then a Mega Octobuddy at Lv 9.
+const asMega = (id) => { const s = byId(id); return { ...s, name: s.mega.name, megaForm: true }; };
+// The first gym is the friendliest: small Kaimon, then Wholowl, who watches the one star, at Lv 9.
 function littleLeader(profile) {
   const r = regionByKey('d1'), beaten = profile.battles.champs.d1 || 0, up = beaten ? 8 : 0;
   return {
     kind: 'champ', table: 'd1', name: r.champion, title: `${regionTag('d1')} Gym Leader · ${r.name}`, rematch: beaten > 0,
-    team: [foe('wholet', 5 + up, 36 + up), foe('splitten', 7 + up, 36 + up), megaFoe('octobuddy', 9 + up, 48 + up)], tables: ['d1'],
+    team: [foe('wholet', 5 + up, 36 + up), foe('splitten', 7 + up, 36 + up), foe('wholowl', 9 + up, 48 + up)], tables: ['d1'],
   };
 }
 // The rival battles you once you have 3, 6 and 9 Dividia badges, with the facts of the

@@ -4,7 +4,7 @@
 // When each one is due: core/legends.js storyNext and needsDivLesson.
 import { byId } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
-import { hasArt, tornMapImg, sceneSrc, svgUri, trainerBody, fxSrc, cssUrl } from '../core/assets.js';
+import { hasArt, itemImg, sceneSrc, svgUri, trainerBody, fxSrc, cssUrl } from '../core/assets.js';
 import { active, save } from '../core/store.js';
 import { currentLand } from '../core/lands.js';
 import { storyNext } from '../core/legends.js';
@@ -80,7 +80,7 @@ export function ask(el, html, escKey) {
     document.addEventListener('keydown', key, true);
   });
 }
-export const teacher = (pose, html) => `<div class="story-k"><span class="story-teacher">${trainerBody('teacher-k', pose)}</span><div class="story-say">${html}</div></div>`;
+export const teacher = (pose, html, who = 'teacher-k') => `<div class="story-k"><span class="story-teacher">${trainerBody(who, pose)}</span><div class="story-say">${html}</div></div>`;
 const done = (label) => `<div class="story-foot end"><button class="btn-chunky btn-primary" data-act="go">${label}</button></div>`;
 
 // The first ferry ride, then Teacher K's hello.
@@ -143,13 +143,13 @@ async function tornMap(p) {
   sfx.special();
   say(`Boss Papa dropped something. It is a torn map with an X on it. Boss Papa says: ${papa}`);
   await ask(s.el, `<div class="story-card">
-    <div class="story-map"><span class="sm-papa">${trainerBody('boss-papa', 'lost')}</span>${tornMapImg('sm-map')}</div>
+    <div class="story-map"><span class="sm-papa">${trainerBody('boss-papa', 'lost')}</span>${itemImg('torn-map', 'sm-map')}</div>
     <p class="story-text">Boss Papa dropped a torn map!</p>
     <div class="story-k sm-k"><div class="story-say"><p>${papa}</p></div></div>${foot('Pick it up')}</div>`, 'next');
   const line = 'X marks the spot. But what is X?', tip = 'They say Bridgeon knows the way. Look by the Missing Number Bridge.';
   say(`${line} ${tip}`);
   await ask(s.el, `<div class="story-card">
-    <div class="story-map big">${tornMapImg('sm-map')}</div>
+    <div class="story-map big">${itemImg('torn-map', 'sm-map')}</div>
     ${teacher('think', `<p>${line}</p><p>${tip}</p>`)}${foot('Let’s find out!', 'go')}</div>`, 'go');
   tipDone(p, 'isle-map');
   s.close();

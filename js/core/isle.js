@@ -23,7 +23,10 @@ import { creatureArt } from './art.js';
 import { ballImg } from './assets.js';
 
 // Every name in one place.
-export const ISLE = { name: 'The Isle of X', cave: 'The Cave of X', daily: 'Solve for x' };
+export const ISLE = { name: 'The Isle of X', cave: 'The Cave of X', daily: 'Solve for x', taste: 'A first taste of algebra' };
+// Who keeps the cave: a kind old treasure hunter who has looked for X his whole life.
+// Mostly "Captain Al". The full name is a joke he tells once, when you meet him.
+export const KEEPER = { id: 'captain-al', name: 'Captain Al', full: 'Al Gebra' };
 export const ISLE_BIRD = 'xybuddy';
 export const ROUND = 8; // cards in a chamber
 export const NEED = 6;  // right answers that open it
@@ -56,10 +59,17 @@ export function chamberDays(p) {
 }
 export const birdCaught = (p) => !!p?.dex?.[ISLE_BIRD]?.caught;
 
-// Boss Papa beaten in both lands opens the island. It stays open once a trainer has seen
-// the map, even if a grown-up's surprise takes badges back later (surprise.js).
-export const isleTold = (p) => !!p?.tips?.['isle-map'];
-export const isleOpen = (p) => !!p && ((papaWon(p) && papa2Won(p)) || isleTold(p) || Object.keys(chamberDays(p)).length > 0);
+// Boss Papa beaten in both lands opens the island. The map on Home uses the same rule.
+export const isleOpen = (p) => !!p && papaWon(p) && papa2Won(p);
+export const isleTold = (p) => !!p?.tips?.['isle-map']; // the story of the torn map
+
+// For the weekly report: doors opened and "solve for x" rounds done on these days
+// ('2026-12-26', as in p.play). Worked out from the claims, so nothing more is saved.
+export function isleWeek(p, days) {
+  const on = new Set(days);
+  const doors = Object.values(chamberDays(p)).filter((d) => on.has(d)).length;
+  return { doors, runs: [...on].filter((d) => claimed(p, runKey(d))).length };
+}
 
 // Everything the screens need to know.
 //   cleared: how many chambers are open (a later one counts the ones before it)

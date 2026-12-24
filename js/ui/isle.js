@@ -1,18 +1,18 @@
-// The Isle of X: the island with its cave, the five doors, Teacher K's short lesson, and
-// the moment XYbuddy is caught. Rules and progress: js/core/isle.js. A round of cards:
+// The Isle of X: the island, the painted cave with its five doors, Captain Al (who keeps
+// it) with his hello and his short lesson, and the moment XYbuddy is caught. Rules and progress: js/core/isle.js. A round of cards:
 // isleRun.js. The battle: battle.js, kind 'isle'.
 import { active, save } from '../core/store.js';
 import { byId } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
-import { sceneSrc, cssUrl, ballImg, ballSrc, fxSrc, uiImg } from '../core/assets.js';
-import { ISLE, ISLE_BIRD, CHAMBERS, LAST, caveState, isleOpen, birdCaught } from '../core/isle.js';
+import { sceneSrc, cssUrl, ballImg, ballSrc, fxSrc, uiImg, trainerBody, trainerFace } from '../core/assets.js';
+import { ISLE, ISLE_BIRD, KEEPER, CHAMBERS, LAST, chamberOf, caveState, isleOpen, birdCaught } from '../core/isle.js';
 import { caught as catchIt, ball as giveBall, seen, tipDone } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
 import { limitReached } from '../core/playtime.js';
 import { sfx, unlock } from '../core/sound.js';
 import { stage, ask, teacher } from './story.js';
 import { X_SIGN } from './equation.js';
-import { door, lockEq, scale, torch } from './isleArt.js';
+import { door, lockEq, scale, torch, flame } from './isleArt.js';
 import { heroHTML, holdSpin } from './heroSpin.js';
 import { kidMark, kidLine } from './holo.js';
 import { esc, on, sheet, wait, say, reducedMotion, xText } from './dom.js';
@@ -23,6 +23,7 @@ const REST = 'Come back tomorrow. The cave is resting.';
 // ---------- the lesson ----------
 // Four taps: a box, the box turns into a letter, the letter is not a times sign, and what
 // it stands for. Before the first chamber, and any time from the button on the island.
+const al = (pose, lines) => teacher(pose, lines.map((t) => `<p>${xText(t)}</p>`).join(''), KEEPER.id);
 const BOX = '<i class="scl-box"></i>';
 export async function xLesson(p) {
   const six = (what) => `<span>6</span><span class="times">×</span>${what}`;
@@ -30,7 +31,7 @@ export async function xLesson(p) {
     { pic: scale(six(BOX), '42', 'sway'), text: ['This scale is level. Both sides are the same.', 'So 6 times the box is 42.'], btn: 'Next' },
     { pic: scale(six(`<span class="scl-pop">${X_SIGN}</span>`), '42'), text: ['Grown-up math uses a letter where we used a box.', 'This one is called x.'], btn: 'Next' },
     { pic: `<div class="xvs"><figure><span class="xvs-x">${X_SIGN}</span><figcaption>The letter<b>A number is hiding</b></figcaption></figure><figure><span class="xvs-t">×</span><figcaption>The times sign<b>Multiply</b></figcaption></figure></div>`, text: ['Do not mix them up!', 'The letter is curly and pink. The times sign is straight.'], btn: 'Next' },
-    { pic: scale(six('<b class="scl-ans scl-pop">7</b>'), '42') + `<p class="scl-so">${X_SIGN}<span>=</span><b>7</b></p>`, text: ['6 times 7 is 42, so x = 7.', 'You already know these facts. Just find the number!'], btn: 'Got it!' },
+    { pic: scale(six('<b class="scl-ans scl-pop">7</b>'), '42') + `<p class="scl-so">${X_SIGN}<span>=</span><b>7</b></p>`, text: ['6 times 7 is 42, so x = 7.', 'Finding x has a name: algebra. You just did algebra!'], btn: 'I did algebra!' },
   ];
   const s = stage('What is x?');
   let ok = true;
@@ -38,7 +39,7 @@ export async function xLesson(p) {
     const { pic, text, btn } = steps[i];
     say(text.join(' '));
     const act = await ask(s.el, `<div class="story-card isle-lesson"><div class="isle-pic">${pic}</div>
-      ${teacher(i === 2 ? 'think' : i === 3 ? 'talking' : 'point', text.map((t) => `<p>${xText(t)}</p>`).join(''))}
+      ${al(i === 3 ? 'won' : 'talking', text)}
       <div class="story-foot"><span class="story-dots" aria-hidden="true">${steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span><button class="btn-chunky btn-primary" data-act="next">${btn}</button></div></div>`, 'close');
     if (act === 'close') { ok = false; break; }
   }
@@ -47,6 +48,23 @@ export async function xLesson(p) {
   return ok;
 }
 
+// The first time on the island: Captain Al says who he is.
+async function hello(p) {
+  const s = stage(`Meet ${KEEPER.name}`);
+  const lines = [`Ahoy! I am ${KEEPER.name}. ${KEEPER.full}!`, 'They named a whole kind of math after me. (They did not.)', 'I have looked for X my whole life. Will you help me?'];
+  say(lines.join(' '));
+  await ask(s.el, `<div class="story-card isle-hello"><div class="story-gift" style="--scene:${cssUrl(sceneSrc('isle')).replace(/"/g, "'")}"><span class="ih-al">${trainerBody(KEEPER.id, 'talking')}</span></div>
+    <div class="story-say">${lines.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+    <div class="story-foot end"><button class="btn-chunky btn-primary" data-act="go">Aye aye, Captain!</button></div></div>`, 'go');
+  tipDone(p, 'isle-hello');
+  s.close();
+}
+
+// Where the doors are in the painting (assets/scenes/cave.webp), in percent: the middle of
+// each lock plate, and the top of the torch beside it.
+const SPOTS = [[16.4, 14.2, 24.1, 9.5], [34, 29.1, 41.7, 24], [49.5, 44.7, 57.4, 39.6], [61.2, 61, 69.3, 55.7], [74.1, 79.4, 83.3, 73.2]];
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 // ---------- the screen ----------
 export function renderIsle(root, go) {
   const p = active();
@@ -54,49 +72,58 @@ export function renderIsle(root, go) {
   let busy = false;
   const bird = byId(ISLE_BIRD);
 
-  const row = (c, st) => {
-    const state = st.cleared >= c.n ? 'open' : st.ready === c.n ? 'ready' : st.next === c.n ? 'rest' : 'locked';
-    const nest = c.n === LAST;
-    const catchNow = nest && st.pending;
+  let picked = 0; // the door the card is about: the one that is up, until another is tapped
+
+  const stateOf = (c, st) => (st.cleared >= c.n ? 'open' : st.ready === c.n ? 'ready' : st.next === c.n ? 'rest' : 'locked');
+  const spot = (c, st, now) => {
+    const state = stateOf(c, st), [x, y, tx, ty] = SPOTS[c.n - 1];
+    return `${state === 'open' ? `<span class="cv-fire" style="left:${tx}%;top:${ty}%">${flame()}</span>` : ''}<button class="cv-door cv-${state}${now === c.n ? ' on' : ''}" data-door="${c.n}" style="left:${x}%;top:${y}%" aria-pressed="${now === c.n}" aria-label="Chamber ${c.n}, ${c.name}. ${{ open: 'Open', ready: 'Ready', rest: 'Tomorrow', locked: 'Locked' }[state]}"><span>${state === 'open' ? CHECK : c.n}</span></button>`;
+  };
+  const card = (c, st) => {
+    const state = stateOf(c, st), nest = c.n === LAST, catchNow = nest && st.pending;
     const art = nest ? `<span class="il-bird">${creatureArt(bird, { mode: birdCaught(p) || catchNow ? 'full' : 'seen' })}</span>` : '';
-    const words = catchNow ? `${bird.name} is waiting to be caught!` : { open: nest ? `${bird.name} lives here` : 'Open', ready: c.about, rest: REST, locked: nest ? c.about : `Open Chamber ${c.n - 1} first` }[state];
+    const words = catchNow ? `${bird.name} is waiting to be caught!` : { open: nest ? `${bird.name} lives here.` : 'You opened this door!', ready: c.about, rest: REST, locked: nest ? c.about : `Open Chamber ${c.n - 1} first.` }[state];
     const cta = catchNow ? `<button class="btn-chunky btn-primary il-go" data-catch>${ballImg('legend', 'ball-svg')}Catch it!</button>`
       : state === 'ready' ? `<button class="btn-chunky btn-primary il-go" data-chamber="${c.n}">${nest ? 'Battle!' : 'Go in'}</button>` : '';
-    return `<li class="il-row il-${state}${nest ? ' il-nest' : ''}${cta ? ' il-now' : ''}">
+    return `<div class="il-row il-${state}${nest ? ' il-nest' : ''}${cta ? ' il-now' : ''}">
       <span class="il-door">${torch(state === 'open', 'l')}${door(c.n, state, { plate: nest || state === 'open' ? '' : lockEq(c.n) })}${art}${torch(state === 'open', 'r')}</span>
       <span class="il-text"><small>Chamber ${c.n}</small><strong>${esc(c.name)}</strong><span class="il-words">${xText(words)}</span></span>${cta}
-    </li>`;
+    </div>`;
   };
 
-  const lead = (st) => st.pending ? `You found every x! ${bird.name} is tired out. Go and catch it!`
-    : st.daily ? (st.dailyReady ? 'The whole cave is open. Come and find x every day.' : 'You found x today. New cards come tomorrow!')
-    : st.resting ? `Chamber ${st.cleared} is open! ${REST}`
-    : st.next === LAST ? 'One door left. Something is glowing behind it...'
-    : st.next === 1 ? 'X marks the spot! Five doors go down into this cave. Find x to open each one.'
-    : `Chamber ${st.next} is ready. Find x to open the next door.`;
+  // Captain Al's line for today.
+  const lead = (st) => st.pending ? `Great whiskers! ${bird.name} is tired out. Go and catch it!`
+    : st.daily ? (st.dailyReady ? 'The whole cave is open, thanks to you! Got time for some algebra?' : 'You did your algebra for today. New cards come tomorrow!')
+    : st.resting ? `${REST} So is my back.`
+    : st.next === LAST ? 'One door left! Something hot is glowing behind it...'
+    : st.next === 1 ? 'Five doors go down into my cave. Find x to open each one!'
+    : `Door ${st.next} is ready. Find x to open it!`;
 
   const draw = () => {
-    const st = caveState(p);
+    const st = caveState(p), now = picked || (st.pending || st.daily ? LAST : st.next);
     root.innerHTML = `
       <section class="screen isle-screen">
         <header class="topbar">
           <button class="icon-btn" data-back aria-label="Back">${BACK}</button>
-          <h1 class="screen-title">${ISLE.name}</h1>
+          <div class="il-title"><h1 class="screen-title">${ISLE.name}</h1><p>${ISLE.taste}</p></div>
           <button class="pill il-help" data-lesson>${xText('What is x?')}</button>
         </header>
         <div class="il-layout">
-          <div class="il-hero"><div class="il-view" style="--scene:${esc(cssUrl(sceneSrc('isle')))}"><span class="il-kicker">${st.daily ? 'The cave is open' : `${st.cleared} of 5 doors open`}</span></div>
-            <p class="il-lead">${xText(lead(st))}</p>
-            ${st.daily ? `<div class="il-daily${st.dailyReady ? '' : ' done'}"><span class="il-daily-x">${X_SIGN}</span><span><strong>${xText(ISLE.daily)}</strong><small>${st.dailyReady ? '8 cards, once a day' : 'Done for today. Come back tomorrow!'}</small></span>${st.dailyReady ? '<button class="btn-chunky btn-primary" data-daily>Start</button>' : ''}</div>` : ''}
+          <div class="il-hero" style="--scene:${esc(cssUrl(sceneSrc('isle')))}">
+            <p class="il-lead"><small>${KEEPER.name}</small>${xText(lead(st))}</p><span class="il-al">${trainerBody(KEEPER.id, st.pending || st.daily ? 'won' : 'talking')}</span>
           </div>
-          <div class="il-cave" style="--scene:${esc(cssUrl(sceneSrc('cave')))}"><h2 class="il-h">${ISLE.cave}</h2><ol class="il-doors">${CHAMBERS.map((c) => row(c, st)).join('')}</ol></div>
+          <div class="il-cave">
+            <h2 class="il-h">${ISLE.cave}<span>${st.cleared} of 5 open</span></h2>
+            <div class="cv" style="--scene:${esc(cssUrl(sceneSrc('cave')))}">${CHAMBERS.map((c) => spot(c, st, now)).join('')}</div>
+            ${st.daily ? `<div class="il-daily${st.dailyReady ? '' : ' done'}"><span class="il-daily-x">${X_SIGN}</span><span><strong>${xText(ISLE.daily)}</strong><i class="il-tag">Algebra</i><small>${st.dailyReady ? '8 cards, once a day' : 'Done! Come back tomorrow.'}</small></span>${st.dailyReady ? '<button class="btn-chunky btn-primary" data-daily>Start</button>' : ''}</div>` : ''}
+            <div class="il-card" aria-live="polite">${card(chamberOf(now), st)}</div>
+          </div>
         </div>
       </section>`;
   };
   draw();
   unlock();
-  // Straight to the door that is up now, once the trainer knows the place.
-  if (caveState(p).cleared > 0 && innerHeight > innerWidth) setTimeout(() => { if (root.isConnected) root.querySelector('.il-now')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }); }, 500);
+  if (!p.tips?.['isle-hello'] && !caveState(p).pending) hello(p);
 
   const resting = () => {
     if (!limitReached(p)) return false;
@@ -104,6 +131,12 @@ export function renderIsle(root, go) {
     return true;
   };
   on(root, 'click', '[data-back]', () => { sfx.tap(); go('home'); });
+  on(root, 'click', '[data-door]', (e, b) => {
+    sfx.tap();
+    picked = +b.dataset.door;
+    draw();
+    root.querySelector(`[data-door="${picked}"]`)?.focus({ preventScroll: true });
+  });
   on(root, 'click', '[data-lesson]', () => { sfx.tap(); if (!busy) xLesson(p); });
   on(root, 'click', '[data-daily]', () => { sfx.tap(); if (!busy && !resting()) go('isleRun', { daily: true }); });
   on(root, 'click', '[data-chamber]', async (e, b) => {
@@ -163,7 +196,8 @@ export function renderIsle(root, go) {
       sfx.newCatch();
       await wait(rm ? 0 : 700);
       card.innerHTML = `<p class="twc-kicker">Legendary · Kaidex #${String(bird.num).padStart(3, '0')}</p><h2>You caught ${bird.name}!</h2>
-        <p>The great fire bird from the drawings. Nobody had ever caught it, until you!</p>
+        <p>Nobody had ever caught the great fire bird, until you!</p>
+        <div class="ie-al"><span>${trainerFace(KEEPER.id)}</span><p>I looked for X my whole life. You found it, and the Y too!</p></div>
         <p class="kid-said">${kidMark()}<span>${esc(kidLine(bird))}</span></p>
         <div class="sheet-actions"><button class="btn-chunky" data-dex>Kaidex</button><button class="btn-chunky btn-primary" data-done>Awesome!</button></div>`;
       card.classList.remove('hide');
@@ -173,7 +207,7 @@ export function renderIsle(root, go) {
         sfx.tap();
         ov.classList.remove('in');
         document.documentElement.classList.remove('sheet-open');
-        setTimeout(() => { ov.remove(); busy = false; if (to) go(to); else if (root.isConnected) { draw(); scrollTo(0, 0); } }, rm ? 0 : 220);
+        setTimeout(() => { ov.remove(); busy = false; if (to) go(to); else if (root.isConnected) { picked = 0; draw(); scrollTo(0, 0); } }, rm ? 0 : 220);
       };
       card.querySelector('[data-done]').addEventListener('click', () => close());
       card.querySelector('[data-dex]').addEventListener('click', () => close('kaidex'));

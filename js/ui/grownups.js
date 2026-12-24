@@ -17,6 +17,7 @@ import { howToPlay } from './howToPlay.js';
 import { installHelpHTML, canPromptInstall, promptInstall, isInstalled } from './install.js';
 import { openPlayElsewhere } from './playElsewhere.js';
 import { openFeedback, openRate, queuedFeedback, myRating } from './feedback.js';
+import { openSendKaimon, sendKaimonPanel } from './sendKaimon.js';
 import { COLLECTED, isOn as analyticsOn, setOn as setAnalytics, startAnalytics } from '../core/analytics.js';
 import { lastDays, partsOfDay, usedToday } from '../core/playtime.js';
 import { bonusTime } from '../core/actions.js';
@@ -56,13 +57,13 @@ function pinPad(title, sub, onDone, extra = '') {
     </section>`, onDone };
 }
 
-function runPinPad(root, go, title, sub, onDone, extra) {
+function runPinPad(root, go, title, sub, onDone, extra, backTo = 'home') {
   const pp = pinPad(title, sub, onDone, extra);
   root.innerHTML = pp.html;
   let val = '';
   const dots = [...root.querySelectorAll('.pin-dots span')];
   const show = () => dots.forEach((d, i) => d.classList.toggle('on', i < val.length));
-  on(root, 'click', '[data-back]', () => go('home'));
+  on(root, 'click', '[data-back]', () => go(backTo));
   on(root, 'click', '[data-pk]', async (e, el) => {
     const k = el.dataset.pk;
     if (k === 'del') val = val.slice(0, -1); else if (val.length < 4) val += k;
@@ -76,25 +77,27 @@ export function renderGrownups(root, go, params = {}) {
   guTab = guTabs().some(([id]) => id === params.tab) ? params.tab : 'progress';
   saveFirst = !!params.save || saveLeads();
   freshSaveVisit();
+  const backTo = params.draw ? 'kaidex' : 'home'; // draw: from the Kaidex, to send in a kid's drawing
   if (!hasPin()) {
     let first = null;
     const ask = (sub) => runPinPad(root, go, 'Set a parent PIN', sub, async (v) => {
       if (!first) { first = v; ask('Type the same 4 digits again.'); return; }
       if (v !== first) { first = null; toast('Those didn\u2019t match. Try again.'); ask('Choose 4 digits only grown-ups know.'); return; }
       await setPin(v); unlockedUntil = Date.now() + 10 * 60 * 1000; toast('Parent PIN set'); renderGrownups(root, go, { ...params, tab: guTab });
-    });
-    ask(params.save ? 'First, choose 4 digits only grown-ups know. Then save your progress.' : 'Choose 4 digits only grown-ups know. It guards settings and the Good Work Stamp.');
+    }, '', backTo);
+    ask(params.draw ? 'First, choose 4 digits only grown-ups know. Then send the drawing.' : params.save ? 'First, choose 4 digits only grown-ups know. Then back up your progress.' : 'Choose 4 digits only grown-ups know. It guards settings and the Good Work Stamp.');
     return;
   }
   if (Date.now() > unlockedUntil) {
-    runPinPad(root, go, 'Grown-ups only', params.save ? 'Enter the parent PIN, then save your progress.' : 'Enter the parent PIN.', async (v) => {
+    runPinPad(root, go, 'Grown-ups only', params.draw ? 'Enter the parent PIN, then send the drawing.' : params.save ? 'Enter the parent PIN, then back up your progress.' : 'Enter the parent PIN.', async (v) => {
       if (await checkPin(v)) { unlockedUntil = Date.now() + 10 * 60 * 1000; renderGrownups(root, go, { ...params, tab: guTab }); }
       else { toast('That PIN isn\u2019t right.'); }
-    }, '<button class="link-btn" data-forgot>Forgot the PIN?</button>');
+    }, '<button class="link-btn" data-forgot>Forgot the PIN?</button>', backTo);
     on(root, 'click', '[data-forgot]', () => forgotPin(root, go, params));
     return;
   }
   renderMain(root, go);
+  if (params.draw) openSendKaimon();
 }
 
 function forgotPin(root, go, params) {
@@ -500,7 +503,7 @@ function drawMain(root, go) {
             </div>`).join('')}
           </div>
           ${Object.keys(hiddenProfiles()).length && syncStatus().signedIn ? `<div class="tm-hidden"><p class="step-title">Family trainers removed from this device</p>${Object.entries(hiddenProfiles()).map(([id, name]) => `<div class="row"><span>${esc(name)}</span><button class="btn-chunky btn-sm" data-tm-addback="${id}">Add back</button></div>`).join('')}</div>` : ''}
-          <p class="note">A trainer you don't save stays on this device and is never uploaded. That's right for a friend who plays as a guest. A backup code is another way to keep a copy.</p>
+          <p class="note">A trainer you don't back up stays on this device and is never uploaded. That's right for a friend who plays as a guest. A backup code is another way to keep a copy.</p>
           <div class="btn-row">
             <button class="btn-chunky" data-backup>Copy ${esc(p.name)}'s backup code</button>
             <button class="btn-chunky" data-restore>Restore from code</button>
@@ -508,7 +511,7 @@ function drawMain(root, go) {
         </div>
         ${coopOpen(p) && livePals(p).length ? `<div class="panel tt-pals-panel">
           <h2>${esc(p.name)}'s Times Two friends</h2>
-          <p class="note">Friends made for Times Two${metDividia(p) ? ' (Share Two in Dividia)' : ''}. They save with ${esc(p.name)}. To change a name or look, tap the pencil next to the friend in Times Two.</p>
+          <p class="note">Friends made for Times Two${metDividia(p) ? ' (Share Two in Dividia)' : ''}. They are saved and backed up with ${esc(p.name)}. To change a name or look, tap the pencil next to the friend in Times Two.</p>
           <div class="tm-list">${livePals(p).map((x) => `
             <div class="tm"><span class="tm-main"><span class="tm-text"><strong>${esc(x.n)}</strong><small>Times Two friend</small></span></span>
               <div class="tm-actions"><button class="btn-chunky btn-sm btn-danger-soft" data-pal-remove="${esc(x.id)}">Remove</button></div></div>`).join('')}
@@ -546,6 +549,8 @@ function drawMain(root, go) {
           <div class="row">${((r) => `<span class="note">${r?.stars ? `This device gave ${r.stars} star${r.stars === 1 ? '' : 's'}. You can change it any time.` : r ? 'You rated the game on this device. You can change it any time.' : '1 to 5 stars, and a comment if you like.'}</span><button class="btn-chunky btn-sm" data-rate>${r ? 'Update rating' : 'Rate the game'}</button>`)(myRating())}</div>
           ${queuedFeedback().length ? `<p class="note" data-fb-wait>${queuedFeedback().length === 1 ? 'One note is' : queuedFeedback().length + ' notes are'} waiting to send. ${queuedFeedback().length === 1 ? 'It goes by itself' : 'They go by themselves'} when the device is back online.</p>` : ''}
         </div>
+
+        ${sendKaimonPanel()}
 
         <div class="panel">
           <h2>Privacy</h2>
@@ -606,6 +611,7 @@ function drawMain(root, go) {
   on(root, 'click', '[data-install]', async () => { if (await promptInstall()) renderMain(root, go); });
   on(root, 'click', '[data-elsewhere]', () => openPlayElsewhere());
   on(root, 'click', '[data-feedback]', () => openFeedback({ place: 'grownups' }));
+  on(root, 'click', '[data-sendkaimon]', () => openSendKaimon());
   on(root, 'click', '[data-rate]', () => openRate({ place: 'grownups' }));
   root.querySelector('[data-analytics]')?.addEventListener('change', (e) => {
     setAnalytics(e.target.checked);

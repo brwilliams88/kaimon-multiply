@@ -77,6 +77,17 @@ old one answers `bad-request` to `owner`, and the game sends the usual "say yes"
 5. Paste `supabase/templates/sign-in.html` into Supabase again (see the end of this file).
    Only the name in it changed.
 
+What changes in the report itself: the new script also reads `report.brief` (both lands, what
+is getting stronger, what to work on next, a times fact whose division twin gets away, and
+four weeks in rows) and shows it in place of the older "What to practice next". The game
+already sends it. The old script ignores it and keeps showing its times tables report, with
+division counted in the totals only. The new script still shows the older cards for a game
+from before 2.0. Nothing is emailed for a week with no cards: the game doesn't send one, and
+the new script turns one away (`empty: true`) if an older game does.
+
+After step 3, check the **Send a test report** email on a phone: every division sign should
+read as division at a glance.
+
 ### Known gap
 
 Reports to the email a trainer was saved with have no overall daily cap of their own.
@@ -85,13 +96,32 @@ reports share the one limit of 80 emails a day with everything else. With many f
 on the same Sunday they could use it all up, and the rest wait for a later try. Add a
 separate total for owner checks and reports before that happens.
 
+### Kid drawings ("Send your Kaimon")
+
+The same new `Code.gs` also knows `kind: 'drawing'`: a kid's own Kaimon, sent in by a
+grown-up. Nothing else to set up, and no new permission. It goes to `FEEDBACK_TO`.
+
+- Until the new script is live, the old one mails a drawing as a plain **Feedback** note with
+  every answer in the text and the picture attached, so none are lost. It counts toward the
+  5 notes a device can send in a day.
+- The new script shows the drawing big with its answers, names the file
+  `kaimon-drawing.jpg`, allows 3 drawings a device each day (`DRAWING_DEVICE_DAILY`), and
+  turns away a drawing without the grown-up's yes.
+- If the script says no (the daily limit), the game keeps the drawing on the device and tries
+  again the next day.
+- Drawings are only in the email. They are not in the feedback table or the dashboard. To
+  delete one, delete the email in the `FEEDBACK_TO` inbox and in the Kaimon account's Sent.
+- Check after deploying: `sendTestEmails` sends one [Test] drawing with the others. Then send
+  one from the live game, from Grown-ups, Help, **Send your Kaimon**.
+
 ## Preview the email
 
 ```sh
 node tools/apps-script/preview.mjs
 ```
 
-This writes `preview.html`, `preview-empty.html` and `preview-invite.html` next to
+This writes `preview.html` (both lands), `preview-multiply.html` (one land), `preview-empty.html`
+(a test report in a week with no play) and `preview-invite.html` next to
 this file, using the same template code as the script and the game's own
 `weeklyReport()` on sample play. Open them through the local test server so the
 pictures in `assets/email/` load.
@@ -123,8 +153,8 @@ the weekly stats digest to you, and holds the sign-in code email. Setup:
    all test emails. Optional: `NEWS_LAUNCH` (YYYY-MM-DD), otherwise the date of
    version 1.0.0 in the changelog.
 3. Run `sendTestEmails` (in Code.gs): one [Test] copy of every email goes to
-   `FEEDBACK_TO`: invite, weekly report, quiet week, two feedback notices, news,
-   the weekly digest and the sign-in code. The first run asks for permission to
+   `FEEDBACK_TO`: invite, weekly report, two feedback notices, a kid's drawing,
+   news, the weekly digest and the sign-in code. The first run asks for permission to
    fetch URLs (for the changelog and Supabase).
 4. Run `previewNews` (sends nothing), then `scheduleNews` once. That adds `newsDaily`
    (every day at 10 am) and `sendUsageSummary` (Mondays at 7 am), California time.

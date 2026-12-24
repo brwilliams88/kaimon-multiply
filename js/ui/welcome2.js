@@ -20,7 +20,7 @@ import { isInstalled } from './install.js';
 import { reasonsHTML } from './savePanel.js';
 import { toSavePanel } from './saveNudge.js';
 import { askDue, chipDue, noteAsked } from '../core/familySave.js';
-import { SAVE_BTN } from '../core/names.js';
+import { SAVE_BTN, SAVE_LINE, SAVE_NAME } from '../core/names.js';
 import { esc, reducedMotion, say } from './dom.js';
 
 // ---------- who still has it coming ----------
@@ -148,8 +148,8 @@ const iconCard = (p, go, close) => ({
 
 // Only for a trainer with real progress that is not saved yet.
 const saveCard = (p, go, close) => ({
-  pose: 'talking', words: ['Save your progress', 'You have earned a lot! Show a grown-up this card.'], btn: 'Next', quiet: true,
-  pic: `<div class="w2-save"><p class="in2-tag">For grown-ups</p>${reasonsHTML()}<button class="btn-chunky btn-primary" data-save>${SAVE_BTN}</button></div>`,
+  pose: 'talking', words: ['Back up your progress', 'You have earned a lot! Show a grown-up this card.'], btn: 'Next', quiet: true,
+  pic: `<div class="w2-save"><p class="in2-tag">For grown-ups</p><p class="w2-save-line"><b>${SAVE_NAME}</b>: ${SAVE_LINE.toLowerCase()}. Right now it’s saved on this device only.</p>${reasonsHTML()}<button class="btn-chunky btn-primary" data-save>${SAVE_BTN}</button></div>`,
   bind({ pic, replay }) {
     if (!replay) noteAsked(p);
     pic.querySelector('[data-save]').addEventListener('click', () => { sfx.tap(); close(); toSavePanel(go); });

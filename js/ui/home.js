@@ -15,7 +15,7 @@ import { evolveMoment, poseSwap, kairoArrive, kairoCaught, legendThrow, unlockCa
 import { wardrobeCheck, WD_NEW, clearWardrobeNews } from './wardrobe.js';
 import { byId as wearItem } from '../core/wardrobe.js';
 import { ballImg, itemImg, sceneSrc, gymSrc, badgeImg, uiImg, trainerFace, trainerBody, trainerKey, CARD_BACK, LOGO } from '../core/assets.js';
-import { evolveReady, boostLeft, ball as giveBall, caught as catchIt } from '../core/actions.js';
+import { evolveReady, boostLeft, ball as giveBall, caught as catchIt, answer as recordAnswer } from '../core/actions.js';
 import { BOOST } from '../core/levels.js';
 import { save, touch, setSetting, setLand } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
@@ -28,7 +28,7 @@ import { shareGame, shareIcon } from './share.js';
 import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
-import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords } from './map.js'; // the world map
+import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, openFare, MYSTERY } from './map.js'; // the world map
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
 import { kidMark, kidLine } from './holo.js'; // drawn by a kid
 import { questsCard, bindQuests, boltLockedNote } from './quests.js'; // [systems] daily quests, Lightning Round
@@ -324,8 +324,21 @@ export function renderHome(root, go, params = {}) {
       tower: () => { sfx.tap(); keepPlace(); go('tower'); }, // Hundred Tower hook
     });
   });
-  // The S.S. Equals is how a trainer travels: one tap and it sails to the other land.
-  on(root, 'click', '[data-ferry]', () => { unlock(); sfx.throw?.(); pickLand(ferryWords(currentLand(p)).to, { sail: true }); });
+  // The S.S. Equals is how a trainer travels. The captain asks for the fare first: one answer
+  // (map.js fareFor). It is saved the way every card's answer is, by answer() in actions.js,
+  // so it counts toward levels, XP, quests and the day like any other. Travel is never held
+  // up: the card has "Just sail", a wrong answer sails too, and there is no card at all once
+  // today's play time is used up or before a trainer's guided first game.
+  on(root, 'click', '[data-ferry]', () => {
+    unlock();
+    const to = ferryWords(currentLand(p)).to;
+    const sailNow = () => { window.dispatchEvent(new Event('kaimon:ferry')); pickLand(to, { sail: true }); }; // app.js hears this: the ship's bell and the slow change of music
+    if (limitReached(p) || wantsFirstGame(p)) return sailNow();
+    sfx.tap();
+    openFare(fareFor(p, to), { record: (factId, ok, ms) => { recordAnswer(p, factId, ok, ms, 'pad'); save(); syncNow(); }, sail: sailNow });
+  });
+  // The far island in the fog: one line, and nowhere to go yet.
+  on(root, 'click', '[data-mystery]', () => { unlock(); sfx.tap(); toast(MYSTERY.line, 3200); });
   // The Missing Number Bridge is a place to play. The first tap on a device opens its sheet
   // (what it is, and that the ferry is the way across). After that one tap plays, and the
   // small i button brings the sheet back. A trainer's very first game is always the guided one.

@@ -53,7 +53,8 @@ test('every Dividia region has wild Kaimon and a Gym Leader', () => {
     assert.deepEqual(o.tables, [r.table]);
     assert.equal(o.team.length, r.n === 1 ? 3 : 2);
     assert.ok(o.team.every((m) => m.species && m.lv === (m.lv | 0) && m.hp > 0));
-    if (r.n > 1) assert.ok(o.team.every((m) => m.species.region === r.table), 'its own Kaimon');
+    // The ÷8s star is Octobuddy, whose home is Multara's 8s.
+    if (r.n > 1) assert.ok(o.team.every((m) => m.species.region === r.table || (r.n === 8 && m.species.id === 'octobuddy')), 'its own Kaimon');
     assert.deepEqual(W.wildOpponent(s, 5, r.table).tables, [r.table]);
   }
   for (const k of ['quiz', 'grunt']) { const o = B.opponent(p, k); assert.ok(o.team.every((m) => m.species && m.lv > 0)); assert.ok(o.tables.every((t) => /^d/.test(t))); }
@@ -119,7 +120,7 @@ test('reports: division has its own part and never leaks into the times tables',
   assert.deepEqual(r.trickiest.map((x) => x.f), ['6x7']);
   assert.deepEqual(r.division.tables.map((x) => [x.table, x.answers, x.right]), [['d6', 2, 1]]);
   assert.deepEqual(r.division.trickiest.map((x) => x.f), ['48/6']);
-  assert.match(R.reportText(r), /÷6s: 2 cards, 50% right/);
+  assert.match(R.reportText(r), /Dividing: 2 cards, \d+ min, 50% right/);
   assert.ok(!/NaN|undefined/.test(R.reportText(r)));
   assert.equal(R.weeklyReport(trainer()).division, null);
   const ins = I.insights(p, { land: 'div' });
@@ -138,10 +139,20 @@ test('nothing Dividia saves uses a plain 1 to 10', () => {
   assert.deepEqual([...new Set(p.outbox.map((e) => e.k))].sort(), ['a', 'battle'], 'only event kinds older versions know');
 });
 
-test('the Little Leader: Wholet, Splitten and a Mega Octobuddy at Lv 9', () => {
+test('the Little Leader: Wholet, Splitten and a Wholowl at Lv 9', () => {
   const o = B.opponent(trainer(), 'champ', 'd1');
-  assert.deepEqual(o.team.map((m) => [m.species.name, m.lv]), [['Wholet', 5], ['Splitten', 7], ['Mega Octobuddy', 9]]);
+  assert.deepEqual(o.team.map((m) => [m.species.name, m.lv]), [['Wholet', 5], ['Splitten', 7], ['Wholowl', 9]]);
   assert.ok(o.team.reduce((n, m) => n + m.hp, 0) <= 125, 'about as long as any other gym');
+});
+
+test('Seb-Bee brings only bees, and Otto’s star is a Mega Octobuddy', () => {
+  const p = trainer(), names = (t) => B.opponent(p, 'champ', t).team.map((m) => [m.species.name, m.lv, m.hp]);
+  assert.equal(B.opponent(p, 'champ', 'd6').name, 'Seb-Bee');
+  assert.deepEqual(names('d6'), [['Buzzlet', 15, 55], ['Hexabee', 17, 60]]);
+  assert.deepEqual(names('d8'), [['Clampion', 19, 55], ['Mega Octobuddy', 21, 60]]);
+  battle(p, 'champ', 'd6', true); battle(p, 'champ', 'd8', true);
+  assert.deepEqual(names('d6'), [['Hexabee', 23, 64], ['Queenvolt', 25, 69]]);
+  assert.deepEqual(names('d8'), [['Clampion', 27, 64], ['Mega Octobuddy', 29, 69]]);
 });
 
 test('the rival battles after 3, 6 and 9 Dividia badges, each until it is won', () => {
@@ -153,6 +164,7 @@ test('the rival battles after 3, 6 and 9 Dividia badges, each until it is won', 
   win(9);
   assert.equal(B.rivalReady(p), 3);
   const o = B.opponent(p, 'rival', 3);
+  assert.equal(o.name, 'Maxbetter');
   assert.deepEqual(o.tables, ['d2', 'd4', 'd9'], 'only facts from gyms already won');
   assert.ok(o.team.some((m) => m.species.id === 'slipocroc'));
   battle(p, 'rival', o.table, true);
@@ -183,7 +195,7 @@ test('Dividia words: every leader has all their lines, jokes are kind, and nothi
   const D = await import('../js/data/dividia.js'), J = await import('../js/data/dadjokes.js');
   for (const r of regionsOf('div')) { const g = D.DIV_GYMS[r.key]; assert.ok(g.gym && g.hello && g.gift && g.scene.out.length === 2 && g.scene.in.length === 3, r.key); }
   const all = JSON.stringify([D, J.DIV_JOKES, regionsOf('div')]);
-  assert.ok(!/\u2014|pok[eé]mon|maxwell|sebi/i.test(all));
+  assert.ok(!/\u2014|pok[eé]mon|maxwell|sebi|sebby/i.test(all));
   for (const l of Object.values(J.DIV_JOKES)) assert.ok(l.length >= 4);
   for (let i = 0; i < 30; i++) assert.ok(J.DIV_JOKES.appear.includes(J.dadJoke('appear', 'div')));
 });

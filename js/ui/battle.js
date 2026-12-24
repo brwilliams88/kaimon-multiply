@@ -18,7 +18,7 @@ import { SHARE, DUP_XP } from '../core/levels.js';
 import { syncNow } from '../core/sync.js';
 import { dadJoke, DAD_JOKES } from '../data/dadjokes.js';
 import { DIV_GYMS } from '../data/dividia.js';
-import { ISLE_BIRD, LAST, canBattleBird, clearChamber } from '../core/isle.js'; // the Cave of X
+import { KEEPER, LAST, canBattleBird, clearChamber } from '../core/isle.js'; // the Cave of X
 import { SPLIT, stretch, splitStep, splitHit, papa2Open, rivalReady, RIVAL_AT, rivalKey } from '../core/battle.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
@@ -655,7 +655,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         }
       }
       // Learn the fact before moving on.
-      el.msg.innerHTML = `<span class="retype-k">${trainerFace('teacher-k')}</span><span class="retype-body"><span class="ladder-inline">${lessonInline(S.card)}</span><span class="retype">Type <span class="answer-val empty" data-ph="${ans}"></span> to keep going</span></span>`;
+      el.msg.innerHTML = `<span class="retype-k">${trainerFace(kind === 'isle' ? KEEPER.id : 'teacher-k')}</span><span class="retype-body"><span class="ladder-inline">${lessonInline(S.card)}</span><span class="retype">Type <span class="answer-val empty" data-ph="${ans}"></span> to keep going</span></span>`;
       el.msg.classList.add('learn');
       S.phase = 'learn';
       S.skip = false;

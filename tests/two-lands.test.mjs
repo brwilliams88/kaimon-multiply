@@ -10,13 +10,13 @@ globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => {
 const { newProfile } = await import('../js/core/store.js');
 const { apply } = await import('../js/core/actions.js');
 const { insights, tipText, headLine } = await import('../js/core/insights.js');
-const { weeklyReport, reportText } = await import('../js/core/report.js');
+const { weeklyReport, reportText, briefWords, playedWeek, trendWeeks, weekStartOf } = await import('../js/core/report.js');
 const { gymBadges, tableMedals } = await import('../js/core/extras.js');
 const { factsForLand, trickFor } = await import('../js/core/facts.js');
 const T = await import('../js/ui/twoLands.js');
 
 const gs = vm.createContext({ console });
-vm.runInContext(readFileSync(new URL('../tools/apps-script/Code.gs', import.meta.url), 'utf8') + '\n;globalThis.__t = { renderReportEmail_, cleanReport_, reportText_, trickOf_, fact_, tipText_ };', gs);
+vm.runInContext(readFileSync(new URL('../tools/apps-script/Code.gs', import.meta.url), 'utf8') + '\n;globalThis.__t = { renderReportEmail_, cleanReport_, reportText_, trickOf_, fact_, tipText_, briefWords_, report_ };', gs);
 const E = gs.__t;
 
 const NOW = new Date(2026, 11, 23, 12).getTime(), WEEK = '2026-12-20';
@@ -39,8 +39,8 @@ test('a trainer who never divided sees exactly what they saw before', () => {
   assert.equal(T.multaraOnly(p), p);
   assert.deepEqual(T.landInsights(p, 'mul', { now: NOW }), insights(p, { now: NOW }));
   const r = weeklyReport(p, WEEK, NOW);
-  assert.deepEqual(T.reportLands(r), []);
-  assert.equal(T.reportWithBothLands(r), r);
+  assert.deepEqual(r.brief.lands.map((x) => x.land), ['mul']);
+  assert.doesNotMatch(reportText(r), /÷|[Dd]ivi/);
   assert.deepEqual(T.landBadges(p, 'mul').map(({ tag, land, ...b }) => b), gymBadges(p));
   assert.equal(T.landMedals(p, 'mul'), tableMedals(p));
 });
@@ -84,9 +84,8 @@ test('insights are about the land they are for', () => {
 test('the weekly report names division trouble spots', () => {
   for (const p of [divOnly(), both()]) {
     const r = weeklyReport(p, WEEK, NOW);
-    const d = T.reportLands(r).find((x) => x.land === 'div');
-    assert.deepEqual(d.tricky, ['42/6']);
-    const text = reportText(T.reportWithBothLands(r));
+    assert.deepEqual(r.brief.tricky, [{ f: '42/6', n: 5 }]);
+    const text = reportText(r);
     assert.match(text, /Practice the ÷6s/);
     assert.doesNotMatch(text, /No trouble spots/);
   }
@@ -123,4 +122,75 @@ test('the email script takes new Kaimon and a bigger Kaidex, and still refuses j
   assert.equal(d.division.cards, 5);
   assert.equal([...d.division.tricky].join(), '42/6');
   assert.equal(d.division.insights, null, 'a times table in division tips, and a fact from another region, are dropped');
+});
+
+// ---------- the 30-second read ----------
+const D = 86400000, onDay = (p, back, facts, ms = 900000) => { let t = NOW - back * D - 3600000; for (const [f, ok, slow] of facts) apply(p, { id: 'd' + ++n, t: t += 3000, k: 'a', d: { f, ok, ms: slow || 1500 } }); apply(p, { id: 'd' + ++n, t, k: 'open', d: { ms } }); };
+const clean = (r) => E.cleanReport_(JSON.parse(JSON.stringify(r)), 'Ada', r.week);
+// Knows 6 x 7 by heart, misses 42 / 7.
+const twin = () => { const p = trainer([]); for (const b of [12, 10, 8]) onDay(p, b, many('6x7', 4, 0)); onDay(p, 1, [...many('6x7', 3, 0), ...many('42/7', 1, 3), ...many('8/2', 9, 0)]); return p; };
+
+test('knows 6 x 7 but not 42 / 7: the report says so, first', () => {
+  const p = twin(), r = weeklyReport(p, WEEK, NOW);
+  assert.deepEqual(r.brief.twin, { f: '42/7', knows: '6x7', more: 0 });
+  assert.match(reportText(r), /Knows 6 × 7, not yet 42 ÷ 7\. They are the same fact, turned around\. Ask: 7 times what makes 42\? It’s 6/);
+  assert.match(E.renderReportEmail_(clean(r), {}).replace(/<\/?span[^>]*>/g, ''), /Knows 6 × 7, not yet 42 ÷ 7/);
+  assert.ok(!r.brief.tricky.some((x) => x.f === '42/7'), 'and does not say it twice');
+});
+test('no twin pattern from one slip, a times fact not known yet, or one missed this week too', () => {
+  const none = (p) => assert.equal(weeklyReport(p, WEEK, NOW).brief.twin, null);
+  none(both()); // never multiplied by 6
+  const slip = twin(); slip.facts['42/7'].c = 9; slip.facts['42/7'].a = 10; for (const r of Object.values(slip.play)) if (r.m) r.m = { '42/7': 1 }; none(slip);
+  const also = twin(); onDay(also, 0.5, many('6x7', 0, 1)); none(also);
+});
+test('both lands add up to the week, and one land is not split', () => {
+  const p = twin(), r = weeklyReport(p, WEEK, NOW), [m, d] = r.brief.lands;
+  assert.deepEqual([m.land, d.land, m.cards + d.cards, m.right + d.right, m.minutes + d.minutes], ['mul', 'div', r.cards, r.right, r.minutes]);
+  assert.equal(m.accuracy, 100); assert.ok(d.accuracy < 100);
+  const one = weeklyReport(mulOnly(), WEEK, NOW);
+  assert.equal(one.brief.lands[0].minutes, one.minutes);
+  assert.doesNotMatch(E.renderReportEmail_(clean(one), {}), /Dividing|÷/);
+  assert.ok(E.renderReportEmail_(clean(one), {}).length < E.renderReportEmail_(clean(r), {}).length);
+});
+test('week by week: only with 3 played weeks, a missed week in between says so, never one point', () => {
+  const p = trainer([]);
+  const rows = () => trendWeeks(p, weekStartOf(WEEK));
+  onDay(p, 1, many('2x3', 10, 0)); assert.deepEqual(rows(), []);
+  onDay(p, 8, many('2x3', 9, 1)); assert.deepEqual(rows(), []);
+  onDay(p, 22, many('2x3', 8, 2)); // the week of day 15 has no play
+  assert.deepEqual(rows().map((x) => [x.cards, x.accuracy, x.days]), [[10, 80, 1], [0, null, 0], [10, 90, 1], [10, 100, 2]]); // and the session every sample trainer has
+  const r = weeklyReport(p, WEEK, NOW);
+  assert.match(reportText(r), /Week by week\n.*80% right, 1 day\n.*no play\n/);
+  assert.match(E.renderReportEmail_(clean(r), {}), /Week by week[\s\S]*No play/);
+});
+test('the email script says the brief in the same words as the game', () => {
+  for (const p of [twin(), both(), divOnly(), mulOnly()]) {
+    const b = weeklyReport(p, WEEK, NOW).brief, mine = briefWords(b), its = JSON.parse(JSON.stringify(E.briefWords_(clean(weeklyReport(p, WEEK, NOW)).brief)));
+    for (const k of ['stronger', 'twin', 'tricky', 'tip', 'trick']) assert.deepEqual(its[k], JSON.parse(JSON.stringify(mine[k])), k);
+    for (const k of ['lands', 'heart']) assert.deepEqual(its[k].map((x) => x.text), mine[k].map((x) => x.text), k);
+    assert.deepEqual(its.trend.map((x) => [x.label, x.now]), mine.trend.map((x) => [x.label, x.now]));
+  }
+});
+test('the email script takes no odd brief, and does without one', () => {
+  const r = weeklyReport(twin(), WEEK, NOW), bad = JSON.parse(JSON.stringify(r));
+  Object.assign(bad.brief, { twin: { f: '42/7', knows: '2x3' }, tricky: [{ f: '<b>' }, { f: '43/6' }], tip: { k: '<i>' }, up: { n: 1e9, facts: [{ f: 'x', lv: 9 }], tables: [{ t: 'd99', n: 1 }] }, trend: [{ week: '<' }] });
+  const b = clean(bad).brief;
+  assert.equal(b.twin, null); assert.equal(b.tricky.length, 0); assert.equal(b.tip.k, 'keep'); assert.equal(b.up.tables.length, 0); assert.equal(b.trend.length, 0);
+  delete bad.brief;
+  assert.match(E.renderReportEmail_(clean(bad), {}), /What to practice next/); // a game from before 2.0
+});
+test('no email for a week with no cards, and no pile of old weeks', async () => {
+  const { reportDue } = await import('../js/core/mailer.js');
+  const p = trainer([]); Object.assign(p.settings, { reportOn: true, reportTo: ['a@b.co'], reportFrom: '2026-11-01' });
+  onDay(p, 24, many('2x3', 5, 0)); // the week of Nov 29
+  const at = (m, d) => new Date(2026, m - 1, d, 12).getTime();
+  assert.equal(reportDue(p, at(12, 7)), '2026-11-29');
+  apply(p, { id: 'open', t: NOW - 7 * D, k: 'open', d: { ms: 400000 } }); // a look around is not play
+  for (const d of [14, 21, 23]) assert.equal(reportDue(p, at(12, d)), null, `Dec ${d}`);
+  onDay(p, 1, many('2x3', 5, 0)); // back in the week of Dec 20
+  assert.equal(reportDue(p, at(12, 24)), null, 'not until the week is over');
+  assert.equal(reportDue(p, at(12, 28)), '2026-12-20');
+  assert.equal(playedWeek(p, '2026-12-13'), false);
+  const none = E.report_({ to: ['a@b.co'], pid: 'pAda', device: 'd12345', week: '2026-12-13', report: { cards: 0, minutes: 6 } }); // an older game asks
+  assert.deepEqual({ ...none }, { ok: true, sent: 0, empty: true });
 });

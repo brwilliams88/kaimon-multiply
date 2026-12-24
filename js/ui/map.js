@@ -13,8 +13,8 @@
 // keyframe on transform or opacity. No script runs while the map is still.
 import { TYPES, byId } from '../data/creatures.js';
 import { LANDS, currentLand, regionsOf, regionByKey, regionKey, regionTag, tablesFor } from '../core/lands.js';
-import { DIV_SIGN, signHTML, withSigns } from './equation.js';
-import { LEVEL_LABEL, tableOfFact } from '../core/facts.js';
+import { DIV_SIGN, signHTML, withSigns, eqHTML } from './equation.js';
+import { LEVEL_LABEL, tableOfFact, cardFor, factTextFull, askWords, tellWords } from '../core/facts.js';
 import { medalProgress, nextUp, turnOf } from '../core/nextup.js';
 import { bossUnlocked, gymOpen, papa2Open, papa2Won } from '../core/battle.js';
 import { towerState } from '../core/tower.js';
@@ -24,6 +24,7 @@ import { hasArt, sceneSrc, gymSrc, mapSrc, itemImg, badgeImg, typeIcon, gymImg, 
 import { kaimonSrc, REAL_ART } from '../core/art.js';
 import { spinHTML, bindSpin } from './spin.js';
 import { esc, signText, on, sheet, reducedMotion } from './dom.js';
+import { sfx } from '../core/sound.js';
 
 const INK = '#14213D';
 
@@ -45,24 +46,27 @@ const at = (list) => Object.fromEntries(list);
 const PHONE = {
   id: 'phone', view: 390, H: 482, land: 321, landH: 481.5, gap: 70, k: 321 / 1024, r: 14, bar: 60, sailZ: 2,
   mark: { mul: { w: 90, h: 58, drop: 16, row: true, fs: 12.5 }, div: { w: 76, h: 60, drop: 38, fs: 13 } }, hit: [76, 58],
-  top: { mul: 34, div: 26 },
-  mul: at([['m1', [185, 1262]], ['m2', [480, 1292]], ['m3', [800, 1290]], ['m4', [815, 958]], ['m5', [500, 968]], ['m6', [200, 958]], ['m7', [190, 660]], ['m8', [505, 672]], ['m9', [800, 682]], ['m10', [815, 398]], ['papa', [510, 412]], ['tower', [200, 418]]]),
-  div: at([['d1', [250, 1290]], ['d2', [510, 1314]], ['d3', [850, 1312]], ['d4', [850, 1030]], ['d5', [520, 1030]], ['d6', [190, 890]], ['d7', [384, 698]], ['d8', [855, 752]], ['d9', [875, 440]], ['d10', [556, 422]], ['papa2', [190, 488]]]),
-  ends: { mul: [958, 1046], div: [40, 1070] }, // where the bridge lands on each plate
+  top: { mul: 42, div: 26 },
+  mul: at([['m1', [255, 1330]], ['m2', [640, 1335]], ['m3', [780, 1100]], ['m4', [466, 1095]], ['m5', [178, 1060]], ['m6', [320, 810]], ['m7', [690, 835]], ['m8', [825, 570]], ['m9', [515, 545]], ['m10', [215, 610]], ['papa', [360, 300]], ['tower', [710, 318]]]),
+  div: at([['d1', [264, 1290]], ['d2', [510, 1314]], ['d3', [850, 1312]], ['d4', [850, 1030]], ['d5', [520, 1030]], ['d6', [190, 890]], ['d7', [384, 698]], ['d8', [855, 752]], ['d9', [875, 440]], ['d10', [556, 422]], ['papa2', [190, 488]]]),
+  ends: { mul: [955, 1030], div: [40, 1070] }, // where the bridge lands on each plate
   // What moves, by land: [kind, x, y, size in units, delay in seconds].
   amb: {
-    mul: [['spark', 800, 192, 10, 0], ['spark', 708, 262, 7, 1.4], ['spark', 884, 300, 8, 2.3], ['comet', 700, 150, 15, 0], ['bolt', 496, 842, 12, 0], ['gear', 622, 508, 13, 0], ['gear2', 566, 548, 8, 0], ['puff', 492, 492, 11, 0], ['puff', 492, 492, 11, 2.4], ['glow', 827, 575, 30, 0], ['flag', 517, 196, 12, 0], ['spark', 203, 146, 8, 0.8],
-      ['fall', 760, 828, 8, 0.2], ['fall', 776, 834, 8, 0.9], ['shine', 494, 1215, 8, 0.6], ['shine', 263, 809, 8, 3.4]],
+    mul: [['spark', 218, 390, 10, 0], ['spark', 108, 522, 7, 1.4], ['spark', 322, 478, 8, 2.3], ['comet', 120, 330, 15, 0], ['bolt', 180, 928, 12, 0], ['gear', 868, 441, 17, 0], ['puff', 818, 388, 11, 0], ['puff', 818, 388, 11, 2.4], ['glow', 523, 444, 30, 0], ['flag', 384, 96, 12, 0], ['spark', 760, 96, 8, 0.8],
+      ['fall', 428, 1006, 8, 0.2], ['fall', 446, 1012, 8, 0.9], ['shine', 662, 1246, 8, 0.6], ['shine', 268, 690, 8, 3.4]],
     div: [['puff', 520, 776, 13, 0], ['puff', 520, 776, 13, 2.6], ['fall', 462, 572, 9, 0], ['fall', 488, 578, 9, 0.5], ['fall', 512, 572, 9, 1], ['mist', 488, 642, 26, 0], ['drone', 195, 262, 13, 0], ['drone', 195, 262, 10, -5.5], ['bee', 190, 700, 4.6, 0], ['bee', 190, 700, 4.6, -2.2], ['cloudlet', 878, 250, 24, 0], ['lamp', 600, 1128, 16, 0], ['glow', 248, 1118, 30, 0], ['spark', 252, 1100, 8, 1], ['boat', 500, 1452, 15, 0], ['shine', 838, 880, 7, 1.6]],
   },
-  // The sea's own pieces, in world units. ferry: where the S.S. Equals ties up at each land
+  // The sea's own pieces, in world units. signDx: how far the bridge's sign steps aside in each
+  // land's view, so the window's edge never cuts it. mystery: the far island in the fog, which
+  // only the world view shows. ferry: where the S.S. Equals ties up at each land
   // and how wide it is. dock: Multara's ferry dock (Dividia's is painted on Lonestar Dunes).
   // bridgeon: where Bridgeon's back comes up, under the bridge. clock: the face of Countdown
   // Castle's clock on the Dividia plate, and its radius. dress: far things for the world view.
-  ferry: { mul: [354, 436], div: [398, 434], w: 34, hit: 56 }, dock: [291, 404, 48], bridgeon: [358, 392, 28],
-  logo: { mul: [510, 300, 8.5], div: [215, 306, 9] }, // the round emblem on each Papa's Gym: the game draws its P
+  ferry: { mul: [350, 420], div: [392, 434], w: 34, hit: 56 }, dock: [285, 386, 48], bridgeon: [378, 392, 26], signDx: { mul: -5, div: 12 },
+  mystery: [512, -86, 64],
+  logo: { mul: [358, 181, 8.5], div: [215, 306, 9] }, // the round emblem on each Papa's Gym: the game draws its P
   clock: { at: [583, 230], r: 10 }, peeks: 3,
-  glints: [[344, 250], [150, 62], [410, 227], [607, 377], [438, 477]],
+  glints: [[344, 250], [20, 62], [410, 227], [607, 377], [438, 477]],
   dress: [['compass', 20, 548, 86], ['islet-1', 490, 560, 62], ['islet-2', 340, -82, 50], ['sandbar', 140, 590, 66], ['reef', 392, 596, 48], ['rocks', 640, 560, 46], ['buoy', 349, 520, 15], ['pod', 566, 618, 52]],
   swim: [['whale', 262, 560, 48]],
   clouds: [['cloud-3', 358, 150, 34], ['cloud-4', 684, 478, 52], ['cloud-3', 8, 474, 30]],
@@ -71,16 +75,17 @@ const WIDE = {
   id: 'wide', view: 760, H: 510, land: 640, landH: 426.7, gap: 90, k: 640 / 1536, r: 17, bar: 60, sailZ: 1.8,
   mark: { mul: { w: 124, h: 70, drop: 19, row: true, fs: 15 }, div: { w: 100, h: 70, drop: 48, fs: 15 } }, hit: [100, 70],
   top: { mul: 80, div: 52 },
-  mul: at([['m1', [225, 846]], ['m2', [590, 884]], ['m3', [930, 886]], ['m4', [1290, 888]], ['m5', [1280, 586]], ['m6', [930, 572]], ['m7', [590, 598]], ['m8', [235, 556]], ['m9', [240, 302]], ['m10', [600, 322]], ['papa', [935, 322]], ['tower', [1310, 336]]]),
-  div: at([['d1', [250, 852]], ['d2', [550, 921]], ['d3', [925, 742]], ['d4', [1225, 872]], ['d5', [1335, 571]], ['d6', [1035, 426]], ['d7', [678, 611]], ['d8', [240, 496]], ['d9', [140, 166]], ['d10', [515, 266]], ['papa2', [1045, 208]]]),
-  ends: { mul: [1462, 655], div: [62, 712] },
+  mul: at([['m1', [310, 860]], ['m2', [680, 880]], ['m3', [1085, 890]], ['m4', [1265, 650]], ['m5', [905, 640]], ['m6', [590, 632]], ['m7', [245, 650]], ['m8', [430, 428]], ['m9', [740, 436]], ['m10', [1185, 418]], ['papa', [890, 240]], ['tower', [575, 256]]]),
+  div: at([['d1', [250, 852]], ['d2', [550, 921]], ['d3', [925, 742]], ['d4', [1225, 872]], ['d5', [1335, 571]], ['d6', [1035, 426]], ['d7', [678, 611]], ['d8', [240, 496]], ['d9', [140, 166]], ['d10', [515, 266]], ['papa2', [1195, 150]]]),
+  ends: { mul: [1462, 612], div: [62, 712] },
   amb: {
-    mul: [['spark', 603, 150, 12, 0], ['spark', 520, 232, 8, 1.4], ['spark', 690, 250, 9, 2.3], ['comet', 500, 110, 18, 0], ['bolt', 1266, 444, 13, 0], ['gear', 322, 404, 15, 0], ['gear2', 268, 452, 9, 0], ['puff', 242, 380, 13, 0], ['puff', 242, 380, 13, 2.4], ['glow', 268, 198, 36, 0], ['flag', 958, 104, 14, 0], ['spark', 1316, 40, 9, 0.8],
-      ['fall', 1302, 806, 10, 0.2], ['fall', 1320, 812, 10, 0.9], ['shine', 626, 780, 10, 0.6], ['shine', 984, 415, 10, 3.4]],
+    mul: [['spark', 1170, 218, 12, 0], ['spark', 1068, 286, 8, 1.4], ['spark', 1262, 334, 9, 2.3], ['comet', 1080, 150, 18, 0], ['bolt', 902, 534, 13, 0], ['gear', 487, 318, 30, 0], ['puff', 424, 272, 13, 0], ['puff', 424, 272, 13, 2.4], ['glow', 806, 366, 36, 0], ['flag', 894, 58, 14, 0], ['spark', 610, 76, 9, 0.8],
+      ['fall', 1278, 560, 10, 0.2], ['fall', 1296, 566, 10, 0.9], ['shine', 690, 816, 10, 0.6], ['shine', 640, 482, 10, 3.4]],
     div: [['puff', 1340, 366, 16, 0], ['puff', 1340, 366, 16, 2.6], ['fall', 664, 500, 11, 0], ['fall', 690, 506, 11, 0.5], ['fall', 716, 500, 11, 1], ['mist', 690, 574, 32, 0], ['drone', 1045, 62, 14, 0], ['drone', 1045, 62, 11, -5.5], ['bee', 1040, 322, 5.4, 0], ['bee', 1040, 322, 5.4, -2.2], ['cloudlet', 140, 96, 30, 0], ['lamp', 656, 738, 18, 0], ['glow', 256, 766, 36, 0], ['spark', 260, 746, 9, 1], ['boat', 860, 936, 17, 0], ['shine', 520, 870, 9, 1.6]],
   },
-  ferry: { mul: [694, 454], div: [732, 436], w: 46, hit: 70 }, dock: [606, 408, 66], bridgeon: [686, 392, 40],
-  logo: { mul: [922, 193, 11], div: [1061, 86, 10] },
+  ferry: { mul: [648, 400], div: [732, 436], w: 46, hit: 70 }, dock: [558, 352, 66], bridgeon: [702, 372, 38], signDx: { mul: 0, div: 0 },
+  mystery: [1238, -112, 84],
+  logo: { mul: [890, 146, 9.5], div: [1061, 86, 10] },
   clock: { at: [522, 127], r: 12.5 }, peeks: 4,
   glints: [[684, 150], [10, 70], [938, 164], [909, 302], [1197, 319]],
   dress: [['compass', 60, 578, 96], ['islet-1', 1130, 590, 88], ['islet-2', 710, -120, 70], ['sandbar', 280, 560, 112], ['reef', 850, 580, 78], ['rocks', 440, 618, 64], ['rocks', 1040, -92, 44], ['buoy', 676, 548, 22], ['pod', 990, 634, 84], ['cloud-wisp', 642, -98, 96]],
@@ -232,6 +237,42 @@ export const BRIDGE = {
   ferry: 'To cross the sea, sail on the S.S. Equals.', btn: 'Play',
   label: 'Missing Number Bridge. A place to play: find the hidden number.',
 };
+
+// The far island in the fog. It is a secret for a later day: one line, and nowhere to go.
+export const MYSTERY = { label: 'A far island in the fog', line: 'Nobody knows what is out there... yet.' };
+
+// The fare for a trip on the S.S. Equals: one answer. The captain shows a fact this trainer
+// has practiced and asks for its twin in the land they are sailing to: a times fact and its
+// division going to Dividia ("6 × 7 = 42, so 42 ÷ 6 = ?"), the other way round going to
+// Multara. A trainer with nothing practiced yet gets an easy one from the 2s or the 1s.
+// Only tables a grown-up has left on in both lands are used, when there are any.
+//   { to, show, ask, known }   show and ask are fact ids
+export function fareFor(p, to, rnd = Math.random) {
+  const mul = new Set(tablesFor(p, 'mul').map(String)), div = new Set(tablesFor(p, 'div'));
+  const tables = (pick) => Array.from({ length: 10 }, (_, k) => k + 1).filter(pick);
+  let ts = tables((t) => mul.has(String(t)) && div.has('d' + t));
+  if (!ts.length) ts = tables((t) => (to === 'div' ? div.has('d' + t) : mul.has(String(t))));
+  if (!ts.length) ts = tables(() => true);
+  const ids = (t, i) => ({ m: `${t}x${i}`, d: `${t * i}/${t}` });
+  const right = (id) => (p.facts?.[id]?.c || 0) > 0;
+  const pairs = ts.flatMap((t) => Array.from({ length: 10 }, (_, k) => [t, k + 1]));
+  let pool = pairs.filter(([t, i]) => { const f = ids(t, i); return right(f.m) || (to === 'mul' && right(f.d)); });
+  const known = pool.length > 0;
+  const real = pool.filter(([t, i]) => t > 1 && i > 1); // "times 1" is no fare at all, when there is anything else
+  if (real.length) pool = real;
+  if (!known) { const easy = [2, 1].find((t) => ts.includes(t)) ?? ts[0]; pool = [2, 3, 4, 5].map((i) => [easy, i]); }
+  const [t, i] = pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))], f = ids(t, i);
+  return to === 'div' ? { to, show: f.m, ask: f.d, known } : { to, show: f.d, ask: f.m, known };
+}
+// The fare card's words. say: the whole question for a screen reader.
+export function fareWords(card) {
+  const land = LANDS.find((l) => l.id === card.to).name, full = factTextFull(card.ask);
+  return {
+    title: 'All aboard!', line: `The fare to ${land} is one answer.`, skip: 'Just sail', go: 'Set sail',
+    say: `${tellWords(cardFor(card.show))}, so ${askWords(cardFor(card.ask)).replace(/^W/, 'w')}`,
+    right: 'Toot toot! That is the fare.', wrong: `Good try! ${full}. Hop on anyway.`,
+  };
+}
 
 // What a screen reader says for a spot.
 export function spotLabel(p, key, here = false) {
@@ -414,6 +455,13 @@ function globeHTML(p, L, id, face) {
     <span class="wm-post${here ? ' here' : ''}">${crest(l)}<span class="wm-post-text"><strong>${l.name}</strong><small>${SHIELD}${c.won} of ${c.total} badges</small></span>${face ? `<span class="wm-you" aria-hidden="true">${face}</span>` : ''}</span></button>`;
 }
 
+// The far island in the fog, for the world view only. The painting's flag is blank: the
+// game draws its question mark. With no painting there is no island.
+function mysteryHTML(L) {
+  const pic = art('mystery', 'wm-mystery-pic'), [x, y, w] = L.mystery;
+  return pic ? `<button class="wm-mystery" data-mystery inert style="${box(x + w / 2, y + w * 0.35, w)}" aria-label="${MYSTERY.label}"><span class="wm-mystery-in">${pic}<b aria-hidden="true">?</b></span></button>` : '';
+}
+
 // The camera as CSS, one transform for each layer. The sea moves a little less than the
 // land and the sky a little more, which is all the depth there is.
 export function cameraCSS(L, cam) {
@@ -442,11 +490,12 @@ export function mapHTML(p, L, { face = '', glow = false, now = Date.now() } = {}
     <div class="wm-world" style="transform:${css.world}">
       <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${logos(L)}${dressing(L)}${bridgeArt(L)}</div>
       ${spots('mul')}
-      <button class="wm-bridge" data-bridge style="--x:${f1(b.mid[0] + (L.signDx || 0))};--y:${b.mid[1]}" aria-label="${BRIDGE.label}"><span class="wm-name">Missing<br class="wm-br"> Number<br>Bridge</span><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span></button>
-      <button class="wm-info" data-bridge-info style="--x:${f1(b.mid[0] + (L.signDx || 0))};--y:${b.mid[1]}" aria-label="About the Missing Number Bridge"><span aria-hidden="true">i</span></button>
+      <button class="wm-bridge" data-bridge style="--x:${b.mid[0]};--y:${b.mid[1]};--sm:${L.signDx.mul};--sd:${L.signDx.div}" aria-label="${BRIDGE.label}"><span class="wm-name">Missing<br class="wm-br"> Number<br>Bridge</span><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span></button>
+      <button class="wm-info" data-bridge-info style="--x:${b.mid[0]};--y:${b.mid[1]};--sm:${L.signDx.mul};--sd:${L.signDx.div}" aria-label="About the Missing Number Bridge"><span aria-hidden="true">i</span></button>
       ${ferryHTML(L, land)}
       ${spots('div')}
       ${globeHTML(p, L, 'mul', face)}${globeHTML(p, L, 'div', face)}
+      ${mysteryHTML(L)}
       <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div', clockHTML(L, now))}</div>
     </div>
     <div class="wm-sky" aria-hidden="true" style="transform:${css.sky}">${sky(p)}</div>
@@ -502,6 +551,61 @@ export function openBridge(play) {
   on(sh.el, 'click', '[data-do]', () => { sh.close(); play(); });
 }
 
+// ---------- the fare card ----------
+const SAILOR = `<svg class="wf-hat" viewBox="0 0 64 44" aria-hidden="true"><g stroke="${INK}" stroke-width="4" stroke-linejoin="round"><path d="M10 26C10 12 20 4 32 4s22 8 22 22Z" fill="#fff"/><rect x="4" y="24" width="56" height="14" rx="7" fill="#2D7FE0"/></g><path d="M32 10l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6Z" fill="#FFD23F" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+const DEL_KEY = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
+const GO_KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// The card: the captain's hat on the ship, the fact the trainer knows, its twin to answer,
+// a number pad, and "Just sail" (travel is never held up).
+export function fareHTML(card) {
+  const w = fareWords(card);
+  return `<div class="wms wf" style="${colors('water')}"><div class="wms-top wf-top"><img class="wms-art" src="${mapPic('land', 'sea') || sceneSrc('ferry', true)}" alt="" draggable="false"><span class="wf-ship" aria-hidden="true">${art('ferry', 'wf-boat')}${SAILOR}</span></div>
+    <h2>${w.title}</h2><p class="wms-what">${w.line}</p>
+    <div class="wf-q" role="group" aria-label="${esc(w.say)}"><p class="wf-know" aria-hidden="true">${eqHTML(cardFor(card.show), { done: true })}<span class="wf-so">so</span></p>
+      <p class="wf-eq" aria-live="polite">${eqHTML(cardFor(card.ask))}</p></div>
+    <p class="wf-say" role="status"></p>
+    <div class="wf-pad" role="group" aria-label="Number pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button class="key" data-k="${d}">${d}</button>`).join('')}<button class="key key-del" data-k="del" aria-label="Delete">${DEL_KEY}</button><button class="key" data-k="0">0</button><button class="key key-go" data-k="go" aria-label="Check answer">${GO_KEY}</button></div>
+    <button class="btn-chunky wf-skip" data-do="sail">${w.skip}</button></div>`;
+}
+// Opens the card. record(factId, ok, ms) saves the answer the way every card does (the
+// caller owns that); sail() starts the trip. One answer at most, right or wrong the ship
+// sails, and closing the card with its x stays ashore.
+export function openFare(card, { record, sail }) {
+  const c = cardFor(card.ask), w = fareWords(card);
+  const sh = sheet(fareHTML(card), { cls: 'wms-sheet wf-sheet', x: true, onClose: () => { clearTimeout(timer); document.removeEventListener('keydown', key); } });
+  const el = sh.el, val = el.querySelector('.wf-eq .answer-val'), t0 = performance.now();
+  let typed = '', done = false, timer = 0;
+  const go = () => { sh.close(); sail(); };
+  const show = () => { val.textContent = typed; val.classList.toggle('empty', !typed); };
+  const check = () => {
+    if (done || !typed) return;
+    done = true;
+    const ok = +typed === c.answer;
+    record(card.ask, ok, performance.now() - t0);
+    el.querySelector('.wf').classList.add(ok ? 'right' : 'wrong');
+    el.querySelector('.wf-eq').innerHTML = eqHTML(c, { done: true });
+    el.querySelector('.wf-say').innerHTML = withSigns(esc(ok ? w.right : w.wrong));
+    el.querySelector('.wf-pad').hidden = true;
+    const btn = el.querySelector('.wf-skip');
+    btn.textContent = w.go; btn.classList.add('btn-primary');
+    if (ok) { sfx.correct(); timer = setTimeout(go, reducedMotion() ? 500 : 950); } // a wrong answer waits for the trainer to read it
+    else { sfx.wrong(); btn.focus({ preventScroll: true }); }
+  };
+  const press = (k) => {
+    if (done) return;
+    if (k === 'go') return check();
+    if (k === 'del') { typed = typed.slice(0, -1); sfx.keyDel?.(); } else if (typed.length < 3) { typed += k; sfx['key' + k]?.(); }
+    show();
+  };
+  on(el, 'click', '[data-k]', (e, b) => press(b.dataset.k));
+  on(el, 'click', '[data-do="sail"]', go);
+  const key = (e) => {
+    if (!el.isConnected) return document.removeEventListener('keydown', key);
+    if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); else if (e.key === 'Enter' && !done && typed) { e.preventDefault(); press('go'); }
+  };
+  document.addEventListener('keydown', key);
+}
+
 // Things that cover Home while they are open: sheets, stories, the welcome, battle cards.
 const COVERS = '.sheet-wrap, .overlay, .sup-scene, .story, .w2, .tt-intro, dialog[open]';
 
@@ -536,6 +640,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
     stage.classList.toggle('world', m === 'world');
     stage.dataset.at = id;
     stage.querySelectorAll('[data-land-spots]').forEach((n) => { n.inert = m === 'world' || n.dataset.landSpots !== id; });
+    stage.querySelectorAll('[data-mystery]').forEach((n) => { n.inert = m !== 'world'; });
     stage.querySelectorAll('[data-zoom]').forEach((n) => {
       n.inert = m !== 'world';
       const here = n.dataset.zoom === id;

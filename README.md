@@ -59,7 +59,7 @@ It was made for Kai, an 8 year old learning his times tables and division, and s
 
 - **Grown-ups area** behind a parent PIN. See the last 7 days at a glance, one thing to practice next, one piece of good news, all 100 facts by medal and a "Talk about it" question to try with your child. Pick which tables are in play, set a daily time limit and give a **Good Work Stamp** for great math done off screen.
 - **Weekly email.** Optional. A short summary each Sunday morning for up to 5 grown-ups. Each person taps Yes in a first email before any report comes.
-- **Family Save.** Optional. Start a family from Grown-ups with a grown-up's email and a one-time code, and the same trainers stay in step on every family phone, tablet and Chromebook.
+- **Family Save.** Optional cloud backup. Start a family from Grown-ups with a grown-up's email and a one-time code, and the same trainers stay in step on every family phone, tablet and Chromebook.
 - **Play on another device.** A QR code and link to open the game on another phone, tablet or Chromebook.
 - **Share with a class.** A page for teachers and families with a QR code, privacy in plain words and a one-page letter to print. Find it in Grown-ups, on the Help tab.
 - **No ads, no purchases, no cost.** The game is free and runs for $0.

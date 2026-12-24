@@ -2,6 +2,7 @@
 // Drawn as inline SVG from trickSplit, so the picture and the trick text agree.
 import { trickSplit, trickFor, turnaroundHint, hintLadder, missingLine } from '../core/facts.js';
 import { itemImg } from '../core/assets.js';
+import { KEEPER } from '../core/isle.js';
 import { esc, signText, xText } from './dom.js';
 
 const P = 12;      // dot pitch (svg units)
@@ -111,7 +112,7 @@ export function trickHTML(profile, id) {
 // The lesson after a miss (practice and Catch Party): count up to it, then the trick.
 // A ÷ or missing-number card shows the family triangle beside Teacher K's line.
 export function lessonHTML(profile, card) {
-  if (card.x) return `<div class="trick-row fam">${triangleSVG(card)}<p class="trick"><span class="trick-tag">${itemImg('hint-lamp')}Teacher K's trick</span>${xSteps(card).map((t) => `<span class="x-step">${xText(t).replace(/\d+ × \d+ = \d+/g, '<span class="nw">$&</span>')}</span>`).join('')}</p></div>`;
+  if (card.x) return `<div class="trick-row fam">${triangleSVG(card)}<p class="trick"><span class="trick-tag">${itemImg('hint-lamp')}${KEEPER.name}'s trick</span>${xSteps(card).map((t) => `<span class="x-step">${xText(t).replace(/\d+ × \d+ = \d+/g, '<span class="nw">$&</span>')}</span>`).join('')}</p></div>`;
   const steps = card.ask === 'a' ? Array.from({ length: card.a }, (_, i) => card.b * (i + 1)) : hintLadder(card.id);
   const ladder = `<p>Count by ${steps[0]}s</p><div class="ladder">${steps.map((v, i, arr) => `<span class="${i === arr.length - 1 ? 'last' : ''}">${v}</span>`).join('')}</div>`;
   if (!usesFamily(card)) return ladder + trickHTML(profile, card.id);

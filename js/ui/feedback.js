@@ -77,21 +77,25 @@ const cleanText = (x) => String(x || '').replace(/[\u0000-\u0008\u000b\u000c\u00
 // Screenshots: shrunk on the device to a small JPEG before they're saved or sent.
 const SHOT_MAX = 900000;
 const SHOT_SIDE = 1280;
-export async function shrinkShot(file) {
+// The kid drawing form (ui/sendKaimon.js) uses this too, with a smaller goal. Drawing the
+// picture again on a canvas also leaves its hidden notes behind, like where it was taken.
+export async function shrinkShot(file, { side = SHOT_SIDE, goal = SHOT_MAX * 0.6, max = SHOT_MAX, tries = 4 } = {}) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    let side = SHOT_SIDE, q = 0.78, out = '';
-    for (let k = 0; k < 4; k++) {
+    let q = 0.78, out = '';
+    for (let k = 0; k < tries; k++) {
       const r = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.naturalWidth * r)); c.height = Math.max(1, Math.round(img.naturalHeight * r));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // see-through pictures would turn black
+      g.drawImage(img, 0, 0, c.width, c.height);
       out = c.toDataURL('image/jpeg', q).split(',')[1] || '';
-      if (out.length < SHOT_MAX * 0.6) break;
+      if (out.length < goal) break;
       side = Math.round(side * 0.78); q = Math.max(0.55, q - 0.08);
     }
-    return out.length < SHOT_MAX ? out : '';
+    return out.length < max ? out : '';
   } finally { URL.revokeObjectURL(url); }
 }
 
@@ -151,12 +155,14 @@ async function sendRows(rows) {
   if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) return 'drop';
   return false;
 }
-async function sendMail(body) {
+// raw: hand back the mailer's whole answer (ui/sendKaimon.js keeps a drawing it said "not today" to).
+export async function sendMail(body, { raw = false } = {}) {
   if (!REPORT_ENDPOINT || IS_PREVIEW) return 'drop';
   // Apps Script can't answer a CORS preflight, so this is a simple text/plain POST.
   const res = await fetch(REPORT_ENDPOINT, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' });
   let out = null;
   try { out = await res.json(); } catch { out = null; }
+  if (raw) return out;
   if (out && out.ok) return true;
   // Daily limit, not set up, or refused: the table already has it, so let it go.
   if (out && out.ok === false) return 'drop';

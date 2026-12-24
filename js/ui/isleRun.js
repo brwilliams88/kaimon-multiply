@@ -2,10 +2,10 @@
 // door) or the daily run. The cave starts dark. Every right answer lights a torch, and a
 // miss is taught with the fact family, like everywhere else. Rules: js/core/isle.js.
 import { active, save } from '../core/store.js';
-import { sceneSrc, cssUrl, trainerBody, trainerFace, itemImg } from '../core/assets.js';
+import { sceneSrc, cssUrl, trainerBody, trainerFace } from '../core/assets.js';
 import { creatureArt } from '../core/art.js';
 import { askWords, tellWords, onAnswer, factText, levelRank, LEVEL_LABEL, MISS } from '../core/facts.js';
-import { ISLE, NEED, ROUND, LAST, caveState, chamberOf, clearChamber, finishRun, isleOpen, xDealer } from '../core/isle.js';
+import { ISLE, KEEPER, NEED, ROUND, LAST, caveState, chamberOf, clearChamber, finishRun, isleOpen, xDealer } from '../core/isle.js';
 import { answer, session } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
 import { partnerOf } from '../core/game.js';
@@ -123,8 +123,8 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
       sfx.wrong();
       back.innerHTML = `<div class="card-head"><span class="chip">Not quite</span></div>
         <div class="card-q answer-reveal" style="${eqFit(S.card, { done: true })}">${eqHTML(S.card, { done: true })}</div>
-        <div class="hint-scroll">${lessonHTML(p, S.card)}<span class="hint-teacher" aria-hidden="true">${trainerBody('teacher-k', 'point')}</span></div>
-        <div class="retype"><span class="learn-teacher">${trainerFace('teacher-k')}</span><span class="retype-label">Type it to keep going</span><span class="answer-val empty" data-ph="${S.card.answer}"></span></div>`;
+        <div class="hint-scroll">${lessonHTML(p, S.card)}<span class="hint-teacher" aria-hidden="true">${trainerBody(KEEPER.id, 'talking')}</span></div>
+        <div class="retype"><span class="learn-teacher">${trainerFace(KEEPER.id)}</span><span class="retype-label">Type it to keep going</span><span class="answer-val empty" data-ph="${S.card.answer}"></span></div>`;
       flip(true);
       S.phase = 'learn'; S.mustType = S.card.answer;
       say(`Not quite. ${tellWords(S.card)}. Type ${S.card.answer} to keep going.`);
@@ -166,12 +166,14 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
     document.getElementById('toast')?.classList.remove('show');
     const rm = reducedMotion();
     const head = daily ? 'You solved for x!' : won ? `Chamber ${c.n} is open!` : 'Almost!';
-    const line = daily ? 'New cards come tomorrow.' : !won ? 'Try this chamber again.'
+    const line = daily ? 'That is algebra! New cards come tomorrow.' : !won ? 'Try this chamber again.'
       : c.n === LAST - 1 ? 'One door left, and something glows behind it. Come back tomorrow!' : 'The next door opens tomorrow.';
+    const al = daily ? 'I could do algebra all day. And I do!' : !won ? 'So close! My beard grew waiting. I can wait a bit more.'
+      : ['Well, tickle my spyglass! The lock fell right off.', 'Ha! I pushed on that door for ten years.', 'You found the big one! I only found my hat.', 'Four doors! You are a real x hunter.'][c.n - 1];
     root.innerHTML = `<section class="screen isle-end${won ? ' won' : ''}${rm ? ' still' : ''}" style="--scene:${esc(cssUrl(sceneSrc('cave')))}">
       <div class="ie-scene">${torch(won && rm, 'l')}${daily ? `<span class="ie-x">${X_SIGN}</span>` : door(c.n, 'ready', { big: true, plate: lockEq(c.n) })}${torch(won && rm, 'r')}</div>
       <div class="ie-card">
-        <h1 class="screen-title">${xText(head)}</h1><p class="ie-line">${line}</p>
+        <h1 class="screen-title">${xText(head)}</h1><div class="ie-al"><span>${trainerFace(KEEPER.id)}</span><p>${xText(al)}</p></div><p class="ie-line">${line}</p>
         <div class="ie-stats"><span><strong>${S.right}<small>/${ROUND}</small></strong>right</span><span><strong>${S.best}</strong>in a row</span><span><strong>+${S.xp}</strong>XP</span></div>
         ${won || daily ? '' : `<p class="ie-need">${NEED} right opens the door.</p>`}
         <div class="ie-actions">${won ? '<button class="btn-chunky btn-primary btn-xl" data-cave>Back to the cave</button>' : '<button class="btn-chunky" data-cave>Not now</button><button class="btn-chunky btn-primary btn-xl" data-again>Try again</button>'}</div>

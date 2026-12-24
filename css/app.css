@@ -2007,12 +2007,6 @@ body[data-screen="play"] #toast.show, body[data-screen="battle"] #toast.show { t
 .wr-win img { grid-row: span 2; width: 34px; height: 34px; object-fit: contain; }
 .wr-win strong { font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
 .wr-win span { font-size: 13px; color: var(--ink-2); line-height: 1.1; }
-.wr-mons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.wr-mon { position: relative; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 14px; padding: 6px 4px 5px; }
-.wr-mon img { width: 60px; height: 60px; object-fit: contain; }
-.wr-mon figcaption { font-size: 13px; font-weight: 600; text-align: center; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wr-mon small { color: var(--ink-2); font-weight: 700; }
-.wr-new { position: absolute; top: -9px; right: -6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--sun); color: var(--ink); border: 2px solid var(--ink); border-radius: 99px; padding: 0 6px; transform: rotate(6deg); }
 .wr-empty { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 2.5px dashed #9AA6BD; border-radius: 16px; padding: 10px 14px; }
 .wr-empty .ui-img { width: 76px; height: 76px; flex-shrink: 0; }
 .wr-empty p { margin: 0; font-size: 16px; color: var(--ink-2); line-height: 1.4; }
@@ -2047,7 +2041,6 @@ body[data-screen="play"] #toast.show, body[data-screen="battle"] #toast.show { t
   .wr-chg { margin-top: 4px; flex-basis: auto; }
   .wr-tb { grid-template-columns: 42px minmax(0, 1fr) auto; gap: 8px; }
   .wr-tb-v { min-width: 0; font-size: 14px; }
-  .wr-mons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* Home: Next up card, buddy with the Today ring, quick tiles and a compact regions list with gyms */
