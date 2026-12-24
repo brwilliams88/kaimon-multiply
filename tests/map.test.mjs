@@ -11,6 +11,9 @@ globalThis.document ||= { addEventListener() {}, visibilityState: 'visible' };
 const M = await import('../js/ui/map.js');
 const { newProfile } = await import('../js/core/store.js');
 const { factsForRegion } = await import('../js/core/facts.js');
+const { regionSpecies } = await import('../js/core/game.js');
+const { regionByKey } = await import('../js/core/lands.js');
+const regionSpeciesOf = (key) => regionSpecies(regionByKey(key).table);
 
 const rec = (d, f = d) => ({ a: d * 2, c: d * 2, ms: d * 4000, days: Array.from({ length: d }, (_, i) => `2026-10-${10 + i}`), fastDays: Array.from({ length: f }, (_, i) => `2026-10-${10 + i}`), lastMiss: 0 });
 const fresh = () => newProfile('Mika', 0, 'p1');
@@ -26,21 +29,66 @@ test('every region, Papa\'s Gym twice and the tower are on the map, in order', (
   }
 });
 
-test('spots fit the window, are big enough to tap and never touch', () => {
+test('spots fit the window, are big enough to tap and never overlap', () => {
   const narrowest = { phone: 320, wide: 560 };
   for (const L of Object.values(M.LAYOUTS)) {
-    assert.ok(L.r * 2 * narrowest[L.id] / L.view >= 44, L.id);
+    const px = narrowest[L.id] / L.view; // one unit on the narrowest screen that gets this layout
+    assert.ok(L.hit[0] * px >= 44 && L.hit[1] * px >= 44, L.id);
     for (const land of ['mul', 'div']) {
-      const pan = M.panFor(L, land), spots = M.spotsOf(L, land);
-      for (const s of spots) {
-        assert.ok(s.x - pan - L.r >= 0 && s.x - pan + L.r <= L.view, s.key);
-        assert.ok(s.y - L.r > 56 && s.y + L.r + 28 <= L.H, s.key); // clear of the land buttons, room for a name
-        for (const o of spots) if (o !== s) assert.ok(Math.hypot(o.x - s.x, o.y - s.y) > L.r * 2 + 20, `${s.key} ${o.key}`);
+      const pan = M.panFor(L, land), boxes = M.spotsOf(L, land).map((s) => ({ key: s.key, ...M.hitBox(L, s) }));
+      for (const b of boxes) {
+        assert.ok(b.x0 - pan >= 0 && b.x1 - pan <= L.view, b.key);
+        assert.ok(b.y0 >= L.bar && b.y1 <= L.H, b.key); // clear of the land buttons, inside the window
+        for (const o of boxes) if (o !== b) assert.ok(o.x0 >= b.x1 || o.x1 <= b.x0 || o.y0 >= b.y1 || o.y1 <= b.y0, `${b.key} ${o.key}`);
       }
-      const bx = L.bridge[0] - pan; // the whole bridge shows from both lands
-      assert.ok(bx - L.gap / 2 >= 0 && bx + L.gap / 2 <= L.view);
+      const { mid, len } = M.bridgeLine(L); // the middle of the bridge shows from both lands
+      assert.ok(mid[0] - pan > 22 && mid[0] - pan < L.view - 22 && len > 44, L.id);
     }
+    // The painted plates never run into each other, and a land fills its window.
+    assert.ok(L.gap > 0 && L.land <= L.view && Math.abs(L.land / L.landH - (L.id === 'phone' ? 2 / 3 : 3 / 2)) < 0.01);
   }
+});
+
+test('the camera: a land close up, or the whole world', () => {
+  for (const L of Object.values(M.LAYOUTS)) {
+    assert.deepEqual(M.camera(L, 'land', 'mul'), { x: 0, y: 0, z: 1 });
+    assert.deepEqual(M.camera(L, 'land', 'div'), { x: M.worldW(L) - L.view, y: 0, z: 1 });
+    const w = M.camera(L, 'world', 'div');
+    assert.deepEqual(w, M.camera(L, 'world', 'mul')); // one world view, whichever land it came from
+    assert.ok(w.z < 0.7 && Math.abs(w.z * M.worldW(L) - L.view) < 0.5); // the whole strip, edge to edge
+    // Both plates are inside the window, under the land buttons.
+    for (const land of ['mul', 'div']) {
+      const top = (L.top[land] - w.y) * w.z, bottom = (L.top[land] + L.landH - w.y) * w.z;
+      assert.ok(top >= L.bar - 30 && bottom <= L.H, `${L.id} ${land} ${top} ${bottom}`);
+    }
+    const css = M.cameraCSS(L, w);
+    for (const k of ['world', 'sea', 'sky']) assert.match(css[k], /^translate3d\(calc\(-?[\d.]+ \* var\(--u\)\),calc\(-?[\d.]+ \* var\(--u\)\),0\) scale\([\d.]+\)$/);
+    assert.equal(M.landAt(L, 0.2), 'mul');
+    assert.equal(M.landAt(L, 0.8), 'div');
+  }
+});
+
+test('a tap on a landmark finds its spot, and a tap on open sea finds none', () => {
+  for (const L of Object.values(M.LAYOUTS)) {
+    for (const land of ['mul', 'div']) {
+      for (const s of M.spotsOf(L, land)) {
+        assert.equal(M.nearestSpot(L, land, s.x, s.y), s.key); // on its coin
+        assert.equal(M.nearestSpot(L, land, s.x, s.y - L.r * 3), s.key); // on its picture
+      }
+    }
+    const { mid } = M.bridgeLine(L);
+    assert.equal(M.nearestSpot(L, 'mul', mid[0], mid[1] - 90), null);
+  }
+});
+
+test('Kaimon that peek out are ones this trainer caught, two at most', () => {
+  const p = fresh();
+  assert.deepEqual(M.peekers(p, 'mul', null), []);
+  for (const s of ['m1', 'm2', 'm3']) regionSpeciesOf(s).slice(0, 1).forEach((x) => { p.dex[x.id] = { seen: 1, caught: 1, shiny: 0 }; });
+  const got = M.peekers(p, 'mul', 'm3');
+  assert.equal(got.length, 2);
+  assert.equal(got[0].key, 'm3'); // the one at Next up comes first
+  assert.ok(got.every((k) => p.dex[k.species.id].caught));
 });
 
 test('the pin follows Next up', () => {
@@ -117,20 +165,32 @@ test('the bridge always plays a multiply table the trainer knows, in either land
   assert.equal(M.bridgeTable(p), 3);
 });
 
-test('pictures: a region with no art is null (drawn instead), everything else has a file', () => {
+test('pictures: every piece comes through mapPic, and a missing one is null', () => {
   assert.equal(M.mapPic('spot', 'm7'), 'assets/scenes/thumb/7.webp');
   for (const k of ['papa', 'papa2', 'tower']) assert.match(M.mapPic('spot', k), /^assets\/scenes\/.*\.webp$/);
   assert.equal(M.mapPic('land', 'no-such-piece'), null);
+  for (const k of ['mul-phone', 'mul-wide', 'div-phone', 'div-wide', 'sea', 'bridge', 'ferry', 'bridgeon']) assert.equal(M.mapPic('land', k), `assets/map/${k}.webp`);
 });
 
 test('the map draws every spot as a labelled button, with no broken numbers or long dashes', () => {
   const p = fresh();
   learn(p, 'm1', 2); p.land = 'div';
   for (const L of Object.values(M.LAYOUTS)) {
-    const html = M.mapHTML(p, L) + M.tabsHTML(p);
+    const html = M.mapHTML(p, L) + M.tabsHTML(p, { world: true });
     assert.equal((html.match(/data-spot="/g) || []).length, 23);
     assert.equal((html.match(/<button/g) || []).length, (html.match(/<button[^>]*aria-label="[^"]+"/g) || []).length);
     assert.doesNotMatch(html, /NaN|undefined|null|\u2014/);
     assert.match(html, /data-land-spots="mul"[^>]* inert/);
+    // Both lands and the whole world can be reached from the buttons over the map.
+    assert.match(html, /data-land="mul"[\s\S]*data-world[\s\S]*data-land="div"/);
+    assert.equal((html.match(/data-zoom="/g) || []).length, 2);
+    // Painted pieces are pictures for the eye only: no words for a screen reader.
+    assert.doesNotMatch(html, /<img(?![^>]*alt="")[^>]*class="(wm-|wa )/);
   }
+  assert.doesNotMatch(M.tabsHTML(p), /data-world/); // the welcome deck's picture of the map has no zoom button
+});
+
+test('names break into two even lines', () => {
+  const html = M.mapHTML(fresh(), M.LAYOUTS.phone);
+  for (const t of ['Mossy<br>Meadow', 'Hundred<br>Tower', 'Papa&#39;s<br>Gym 2', '>Frostpeak<']) assert.ok(html.includes(t) || html.includes(t.replace('&#39;', "'")), t);
 });

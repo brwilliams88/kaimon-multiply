@@ -46,13 +46,14 @@ const PHONE = {
   ends: { mul: [958, 1046], div: [44, 1112] }, // where the bridge lands on each plate
   // What moves, by land: [kind, x, y, size in units, delay in seconds].
   amb: {
-    mul: [['spark', 800, 192, 10, 0], ['spark', 708, 262, 7, 1.4], ['spark', 884, 300, 8, 2.3], ['comet', 700, 150, 15, 0], ['bolt', 496, 842, 12, 0], ['gear', 636, 500, 13, 0], ['puff', 492, 492, 11, 0], ['puff', 492, 492, 11, 2.4], ['glow', 827, 575, 30, 0], ['flag', 517, 196, 12, 0], ['spark', 203, 146, 8, 0.8]],
-    div: [['puff', 512, 792, 13, 0], ['puff', 512, 792, 13, 2.6], ['fall', 160, 560, 9, 0], ['fall', 196, 566, 9, 0.5], ['fall', 228, 560, 9, 1], ['mist', 195, 632, 26, 0], ['drone', 300, 196, 11, 0], ['drone', 300, 196, 9, -5.5], ['bee', 170, 826, 3.4, 0], ['bee', 170, 826, 3.4, -2.2], ['cloudlet', 850, 545, 24, 0], ['hand', 722, 222, 9, 0], ['lamp', 603, 1120, 16, 0], ['glow', 258, 1170, 30, 0], ['spark', 262, 1150, 8, 1], ['boat', 660, 1408, 15, 0]],
+    mul: [['spark', 800, 192, 10, 0], ['spark', 708, 262, 7, 1.4], ['spark', 884, 300, 8, 2.3], ['comet', 700, 150, 15, 0], ['bolt', 496, 842, 12, 0], ['gear', 622, 508, 13, 0], ['puff', 492, 492, 11, 0], ['puff', 492, 492, 11, 2.4], ['glow', 827, 575, 30, 0], ['flag', 517, 196, 12, 0], ['spark', 203, 146, 8, 0.8]],
+    div: [['puff', 512, 792, 13, 0], ['puff', 512, 792, 13, 2.6], ['fall', 160, 560, 9, 0], ['fall', 196, 566, 9, 0.5], ['fall', 228, 560, 9, 1], ['mist', 195, 632, 26, 0], ['drone', 300, 190, 13, 0], ['drone', 300, 190, 10, -5.5], ['bee', 170, 826, 4.6, 0], ['bee', 170, 826, 4.6, -2.2], ['cloudlet', 850, 545, 24, 0], ['hand', 722, 222, 9, 0], ['lamp', 603, 1120, 16, 0], ['glow', 258, 1170, 30, 0], ['spark', 262, 1150, 8, 1], ['boat', 660, 1408, 15, 0]],
   },
   // The sea's own pieces, in world units: the ferry's two stops, where Bridgeon comes up, glints.
-  ferry: [[306, 446], [398, 452], 40], bridgeon: [346, 304, 40],
+  ferry: [[300, 468], [404, 472], 40], bridgeon: [346, 304, 40], signDx: -6,
   glints: [[340, 250], [352, 420], [150, 62], [20, 468], [478, 172], [586, 262], [478, 366], [592, 366], [650, 468]],
   dress: [['compass', 20, 548, 86], ['islet-1', 470, 560, 62], ['islet-2', 330, -82, 50]],
+  clouds: [['cloud-3', 348, 150, 34], ['cloud-4', 664, 478, 52], ['cloud-3', 8, 474, 30]],
 };
 const WIDE = {
   id: 'wide', view: 760, H: 510, land: 640, landH: 426.7, gap: 70, k: 640 / 1536, r: 19, hit: [128, 72], bar: 60,
@@ -62,11 +63,12 @@ const WIDE = {
   ends: { mul: [1462, 655], div: [62, 765] },
   amb: {
     mul: [['spark', 603, 150, 12, 0], ['spark', 520, 232, 8, 1.4], ['spark', 690, 250, 9, 2.3], ['comet', 500, 110, 18, 0], ['bolt', 1266, 444, 13, 0], ['gear', 322, 404, 15, 0], ['puff', 242, 380, 13, 0], ['puff', 242, 380, 13, 2.4], ['glow', 268, 198, 36, 0], ['flag', 958, 104, 14, 0], ['spark', 1316, 40, 9, 0.8]],
-    div: [['puff', 1338, 380, 16, 0], ['puff', 1338, 380, 16, 2.6], ['fall', 578, 458, 11, 0], ['fall', 608, 464, 11, 0.5], ['fall', 636, 458, 11, 1], ['mist', 606, 532, 32, 0], ['drone', 1240, 118, 13, 0], ['drone', 1240, 118, 11, -5.5], ['bee', 1000, 440, 4, 0], ['bee', 1000, 440, 4, -2.2], ['cloudlet', 300, 120, 30, 0], ['hand', 777, 148, 10, 0], ['lamp', 507, 696, 18, 0], ['glow', 285, 790, 36, 0], ['spark', 288, 768, 9, 1], ['boat', 770, 968, 17, 0]],
+    div: [['puff', 1338, 380, 16, 0], ['puff', 1338, 380, 16, 2.6], ['fall', 578, 458, 11, 0], ['fall', 608, 464, 11, 0.5], ['fall', 636, 458, 11, 1], ['mist', 606, 532, 32, 0], ['drone', 1240, 118, 13, 0], ['drone', 1240, 118, 11, -5.5], ['bee', 1000, 440, 5.4, 0], ['bee', 1000, 440, 5.4, -2.2], ['cloudlet', 300, 120, 30, 0], ['hand', 777, 148, 10, 0], ['lamp', 507, 696, 18, 0], ['glow', 285, 790, 36, 0], ['spark', 288, 768, 9, 1], ['boat', 770, 968, 17, 0]],
   },
-  ferry: [[636, 440], [744, 452], 46], bridgeon: [676, 292, 50],
+  ferry: [[628, 462], [748, 470], 46], bridgeon: [676, 292, 50],
   glints: [[672, 150], [690, 480], [10, 70], [630, 70], [912, 198], [1062, 204], [880, 330], [1040, 462], [1236, 330]],
   dress: [['compass', 70, 640, 96], ['islet-1', 1180, 612, 84], ['islet-2', 700, -120, 70]],
+  clouds: [['cloud-3', 676, 140, 44], ['cloud-4', 1300, 498, 70], ['cloud-3', 16, 500, 40]],
 };
 export const LAYOUTS = { phone: PHONE, wide: WIDE };
 export const landX = (L, land) => (land === 'div' ? L.land + L.gap : 0); // where a land's plate starts on the strip
@@ -232,6 +234,8 @@ function bridgeArt(L) {
 
 // Things that move by themselves. Each is one small picture (or a dot of light drawn in
 // CSS) with one keyframe animation in map.css. A piece with no picture is left out.
+// They all sit in one layer over everything that stays still (.wm-live), so the browser
+// never has to split the still painting into pieces to draw them.
 const AMB_PIC = { spark: 'spark', comet: 'comet', bolt: 'bolt', gear: 'gear', puff: 'puff', flag: 'flag', drone: 'drone', cloudlet: 'cloud-3', boat: 'boat' };
 const moving = (kind, x, y, s, d = 0) => {
   const st = `--x:${f1(x)};--y:${f1(y)};--s:${s};--d:${d}s`;
@@ -239,19 +243,22 @@ const moving = (kind, x, y, s, d = 0) => {
 };
 const ambient = (L, land) => `<div class="wm-amb" data-amb="${land}">${L.amb[land].map(([kind, px, py, s, d]) => moving(kind, ...onPlate(L, land, [px, py]), s, d)).join('')}</div>`;
 
-// The sea between and around the lands: glints, the S.S. Equals going back and forth,
-// Bridgeon's back coming up beside the bridge, and a few far things for the world view.
+// The sea between and around the lands: glints, low clouds, the S.S. Equals going back and
+// forth, Bridgeon's back coming up beside the bridge, and a few far things for the world view.
 function seaLife(L) {
   const [a, b, fs] = L.ferry, [bx, by, bs] = L.bridgeon;
   const ferry = art('ferry', 'wm-bob');
   const back = art('bridgeon', 'wm-rise');
-  return `${L.dress.map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('')}
-    ${L.glints.map(([x, y], i) => art('glint', 'wa wa-glint', `--x:${x};--y:${y};--s:${7 + (i % 3) * 2};--d:${f1((i * 1.7) % 6)}s`)).join('')}
+  return `${L.glints.map(([x, y], i) => art('glint', 'wa wa-glint', `--x:${x};--y:${y};--s:${7 + (i % 3) * 2};--d:${f1((i * 1.7) % 6)}s`)).join('')}
+    ${L.clouds.map(([name, x, y, w], i) => art(name, 'wm-low', `${box(x - w / 2, y - w / 4, w)};--d:${-i * 9}s`)).join('')}
     ${back ? `<span class="wm-bridgeon" style="${box(bx - bs / 2, by - bs * 0.7, bs)}">${back}</span>` : ''}
     ${ferry ? `<span class="wm-ferry" style="${box(a[0] - fs / 2, a[1] - fs * 0.9, fs)};--dx:${f1(b[0] - a[0])};--dy:${f1(b[1] - a[1])}">${ferry}</span>` : ''}`;
 }
+// Far things that only show in the world view: a compass and two tiny islets.
+const dressing = (L) => L.dress.map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('');
 
-// Clouds, and XYbuddy crossing the sky once this trainer has seen it.
+// High clouds that frame the world view and part when the camera goes down to a land,
+// and XYbuddy crossing the sky once this trainer has seen it.
 function sky(p) {
   const bird = byId('xybuddy'), seen = bird && p.dex?.xybuddy?.seen && REAL_ART.has(bird.art);
   return `${art('cloud-1', 'wm-cloud c1')}${art('cloud-2', 'wm-cloud c2')}${art('cloud-4', 'wm-cloud c3')}${art('cloud-3', 'wm-cloud c4')}
@@ -313,7 +320,7 @@ export function cameraCSS(L, cam) {
   const zw = L.view / worldW(L), t = (cam.z - zw) / (1 - zw); // 0 in the world view, 1 in a land
   const off = cam.x + L.view / 2 / cam.z - worldW(L) / 2; // how far the window's middle is from the world's
   const move = (x, y, z) => `translate3d(calc(${f1(x)} * var(--u)),calc(${f1(y)} * var(--u)),0) scale(${+z.toFixed(4)})`;
-  return { world: move(-cam.x * cam.z, -cam.y * cam.z, cam.z), sea: move(-off * 0.28, 0, 1.06 + t * 0.3), sky: move(-off * 0.5, 0, 1 + t * 0.3) };
+  return { world: move(-cam.x * cam.z, -cam.y * cam.z, cam.z), sea: move(-off * 0.28, 0, 1.06 + t * 0.3), sky: move(-off * 0.5, 0, 1 + t * 0.62) };
 }
 
 // face: the trainer's face for the "you are here" pin. glow: a ready gym glows.
@@ -331,11 +338,12 @@ export function mapHTML(p, L, { face = '', glow = false } = {}) {
   return `<div class="wm-stage wm-${L.id}" data-at="${land}" style="--view:${L.view};--h:${L.H};--r:${L.r};--hw:${L.hit[0]};--hh:${L.hit[1]};--zw:${+(L.view / worldW(L)).toFixed(4)}">
     <div class="wm-sea" aria-hidden="true" style="transform:${css.sea}">${art('sea', 'wm-sea-pic')}</div>
     <div class="wm-world" style="transform:${css.world}">
-      <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${seaLife(L)}${bridgeArt(L)}${ambient(L, 'mul')}${ambient(L, 'div')}</div>
+      <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${dressing(L)}${bridgeArt(L)}</div>
       ${spots('mul')}
-      <button class="wm-bridge" data-bridge style="--x:${b.mid[0]};--y:${b.mid[1]}" aria-label="Missing Number Bridge. Find the hidden number."><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span><span class="wm-name">Missing Number Bridge</span></button>
+      <button class="wm-bridge" data-bridge style="--x:${f1(b.mid[0] + (L.signDx || 0))};--y:${b.mid[1]}" aria-label="Missing Number Bridge. Find the hidden number."><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span><span class="wm-name">Missing Number Bridge</span></button>
       ${spots('div')}
       ${globeHTML(p, L, 'mul', face)}${globeHTML(p, L, 'div', face)}
+      <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div')}</div>
     </div>
     <div class="wm-sky" aria-hidden="true" style="transform:${css.sky}">${sky(p)}</div>
   </div>`;
@@ -379,15 +387,20 @@ export function openSpot(p, key, act) {
   on(sh.el, 'click', '[data-do]', (e, el) => { sh.close(); act[el.dataset.do](r?.table); });
 }
 
+// Things that cover Home while they are open: sheets, stories, the welcome, battle cards.
+const COVERS = '.sheet-wrap, .overlay, .sup-scene, .story, .w2, .tt-intro, dialog[open]';
+
 // ---------- touch ----------
 // The camera glides with a CSS transition. Script only runs when a finger moves or a
 // button is pressed: there is no loop.
 //   land     the land to open on
 //   onSwipe  (land) a sideways swipe asked for the other land
 //   onMode   (mode, land) the view changed ('land' or 'world')
-//   intro    open on the world view for a moment, then glide into the land
+//   intro    open on the world view for a moment, then glide into the land. It waits
+//            while the map can't be seen, and any touch ends it.
+//   onIntro  () the opening look was seen (or skipped), so it need not play again
 // Returns { slideTo(land), world(), mode(), destroy() }.
-export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, intro = false } = {}) {
+export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, intro = false, onIntro = () => {} } = {}) {
   const stage = el.querySelector('.wm-stage'), layer = { world: stage.querySelector('.wm-world'), sea: stage.querySelector('.wm-sea'), sky: stage.querySelector('.wm-sky') };
   const max = panFor(L, 'div');
   let mode = 'land', at = land, cur = camera(L, 'land', land), press = null, pinch = null, dragged = false, dead = false, timer = 0;
@@ -395,9 +408,11 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
 
   const paint = (cam) => { cur = cam; const css = cameraCSS(L, cam); for (const k in layer) layer[k].style.transform = css[k]; };
   // Go to a view. cut: no glide. Asking again for the view it is already gliding to finishes at once.
-  const show = (m, id = at, { cut = false } = {}) => {
+  // The opening look is over: by its timer, or because the trainer did something.
+  const introDone = () => { clearTimeout(timer); timer = 0; if (intro) { intro = false; onIntro(); } };
+  const show = (m, id = at, { cut = false, opening = false } = {}) => {
     if (dead) return;
-    clearTimeout(timer);
+    if (!opening) introDone();
     const same = m === mode && id === at && stage.classList.contains('glide');
     mode = m; at = id;
     stage.classList.toggle('world', m === 'world');
@@ -418,7 +433,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   };
 
   const down = (e) => {
-    clearTimeout(timer); // any touch ends the opening look
+    introDone(); // any touch ends the opening look
     touches.set(e.pointerId, e);
     if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); press = null; dragged = true; return; }
     dragged = false;
@@ -470,24 +485,27 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   const EV = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
   for (const [k, fn] of Object.entries(EV)) stage.addEventListener(k, fn);
   stage.addEventListener('click', click, true);
-  stage.addEventListener('keydown', () => clearTimeout(timer));
+  stage.addEventListener('keydown', introDone);
 
   // Nothing moves by itself while the map can't be seen: off screen, a hidden tab, or
   // under a sheet or another screen.
-  let seen = true;
-  const calm = () => { if (!dead) stage.classList.toggle('calm', !seen || document.hidden || !!document.querySelector('.sheet-wrap, .overlay, .sup-scene, dialog[open]')); };
+  let seen = true, painted = !intro;
+  if (intro) Promise.all([...stage.querySelectorAll('img.wm-plate')].map((n) => (n.decode ? n.decode() : Promise.resolve()).catch(() => {}))).then(() => { painted = true; calm(); });
+  const calm = () => {
+    if (dead) return;
+    const still = stage.classList.toggle('calm', !seen || document.hidden || [...document.querySelectorAll(COVERS)].some((n) => !n.contains(stage)));
+    // The opening look counts its moment only while the painted map is in view.
+    if (intro && (still || !painted)) { clearTimeout(timer); timer = 0; }
+    else if (intro && !timer) timer = setTimeout(() => { if (el.isConnected) show('land', at); }, 1400);
+  };
   const io = globalThis.IntersectionObserver ? new IntersectionObserver(([x]) => { seen = x.isIntersecting; calm(); }) : null;
   io?.observe(stage);
   const mo = globalThis.MutationObserver ? new MutationObserver(calm) : null;
   mo?.observe(document.body, { childList: true });
   document.addEventListener('visibilitychange', calm);
+  if (intro && reducedMotion()) { intro = false; onIntro(); } // no glide to show: straight to the land
+  show(intro ? 'world' : 'land', land, { cut: true, opening: true });
   calm();
-
-  show('land', land, { cut: true });
-  if (intro && !reducedMotion()) {
-    show('world', land, { cut: true });
-    timer = setTimeout(() => { if (el.isConnected) show('land', land); }, 1500);
-  }
 
   function destroy() { dead = true; clearTimeout(timer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
   return { slideTo: (id) => show('land', id), world: () => show('world'), mode: () => mode, destroy };

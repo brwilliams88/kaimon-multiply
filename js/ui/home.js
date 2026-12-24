@@ -46,9 +46,8 @@ import { NAMES } from '../core/welcome2.js';
 // The painted map's opening look (the whole world, then the trainer's land) plays once
 // on a device. The flag stays on this device.
 const MAP_SEEN = 'kaimon.map2.seen';
-function firstLook() {
-  try { if (localStorage.getItem(MAP_SEEN)) return false; localStorage.setItem(MAP_SEEN, '1'); return true; } catch { return false; }
-}
+const firstLook = () => { try { return !localStorage.getItem(MAP_SEEN); } catch { return false; } };
+const lookDone = () => { try { localStorage.setItem(MAP_SEEN, '1'); } catch { /* private mode */ } };
 
 // Daily boost: the first right answers each day give triple XP. Say how many are
 // left, so the extra XP is never a surprise (and its end isn't either).
@@ -284,7 +283,7 @@ export function renderHome(root, go, params = {}) {
     box.innerHTML = mapHTML(p, L, { face: avatarSVG(trainerLook(p)), glow: !!params.glow });
     // The first time this device shows the painted map, it opens on the whole world for a moment.
     const intro = !params.guide && !map && firstLook();
-    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand, onMode: markTabs, intro });
+    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand, onMode: markTabs, intro, onIntro: lookDone });
   };
   // Going to a land: the map glides there, and the cards around it change to match.
   const pickLand = (id) => {

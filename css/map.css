@@ -12,13 +12,16 @@
 .wm-sea-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .wm-stage.glide :is(.wm-sea, .wm-world, .wm-sky) { transition: transform .52s cubic-bezier(.3, .86, .26, 1); }
 .wm-stage.drag .wm-world { will-change: transform; }
-.wm-art { position: absolute; inset: 0; }
+.wm-art, .wm-live { position: absolute; inset: 0; }
+.wm-live { pointer-events: none; }
 .wm-plate, .wm-dress, .wm-bridge-art { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; }
 .wm-plate { height: calc(var(--h) * var(--u)); }
 .wm-bridge-art { transform: skewY(var(--tilt)); filter: drop-shadow(0 calc(2.5 * var(--u)) 0 rgba(20, 60, 110, .28)); }
 .wm-land { display: contents; }
 .wm-spot, .wm-pin, .wm-peeks, .wm-bridge, .wm-globe { transition: opacity .22s; }
 .wm-land[inert] :is(.wm-spot, .wm-pin, .wm-peeks) { opacity: 0; } /* the edge of the other land peeks in, without its buttons */
+/* The welcome deck shows the map as a picture: its spots are all switched off, and the land it is looking at keeps its names. */
+.w2-map[data-at="mul"] [data-land-spots="mul"] .wm-spot, .w2-map[data-at="div"] [data-land-spots="div"] .wm-spot { opacity: 1; }
 
 /* The buttons over the map, laid out like the world: Multara, the whole world, Dividia. */
 .wm-tabs { position: absolute; z-index: 2; left: 12px; right: 12px; top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; pointer-events: none; }
@@ -73,7 +76,7 @@
 .wm-pin svg, .wm-pin img { width: 100%; height: 100%; display: block; }
 /* A caught Kaimon peeking out beside its landmark. */
 .wm-peeks { display: contents; }
-.wm-peek { position: absolute; left: calc((var(--x) + var(--hw) * .2) * var(--u)); top: calc((var(--y) - var(--r) * 3.3) * var(--u)); width: calc(var(--r) * 1.9 * var(--u)); height: calc(var(--r) * 1.9 * var(--u)); object-fit: contain; filter: drop-shadow(0 calc(1.5 * var(--u)) 0 rgba(20, 33, 61, .35)); transform-origin: 50% 100%; }
+.wm-peek { position: absolute; left: calc((var(--x) + var(--hw) * .2) * var(--u)); top: calc((var(--y) - var(--r) * 3.3) * var(--u)); width: calc(var(--r) * 1.9 * var(--u)); height: calc(var(--r) * 1.9 * var(--u)); object-fit: contain; transform-origin: 50% 100%; }
 
 /* The Missing Number Bridge: its sign above the planks, its name below. */
 .wm-bridge { position: absolute; left: calc(var(--x) * var(--u)); top: calc((var(--y) - var(--r) * 2.9) * var(--u)); width: calc(var(--r) * 4.2 * var(--u)); transform: translateX(-50%); transform-origin: 50% 50%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--r) * 1.9 * var(--u)); padding: 0; border: 0; background: none; color: var(--ink); pointer-events: auto; }
@@ -84,7 +87,9 @@
 
 /* The world view: the camera pulls back, the spots step aside and each land gets a sign. */
 .wm-globe { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); padding: 0; border: 0; background: none; color: var(--ink); opacity: 0; pointer-events: none; }
-.wm-post { position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border: 3px solid var(--ink); border-radius: 16px; background: #fff; box-shadow: 0 4px 0 var(--ink); white-space: nowrap; transform: translate(-50%, -62%) scale(calc(1 / var(--zw))); transform-origin: 50% 50%; text-align: left; }
+.wm-post { position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border: 3px solid var(--ink); border-radius: 16px; background: #fff; box-shadow: 0 4px 0 var(--ink); white-space: nowrap; transform: translate(-50%, -100%) scale(calc(1 / var(--zw))); transform-origin: 50% 100%; text-align: left; }
+.wm-phone .wm-globe[data-zoom="mul"] .wm-post { left: calc(9px / var(--zw)); transform: translate(0, -100%) scale(calc(1 / var(--zw))); transform-origin: 0 100%; }
+.wm-phone .wm-globe[data-zoom="div"] .wm-post { left: auto; right: calc(9px / var(--zw)); transform: translate(0, -100%) scale(calc(1 / var(--zw))); transform-origin: 100% 100%; }
 .wm-post-text { display: grid; gap: 2px; }
 .wm-post strong { font-size: 18px; line-height: 1; }
 .wm-post .wm-sym { width: 26px; height: 26px; font-size: 25px; }
@@ -92,9 +97,11 @@
 .wm-you { flex: none; width: 30px; height: 30px; margin: -2px 0 -2px -1px; border: 2.5px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--sun); }
 .wm-you svg, .wm-you img { width: 100%; height: 100%; display: block; }
 .wm-globe:active .wm-post { box-shadow: 0 1px 0 var(--ink); margin-top: 3px; }
+@container (max-width: 350px) { .wm-post { gap: 5px; padding: 4px 8px 4px 5px; } .wm-post strong { font-size: 15.5px; } .wm-post small { font-size: 11px; } .wm-you { display: none; } .wm-post .wm-sym { width: 23px; height: 23px; font-size: 22px; } }
+@container (min-width: 600px) { .wm-post { gap: 9px; padding: 8px 14px 8px 9px; border-radius: 18px; } .wm-post strong { font-size: 23px; } .wm-post small { font-size: 15px; } .wm-you { width: 38px; height: 38px; } .wm-post .wm-sym { width: 32px; height: 32px; font-size: 30px; } }
 .wm-stage.world .wm-globe { opacity: 1; pointer-events: auto; }
 .wm-stage.world :is(.wm-spot, .wm-pin, .wm-peeks) { opacity: 0; }
-.wm-stage.world .wm-bridge { transform: translateX(-50%) scale(calc(.9 / var(--zw))); }
+.wm-stage.world .wm-bridge { width: calc(var(--r) * 6.4 * var(--u)); transform: translateX(-50%) scale(calc(.9 / var(--zw))); }
 .wm-stage.world .wm-bridge .wm-sign { display: none; }
 .wm-stage.world .wm-bridge { gap: 0; padding-top: calc(var(--r) * 3.5 * var(--u)); }
 .wm-dress { opacity: .96; }
@@ -187,7 +194,7 @@ i.wa { height: calc(var(--s) * var(--u)); }
 .wa-mist { background: radial-gradient(ellipse, rgba(255, 255, 255, .9) 0, rgba(255, 255, 255, 0) 68%); height: calc(var(--s) * .45 * var(--u)); animation-duration: 3.2s; }
 .wa-fall { width: calc(var(--s) * .22 * var(--u)); border-radius: 99px; background: linear-gradient(rgba(255, 255, 255, 0), #fff 40%, rgba(255, 255, 255, 0)); opacity: 0; animation: wmFall 1.6s linear infinite; animation-delay: var(--d); }
 .wa-drone { animation: wmOrbit 11s linear infinite; animation-delay: var(--d); }
-.wa-bee { height: calc(var(--s) * .8 * var(--u)); border-radius: 50%; background: #FFD23F; border: max(1px, calc(.7 * var(--u))) solid var(--ink); animation: wmBee 4.4s linear infinite; animation-delay: var(--d); }
+.wa-bee { height: calc(var(--s) * .78 * var(--u)); border-radius: 50%; background: #FFD23F; box-shadow: 0 0 0 max(1px, calc(.8 * var(--u))) var(--ink); animation: wmBee 4.4s linear infinite; animation-delay: var(--d); }
 .wa-cloudlet { animation: wmDrift 14s ease-in-out infinite alternate; }
 .wa-hand { width: calc(var(--s) * .16 * var(--u)); border-radius: 99px; background: var(--ink); translate: -50% -100%; transform-origin: 50% 100%; animation: wmSpin 16s linear infinite; }
 .wa-boat { transform-origin: 50% 90%; animation: wmSail 18s ease-in-out infinite alternate; }
@@ -197,12 +204,14 @@ i.wa { height: calc(var(--s) * var(--u)); }
 .wm-bob { transform-origin: 50% 90%; animation: wmBob 3.4s ease-in-out infinite; }
 .wm-bridgeon { overflow: hidden; overflow: clip; }
 .wm-rise { transform: translateY(104%); animation: wmRise 24s ease-in-out infinite; animation-delay: 3s; }
-.wm-cloud { position: absolute; display: block; filter: drop-shadow(0 calc(5 * var(--u)) calc(3 * var(--u)) rgba(20, 70, 120, .22)); }
-.wm-cloud.c1 { left: -9%; top: 13%; width: 31%; animation: wmCloud 46s ease-in-out infinite alternate; }
-.wm-cloud.c2 { left: 84%; top: 8%; width: 24%; animation: wmCloud 58s ease-in-out -20s infinite alternate-reverse; }
+.wm-cloud { position: absolute; display: block; }
+.wm-cloud.c1 { left: -11%; top: 4%; width: 31%; animation: wmCloud 46s ease-in-out infinite alternate; }
+.wm-cloud.c2 { left: 86%; top: 2%; width: 24%; animation: wmCloud 58s ease-in-out -20s infinite alternate-reverse; }
 .wm-cloud.c3 { left: 78%; top: 87%; width: 30%; animation: wmCloud 52s ease-in-out -8s infinite alternate; }
 .wm-cloud.c4 { left: -4%; top: 90%; width: 16%; animation: wmCloud 40s ease-in-out -14s infinite alternate-reverse; }
+.wm-wide .wm-cloud.c1 { width: 22%; top: 12%; left: -6%; } .wm-wide .wm-cloud.c2 { width: 17%; } .wm-wide .wm-cloud.c3 { width: 21%; top: 84%; } .wm-wide .wm-cloud.c4 { width: 12%; top: 88%; }
 .wm-bird { position: absolute; left: 0; top: 15%; width: calc(46 * var(--u)); height: calc(46 * var(--u)); object-fit: contain; opacity: 0; animation: wmBird 48s linear 6s infinite; }
+.wm-low { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; opacity: .94; animation: wmCloud 38s ease-in-out infinite alternate; animation-delay: var(--d); }
 .wm-pin { animation: wmPinBob 2.8s ease-in-out infinite; }
 .wm-peek { animation: wmPeek 5.2s ease-in-out infinite; }
 .wm-peek + .wm-peek { animation-delay: -2.4s; }
@@ -228,7 +237,7 @@ i.wa { height: calc(var(--s) * var(--u)); }
 @keyframes wmPeek { 0%, 62%, 100% { transform: translateY(0) rotate(0deg); } 70% { transform: translateY(calc(-5 * var(--u))) rotate(-6deg); } 78% { transform: translateY(0) rotate(0deg); } 86% { transform: translateY(calc(-3 * var(--u))) rotate(5deg); } 94% { transform: translateY(0) rotate(0deg); } }
 
 /* Rest: nothing moves while the map can't be seen, and the land off to the side waits. */
-.wm-stage.calm :is(.wa, .wm-ferry, .wm-bob, .wm-rise, .wm-cloud, .wm-bird, .wm-pin, .wm-peek),
+.wm-stage.calm :is(.wa, .wm-ferry, .wm-bob, .wm-rise, .wm-cloud, .wm-low, .wm-bird, .wm-pin, .wm-peek),
 .wm-stage:not(.world)[data-at="mul"] [data-amb="div"] .wa,
 .wm-stage:not(.world)[data-at="div"] [data-amb="mul"] .wa,
 .wm-land[inert] :is(.wm-pin, .wm-peek) { animation-play-state: paused; }
@@ -236,7 +245,7 @@ i.wa { height: calc(var(--s) * var(--u)); }
 /* Home is still around the map: these play once, not forever. */
 .home2 .nu-who > *, .home2 .nu-go::after { animation-iteration-count: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .wm-stage :is(.wa, .wm-ferry, .wm-bob, .wm-rise, .wm-cloud, .wm-bird, .wm-pin, .wm-peek) { animation: none; }
+  .wm-stage :is(.wa, .wm-ferry, .wm-bob, .wm-rise, .wm-cloud, .wm-low, .wm-bird, .wm-pin, .wm-peek) { animation: none; }
   .wm-stage :is(.wa-comet, .wa-bolt, .wa-puff, .wa-fall, .wa-glint, .wm-bird, .wm-bridgeon) { display: none; }
   .wm-stage.glide :is(.wm-sea, .wm-world, .wm-sky), .wm-spot, .wm-pin, .wm-peeks, .wm-bridge, .wm-globe { transition: none; }
 }
