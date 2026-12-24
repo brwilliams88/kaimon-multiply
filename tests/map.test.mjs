@@ -13,6 +13,7 @@ const { newProfile } = await import('../js/core/store.js');
 const { factsForRegion } = await import('../js/core/facts.js');
 const { regionSpecies } = await import('../js/core/game.js');
 const { nextUp } = await import('../js/core/nextup.js');
+const { typedSigns } = await import('../js/ui/equation.js');
 const { regionByKey } = await import('../js/core/lands.js');
 const regionSpeciesOf = (key) => regionSpecies(regionByKey(key).table);
 
@@ -282,6 +283,71 @@ test('the ferry is how a trainer travels, and the bridge is a place to play', ()
     const f = L.ferry, narrow = (L.id === 'phone' ? 320 : 600) / L.view;
     for (const land of ['mul', 'div']) assert.ok(f[land][0] > L.land - 30 && f[land][0] < L.land + L.gap + 30, `${L.id} ${land}`);
     assert.ok(f.hit * narrow >= 44 && f.div[0] > f.mul[0]);
+  }
+});
+
+test('the fare is a fact the trainer knows, asked as its twin in the other land', () => {
+  const p = fresh();
+  // Nothing practiced yet: an easy one from the 2s.
+  for (const r of [0, 0.5, 0.999]) {
+    const c = M.fareFor(p, 'div', () => r);
+    assert.equal(c.known, false);
+    assert.match(c.show, /^2x[2-5]$/);
+    assert.equal(c.ask, `${2 * +c.show.slice(2)}/2`);
+  }
+  assert.deepEqual(M.fareFor(p, 'mul', () => 0), { to: 'mul', show: '4/2', ask: '2x2', known: false });
+  p.settings.tables = [1, 7]; // the 2s are off: the 1s, then whatever is on
+  assert.match(M.fareFor(p, 'div', () => 0).show, /^1x/);
+  p.settings.tables = [7];
+  assert.match(M.fareFor(p, 'div', () => 0).show, /^7x/);
+  p.settings.tables = [];
+  // Practiced: only facts answered right at least once, and the twin shares its table.
+  p.facts['6x7'] = { ...rec(1), c: 2 }; p.facts['3x9'] = { ...rec(1), c: 0 };
+  for (const r of [0, 0.4, 0.999]) assert.deepEqual(M.fareFor(p, 'div', () => r), { to: 'div', show: '6x7', ask: '42/6', known: true });
+  assert.deepEqual(M.fareFor(p, 'mul', () => 0), { to: 'mul', show: '42/6', ask: '6x7', known: true });
+  p.facts['56/8'] = rec(1); // a division fact they know can be the one shown on the way back
+  assert.deepEqual(M.fareFor(p, 'mul', () => 0.999), { to: 'mul', show: '56/8', ask: '8x7', known: true });
+  assert.equal(M.fareFor(p, 'div', () => 0.999).show, '6x7'); // but going to Dividia shows a times fact they know
+  p.settings.divTables = ['d8']; // a table a grown-up turned off in either land is never asked
+  assert.equal(M.fareFor(p, 'div', () => 0).known, false);
+  assert.match(M.fareFor(p, 'div', () => 0).ask, /\/8$/);
+});
+
+test('the fare card: kid words, the drawn sign, a pad and a way to just sail', () => {
+  const card = { to: 'div', show: '6x7', ask: '42/6', known: true }, w = M.fareWords(card), html = M.fareHTML(card);
+  assert.equal(w.line, 'The fare to Dividia is one answer.');
+  assert.equal(w.say, '6 times 7 is 42, so what is 42 divided by 6?');
+  assert.equal(w.wrong, 'Good try! 42 ÷ 6 = 7. Hop on anyway.');
+  assert.equal(M.fareWords({ to: 'mul', show: '42/6', ask: '6x7' }).line, 'The fare to Multara is one answer.');
+  assert.deepEqual(typedSigns(html), []); // every ÷ on the card is the drawn one
+  assert.match(html, /class="wf-know"[^>]*>.*<span class="ans">42<\/span>/); // the fact they know, whole
+  assert.match(html, /class="wf-eq"[^>]*>.*op-div.*answer-val empty/); // its twin, with the answer to fill
+  assert.equal((html.match(/data-k="/g) || []).length, 12);
+  assert.match(html, /data-do="sail">Just sail</);
+  assert.doesNotMatch(html + Object.values(w).join(' '), /\u2014|undefined|NaN/);
+});
+
+test('a far island in the fog shows in the world view, and goes nowhere', () => {
+  assert.equal(M.MYSTERY.line, 'Nobody knows what is out there... yet.');
+  for (const L of Object.values(M.LAYOUTS)) {
+    const html = M.mapHTML(fresh(), L), all = html.match(/<button class="wm-mystery"[^>]*>/g) || [];
+    assert.equal(all.length, 1);
+    assert.match(all[0], /data-mystery inert [^>]*aria-label="A far island in the fog"/); // only the world view switches it on
+    // Far out at sea: above both plates, and inside the world view's window.
+    const [x, y, w] = L.mystery, cam = M.camera(L, 'world', 'mul');
+    assert.ok(y + w < Math.min(L.top.mul, L.top.div) && y > cam.y + L.bar / cam.z && x > 0 && x + w < M.worldW(L), L.id);
+  }
+});
+
+test('nothing on a marker or the bridge is cut by the edge of the window', () => {
+  for (const L of Object.values(M.LAYOUTS)) {
+    for (const land of ['mul', 'div']) {
+      // A medal or a badge hangs a little under a name plate that is below its coin.
+      if (!M.markOf(L, land).row) for (const s of M.spotsOf(L, land)) assert.ok(M.hitBox(L, s).y1 + L.r * 0.3 <= L.H, `${L.id} ${s.key}`);
+      // The bridge's sign (about 5 coins wide) stays inside each land's view.
+      const x = M.bridgeLine(L).mid[0] + L.signDx[land] - M.panFor(L, land);
+      assert.ok(x - L.r * 2.6 >= 2 && x + L.r * 2.6 <= L.view - 2, `${L.id} ${land} ${x}`);
+    }
   }
 });
 

@@ -19,7 +19,7 @@
 .wm-plate { height: calc(var(--h) * var(--u)); }
 .wm-bridge-art { transform: skewY(var(--tilt)); filter: drop-shadow(0 calc(2.5 * var(--u)) 0 rgba(20, 60, 110, .28)); }
 .wm-land { position: absolute; inset: 0; pointer-events: none; }
-.wm-land, .wm-bridge, .wm-info, .wm-globe { transition: opacity .22s; }
+.wm-land, .wm-globe, .wm-mystery { transition: opacity .22s; }
 .wm-land[inert] { opacity: 0; } /* the edge of the other land peeks in, without its buttons. A land's spots fade as one. */
 /* The welcome deck shows the map as a picture: its spots are all switched off, and the land it is looking at keeps its names. */
 .w2-map[data-at="mul"] [data-land-spots="mul"], .w2-map[data-at="div"] [data-land-spots="div"] { opacity: 1; }
@@ -87,7 +87,7 @@
 .wm-rows .wm-medal { left: calc(var(--r) * -1.85 * var(--u)); bottom: auto; top: calc(var(--r) * -.62 * var(--u)); }
 .wm-rows .wm-badge { right: calc(var(--r) * -.7 * var(--u)); bottom: auto; top: calc(var(--r) * -.8 * var(--u)); }
 /* The medal and the badge hang from the plate's bottom corners like seals; the Gym flag flies over the coin. */
-.wm-medal, .wm-badge { position: absolute; bottom: calc(var(--r) * -.62 * var(--u)); width: calc(var(--r) * 1.2 * var(--u)); height: calc(var(--r) * 1.2 * var(--u)); object-fit: contain; filter: drop-shadow(0 calc(1 * var(--u)) 0 rgba(20, 33, 61, .4)); }
+.wm-medal, .wm-badge { position: absolute; bottom: calc(var(--r) * -.3 * var(--u)); width: calc(var(--r) * 1.2 * var(--u)); height: calc(var(--r) * 1.2 * var(--u)); object-fit: contain; filter: drop-shadow(0 calc(1 * var(--u)) 0 rgba(20, 33, 61, .4)); }
 .wm-medal { left: calc(var(--r) * -.62 * var(--u)); }
 .wm-badge { right: calc(var(--r) * -.7 * var(--u)); width: calc(var(--r) * 1.35 * var(--u)); height: calc(var(--r) * 1.35 * var(--u)); }
 .wm-gym { position: absolute; left: 50%; bottom: calc(100% + 3 * var(--u)); transform: translateX(-50%); padding: 0 calc(6 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--ink); border-radius: 99px; background: var(--coral); color: #fff; font-size: calc(var(--fs) * .9 * var(--u)); font-weight: 700; line-height: 1.35; white-space: nowrap; box-shadow: 0 calc(2 * var(--u)) 0 var(--ink); }
@@ -129,6 +129,10 @@
 .wm-wide .wm-br, .wm-stage.world .wm-br { display: none; }
 .wm-bridge .wm-name { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; line-height: 1.04; -webkit-text-stroke: calc(var(--fs) * .36 * var(--u)) #fff; paint-order: stroke fill; }
 
+/* In a land's view the sign steps a little toward the middle of the window, so the edge never cuts it. */
+.wm-bridge, .wm-info { transition: opacity .22s, translate .5s; }
+.wm-stage[data-at="mul"]:not(.world) :is(.wm-bridge, .wm-info) { translate: calc(var(--sm) * var(--u)) 0; }
+.wm-stage[data-at="div"]:not(.world) :is(.wm-bridge, .wm-info) { translate: calc(var(--sd) * var(--u)) 0; }
 /* What is the bridge? A small round button over its name (the tap target is bigger than it looks). */
 .wm-info { position: absolute; left: calc(var(--x) * var(--u)); bottom: calc((var(--h) - var(--y) + var(--r) * 1.4 + 16.4 + var(--fs) * 4.44) * var(--u) - 11px); width: 44px; height: 44px; transform: translateX(-50%); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); pointer-events: auto; }
 .wm-wide .wm-info { bottom: calc((var(--h) - var(--y) + var(--r) * 1.4 + 16.4 + var(--fs) * 3.4) * var(--u) - 11px); }
@@ -203,6 +207,14 @@
 .wm-stage.world .wm-sail b { display: none; }
 .wm-stage.world .wm-ferry-art > * { scale: 1.45; }
 .wm-dress { opacity: .96; }
+/* The far island in the fog: small and quiet, a secret and not a place to go. Only the world
+   view shows it. The tap target is bigger than the picture. */
+.wm-mystery { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); padding: 0; border: 0; background: none; color: var(--ink); opacity: 0; pointer-events: none; }
+.wm-mystery::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(48px / var(--zw)); height: calc(48px / var(--zw)); translate: -50% -50%; }
+.wm-mystery-pic { display: block; width: 100%; opacity: .92; }
+.wm-mystery b { position: absolute; left: 61%; top: 13.5%; translate: -50% -50%; rotate: -6deg; font-size: calc(var(--w) * .13 * var(--u)); line-height: 1; font-weight: 700; color: #6B5BB5; }
+.wm-stage.world .wm-mystery { opacity: 1; pointer-events: auto; }
+.wm-mystery:focus-visible { outline: 0; } .wm-mystery:focus-visible .wm-mystery-pic { outline: calc(4px / var(--zw)) solid var(--coral); outline-offset: calc(3px / var(--zw)); border-radius: 30%; }
 
 /* A spot's sheet. */
 .wms { display: flex; flex-direction: column; gap: 10px; }
@@ -239,6 +251,37 @@ span.wms-art { display: grid; place-items: center; }
 .wms-join { padding: 8px 12px; border: 2.5px solid var(--ink); border-radius: 14px; background: #FFF4C9; font-size: 17px; font-weight: 600; }
 .wms-bridge .wms-sign { position: absolute; left: 12px; bottom: 12px; font-size: 22px; padding: 4px 12px; border-width: 3px; border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
 .wms-bridge > p { font-size: 17px; }
+/* The fare card: the captain's hat on the S.S. Equals, a fact the trainer knows, its twin to
+   answer, and a number pad. */
+.wf { gap: 8px; }
+.wf-top { height: 104px; overflow: hidden; background: #2FB6EA; }
+.wf-ship { position: absolute; left: 50%; bottom: 4px; width: 104px; translate: -50% 0; display: block; }
+.wf-boat { display: block; width: 100%; }
+.wf-hat { position: absolute; left: 47%; top: -3px; width: 40px; translate: -50% 0; rotate: -8deg; display: block; }
+.wf-q { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.wf p:is(.wf-know, .wf-eq) { margin: 0; display: flex; align-items: center; justify-content: center; gap: .24em; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.wf p.wf-know { font-size: 25px; color: var(--ink-2); }
+.wf-know .ans { color: inherit; }
+.wf-so { margin-left: .5em; padding: 1px 11px 3px; border-radius: 99px; background: var(--sun); color: var(--ink); font-size: .74em; }
+.wf p.wf-eq { padding: .1em .5em .14em; border: 3.5px solid var(--ink); border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--ink); font-size: 42px; }
+.wf :is(.wf-know, .wf-eq) :is(.times, .eq) { font-size: 1em; margin: 0; color: inherit; -webkit-text-stroke: 0; }
+.wf :is(.wf-know, .wf-eq) .op-div { --op-sw: 0; width: .8em; height: .8em; }
+.wf .wf-eq .answer-val { min-width: 1.5em; height: 1.16em; padding: 0 .1em; display: grid; place-items: center; border: 3px dashed var(--ink); border-radius: 12px; background: #FFF3C4; font-size: 1em; letter-spacing: 0; }
+.wf .wf-eq .answer-val.empty::before { content: attr(data-ph); color: rgba(20, 33, 61, .3); }
+.wf .wf-eq .ans { padding: 0 .24em; border-radius: 12px; background: #D6F2D9; color: var(--grass-ink); font-size: 1em; }
+.wf.wrong .wf-eq .ans { background: #FFE2A8; color: var(--ink); }
+.wf p.wf-say { margin: 2px 0 0; text-align: center; font-size: 19px; font-weight: 700; }
+.wf-say:empty { display: none; }
+.wf.right .wf-say { color: var(--grass-ink); }
+.wf-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; width: min(100%, 320px); margin: 4px auto 0; }
+.wf-pad[hidden] { display: none; }
+.wf-pad .key { height: 46px; font-size: 25px; border-radius: 14px; }
+.wf-pad .key svg { width: 30px; height: 24px; display: block; margin: auto; }
+.wf-skip { width: 100%; min-height: 48px; margin-top: 2px; font-size: 19px; }
+.wf-skip.btn-primary { min-height: 58px; font-size: 22px; }
+/* A short screen: the picture steps aside so the whole card shows without scrolling. */
+@media (max-height: 640px) { .wf { gap: 6px; } .wf-top { display: none; } .wf-pad .key { height: 38px; font-size: 22px; } .wf p.wf-eq { font-size: 34px; } .wf p.wf-know { font-size: 21px; } .sheet .wf .wms-what { font-size: 16px; } .wf-skip { min-height: 44px; } }
+
 .wms-note { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 2px solid #E3E9F2; color: var(--ink-2); font-size: 16px; }
 .wms-ferry { flex: none; width: 46px; height: auto; display: block; }
 
@@ -276,6 +319,8 @@ span.wms-art { display: grid; place-items: center; }
   .nu-prize { font-size: 14px; padding: 1px 10px 1px 3px; } .nu-prize .badge-img { width: 26px; height: 26px; }
 }
 
+/* Small phones: the two tiles under Quick practice are narrow, so their words stay inside them. */
+@media (max-width: 350px) { .home2 .tile { gap: 6px; padding: 8px 6px; } .home2 .tile-ic { width: 40px; height: 40px; } .home2 .tile-face { width: 38px; height: 38px; } .home2 .tile strong { font-size: 17px; } .home2 .tile small { font-size: 13px; } }
 /* Too short for the map and the button together: Next up goes first. */
 @media (max-width: 599px) and (max-height: 760px) { .home2 .hm-next { order: 0; } }
 
@@ -365,5 +410,5 @@ i.wa { height: calc(var(--s) * var(--u)); }
   .wm-stage :is(.wa, .wm-bob, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek) { animation: none; }
   .wm-stage :is(.wa-comet, .wa-bolt, .wa-puff, .wa-fall, .wa-glint, .wa-shine, .wm-bird, .wm-bridgeon) { display: none; }
   .wm-stage .wm-hand { animation: none; transform: rotate(var(--a)); } /* the clock still shows the time the map was drawn */
-  .wm-stage.glide :is(.wm-sea, .wm-world, .wm-sky), .wm-land, .wm-bridge, .wm-info, .wm-globe, .wm-ferry, .wm-ferry-art, .wm-tab, .wm-out { transition: none; }
+  .wm-stage.glide :is(.wm-sea, .wm-world, .wm-sky), .wm-land, .wm-bridge, .wm-info, .wm-globe, .wm-mystery, .wm-ferry, .wm-ferry-art, .wm-tab, .wm-out { transition: none; }
 }
