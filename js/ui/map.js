@@ -251,10 +251,9 @@ function spotHTML(p, q, here, glow) {
   const s = regionState(p, q.key), ready = s.on && s.gym === 'ready';
   return `<button class="wm-spot${here ? ' here' : ''}${s.on ? '' : ' off'}" data-spot="${q.key}" style="${xy(q)};${colors(r.type)}" aria-label="${label}">
     <span class="wm-pic">${ring(s.frac)}${disc(q.key)}<b class="wm-n">${r.land === 'div' ? `<small>${DIV_SIGN_SMALL}</small>` : ''}${r.n}${r.land === 'div' ? '' : '<small>s</small>'}</b>
-    ${s.tier ? itemImg('medal-' + s.tier, 'wm-medal') : ''}${s.won ? badgeImg(r.table, 'wm-badge') : ''}${ready ? `<span class="wm-gym${glow ? ' sup-glow' : ''}">Gym!</span>` : ''}${r.n === 1 ? '<i class="rg-gym wm-tour"></i>' : ''}</span>
+    ${s.tier ? itemImg('medal-' + s.tier, 'wm-medal') : ''}${s.won ? badgeImg(r.table, 'wm-badge') : ''}${ready ? `<span class="wm-gym${glow ? ' sup-glow' : ''}">Gym!</span>` : ''}</span>
     <span class="wm-name">${esc(r.name)}</span></button>`;
 }
-// .wm-tour is the spot Teacher K's Home tour points at (firstGame.js looks for .rg-gym).
 
 const svg = (L, body, cls = '') => `<svg class="wm-svg ${cls}" viewBox="0 0 ${worldW(L)} ${L.H}" aria-hidden="true">${body}</svg>`;
 
