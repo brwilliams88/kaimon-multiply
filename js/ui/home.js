@@ -28,7 +28,7 @@ import { shareGame, shareIcon } from './share.js';
 import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
-import { LAYOUTS, mapHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareDue, fareUsed, openFare, MYSTERY, ISLE } from './map.js'; // the world map
+import { LAYOUTS, mapHTML, landsHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareDue, fareUsed, openFare, tripFor, MYSTERY, ISLE } from './map.js'; // the world map
 import { isleOpen } from '../core/isle.js';
 import { today } from '../core/store.js';
 import { coopTileHTML, maybeTimesTwoIntro } from './coop.js'; // Times Two
@@ -71,6 +71,12 @@ const FARE_LOG = jar('kaimon.fare');
 // The Isle of X shows once a trainer has won at Papa's Gym in both lands, and stays from
 // then on (isleOpen). The fog lifting off it is shown once on a device for each trainer.
 const ISLE_SEEN = jar('kaimon.map2.isle');
+// Quests that stand on a place on the map. Each one is a little bubble on its region's
+// landmark and a row at the top of that region's sheet (map.js draws both):
+//   { region: 'd2', face: trainerFace('nozomi', 40), label: 'Help Nozomi', onTap: () => go('...') }
+// region is a region key, face is HTML, label is what the row and a screen reader say, and
+// onTap runs for the bubble and for the row. None yet: a quest adds itself to this list.
+const questMarkers = (p, go) => []; // (p, go) are here for the quest that comes
 
 // Daily boost: the first right answers each day give triple XP. Say how many are
 // left, so the extra XP is never a surprise (and its end isn't either).
@@ -115,8 +121,8 @@ export function nextCard(p, nu) {
       c = { kicker: 'Gym ready!', title: `Battle ${esc(R.champion)}`, sub: `Your ${tag} have a medal. Win the ${esc(R.badge)}!`, cta: 'Battle!', bg: gymSrc(R.table), who: trainerBody(trainerKey({ kind: 'champ', table: R.table }), 'talking', 'nu-trainer'),
         extra: `<span class="nu-prize">${badgeImg(R.table)}<span>${esc(R.badge)}</span></span>` };
       break;
-    case 'boss':
-      c = { kicker: 'The final gym', title: 'Battle Boss Papa', sub: "You won every badge. Papa's Gym is open!", cta: 'Battle!', bg: gymSrc('papa'), who: trainerBody('boss-papa', 'talking', 'nu-trainer') };
+    case 'boss': // second: his gym in Dividia (nextup.js)
+      c = { kicker: 'The final gym', title: 'Battle Boss Papa', sub: nu.second ? "You won every badge in Dividia. Papa's Gym 2 is open!" : "You won every badge. Papa's Gym is open!", cta: 'Battle!', bg: gymSrc(nu.second ? 'papa2' : 'papa'), who: trainerBody('boss-papa', 'talking', 'nu-trainer') };
       break;
     case 'quiz':
       c = { kicker: 'Pop Quiz', title: "Teacher K's Pop Quiz", sub: 'A quick battle with the facts that keep getting away. Win a Mega Ball!', cta: 'Start the quiz', bg: sceneSrc('training'), who: trainerBody('teacher-k', 'quiz', 'nu-trainer') };
@@ -148,7 +154,7 @@ export function nextCard(p, nu) {
       c = { kicker: 'Hundred Hero', title: 'Every fact is a Star!', sub: 'Keep them shining with a mixed round.', cta: 'Mixed practice', bg: sceneSrc('tower'), who: uiImg('kaizo-badge', 'nu-kaizo') };
   }
   const style = T ? `--rc:${T.color};--rl:${T.light};--ri:${T.ink}` : '';
-  return `<button class="nu nu-${nu.kind}" data-next="${nu.kind}"${nu.table ? ` data-table="${nu.table}"` : ''} style="${style}" aria-label="Next up: ${c.title.replace(/"/g, '&quot;')}. ${esc(c.cta)}">
+  return `<button class="nu nu-${nu.kind}" data-next="${nu.kind}"${nu.table ? ` data-table="${nu.table}"` : ''}${nu.second ? ' data-second' : ''} style="${style}" aria-label="Next up: ${c.title.replace(/"/g, '&quot;')}. ${esc(c.cta)}">
     <span class="nu-art" aria-hidden="true">
       <img class="nu-bg" src="${c.bg}" alt="" draggable="false" decoding="async">
       <span class="nu-who">${c.who}</span>
@@ -283,7 +289,7 @@ export function renderHome(root, go, params = {}) {
     const t = saveKeyOf(el.dataset.table);
     switch (el.dataset.next) {
       case 'gym': keepPlace(); return go('battle', { kind: 'champ', table: t });
-      case 'boss': keepPlace(); return go('battle', { kind: 'boss' });
+      case 'boss': keepPlace(); return go('battle', { kind: el.dataset.second != null ? 'dboss' : 'boss' }); // Papa's Gym, or his second one in Dividia
       case 'quiz': keepPlace(); return go('battle', { kind: 'quiz' });
       case 'tricky': return go('play', { table: null, focus: 'tricky' });
       case 'weak': return go('play', { table: t });
@@ -303,24 +309,31 @@ export function renderHome(root, go, params = {}) {
     root.querySelectorAll('.wm-tabs [data-land]').forEach((b) => b.setAttribute('aria-pressed', mode === 'land' && b.dataset.land === id));
     root.querySelector('.wm-tabs [data-world]')?.setAttribute('aria-pressed', mode === 'world');
   };
+  // Quests that stand on a place on the map (see questMarkers above).
+  const markers = questMarkers(p, go), mapOpts = () => ({ face: avatarSVG(trainerLook(p)), glow: !!params.glow, markers });
   const drawMap = () => {
     map?.destroy();
     L = layoutFor();
     // The first time this device shows the painted map, it opens on the whole world for a moment.
     // It does the same the first time the fog has lifted off the Isle of X, to show it lifting.
     const intro = !params.guide && !map && firstLook(), lift = isle && !params.guide && !map && !ISLE_SEEN.get(p);
-    box.innerHTML = mapHTML(p, L, { face: avatarSVG(trainerLook(p)), glow: !!params.glow, isle, lift });
+    box.innerHTML = mapHTML(p, L, { ...mapOpts(), isle, lift });
     map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand, onMode: markTabs, intro, lift, onIntro: () => { lookDone(); if (lift) ISLE_SEEN.set(p, 1); } });
   };
   // Going to a land: the map glides there, and the cards around it change to match.
   // sail: the ferry was tapped, so the crossing is a boat trip instead of a quick slide.
-  const pickLand = (id, { sail = false } = {}) => {
-    if (sail) map.sail(id); else map.slideTo(id);
+  const put = (slot, html) => { const el = root.querySelector(`[data-slot="${slot}"]`); if (el) el.innerHTML = html; };
+  const cards = () => { put('next', nextCard(p, nextUp(p))); put('actions', actionsHTML(p)); put('quests', questsCard(p)); };
+  const landTo = (id, { quiet = false } = {}) => {
     if (id === currentLand(p)) return;
     setLand(p, id);
-    const put = (slot, html) => { root.querySelector(`[data-slot="${slot}"]`).innerHTML = html; };
-    put('next', nextCard(p, nextUp(p))); put('actions', actionsHTML(p)); put('quests', questsCard(p));
-    say(landById(id).name);
+    cards();
+    if (!quiet) say(landById(id).name);
+  };
+  const pickLand = (id, { sail = false } = {}) => {
+    if (map.rowing()) return; // someone is rowing over: the map waits for the boat
+    if (sail) map.sail(id); else map.slideTo(id);
+    landTo(id);
   };
   drawMap();
   // Turning the device or resizing the window can change the layout.
@@ -331,7 +344,7 @@ export function renderHome(root, go, params = {}) {
   on(root, 'click', '[data-land]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.land); });
   on(root, 'click', '[data-zoom]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.zoom); });
   // The world button zooms out. Pressed again, it goes back to the trainer's land.
-  on(root, 'click', '[data-world]', () => { unlock(); sfx.tap(); if (map.mode() === 'world') map.slideTo(currentLand(p)); else { map.world(); say('The whole world'); } });
+  on(root, 'click', '[data-world]', () => { unlock(); if (map.rowing()) return; sfx.tap(); if (map.mode() === 'world') map.slideTo(currentLand(p)); else { map.world(); say('The whole world'); } });
   const leave = (name, prm) => { if (timesUp()) return; keepPlace(); go(name, prm); };
   on(root, 'click', '[data-spot]', (e, el) => {
     unlock(); sfx.tap();
@@ -341,27 +354,36 @@ export function renderHome(root, go, params = {}) {
       boss: () => { sfx.tap(); leave('battle', { kind: 'boss' }); },
       boss2: () => { sfx.tap(); leave('battle', { kind: 'dboss' }); },
       tower: () => { sfx.tap(); keepPlace(); go('tower'); }, // Hundred Tower hook
-    });
+    }, { quests: markers });
   });
+  // A quest bubble on the map does what its quest says.
+  on(root, 'click', '[data-quest]', (e, el) => { unlock(); sfx.tap(); markers.find((k) => regionByKey(k.region)?.key === el.dataset.quest)?.onTap?.(); });
   // The S.S. Equals is how a trainer travels. On the first crossing each way each day the
   // captain asks for the fare: one answer (map.js fareFor). It is saved the way every card's
   // answer is, by answer() in actions.js, so it counts toward levels, XP, quests and the day
   // like any other. A right answer earns fair winds: a little more XP on that same answer
   // (opts.xp, as a Fair Share pack does), so nothing new is saved or sent. Travel is never
-  // held up: the card can be skipped (no bonus), a wrong answer sails too, and there is no
-  // card once today's play time is used up or before a trainer's guided first game.
+  // held up: a wrong answer sails too, and there is no card once today's play time is used
+  // up or before a trainer's guided first game. The card can be skipped, and then there is
+  // no ticket: the trainer rows over (map.js row). Nothing is lost and nothing is saved; it
+  // is just slow. The land, its cards and its music change when the rowboat lands, and no
+  // 'kaimon:ferry' is sent, so no ship's bell rings for a rowboat.
   let sailedAt = -1e9;
   on(root, 'click', '[data-ferry]', () => {
     unlock();
-    if (performance.now() - sailedAt < 1600) return; // a second tap while the ship is out skips the trip (map.js); it does not sail back
+    if (map.rowing() || performance.now() - sailedAt < 1600) return; // a second tap while the ship is out skips the trip (map.js); it does not sail back
     const to = ferryWords(currentLand(p)).to;
     const sailNow = () => { sailedAt = performance.now(); window.dispatchEvent(new Event('kaimon:ferry')); pickLand(to, { sail: true }); }; // app.js hears this: the ship's bell and the slow change of music
     const used = () => FARE_LOG.set(p, fareUsed(FARE_LOG.get(p), to, today()));
     if (limitReached(p) || wantsFirstGame(p) || !fareDue(FARE_LOG.get(p), to, today())) return sailNow();
     sfx.tap();
     openFare(fareFor(p, to), {
-      record: (factId, ok, ms, xp) => { used(); recordAnswer(p, factId, ok, ms, 'pad', null, { xp }); save(); syncNow(); },
-      sail: () => { used(); sailNow(); },
+      // The answer may change what Next up says in either land, so the map's rings and pin
+      // and Home's cards are drawn again from what was just saved.
+      record: (factId, ok, ms, xp) => { used(); recordAnswer(p, factId, ok, ms, 'pad', null, { xp }); save(); syncNow(); map.refresh(landsHTML(p, L, mapOpts())); cards(); },
+      // The fare is only asked once a day each way, rowed or sailed. A row counts when the
+      // boat lands: leave Home part way over and the captain asks again. The map says where it landed.
+      sail: (paid) => { if (tripFor({ card: true, paid }) === 'row') map.row(to, () => { used(); landTo(to, { quiet: true }); }); else { used(); sailNow(); } },
     });
   });
   // The far island. In the fog: one line, and nowhere to go yet. Once it is the Isle of X,
@@ -373,8 +395,8 @@ export function renderHome(root, go, params = {}) {
     try { go('isle'); } catch (e) { console.warn('The island screen did not open.', e); go('home'); toast(ISLE.soon, 3200); }
   };
   const rideToIsle = () => { if (!isle) return; sfx.throw?.(); map.ride(toIsle); };
-  on(root, 'click', '[data-isle]', () => { unlock(); rideToIsle(); });
-  on(root, 'click', '[data-isle-hint]', () => { unlock(); sfx.tap(); map.world(); say(ISLE.name); });
+  on(root, 'click', '[data-isle]', () => { unlock(); if (!map.rowing()) rideToIsle(); });
+  on(root, 'click', '[data-isle-hint]', () => { unlock(); if (map.rowing()) return; sfx.tap(); map.world(); say(ISLE.name); });
   // The Missing Number Bridge is a place to play. The first tap on a device opens its sheet
   // (what it is, and that the ferry is the way across). After that one tap plays, and the
   // small i button brings the sheet back. A trainer's very first game is always the guided one.

@@ -20,10 +20,10 @@ import { bossUnlocked, gymOpen, papa2Open, papa2Won } from '../core/battle.js';
 import { towerState } from '../core/tower.js';
 import { papaJoinLine } from '../core/papaJoin.js';
 import { regionSpecies } from '../core/game.js';
-import { hasArt, sceneSrc, gymSrc, mapSrc, fxSrc, uiImg, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
+import { hasArt, sceneSrc, gymSrc, mapSrc, fxSrc, uiImg, iconImg, itemImg, badgeImg, typeIcon, gymImg, trainerFace } from '../core/assets.js';
 import { kaimonSrc, REAL_ART } from '../core/art.js';
 import { spinHTML, bindSpin } from './spin.js';
-import { esc, signText, on, sheet, reducedMotion } from './dom.js';
+import { esc, signText, on, sheet, reducedMotion, say } from './dom.js';
 import { sfx } from '../core/sound.js';
 
 const INK = '#14213D';
@@ -127,6 +127,22 @@ export function perch(L, land, key, { size = L.r * 1.8, lift = 0, order = 'CAB' 
   return tries.find((t) => !t.clash) || tries.sort((a, b) => a.clash - b.clash)[0];
 }
 const TWO = 103 / 60; // how much wider than tall Dividia's two-part coin is
+// Where a quest's bubble sits: up beside its region's landmark, on the side that covers
+// no other spot's marker. avoid: boxes to keep off too (the trainer's pin, when it is on
+// this same region): [{ x, y, size }].
+export function questSpot(L, land, key, avoid = []) {
+  const spots = spotsOf(L, land), s = spots.find((q) => q.key === key), me = labelBox(L, s), m = markOf(L, land), pan = panFor(L, land), size = L.r * 1.8;
+  const up = me.y0 - size * (m.row ? 0.6 : 0.53), dx = m.row ? m.w * 0.36 : L.r * TWO + size * 0.22; // level with the foot of the landmark
+  const over = (b, h) => Math.max(0, Math.min(b.x1, h.x1) - Math.max(b.x0, h.x0)) * Math.max(0, Math.min(b.y1, h.y1) - Math.max(b.y0, h.y0));
+  const tries = [[s.x + dx, up], [s.x - dx, up], [s.x + dx * 0.55, up], [s.x - dx * 0.55, up], [s.x, up], [s.x + dx, up - size * 0.8], [s.x - dx, up - size * 0.8], [s.x, up - size]].map(([x, y]) => {
+    const b = { x0: x - size / 2, x1: x + size / 2, y0: y - size / 2, y1: y + size / 2 };
+    let clash = b.x0 < pan + 2 || b.x1 > pan + L.view - 2 || b.y0 < L.bar ? 1e6 : 0;
+    for (const q of spots) if (q.key !== key) clash += over(b, labelBox(L, q));
+    for (const a of avoid) if (a) clash += over(b, { x0: a.x - a.size / 2, x1: a.x + a.size / 2, y0: a.y - a.size / 2, y1: a.y + a.size / 2 });
+    return { x: f1(x), y: f1(y), size: f1(size), clash };
+  });
+  return tries.find((t) => !t.clash) || tries.sort((a, b) => a.clash - b.clash)[0];
+}
 // The bridge: its two ends and its middle, in world units.
 export function bridgeLine(L) {
   const a = onPlate(L, 'mul', L.ends.mul), b = onPlate(L, 'div', L.ends.div);
@@ -162,6 +178,7 @@ export function nearestSpot(L, land, x, y) {
 // ---------- what the map says for a save ----------
 // The spot the Next up card is about, or null when it isn't about one place.
 export function hereOf(nu) {
+  if (nu?.kind === 'boss' && nu.second) return 'papa2'; // Papa's Gym 2 (nextup.js)
   if (nu?.kind === 'boss') return 'papa';
   const t = nu?.table ?? (nu?.kind === 'tricky' && nu.facts?.length ? tableOfFact(nu.facts[0]) : null);
   return t == null ? null : regionKey(t);
@@ -294,7 +311,7 @@ export function fareWords(card) {
   const land = LANDS.find((l) => l.id === card.to).name, full = factTextFull(card.ask);
   return {
     title: 'All aboard!', ticket: `Ticket to ${land}`, fare: 'The fare is one answer.', prize: 'Fair winds', bonus: `+${FARE.xp} XP`,
-    skip: 'Skip the fare', go: 'Set sail',
+    skip: 'Skip the fare and row', go: 'Set sail', later: 'next time',
     say: `${tellWords(cardFor(card.show))}, so ${askWords(cardFor(card.ask)).replace(/^W/, 'w')}`,
     right: `Fair winds! +${FARE.xp} XP.`, wrong: `Good try! ${full}. Hop on anyway.`,
   };
@@ -304,6 +321,17 @@ export function fareWords(card) {
 // answer() in actions.js), so nothing new is saved or sent. Skipping earns nothing.
 export const FARE = { xp: 20 };
 export const fareBonus = (ok) => (ok ? FARE.xp : 0);
+// No ticket means you row. Skipping the fare never takes anything a trainer has earned: it
+// costs time, and it is a little funny. The same crossing in a small rowboat, slowly, while
+// the S.S. Equals sails past. A tap does not hurry it (that is the point), and the trainer
+// is in the new land only when the boat lands. With reduced motion it is a short still
+// with the same words.
+export const ROW = { ms: 4000, still: 1500, go: 'No ticket? Grab an oar!', done: 'Phew. That was a long row.' };
+export const rowPlan = (reduced) => (reduced ? { ms: ROW.still, still: true } : { ms: ROW.ms, still: false });
+// How a trainer crosses after tapping the ferry. No card was shown (not the first crossing
+// that way today, and so on): the ferry. The card was answered, right or wrong: the ferry.
+// The card was skipped: the rowboat.
+export const tripFor = ({ card, paid }) => (card && !paid ? 'row' : 'ferry');
 // The captain asks once a day each way: the first crossing to a land each day. After that
 // the ship just sails. log is what this device remembers for one trainer: { day, mul, div }.
 export const fareDue = (log, to, day) => !(log && log.day === day && log[to]);
@@ -415,6 +443,17 @@ function ferryHTML(L, land) {
 const GO_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H18M13 6.5 18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // Boss Papa's P on the round emblem of each of his gyms (the paintings leave it blank).
 const logos = (L) => ['mul', 'div'].map((land) => { const [px, py, d] = L.logo[land], [x, y] = onPlate(L, land, [px, py]); return `<b class="wm-logo" style="--x:${x};--y:${y};--s:${d}">P</b>`; }).join('');
+// The rowboat, for a crossing without a ticket. It is put on the map only while someone
+// rows (bindMap's row), so it costs nothing the rest of the time. The painted one
+// (assets/fx/rowboat.webp: a trainer rowing, facing right) is used when it is there;
+// without it the ferry's picture, small, with a drawn oar.
+const OAR = `<svg class="wm-oar" viewBox="0 0 40 40" aria-hidden="true"><path d="M30 6 13 30" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M14.5 24.5c-4 1-7.5 5-8 10 5 .5 9.5-2 11.5-6Z" fill="#E3AE6C" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
+export function rowboatHTML(L, to) {
+  const f = L.ferry, w = f.w * 1.1, painted = hasArt('fx', 'rowboat');
+  const from = to === 'div' ? 'mul' : 'div', lane = f.w * 0.62; // it rows a little nearer than the ferry's lane
+  const boat = painted ? `<img src="${fxSrc('rowboat')}" alt="" draggable="false">` : `${art('ferry', 'wm-rb-ferry') || FERRY_DRAWN}${OAR}`;
+  return `<span class="wm-rowboat${painted ? '' : ' plain'}" aria-hidden="true" style="${box(-w / 2, -w * 0.38, w)};--f0x:${f[from][0]};--f0y:${f1(f[from][1] + lane)};--f1x:${f[to][0]};--f1y:${f1(f[to][1] + lane)};--flip:${to === 'div' ? 1 : -1}"><span class="wm-rb">${boat}</span></span>`;
+}
 // Things that stay still in the sea: Multara's ferry dock, and far things that only show
 // in the world view (a compass, tiny islets, a sandbar, a reef, rocks, a buoy).
 const dressing = (L) => art('dock', 'wm-dress', box(...L.dock)) + L.dress.map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('');
@@ -466,7 +505,7 @@ function spotHTML(p, q, here, glow) {
   if (!r) {
     const s = placeState(p, q.key);
     return `<button class="wm-spot wm-place wm-${q.key === 'tower' ? 'tower' : 'papa'}${s.open ? ' open' : ' locked'}${here ? ' here' : ''}" data-spot="${q.key}" style="${xy(q)};${colors(q.key === 'tower' ? 'legend' : 'papa')}" aria-label="${label}">
-      <span class="wm-pic">${coin(0)}<b class="wm-n">${PLACE_MARK[q.key]}</b>${s.open ? '' : LOCK}</span><span class="wm-name">${twoLines(s.name)}</span></button>`;
+      <span class="wm-pic">${coin(0)}<b class="wm-n">${PLACE_MARK[q.key]}</b>${s.open ? '' : LOCK}${flagged(p, q.key) ? `<span class="wm-gym${glow ? ' sup-glow' : ''}">Gym!</span>` : ''}</span><span class="wm-name">${twoLines(s.name)}</span></button>`;
   }
   const s = regionState(p, q.key), ready = s.on && s.gym === 'ready', div = r.land === 'div';
   return `<button class="wm-spot${here ? ' here' : ''}${s.on ? '' : ' off'}" data-spot="${q.key}" style="${xy(q)};${colors(r.type)}" aria-label="${label}">
@@ -477,7 +516,13 @@ function spotHTML(p, q, here, glow) {
 // The drawn sign alone: the button's label already says what the spot is.
 const SIGN = DIV_SIGN.replace(/<span class="sr-only">.*?<\/span>/, '');
 // Is this spot's gym open and not yet won (so it flies a Gym flag)?
-const flagged = (p, key) => { const r = regionByKey(key); if (!r) return false; const s = regionState(p, key); return s.on && s.gym === 'ready'; };
+// Boss Papa's two gyms fly it too, from the day they open until he is beaten there.
+export const flagged = (p, key) => {
+  const r = regionByKey(key);
+  if (!r) { if (key !== 'papa' && key !== 'papa2') return false; const s = placeState(p, key); return s.open && !s.won; }
+  const s = regionState(p, key);
+  return s.on && s.gym === 'ready';
+};
 
 // A land's crest: a painted medal with the land's sign drawn on it by the game (the ÷ is
 // always the drawn one). With no painting, a plain round badge in the land's color.
@@ -485,13 +530,13 @@ const crest = (l) => `<span class="wm-crest wm-crest-${l.id}">${art('crest-' + l
 const SHIELD = '<svg class="wm-shield" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 1.2 14.5 3.4V8.6C14.5 12.6 11.8 15.5 8 16.8 4.2 15.5 1.5 12.6 1.5 8.6V3.4Z" fill="#FFD23F" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 
 const globeLabel = (says, here) => `${says}${here ? ' You are here.' : ''} Zoom in.`;
-// A land's sign in the world view. The whole land is the button. The trainer's face is on
-// the land they are in (bindMap moves it when they travel).
-function globeHTML(p, L, id, face) {
+// A land in the world view: the whole land is the button. It has no sign of its own: the
+// buttons over the map already name each land and count its badges. The trainer's face
+// shows where they really are (hereHTML).
+function globeHTML(p, L, id) {
   const l = LANDS.find((x) => x.id === id), c = landCount(p, id), here = currentLand(p) === id;
   const says = `${l.name}. ${c.won} of ${c.total} badges.`;
-  return `<button class="wm-globe" data-zoom="${id}" data-says="${says}" inert style="${box(landX(L, id), L.top[id], L.land, L.landH)}" aria-label="${globeLabel(says, here)}">
-    <span class="wm-post${here ? ' here' : ''}">${crest(l)}<span class="wm-post-text"><strong>${l.name}</strong><small>${SHIELD}${c.won} of ${c.total} badges</small></span>${face ? `<span class="wm-you" aria-hidden="true">${face}</span>` : ''}</span></button>`;
+  return `<button class="wm-globe" data-zoom="${id}" data-says="${says}" inert style="${box(landX(L, id), L.top[id], L.land, L.landH)}" aria-label="${globeLabel(says, here)}"></button>`;
 }
 
 // The far island, for the world view only. In the fog it is a secret (the painting's flag is
@@ -526,35 +571,65 @@ export function cameraCSS(L, cam) {
 }
 
 // face: the trainer's face for the "you are here" pin. glow: a ready gym glows.
+// One land's markers: its spots, the Kaimon that peek out, the trainer's pin and any quest
+// bubbles. opts: face, glow, markers (as mapHTML).
+function landHTML(p, L, id, { face = '', glow = false, markers = [] } = {}) {
+  const land = currentLand(p), here = hereOf(nextUp({ ...p, land: id }));
+  const list = spotsOf(L, id), q = list.find((s) => s.key === here);
+  const peek = peekers(p, id, here, L.peeks).map((k) => { const at = perch(L, id, k.key, { size: L.r * 2, order: 'BA' }); return at.clash ? '' : `<img class="wm-peek" src="${kaimonSrc(k.species)}" alt="" draggable="false" decoding="async" style="${xy(at)};--s:${at.size}">`; }).join('');
+  const pin = q && perch(L, id, q.key, { lift: flagged(p, q.key) ? L.r * 1.5 : 0 });
+  const m = markOf(L, id);
+  // A quest's bubble comes right after its region's button, so that is the keyboard order too.
+  const quest = (key) => markers.filter((k) => regionKey(k.region) === key).map((k) => {
+    const at = questSpot(L, id, key, [key === here ? pin : null]);
+    return `<button class="wm-quest" data-quest="${key}" style="${xy(at)};--s:${at.size}" aria-label="${esc(k.label)}"><span class="wm-quest-face">${k.face || ''}</span>${iconImg('quest', 40, 'wm-quest-ic')}</button>`;
+  }).join('');
+  return `<div class="wm-land${m.row ? ' wm-rows' : ''}" data-land-spots="${id}" style="--hw:${m.w};--hh:${m.h};--drop:${m.drop};--fs:${m.fs}" role="group" aria-label="${LANDS.find((l) => l.id === id).name}"${id === land ? '' : ' inert'}>
+      <span class="wm-peeks" aria-hidden="true">${peek}</span>
+      ${list.map((s) => spotHTML(p, s, s.key === here, glow) + quest(s.key)).join('')}
+      ${q ? `<span class="wm-pin to-${pin.side}" style="${xy(pin)};--s:${pin.size}" aria-hidden="true"><span class="wm-tear"><span>${face}</span></span></span>` : ''}</div>`;
+}
+// The trainer's face in the world view, standing on the place Next up is about in each
+// land (the one for the land they are in shows). No place, no face.
+export function hereHTML(p, L, face = '') {
+  return `<div class="wm-heres" aria-hidden="true">${['mul', 'div'].map((id) => {
+    const s = spotsOf(L, id).find((q) => q.key === hereOf(nextUp({ ...p, land: id })));
+    return s ? `<span class="wm-here" data-here="${id}" style="--x:${s.x};--y:${f1(s.y - L.r * 1.4)}"><span class="wm-tear"><span>${face}</span></span></span>` : '';
+  }).join('')}</div>`;
+}
+// Everything on the map that changes when an answer is saved (rings, medals, the pin, the
+// world view's face), for bindMap's refresh: Home calls it after the ferry's fare, the one
+// card answered on the map itself.
+export const landsHTML = (p, L, opts = {}) => landHTML(p, L, 'mul', opts) + landHTML(p, L, 'div', opts) + hereHTML(p, L, opts.face);
+
 // isle: the fog has lifted and the Isle of X shows (Home decides: Papa's Gym won in both
 // lands). lift: this is the time the fog lifts, so the map plays that moment.
-export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle = false, lift = false } = {}) {
+// What moves (wm-live) is drawn right over the painting and under every sign, so a glow
+// or a puff never washes out a letter.
+// markers: quests that stand on a region, from Home: [{ region, face, label, onTap }].
+//   region  a region key or save key ('d2')      face   a trainer's face, as HTML
+//   label   what a screen reader says, and the words on the region's sheet
+//   onTap   () what a tap does (Home calls it: for the bubble, and for the sheet's row)
+// Each is a little bubble with the face on that region's landmark, in its land's view.
+export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle = false, lift = false, markers = [] } = {}) {
   const land = currentLand(p), b = bridgeLine(L), css = cameraCSS(L, camera(L, 'land', land));
-  const spots = (id) => {
-    const here = hereOf(nextUp({ ...p, land: id }));
-    const list = spotsOf(L, id), q = list.find((s) => s.key === here);
-    const peek = peekers(p, id, here, L.peeks).map((k) => { const at = perch(L, id, k.key, { size: L.r * 2, order: 'BA' }); return at.clash ? '' : `<img class="wm-peek" src="${kaimonSrc(k.species)}" alt="" draggable="false" decoding="async" style="${xy(at)};--s:${at.size}">`; }).join('');
-    const pin = q && perch(L, id, q.key, { lift: flagged(p, q.key) ? L.r * 1.5 : 0 });
-    const m = markOf(L, id);
-    return `<div class="wm-land${m.row ? ' wm-rows' : ''}" data-land-spots="${id}" style="--hw:${m.w};--hh:${m.h};--drop:${m.drop};--fs:${m.fs}" role="group" aria-label="${LANDS.find((l) => l.id === id).name}"${id === land ? '' : ' inert'}>
-      <span class="wm-peeks" aria-hidden="true">${peek}</span>
-      ${list.map((s) => spotHTML(p, s, s.key === here, glow)).join('')}
-      ${q ? `<span class="wm-pin to-${pin.side}" style="${xy(pin)};--s:${pin.size}" aria-hidden="true"><span class="wm-tear"><span>${face}</span></span></span>` : ''}</div>`;
-  };
+  const spots = (id) => landHTML(p, L, id, { face, glow, markers });
   return `<div class="wm-stage wm-${L.id}${isle && lift ? ' lift' : ''}" data-at="${land}" style="--view:${L.view};--h:${L.H};--r:${L.r};--fs:${L.mark.div.fs};--zw:${+(L.view / worldW(L)).toFixed(4)}">
     <div class="wm-sea" aria-hidden="true" style="transform:${css.sea}">${art('sea', 'wm-sea-pic')}</div>
     <div class="wm-world" style="transform:${css.world}">
       <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${logos(L)}${dressing(L)}${bridgeArt(L)}</div>
+      <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div', clockHTML(L, now))}${isle ? riderHTML(L) : ''}</div>
       ${spots('mul')}
       <button class="wm-bridge" data-bridge style="--x:${b.mid[0]};--y:${b.mid[1]};--sm:${L.signDx.mul};--sd:${L.signDx.div}" aria-label="${BRIDGE.label}"><span class="wm-name">Missing<br class="wm-br"> Number<br>Bridge</span><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span></button>
       <button class="wm-info" data-bridge-info style="--x:${b.mid[0]};--y:${b.mid[1]};--sm:${L.signDx.mul};--sd:${L.signDx.div}" aria-label="About the Missing Number Bridge"><span aria-hidden="true">i</span></button>
       ${ferryHTML(L, land)}
       ${spots('div')}
-      ${globeHTML(p, L, 'mul', face)}${globeHTML(p, L, 'div', face)}
+      ${globeHTML(p, L, 'mul')}${globeHTML(p, L, 'div')}
+      ${hereHTML(p, L, face)}
       ${farHTML(L, { isle, lift })}
-      <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div', clockHTML(L, now))}${isle ? riderHTML(L) : ''}</div>
     </div>
     <div class="wm-sky" aria-hidden="true" style="transform:${css.sky}">${sky(p)}</div>
+    <p class="wm-say" aria-hidden="true"></p>
     ${isle && mapPic('land', 'isle') ? `<button class="wm-hint" data-isle-hint aria-label="${ISLE.hint}"><span>${isleNameHTML()}${UP_ARROW}</span></button>` : ''}
   </div>`;
 }
@@ -574,13 +649,17 @@ export function tabsHTML(p, { world = false } = {}) {
 
 // ---------- sheets ----------
 // do: { practice(table), gym(table), boss(), tower() }
-export function openSpot(p, key, act) {
+// A quest's row at the top of its region's sheet (the same markers the map draws).
+export const questRowsHTML = (key, quests = []) => quests.map((k, i) => (regionKey(k.region) && regionKey(k.region) === regionKey(key)
+  ? `<button class="wms-quest" data-quest-row="${i}"><span class="wms-quest-face" aria-hidden="true">${k.face || ''}${iconImg('quest', 32, 'wms-quest-ic')}</span><strong>${esc(k.label)}</strong>${GO_ARROW}</button>` : '')).join('');
+// quests: the markers from Home; the ones on this region get a row at the top.
+export function openSpot(p, key, act, { quests = [] } = {}) {
   const r = regionByKey(key), src = mapPic('spot', key);
   const art = src ? `<img class="wms-art" src="${src}" alt="" draggable="false">` : `<span class="wms-art wm-drawn">${typeIcon(r.type)}</span>`;
   let html, d;
   if (r) {
     d = regionSheet(p, key);
-    html = `<div class="wms" style="${colors(r.type)}"><div class="wms-top">${art}<b class="wms-n" aria-hidden="true">${withSigns(esc(d.tag))}</b></div>
+    html = `<div class="wms" style="${colors(r.type)}">${questRowsHTML(key, quests)}<div class="wms-top">${art}<b class="wms-n" aria-hidden="true">${withSigns(esc(d.tag))}</b></div>
       <h2>${esc(d.title)}</h2><p class="wms-what">${esc(d.what)}</p>
       <div class="wms-prog">${itemImg('medal-' + (d.top ? 'star' : d.next), d.top ? '' : 'wms-next')}<div><p>${signText(d.progress)}</p><span class="bar"><span style="width:${Math.round(d.frac * 100)}%"></span></span></div></div>
       ${d.practice ? `<button class="btn-chunky btn-primary wms-go" data-do="practice">${signText(d.practice)}</button>` : ''}
@@ -596,6 +675,7 @@ export function openSpot(p, key, act) {
   const sh = sheet(html, { cls: 'wms-sheet', x: true, onClose: () => spin.destroy() });
   const spin = bindSpin(sh.el.querySelector('.wms-badge.sp3'), { hello: true });
   on(sh.el, 'click', '[data-do]', (e, el) => { sh.close(); act[el.dataset.do](r?.table); });
+  on(sh.el, 'click', '[data-quest-row]', (e, el) => { sh.close(); quests[+el.dataset.questRow]?.onTap?.(); });
 }
 
 // The Missing Number Bridge's sheet: what it is, and one button to play. play() starts it.
@@ -651,6 +731,7 @@ export function openFare(card, { record, sail }) {
     el.querySelector('.wf').classList.add(ok ? 'right' : 'wrong');
     el.querySelector('.wf-eq').innerHTML = eqHTML(c, { done: true });
     el.querySelector('.wf-say').innerHTML = withSigns(esc(ok ? w.right : w.wrong));
+    if (!ok) el.querySelector('.wf-prize small').textContent = w.later; // no bonus was won: "Fair winds next time"
     el.querySelector('.wf-pad').hidden = true;
     el.querySelector('.wf-skip').hidden = true;
     const btn = el.querySelector('.wf-go');
@@ -688,7 +769,8 @@ const COVERS = '.sheet-wrap, .overlay, .sup-scene, .story, .w2, .tt-intro, dialo
 //   onIntro  () the opening look was seen (or skipped), so it need not play again
 //   lift     the fog is lifting off the Isle of X (mapHTML's lift): open on the world view
 //            too, and stay a little longer so it can be watched
-// Returns { slideTo(land), sail(land), ride(done), world(), mode(), destroy() }.
+// Returns { slideTo(land), sail(land), row(land, done), rowing(), ride(done), refresh(html),
+// world(), mode(), destroy() }.
 export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, intro = false, onIntro = () => {}, lift = false } = {}) {
   intro = intro || lift; // the fog lifting is watched from the world view, like the opening look
   const stage = el.querySelector('.wm-stage'), layer = { world: stage.querySelector('.wm-world'), sea: stage.querySelector('.wm-sea'), sky: stage.querySelector('.wm-sky') };
@@ -715,7 +797,6 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
     stage.querySelectorAll('[data-zoom]').forEach((n) => {
       n.inert = m !== 'world';
       const here = n.dataset.zoom === id;
-      n.firstElementChild.classList.toggle('here', here);
       n.setAttribute('aria-label', globeLabel(n.dataset.says, here));
     });
     endTrip();
@@ -735,9 +816,9 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   // water from one dock to the other, then pulls back to the land it reached. It is one CSS
   // animation (wmTrip in map.css) through four camera places; the ship's own crossing and
   // its wake are CSS too. Any touch ends it at once, on the new land.
-  const endTrip = () => { stage.classList.remove('trip', 'to-mul', 'to-div'); };
+  const endTrip = () => { if (!rowing) stage.classList.remove('trip', 'to-mul', 'to-div'); }; // a row is not ended by a touch
   const sail = (id) => {
-    if (dead) return;
+    if (dead || rowing) return;
     if (mode !== 'land' || id === at || reducedMotion()) return show('land', id);
     const from = at, stops = [cur, camera(L, 'sail', from), camera(L, 'sail', id), camera(L, 'land', id)].map((c) => cameraCSS(L, c));
     show('land', id, { cut: true }); // everything is where it will be; the animation plays over it
@@ -746,13 +827,53 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   };
   layer.world.addEventListener('animationend', (e) => { if (e.target === layer.world && e.animationName === 'wmTrip') endTrip(); });
 
+  // A crossing in the rowboat, for a trainer who skipped the fare: the same trip, slowly
+  // (ROW.ms), with the S.S. Equals sailing past on the way. It cannot be hurried: until it
+  // ends the map takes no taps, keys or swipes, and the other ways of moving the camera
+  // wait. done() is called when the boat lands. With reduced motion it is a short still.
+  const sayEl = stage.querySelector('.wm-say');
+  let rowing = false, rowTimer = 0, sayTimer = 0;
+  const caption = (text, ms = 0, spoken = text) => { clearTimeout(sayTimer); if (!sayEl) return; if (text) { sayEl.textContent = text; say(spoken); } sayEl.classList.toggle('on', !!text); if (ms) sayTimer = setTimeout(() => caption(''), ms); };
+  const row = (id, done = () => {}) => {
+    if (dead || rowing) return;
+    if (id === at) return done();
+    const plan = rowPlan(reducedMotion()), from = at;
+    const stops = [cur, camera(L, 'sail', from), camera(L, 'sail', id), camera(L, 'land', id)].map((c) => cameraCSS(L, c));
+    show('land', id, { cut: true }); // everything is where it will be; the animation plays over it
+    rowing = true;
+    stage.inert = true;
+    stage.querySelector('.wm-live')?.insertAdjacentHTML('beforeend', rowboatHTML(L, id));
+    for (const k in layer) stops.forEach((c, i) => layer[k].style.setProperty('--c' + i, c[k]));
+    stage.classList.add('row', 'to-' + id, plan.still ? 'still' : 'trip');
+    caption(ROW.go);
+    rowTimer = setTimeout(() => {
+      rowing = false;
+      stage.inert = false;
+      stage.classList.remove('trip', 'row', 'still', 'to-mul', 'to-div');
+      stage.querySelector('.wm-rowboat')?.remove();
+      if (!el.isConnected) return;
+      caption(ROW.done, 2600, `${ROW.done} ${LANDS.find((l) => l.id === id).name}.`); // a screen reader hears where the boat landed too
+      if (document.activeElement === document.body) stage.querySelector('[data-ferry]')?.focus({ preventScroll: true }); // the map took no keys while the boat was out
+      done();
+    }, plan.ms);
+  };
+  // New markers after an answer was saved on the map (landsHTML): the lands and the world
+  // view's face are swapped in, and nothing else is touched.
+  const refresh = (html) => {
+    if (dead) return;
+    const t = document.createElement('div');
+    t.innerHTML = html;
+    for (const sel of ['[data-land-spots="mul"]', '[data-land-spots="div"]', '.wm-heres']) { const old = stage.querySelector(sel), fresh = t.querySelector(sel); if (old && fresh) old.replaceWith(fresh); }
+    stage.querySelectorAll('[data-land-spots]').forEach((n) => { n.inert = mode === 'world' || n.dataset.landSpots !== at; });
+  };
+
   // The ride to the Isle of X. Bridgeon comes up at the bridge and swims out to the island
   // while the camera pulls back to the whole world (wmRide in map.css). done() is called
   // once, when the ride ends or as soon as a touch or a key skips it. With reduced motion
   // there is no ride to watch: done() at once.
   let trip = null;
   const ride = (done) => {
-    if (dead || trip) return;
+    if (dead || trip || rowing) return;
     const rider = stage.querySelector('.wm-rider');
     trip = oneRide(() => { clearTimeout(rideTimer); stage.classList.remove('ride'); trip = null; if (el.isConnected) done(); });
     if (!rider || reducedMotion()) return trip.end();
@@ -769,6 +890,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   };
 
   const down = (e) => {
+    if (rowing) return; // no ticket: no hurrying the rowboat
     introDone(); // any touch ends the opening look
     endTrip(); // and a ferry trip
     if (trip) { e.preventDefault(); trip.skip(); return; } // and the ride to the island
@@ -813,6 +935,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   };
   // A tap on the painting itself: the nearest landmark, or the land under the finger in the world view.
   const click = (e) => {
+    if (rowing) { e.preventDefault(); e.stopPropagation(); return; }
     if (dragged) { dragged = false; if (e.detail) { e.preventDefault(); e.stopPropagation(); } return; } // the tap that ends a drag presses nothing
     if (e.target.closest('button')) return;
     const pt = worldPoint(e);
@@ -823,7 +946,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   const EV = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
   for (const [k, fn] of Object.entries(EV)) stage.addEventListener(k, fn);
   stage.addEventListener('click', click, true);
-  stage.addEventListener('keydown', () => { introDone(); endTrip(); trip?.skip(); });
+  stage.addEventListener('keydown', () => { if (rowing) return; introDone(); endTrip(); trip?.skip(); });
 
   // Nothing moves by itself while the map can't be seen: off screen, a hidden tab, or
   // under a sheet or another screen.
@@ -847,6 +970,6 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   show(intro ? 'world' : 'land', land, { cut: true, opening: true });
   calm();
 
-  function destroy() { dead = true; clearTimeout(timer); clearTimeout(rideTimer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
-  return { slideTo: (id) => show('land', id), sail, ride, world: () => show('world'), mode: () => mode, destroy };
+  function destroy() { dead = true; clearTimeout(timer); clearTimeout(rideTimer); clearTimeout(rowTimer); clearTimeout(sayTimer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
+  return { slideTo: (id) => { if (!rowing) show('land', id); }, sail, row, rowing: () => rowing, ride, refresh, world: () => { if (!rowing) show('world'); }, mode: () => mode, destroy };
 }
