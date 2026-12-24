@@ -12,7 +12,7 @@ import { limitReached } from '../core/playtime.js';
 import { sfx, unlock } from '../core/sound.js';
 import { stage, ask, teacher } from './story.js';
 import { X_SIGN } from './equation.js';
-import { door, lockEq, scale, torch, flame } from './isleArt.js';
+import { door, lockEq, scale, torch } from './isleArt.js';
 import { heroHTML, holdSpin } from './heroSpin.js';
 import { kidMark, kidLine } from './holo.js';
 import { esc, on, sheet, wait, say, reducedMotion, xText } from './dom.js';
@@ -77,7 +77,7 @@ export function renderIsle(root, go) {
   const stateOf = (c, st) => (st.cleared >= c.n ? 'open' : st.ready === c.n ? 'ready' : st.next === c.n ? 'rest' : 'locked');
   const spot = (c, st, now) => {
     const state = stateOf(c, st), [x, y, tx, ty] = SPOTS[c.n - 1];
-    return `${state === 'open' ? `<span class="cv-fire" style="left:${tx}%;top:${ty}%">${flame()}</span>` : ''}<button class="cv-door cv-${state}${now === c.n ? ' on' : ''}" data-door="${c.n}" style="left:${x}%;top:${y}%" aria-pressed="${now === c.n}" aria-label="Chamber ${c.n}, ${c.name}. ${{ open: 'Open', ready: 'Ready', rest: 'Tomorrow', locked: 'Locked' }[state]}"><span>${state === 'open' ? CHECK : c.n}</span></button>`;
+    return `${state === 'open' ? `<span class="cv-fire" style="left:${tx}%;top:${ty}%"></span>` : ''}<button class="cv-door cv-${state}${now === c.n ? ' on' : ''}" data-door="${c.n}" style="left:${x}%;top:${y}%" aria-pressed="${now === c.n}" aria-label="Chamber ${c.n}, ${c.name}. ${{ open: 'Open', ready: 'Ready', rest: 'Tomorrow', locked: 'Locked' }[state]}"><span>${state === 'open' ? CHECK : c.n}</span></button>`;
   };
   const card = (c, st) => {
     const state = stateOf(c, st), nest = c.n === LAST, catchNow = nest && st.pending;

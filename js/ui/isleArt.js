@@ -1,18 +1,15 @@
-// Pictures the Cave of X draws for itself, in SVG and CSS, so the numbers on them are
-// real: the balance scale of the lesson, the doors with their locks, and the torches.
+// Pieces of the Cave of X: painted torches and locks (assets/ui/icons), and the two things
+// the game draws so the numbers on them are real: the lesson's scale and the doors.
 import { xCard } from '../core/facts.js';
 import { chamberOf } from '../core/isle.js';
 import { eqHTML } from './equation.js';
+import { uiImg } from '../core/assets.js';
 
 const INK = '#14213D';
 const pathy = (d, fill, w = 5) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
 
-const FIRE = `${pathy('M30 4 C38 18 50 26 50 42 C50 56 41 64 30 64 C19 64 10 56 10 42 C10 30 19 26 21 15 C27 18 30 12 30 4 Z', '#FF8A3D')}<path d="M31 26 C36 34 41 38 41 46 C41 54 36 58 30 58 C24 58 19 54 19 46 C19 40 24 39 25 32 C29 34 31 31 31 26 Z" fill="#FFD23F"/>`;
-// A flame for the painted torches.
-export const flame = () => `<svg viewBox="0 0 60 68" aria-hidden="true">${FIRE}</svg>`;
-
 // ---------- a torch: out, or burning ----------
-export const torch = (lit = false, cls = '') => `<span class="tch${lit ? ' lit' : ''} ${cls}" aria-hidden="true"><svg viewBox="0 0 60 120"><g class="tch-fire"><ellipse class="tch-glow" cx="30" cy="40" rx="30" ry="36"/>${FIRE}</g><path class="tch-smoke" d="M30 46 q-9 -9 0 -18 q9 -9 0 -18" fill="none" stroke="#B9B2EE" stroke-width="5" stroke-linecap="round" opacity=".55"/>${pathy('M17 62 H43 L38 78 H22 Z', '#C9C4E8')}${pathy('M23 78 H37 L33 116 H27 Z', '#9A6236')}</svg></span>`;
+export const torch = (lit = false, cls = '') => `<span class="tch${lit ? ' lit' : ''} ${cls}" aria-hidden="true">${uiImg('icons/torch-unlit')}${uiImg('icons/torch-lit', 'tch-lit')}</span>`;
 
 // ---------- a door ----------
 // The equation on a chamber's lock, on one line.
@@ -32,7 +29,7 @@ export function door(n, state, { big = false, plate = '' } = {}) {
     <svg viewBox="0 0 240 240">${pathy('M22 232 V104 C22 44 64 10 120 10 C176 10 218 44 218 104 V232 Z', '#A9A2DC', 7)}<g fill="none" stroke="#7A72B8" stroke-width="5" stroke-linecap="round">${STONES.map(([x, y, w]) => `<path d="M${x + 14} ${y} h${w - 6}"/>`).join('')}<path d="M120 14 V38 M66 30 L82 50 M174 30 L158 50"/></g>
       ${pathy('M52 230 V104 C52 60 80 38 120 38 C160 38 188 60 188 104 V230 Z', '#241F55', 6)}<path class="dr-light" d="M60 228 V106 C60 66 86 46 120 46 C154 46 180 66 180 106 V228 Z" fill="#FFB347"/>${leaf}
       <path d="M10 232 H230" stroke="${INK}" stroke-width="9" stroke-linecap="round"/></svg>
-    ${plate ? `<span class="dr-lock"><i class="dr-shackle"></i><span class="dr-plate">${plate}</span></span>` : ''}
+    ${plate ? `<span class="dr-lock"><span class="dr-pad">${uiImg('icons/lock-closed')}${uiImg('icons/lock-open', 'pad-open')}</span><span class="dr-plate">${plate}</span></span>` : ''}
   </span>`;
 }
 

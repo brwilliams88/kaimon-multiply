@@ -3,7 +3,7 @@
 // Run: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 globalThis.fetch = async () => { throw new Error('no network in tests'); };
@@ -18,7 +18,7 @@ const A = await import('../js/core/actions.js');
 const { newProfile } = await import('../js/core/store.js');
 const { applySnapshot } = await import('../js/core/sync.js');
 const { applySystems, systemsSnap } = await import('../js/core/items.js');
-const { catchUp } = await import('../js/core/catchup.js');
+const { catchUp, OLD_KINDS } = await import('../js/core/catchup.js');
 const { opponent, rewardFor } = await import('../js/core/battle.js');
 const { pickEncounter } = await import('../js/core/game.js');
 const L = await import('../js/core/legends.js');
@@ -108,7 +108,7 @@ test('progress comes back from the log, a snapshot and a catch-up, and an older 
   clearTo(p, 5);
   clock(at(5), () => A.caught(p, 'xybuddy', byId('xybuddy')));
   clock(at(6), () => I.finishRun(p));
-  assert.deepEqual([...new Set(p.outbox.map((e) => e.k))], ['prize', 'catch'], 'no new kinds of event');
+  assert.ok(p.outbox.every((e) => OLD_KINDS.includes(e.k)), 'only kinds of event 1.2.3 knows');
   const claims = p.outbox.filter((e) => e.k === 'prize');
   assert.deepEqual(claims.map((e) => e.d.r), ['x:ch:1:2026-12-01', 'x:ch:2:2026-12-02', 'x:ch:3:2026-12-03', 'x:ch:4:2026-12-04', 'x:ch:5:2026-12-05', 'x:run:2026-12-06']);
   assert.ok(claims.every((e) => e.d.g.length === 0), 'the claims give nothing');
@@ -273,8 +273,8 @@ test('the letter x is always drawn: on cards, in lessons, and in the words aroun
   for (const line of ['xText(title)', 'xText(head)', 'xText(al)']) assert.ok(run.includes(line), line);
 });
 
-test('Captain Al has a picture before and after he is painted', () => {
+test('Captain Al has every picture', () => {
   assert.equal(I.KEEPER.id, 'captain-al');
-  for (const pose of ['base', 'talking', 'won', 'lost', 'face']) assert.match(trainerSrc(I.KEEPER.id, pose), /^(data:image\/svg|assets\/trainers\/captain-al\/)/);
+  for (const pose of ['base', 'talking', 'won', 'lost', 'face']) assert.ok(existsSync(new URL('../' + trainerSrc(I.KEEPER.id, pose), import.meta.url)), pose);
   assert.match(trainerFace(I.KEEPER.id), /<img/);
 });
