@@ -27,7 +27,7 @@ export function door(n, state, { big = false, plate = '' } = {}) {
   const leaf = `<g class="dr-leaf">${pathy('M56 226 V104 C56 62 82 42 120 42 C158 42 184 62 184 104 V226 Z', wood[0], 6)}<path d="M88 52 V223 M120 45 V223 M152 52 V223" stroke="${wood[1]}" stroke-width="5"/>${pathy('M52 84 H88 M52 196 H88 M152 84 H188 M152 196 H188', 'none', 9)}</g>`;
   return `<span class="dr dr-${state}${big ? ' dr-big' : ''}" aria-hidden="true">
     <svg viewBox="0 0 240 240">${pathy('M22 232 V104 C22 44 64 10 120 10 C176 10 218 44 218 104 V232 Z', '#A9A2DC', 7)}<g fill="none" stroke="#7A72B8" stroke-width="5" stroke-linecap="round">${STONES.map(([x, y, w]) => `<path d="M${x + 14} ${y} h${w - 6}"/>`).join('')}<path d="M120 14 V38 M66 30 L82 50 M174 30 L158 50"/></g>
-      ${pathy('M52 230 V104 C52 60 80 38 120 38 C160 38 188 60 188 104 V230 Z', '#241F55', 6)}<path class="dr-light" d="M60 228 V106 C60 66 86 46 120 46 C154 46 180 66 180 106 V228 Z" fill="#FFB347"/>${leaf}
+      ${pathy('M52 230 V104 C52 60 80 38 120 38 C160 38 188 60 188 104 V230 Z', '#241F55', 6)}${big ? '<radialGradient id="drGlow" cx=".5" cy=".52" r=".66"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".3" stop-color="#FFF0B0"/><stop offset=".7" stop-color="#FFB347"/><stop offset="1" stop-color="#E8743B"/></radialGradient>' : ''}<path class="dr-light" d="M60 228 V106 C60 66 86 46 120 46 C154 46 180 66 180 106 V228 Z" fill="${big ? 'url(#drGlow)' : '#FFB347'}"/>${leaf}
       <path d="M10 232 H230" stroke="${INK}" stroke-width="9" stroke-linecap="round"/></svg>
     ${plate ? `<span class="dr-lock"><span class="dr-pad">${uiImg('icons/lock-closed')}${uiImg('icons/lock-open', 'pad-open')}</span><span class="dr-plate">${plate}</span></span>` : ''}
   </span>`;

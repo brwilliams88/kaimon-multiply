@@ -14,11 +14,18 @@ import { sfx, setSound } from '../core/sound.js';
 import { quick } from '../core/prefs.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
-import { eqHTML, eqFit, X_SIGN } from './equation.js';
+import { eqHTML, eqFit } from './equation.js';
 import { lessonHTML } from './trickArt.js';
 import { afterRound } from './quests.js';
 import { door, lockEq, torch } from './isleArt.js';
+import { CAVE_GLOWS, caveKey, doorMoment, field, goInside, places, solved, spotIn, turn3d, xStone } from './isleFx.js'; // the special effects
 import { $, on, esc, sheet, toast, say, wait, soundButton, reducedMotion, wirePad, guideKeys, xText } from './dom.js';
+
+// Captain Al, when the door stays shut: true for the score, and always kind.
+export const alSays = (right) => (right >= NEED - 1 ? 'So close! One more and the lock pops. My beard and I can wait.'
+  : right === NEED - 2 ? 'You are getting warm! I saw that lock wiggle.'
+  : right >= 2 ? `You found x ${right} times. Every x you find makes the next one easier!`
+  : 'This is a tricky door! It took me years. Come on, we will look together.');
 
 const DEL = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
 
@@ -28,6 +35,7 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
   // Only what is up today, whatever the way in.
   if (!isleOpen(p) || (daily ? !st0.dailyReady : !c || c.n === LAST || st0.ready !== c.n)) { queueMicrotask(() => go('isle')); return; }
   setSound(p.settings.sound);
+  goInside();
   const title = daily ? ISLE.daily : `Chamber ${c.n}`;
   const { deal } = xDealer(p, daily ? LAST : c.n);
   const S = { n: 0, streak: 0, best: 0, right: 0, results: [], recent: [], requeue: [], fact: null, card: null, input: '', phase: 'ask', mustType: null, queued: [], xp: 0, startedAt: Date.now(), shownAt: 0 };
@@ -57,6 +65,10 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
   const inner = $('.card-inner', root), front = $('.front', root), back = $('.back', root), card3d = $('.card3d', root);
   const pips = [...root.querySelectorAll('.pips span')], hint = $('.answer-hint', root), mainVal = $('.pad-wrap .answer-val', root);
 
+  // The air of the cave: dust, embers, and crystals that breathe. One canvas under the question.
+  const air = field(front, { n: 18, glows: CAVE_GLOWS, fit: [0.5, 0.5], cls: 'ifx-back' });
+  const sparks = field(card3d, { kind: 'none', cls: 'ifx-top' });
+
   let flipTimer = 0;
   function flip(toBack) {
     clearTimeout(flipTimer);
@@ -69,12 +81,31 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
     guideKeys(root, S.phase === 'learn' ? S.mustType : null, v);
   }
   // The dark wall under the question: eight torches, the first six open the door.
-  const wall = () => `<div class="ir-wall"><span class="ir-buddy">${creatureArt(partnerOf(p).species)}</span><span class="ir-torches">${Array.from({ length: ROUND }, (_, i) => torch(i < S.right, `${i === S.right - 1 && S.fresh ? 'now' : ''}${!daily && i === NEED - 1 ? ' last' : ''}`)).join('')}</span></div>`;
-  const goal = () => (daily ? `${S.right} right` : S.right >= NEED ? 'Lock open!' : `${NEED - S.right} more to open`);
-  function drawFront(done = false) {
+  const wall = () => `<div class="ir-wall"><span class="ir-buddy">${creatureArt(partnerOf(p).species)}</span><span class="ir-torches">${Array.from({ length: ROUND }, (_, i) => torch(i < S.right, `${!daily && i === NEED - 1 ? 'last' : ''}`)).join('')}</span></div>`;
+  const goal = () => (daily ? `${S.right} right` : S.right >= NEED ? 'Lock open!' : `${NEED - S.right} more right`);
+  function drawFront() {
     front.innerHTML = `<div class="card-head"><span class="chip">${xText(title)}</span><span class="chip ir-goal${!daily && S.right >= NEED ? ' ok' : ''}">${goal()}</span></div>
-      <div class="qplate${done ? ' done' : ''}" style="${eqFit(S.card, { done })}">${eqHTML(S.card, { done })}</div>${wall()}`;
+      <div class="qplate" style="${eqFit(S.card)}">${eqHTML(S.card)}</div>${wall()}<span class="ir-fire" aria-hidden="true"></span>`;
     front.style.setProperty('--lit', S.right / ROUND);
+    air.attach(front);
+  }
+  // A right answer: x turns into its number, and a spark flies from it to light the next
+  // torch. Only what changes is drawn again. All of it is over before the card moves on, and
+  // nothing waits for it.
+  function drawSolved() {
+    const plate = $('.qplate', front), chip = $('.ir-goal', front), was = places(plate);
+    plate.classList.add('done'); plate.style.cssText = eqFit(S.card, { done: true });
+    plate.innerHTML = eqHTML(S.card, { done: true });
+    const ans = solved(plate, { was }), tch = front.querySelectorAll('.ir-torches .tch')[S.right - 1], fast = quick(p);
+    chip.textContent = goal(); chip.classList.toggle('ok', !daily && S.right >= NEED);
+    front.style.setProperty('--lit', S.right / ROUND);
+    if (!tch) return;
+    tch.classList.add('lit', 'now');
+    if (!ans || !sparks.on) return;
+    tch.classList.add('late'); // it catches fire when the spark gets there (css/isleFx.css)
+    front.classList.toggle('fast', fast);
+    const a = spotIn(ans, card3d), b = spotIn(tch, card3d);
+    sparks.comet(a.x, a.y, b.x, b.y - b.h * 0.2, { wait: fast ? 60 : 170, ms: fast ? 240 : 360, bow: 0.2, then: () => sparks.burst(b.x, b.y - b.h * 0.2, { n: 10, tints: ['ember', 'gold'], speed: 110, up: 60, g: 80, r: [3, 8] }) });
   }
 
   function next() {
@@ -82,7 +113,7 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
     S.card = deal(S);
     S.fact = S.card.id;
     S.recent.push(S.fact); if (S.recent.length > 3) S.recent.shift();
-    S.phase = 'ask'; S.mustType = null; S.fresh = false; S.skip = false;
+    S.phase = 'ask'; S.mustType = null; S.skip = false;
     drawFront();
     flip(false);
     setInput('');
@@ -110,8 +141,8 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
     if (b1.level > b0.level) setTimeout(() => toast(b1.stage > b0.stage ? `${b0.species.name} is evolving! Check the home screen.` : `${b1.species.name} reached Lv ${b1.level}!`, 2400), 300);
     else if (ok && levelRank(lv.after) > levelRank(lv.before) && levelRank(lv.after) >= 2) setTimeout(() => toast(`${factText(S.fact)} reached ${LEVEL_LABEL[lv.after]}!`, 2000), 300);
     if (ok) {
-      S.right++; S.streak++; S.best = Math.max(S.best, S.streak); S.fresh = true;
-      drawFront(true);
+      S.right++; S.streak++; S.best = Math.max(S.best, S.streak);
+      drawSolved();
       sfx.correct();
       if (!daily && S.right === NEED) setTimeout(() => sfx.special(), 260);
       say(`Right! ${tellWords(S.card)}.`);
@@ -125,6 +156,7 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
         <div class="card-q answer-reveal" style="${eqFit(S.card, { done: true })}">${eqHTML(S.card, { done: true })}</div>
         <div class="hint-scroll">${lessonHTML(p, S.card)}<span class="hint-teacher" aria-hidden="true">${trainerBody(KEEPER.id, 'talking')}</span></div>
         <div class="retype"><span class="learn-teacher">${trainerFace(KEEPER.id)}</span><span class="retype-label">Type it to keep going</span><span class="answer-val empty" data-ph="${S.card.answer}"></span></div>`;
+      solved($('.answer-reveal', back), { wrong: true });
       flip(true);
       S.phase = 'learn'; S.mustType = S.card.answer;
       say(`Not quite. ${tellWords(S.card)}. Type ${S.card.answer} to keep going.`);
@@ -165,13 +197,13 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
     syncNow();
     document.getElementById('toast')?.classList.remove('show');
     const rm = reducedMotion();
-    const head = daily ? 'You solved for x!' : won ? `Chamber ${c.n} is open!` : 'Almost!';
+    const head = daily ? 'You solved for x!' : won ? `Chamber ${c.n} is open!` : S.right >= NEED - 2 ? 'Almost!' : 'Good try!';
     const line = daily ? 'That is algebra! New cards come tomorrow.' : !won ? 'Try this chamber again.'
       : c.n === LAST - 1 ? 'One door left, and something glows behind it. Come back tomorrow!' : 'The next door opens tomorrow.';
-    const al = daily ? 'I could do algebra all day. And I do!' : !won ? 'So close! My beard grew waiting. I can wait a bit more.'
+    const al = daily ? 'I could do algebra all day. And I do!' : !won ? alSays(S.right)
       : ['Well, tickle my spyglass! The lock fell right off.', 'Ha! I pushed on that door for ten years.', 'You found the big one! I only found my hat.', 'Four doors! You are a real x hunter.'][c.n - 1];
-    root.innerHTML = `<section class="screen isle-end${won ? ' won' : ''}${rm ? ' still' : ''}" style="--scene:${esc(cssUrl(sceneSrc('cave')))}">
-      <div class="ie-scene">${torch(won && rm, 'l')}${daily ? `<span class="ie-x">${X_SIGN}</span>` : door(c.n, 'ready', { big: true, plate: lockEq(c.n) })}${torch(won && rm, 'r')}</div>
+    root.innerHTML = `<section class="screen isle-end${won ? ' won' : ''}${won && !daily ? ' isle-door' : ''}${rm ? ' still' : ''}" style="--scene:${esc(cssUrl(sceneSrc('cave')))}">
+      <div class="ie-scene">${won && !daily ? '<span class="dm-rays"></span>' : ''}${torch(won && rm, 'l')}${daily ? `<span class="ie-x">${xStone()}</span>` : door(c.n, 'ready', { big: true, plate: lockEq(c.n) })}${torch(won && rm, 'r')}${won && !daily ? `<span class="dm-beam"></span>${xStone('dm-stone')}${rm ? '' : caveKey('dm-key')}<span class="dm-stamp" aria-hidden="true"><b>${c.n}</b><em>Open!</em></span>` : ''}</div>
       <div class="ie-card">
         <h1 class="screen-title">${xText(head)}</h1><div class="ie-al"><span>${trainerFace(KEEPER.id)}</span><p>${xText(al)}</p></div><p class="ie-line">${line}</p>
         <div class="ie-stats"><span><strong>${S.right}<small>/${ROUND}</small></strong>right</span><span><strong>${S.best}</strong>in a row</span><span><strong>+${S.xp}</strong>XP</span></div>
@@ -180,19 +212,21 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
       </div></section>`;
     $('.btn-primary', root).focus({ preventScroll: true });
     say(`${head} ${line}`);
-    // The one big moment: the torches catch, the lock drops off, and the door swings open.
-    if (won) (async () => {
-      if (!rm) await wait(450);
-      const end = $('.isle-end', root);
-      if (!end) return;
-      end.querySelectorAll('.tch').forEach((t) => t.classList.add('lit', 'now'));
-      sfx.special();
-      if (!rm) await wait(420);
-      end.classList.add('unlock');
-      if (!rm) await wait(520);
-      end.classList.add('swing');
-      sfx.win();
-    })();
+    // The one big moment: the torches catch, the lock bursts and light pours out (isleFx.js).
+    // After the daily round, the treasure of the cave turns in the torchlight.
+    const end = $('.isle-end', root);
+    if (won && !daily) doorMoment(end, c.n);
+    else {
+      field(end, { n: 20, glows: CAVE_GLOWS, fit: [0.5, 0.5], cls: 'ifx-back' });
+      if (daily) (async () => {
+        if (!rm) await wait(350);
+        if (!end.isConnected) return;
+        end.querySelectorAll('.tch').forEach((t) => t.classList.add('lit', 'now'));
+        end.classList.add('unlock');
+        turn3d($('.xst', end), { turns: 2, ms: 1700 });
+        sfx.win();
+      })();
+    }
     afterRound(p, root);
     on(root, 'click', '[data-cave]', () => { sfx.tap(); go('isle'); });
     on(root, 'click', '[data-again]', () => { sfx.tap(); if (limitReached(p)) go('isle'); else go('isleRun', { chamber: c.n }); });
