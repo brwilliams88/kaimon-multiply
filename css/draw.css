@@ -82,6 +82,7 @@
 .sk-yes i { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 11px; background: #fff; color: transparent; }
 .sk-yes i svg { width: 25px; height: 25px; }
 .sk-yes input:checked + i { background: var(--grass); color: #fff; }
+.sheet .sk-letgo { padding: 10px 14px; background: #FFF8DC; border: 2px solid #F2D27A; border-radius: 14px; }
 .sheet .sk-honest { margin: 0; font-size: 18px; font-weight: 600; text-align: center; text-wrap: balance; }
 .sheet .sk-error { margin: 0; padding: 10px 14px; border: 2.5px solid var(--coral-ink); border-radius: 14px; background: #FFE9E2; color: var(--coral-ink); font-size: 17px; font-weight: 600; text-align: center; }
 .sk-go { width: 100%; font-size: 23px; }

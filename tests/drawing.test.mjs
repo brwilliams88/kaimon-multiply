@@ -28,7 +28,7 @@ globalThis.fetch = async (url, { body } = {}) => {
 };
 const D = await import('../js/core/drawing.js');
 const S = await import('../js/ui/sendKaimon.js');
-const { shrinkShot } = await import('../js/ui/feedback.js');
+const FB = await import('../js/ui/feedback.js'), { shrinkShot } = FB;
 const { waiting } = await import('../js/core/outbox.js');
 const { typedSigns } = await import('../js/ui/equation.js');
 
@@ -128,6 +128,47 @@ test('no room on the device: it goes right away, or says so', async () => {
   fresh(); room = 100;
   assert.equal(await S.submitDrawing(FORM, { now: NOW }), 'sent');
   net.onLine = false; assert.equal(await S.submitDrawing(FORM, { now: NOW }), 'lost');
+});
+
+test('two drawings wait at most: the oldest goes, and the grown-up is told', async () => {
+  fresh(); net.onLine = false;
+  const send = async (name, t) => { const f = { ...FORM, name }; return [await S.submitDrawing(f, { now: NOW + t }), f.letGo]; };
+  assert.deepEqual(await send('One', 0), ['queued', []]); assert.deepEqual(await send('Two', 1), ['queued', []]);
+  assert.deepEqual(await send('Three', 2), ['queued', ['One']]);
+  assert.equal(S.queuedDrawings(), 2);
+  assert.deepEqual(JSON.parse(mem['kaimon.drawingOutbox']).map((x) => x.mail.drawing.name), ['Two', 'Three']);
+  // Back online, the waiting ones go first and nothing has to leave.
+  net.onLine = true;
+  assert.deepEqual(await send('Four', DAY), ['sent', []]);
+  assert.deepEqual(calls.map((c) => c.body.drawing.name), ['Two', 'Three', 'Four']);
+});
+test('a drawing never takes the last room on the device', async () => {
+  fresh(); net.onLine = false; await S.submitDrawing(FORM, { now: NOW });
+  const before = mem['kaimon.drawingOutbox']; room = before.length * 3; // fits, but leaves nothing for play
+  assert.equal(await S.submitDrawing(FORM, { now: NOW + 1 }), 'lost');
+  assert.equal(mem['kaimon.drawingOutbox'], before, 'the one that waits stays'); assert.equal(mem['kaimon.room'], undefined);
+});
+
+test('a feedback screenshot always fits the email script, and is never dropped without a word', async () => {
+  const pic = 'A'.repeat(FB.SHOT.max - 4), text = '"\n'.repeat(999);
+  const note = (x = {}) => ({ love: text, better: text, shot: pic, email: 'papa@example.com', name: 'Papa', place: 'home', ...x });
+  assert.ok(JSON.stringify(FB.buildNote(note()).mail).length < 400000 - 50000, 'room to spare');
+  pictures({ w: 4032, h: 3024, per: 0.6 });
+  assert.ok((await shrinkShot({})).length < FB.SHOT.goal);
+  fresh(); let n = note(); assert.equal(await FB.submitNote(n), 'sent'); assert.equal(FB.shotLost(n.id), false);
+  assert.equal(calls.find((c) => c.host === 'script.google.com').body.shot.length, pic.length);
+  // Too big, no room here, two waiting already, or the script said no: the words go, and it says so.
+  fresh(); n = note({ shot: 'A'.repeat(FB.SHOT.max) }); await FB.submitNote(n); assert.equal(FB.shotLost(n.id), true);
+  fresh(); room = 50000; net.onLine = false; n = note({ better: 'It is stuck' }); assert.equal(await FB.submitNote(n), 'queued'); assert.equal(FB.shotLost(n.id), true); assert.equal(FB.queuedFeedback().length, 1);
+  fresh(); net.onLine = false;
+  for (const lost of [false, false, true]) { await new Promise((r) => setTimeout(r, 2)); n = note(); await FB.submitNote(n); assert.equal(FB.shotLost(n.id), lost); }
+  assert.equal(FB.queuedFeedback().length, 3);
+  fresh(); reply = () => ({ ok: false, error: 'daily-limit' }); n = note(); await FB.submitNote(n); assert.equal(FB.shotLost(n.id), true);
+  // A big one an older version kept: the words still go.
+  fresh(); net.onLine = false; await FB.submitNote(note()); const q = JSON.parse(mem['kaimon.feedbackOutbox']); q[0].mail.shot = 'A'.repeat(800000); mem['kaimon.feedbackOutbox'] = JSON.stringify(q);
+  net.onLine = true; reply = () => ({ ok: true }); await FB.flushFeedback();
+  const m = calls.find((c) => c.host === 'script.google.com').body; assert.equal(m.shot, undefined); assert.ok(m.text.length > 100);
+  fresh();
 });
 
 // ---------- the email script, new and old ----------

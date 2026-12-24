@@ -31,6 +31,19 @@ function write(list) {
   return ok;
 }
 export const queuedDrawings = () => read().length;
+// Pictures sit in the same storage as every trainer's progress. So at most this many wait,
+// and one only stays when there is still room for play after it.
+export const WAITING_MAX = 2;
+const ROOM = 200000;
+function hasRoom() {
+  const k = 'kaimon.room';
+  try { localStorage.setItem(k, 'x'.repeat(ROOM)); return true; } catch { return false; } finally { try { localStorage.removeItem(k); } catch { /* private mode */ } }
+}
+function keep(next, old) {
+  if (write(next) && hasRoom()) return true;
+  write(old);
+  return false;
+}
 
 const today = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export function drawingsLeft(now = Date.now()) {
@@ -68,13 +81,18 @@ export function flushDrawings(now = Date.now()) {
 registerOutbox('drawing', { count: queuedDrawings, flush: () => flushDrawings(), one: 'drawing', many: 'drawings' });
 
 // Saved here first, then sent. 'sent', 'queued', 'limit' (enough for today), 'missing', or
-// 'lost' (not sent, and no room to keep it here).
+// 'lost' (not sent, and no room to keep it here). form.letGo: the names of older drawings that
+// had to leave to make room, so the grown-up can send them again.
 export async function submitDrawing(form, { now = Date.now(), wait = 45000 } = {}) {
   const mail = drawingMail(form, { device: deviceId(), version: VERSION, os: deviceKind() });
   if (!mail) return 'missing';
   if (!drawingsLeft(now)) return 'limit';
   const item = { id: 'k' + now.toString(36), t: now, mail };
-  if (write([...read(), item])) {
+  // Too many waiting: send those first if we can, and only then let the oldest go.
+  if (read().length >= WAITING_MAX && !offline()) await flushDrawings(now);
+  const old = read(), next = [...old, item].slice(-WAITING_MAX);
+  if (keep(next, old)) {
+    form.letGo = old.filter((x) => !next.includes(x)).map((x) => x.mail?.drawing?.name || 'a drawing');
     countOne(now);
     if (offline()) return 'queued';
     // A very slow connection: stop waiting, it keeps going by itself.
@@ -168,6 +186,7 @@ const thanksHTML = (form, state) => `${teacher(state === 'sent' ? 'cheer' : 'tal
     state === 'sent' ? `Thank you, ${esc(form.kid)}! What a Kaimon.` : `Thank you, ${esc(form.kid)}! It is safe on this device and goes by itself${offline() ? ' when you are back online' : ' soon'}.`)}
   <div class="sk-form sk-thanks" role="status">
     <div class="sk-stage">${iconImg('plane', 56, 'sk-plane')}${drawingCard(form)}</div>
+    ${form.letGo?.length ? `<p class="sk-honest sk-letgo" role="alert">Only ${WAITING_MAX} drawings can wait on this device, so we had to let go of the oldest: ${form.letGo.map((n) => `<b>${esc(n)}</b>`).join(', ')}. Please send it again when you are online.</p>` : ''}
     <p class="sk-honest">${IS_PREVIEW ? 'This is a private test copy, so nothing was really sent.' : HONEST_TEXT}</p>
     <button class="btn-chunky btn-primary btn-xl sk-go" data-close>Done</button>
     ${drawingsLeft() ? '<button class="link-btn sk-again" data-again>Send another one</button>' : ''}
