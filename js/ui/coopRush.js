@@ -26,6 +26,7 @@ import {
   rushOrder, rushGame, isPapaGym, gymKey, RUSH_LENGTHS, TURN_CARDS, TAG_STRIKE, savedRun, saveRun, clearRun, unpackRun, savePal, recordGame, records, crateDue,
   sideColor, LEFT_COLOR, gamesWith, friendLevel, initials,
 } from '../core/coop.js';
+import { prizeHTML } from './shareTwo.js';
 import { handoff, teamPatchHTML, faceOf } from './coop.js';
 import { GYM_SCENES } from '../data/gymScenes.js';
 import { DIV_GYMS } from '../data/dividia.js';
@@ -501,6 +502,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       </div>
       <div class="tt-strip big" aria-label="Gyms">${ORDER.map((x, i) => `<span class="${i < run.step ? 'done' : i === run.step ? 'now' : ''}${isPapaGym(x) ? ' papa' : ''}">${isPapaGym(x) ? 'P' : numberOf(x)}</span>`).join('')}</div>
       <p class="tt-check-snack">${itemImg('power-snack')}<span>Snack break! Every Kaimon healed a little${run.teams.some((t) => t.some((m) => m.hp > 0)) ? '' : ''}.</span></p>
+      ${rest ? prizeHTML(A, B, land) : ''}
       ${rest ? `<p class="tt-check-rest">That's ${run.sit} gyms today. A great spot for a break!</p>` : ''}
       <div class="tt-check-actions">
         <button class="btn-chunky btn-primary btn-xl" data-next>${signText(`Next gym: ${gymLabel(nextG)}`)}</button>
@@ -525,6 +527,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       </div>
       <h1 class="screen-title">You beat Boss Papa together!</h1>
       <div class="tt-check-card">${teamPatchHTML(A, B, { size: 'md' })}<div><strong>All 11 gyms!</strong><p>Every Gym Leader and Boss Papa. That's the whole Gym Rush. Amazing teamwork!</p></div></div>
+      ${prizeHTML(A, B, land)}
       <div class="tt-check-actions"><button class="btn-chunky btn-primary btn-xl" data-home>Done</button></div>
     </section>`;
   }
@@ -542,6 +545,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       </div>
       <h1 class="screen-title">Your team needs a rest!</h1>
       <div class="tt-check-card">${teamPatchHTML(A, B, { size: 'md' })}<div><strong>${far} gym${far === 1 ? '' : 's'} beaten</strong><p>${far ? `You made it to ${signText(gymLabel(ORDER[far]))}. ` : ''}Every Kaimon gave it their all. Try again and go even further!</p></div></div>
+      ${prizeHTML(A, B, land)}
       <div class="tt-check-actions">
         <button class="btn-chunky btn-primary btn-xl" data-again>New run</button>
         <button class="btn-chunky" data-home>Done</button>

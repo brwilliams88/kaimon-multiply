@@ -23,6 +23,17 @@ import { keyOf, saveKeyOf, tablesFor, regionByKey, regionTag } from './lands.js'
 // Times Two shows on Home once a trainer has played a first game.
 export const coopOpen = (p) => !!p && ((p.stats?.answers || 0) > 0 || !!p.tips?.first);
 
+// Playing together is times two, so sharing the work between two is dividing by two:
+// in Dividia the same two games go by Share Two.
+export const coopName = (land = 'mul') => (land === 'div' ? 'Share Two' : 'Times Two');
+// Share Two's results: the prize of the round, said as a division fact. Berries stand for
+// how well the team did (the points, XP and catches are the real reward and don't change).
+// Always a real ÷2 fact with an even share, from 4 ÷ 2 up to 20 ÷ 2.
+export function sharePrize(right, answered) {
+  const each = Math.max(2, Math.min(10, Math.round((10 * (right || 0)) / Math.max(1, answered || 0))));
+  return { fact: `${each * 2}/2`, berries: each * 2, each };
+}
+
 // ---------- friends ----------
 // 7 ready-made looks (the 8th tile opens the full trainer creator).
 export const QUICK_LOOKS = [

@@ -14,9 +14,10 @@ import { withSigns, DIV_SIGN } from './equation.js';
 import { $, on, esc, signText, sheet, toast, reducedMotion, wait } from './dom.js';
 import {
   QUICK_LOOKS, NAME_MAX, cleanName, savePal, pals, partnersFor, playerFor, timeLeft, records, gamesWith, friendLevel, nextFriendLevel,
-  sideColor, LEFT_COLOR, initials, CATCH_LENGTHS, RUSH_LENGTHS, savedRun, rushOrder, rushGame, isPapaGym, gymKey, gymLabel, coopOpen, livePals, clearRunsWith, whoNow,
+  sideColor, LEFT_COLOR, initials, CATCH_LENGTHS, RUSH_LENGTHS, savedRun, rushOrder, rushGame, isPapaGym, gymKey, gymLabel, coopOpen, livePals, clearRunsWith, whoNow, coopName,
 } from '../core/coop.js';
 import { NAMES } from '../core/welcome2.js';
+import { coopLogo, shareHello } from './shareTwo.js';
 
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L5 15.5 L15.5 5 a2.1 2.1 0 0 1 3 0 l.5 .5 a2.1 2.1 0 0 1 0 3 L8.5 19 Z M13.5 7 L17 10.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
@@ -45,9 +46,9 @@ export function coopTileHTML(p) {
   const last = partnersFor(p)[0];
   const who = run ? whoNow(p, run.with) : last;
   const sub = run ? `Keep going with ${esc(who.n)}: ${gymLabel(rushOrder(land)[run.step])}` : 'Play with a friend';
-  return `<button class="tile tile-coop${run ? ' ready' : ''}" data-coop aria-label="Times Two. ${sub}.">
+  return `<button class="tile tile-coop${run ? ' ready' : ''}" data-coop aria-label="${coopName(land)}. ${sub}.">
     <span class="tt-tile-faces" aria-hidden="true">${faceOf(p.look, 'l')}${who ? faceOf(who.look, 'r') : '<span class="tt-face r tt-face-q">?</span>'}</span>
-    <span class="tile-text"><strong>Times Two</strong><small>${withSigns(sub)}</small></span>
+    <span class="tile-text"><strong>${coopName(land)}</strong><small>${withSigns(sub)}</small></span>
     <span class="quick-go" aria-hidden="true">${ARROW}</span>
   </button>`;
 }
@@ -147,14 +148,16 @@ export function renderCoop(root, go, params = {}) {
   if (run && !params.game) pick.game = 'rush';
   let draft = { name: '', look: QUICK_LOOKS[1] };
 
+  const hello = shareHello(land); // Teacher K, the first time in Dividia
   const draw = () => {
     root.innerHTML = `<section class="screen coop tt-step-${step === 'edit' ? 'new' : step}">
       <header class="tt-top">
         <button class="icon-btn back" data-back aria-label="Back">${BACK}</button>
-        <img class="tt-logo" src="${LOGO}" alt="Times Two" draggable="false">
+        ${coopLogo(land)}
         <button class="pill tt-rec-btn" data-records aria-label="Team Records">${trophy()}<span>Records</span></button>
       </header>
       <p class="tt-sub">Play with a friend</p>
+      ${hello}
       ${step === 'who' ? whoHTML() : step === 'new' || step === 'edit' ? newHTML() : gameHTML()}
     </section>`;
     if (step === 'new' || step === 'edit') {
@@ -181,7 +184,7 @@ export function renderCoop(root, go, params = {}) {
     };
     return `<div class="tt-who">
       <div class="tt-me">
-        <span class="tt-me-pair">${faceOf(host.look, 'l big')}<span class="tt-me-x" aria-hidden="true">×</span><span class="tt-face r big tt-face-q" aria-hidden="true">?</span></span>
+        <span class="tt-me-pair">${faceOf(host.look, 'l big')}<span class="tt-me-x" aria-hidden="true">${land === 'div' ? DIV_SIGN : '×'}</span><span class="tt-face r big tt-face-q" aria-hidden="true">?</span></span>
         <span class="tt-me-text"><small>Playing now</small><strong>${esc(host.n)}</strong></span>
       </div>
       <h1 class="tt-h">Who's playing with you?</h1>
@@ -206,7 +209,7 @@ export function renderCoop(root, go, params = {}) {
             <button type="button" class="tt-look tt-look-make${draft.look.char === 'm' ? ' on' : ''}" data-make aria-label="Make my own look">${draft.look.char === 'm' ? trainerImg(draft.look, 'face') : '<span class="tt-sil" aria-hidden="true"><i></i><i></i></span>'}<span class="tt-plus" aria-hidden="true">+</span></button>
           </div>
           <button class="btn-chunky btn-primary btn-xl tt-ready" type="submit">${draft.id ? 'Save' : 'Ready!'}</button>
-          ${draft.id ? `<button type="button" class="link-btn tt-remove" data-remove>Remove ${esc(draft.was)} from Times Two</button>` : ''}
+          ${draft.id ? `<button type="button" class="link-btn tt-remove" data-remove>Remove ${esc(draft.was)} from ${coopName(land)}</button>` : ''}
         </div>
       </div>
     </form>`;
@@ -263,7 +266,7 @@ export function renderCoop(root, go, params = {}) {
     sfx.tap();
     const x = pals(p)[draft.id];
     if (!x) return;
-    const sh = sheet(`<h2>Remove ${esc(x.n)}?</h2><p>${esc(x.n)} comes off your Times Two friends, with their levels and catches. Your Team Records stay.</p>
+    const sh = sheet(`<h2>Remove ${esc(x.n)}?</h2><p>${esc(x.n)} comes off your ${coopName(land)} friends, with their levels and catches. Your Team Records stay.</p>
       <div class="sheet-actions"><button class="btn-chunky btn-danger" data-yes>Remove</button><button class="btn-chunky" data-close>Keep ${esc(x.n)}</button></div>`);
     sh.el.querySelector('[data-yes]').addEventListener('click', () => {
       savePal(p, { id: x.id, gone: 1 });
@@ -313,7 +316,7 @@ export function renderCoop(root, go, params = {}) {
     if (!pl) return;
     const tl = timeLeft(p, pl);
     if (!tl.ok) {
-      sheet(`<div class="celebrate"><div class="rest-art">${uiImg('kaizo-sleep')}</div><h2>That's today's Kaimon time for ${esc(tl.who)}!</h2><p>Times Two counts for both trainers. Come back tomorrow, or a grown-up can add more time.</p><button class="btn-chunky btn-primary" data-close>Okay</button></div>`);
+      sheet(`<div class="celebrate"><div class="rest-art">${uiImg('kaizo-sleep')}</div><h2>That's today's Kaimon time for ${esc(tl.who)}!</h2><p>${coopName(land)} counts for both trainers. Come back tomorrow, or a grown-up can add more time.</p><button class="btn-chunky btn-primary" data-close>Okay</button></div>`);
       return;
     }
     keepPick(pick);
@@ -347,7 +350,7 @@ const INTRO_KEY = 'kaimon.intro.timesTwo';
 const introSeen = () => { try { return !!localStorage.getItem(INTRO_KEY); } catch { return true; } };
 const markIntro = () => { try { localStorage.setItem(INTRO_KEY, String(Date.now())); } catch { /* private mode */ } };
 export function maybeTimesTwoIntro(p, go) {
-  if (!coopOpen(p) || introSeen()) return false;
+  if (!coopOpen(p) || introSeen() || currentLand(p) === 'div') return false; // in Dividia it is Share Two: this waits for Multara
   if (document.querySelector('.sheet-wrap, .sup-scene, .overlay, .tt-intro')) return false;
   timesTwoIntro(p, go);
   return true;

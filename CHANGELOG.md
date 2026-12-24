@@ -10,6 +10,7 @@ All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` 
 - The world map is your new Home. Pick a land and go, or jump right back into your cards.
 - Cross the Missing Number Bridge and find the number that is hiding.
 - Split Strike splits your Kaimon into copies that attack together. Fair Share catches bring a whole pack at once.
+- Playing with a friend in Dividia is called Share Two. Every card is dividing, and you share the prize.
 - Boss Papa opened a second gym, and he brought Halfzilla.
 - New legendary Kaimon are waiting. Can you find them?
 - More ways to earn Mega Crystals: your first win at each Dividia gym can give you one.
