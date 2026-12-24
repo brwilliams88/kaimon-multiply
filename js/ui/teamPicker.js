@@ -10,7 +10,7 @@ import { teamMons, teamPicks, nextGym } from '../core/battle.js';
 import { makeBuddy } from '../core/actions.js';
 import { touch, save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
-import { esc, nameFit, sheet, toast } from './dom.js';
+import { esc, nameFit, nameW, sheet, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 
 const lvTag = (m) => `<span class="to-lv">Lv ${m.level}</span>`;
@@ -69,7 +69,7 @@ export function teamSheet(p, onSave, opts = {}) {
     const m = picks[i] && current(R, picks[i]);
     const pop = just === i ? ' pop' : '';
     return m
-      ? `<button class="tp-slot${pop}" data-unpick="${m.id}" style="--rl:${TYPES[m.species.type].light}" aria-label="Take ${esc(m.species.name)} off the team"><span class="tp-num">${i + 2}</span><span class="tp-art">${creatureArt(m.species)}${edgeTag(vs, m.species)}</span><span class="tp-name${nameFit(m.species.name)}">${esc(m.species.name)}</span>${lvTag(m)}<span class="tp-x" aria-hidden="true">×</span></button>`
+      ? `<button class="tp-slot${pop}" data-unpick="${m.id}" style="--rl:${TYPES[m.species.type].light}" aria-label="Take ${esc(m.species.name)} off the team"><span class="tp-num">${i + 2}</span><span class="tp-art">${creatureArt(m.species)}${edgeTag(vs, m.species)}</span><span class="tp-name${nameFit(m.species.name)}" style="${nameW(m.species.name)}">${esc(m.species.name)}</span>${lvTag(m)}<span class="tp-x" aria-hidden="true">×</span></button>`
       : `<div class="tp-slot empty"><span class="tp-num">${i + 2}</span><span class="tp-art"></span><span class="tp-name">Pick one</span></div>`;
   };
   const draw = () => {
@@ -78,7 +78,7 @@ export function teamSheet(p, onSave, opts = {}) {
     <h2>${mode === 'buddy' ? 'Pick a Buddy' : 'Battle team'}</h2>
     ${vs ? `<button class="tp-vs" data-types><span class="tp-vs-who">${esc(vs.label)}:</span>${vs.types.map((t) => typeChip(t)).join('')}<span class="tp-vs-key">${arrowSVG('up')}strong ${arrowSVG('down')}weak</span></button>` : ''}
     <div class="tp-team">
-      <div class="tp-slot lead${just === 'b' ? ' pop' : ''}" style="--rl:${TYPES[buddy.species.type].light}"><span class="tp-num">1</span><span class="tp-art">${creatureArt(buddy.species)}${edgeTag(vs, buddy.species)}</span><span class="tp-name${nameFit(buddy.species.name)}">${esc(buddy.species.name)}</span><span class="tp-lv">Buddy · Lv ${buddy.level}</span>
+      <div class="tp-slot lead${just === 'b' ? ' pop' : ''}" style="--rl:${TYPES[buddy.species.type].light}"><span class="tp-num">1</span><span class="tp-art">${creatureArt(buddy.species)}${edgeTag(vs, buddy.species)}</span><span class="tp-name${nameFit(buddy.species.name)}" style="${nameW(buddy.species.name)}">${esc(buddy.species.name)}</span><span class="tp-lv">Buddy · Lv ${buddy.level}</span>
         ${list.length ? `<button class="tp-switch${mode === 'buddy' ? ' on' : ''}" data-switch aria-pressed="${mode === 'buddy'}">${mode === 'buddy' ? 'Cancel' : 'Switch'}</button>` : ''}</div>
       ${slot(0)}${slot(1)}
     </div>
@@ -88,7 +88,7 @@ export function teamSheet(p, onSave, opts = {}) {
       const t = TYPES[m.species.type];
       const on = mode === 'team' && k >= 0;
       return `<button class="team-opt${on ? ' on' : ''}" ${mode === 'buddy' ? `data-buddy="${m.key}"` : `data-pick="${m.id}" aria-pressed="${on}"`} style="--rl:${t.light};--rc:${t.color}">
-        <span class="to-art">${creatureArt(m.species)}${edgeTag(vs, m.species)}</span><span class="to-name${nameFit(m.species.name)}">${esc(m.species.name)}</span>${lvTag(m)}
+        <span class="to-art">${creatureArt(m.species)}${edgeTag(vs, m.species)}</span><span class="to-name${nameFit(m.species.name)}" style="${nameW(m.species.name)}">${esc(m.species.name)}</span>${lvTag(m)}
         ${on ? `<span class="to-check" aria-hidden="true">${k + 2}</span>` : ''}</button>`;
     }).join('')}</div>
     <p class="team-note">Your Buddy gets XP from every right answer and always battles first. In battles, your team gets XP too.</p>`

@@ -236,10 +236,11 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .catch-zone.escaped .catch-art { transform: scale(1) translateY(-10px); opacity: 1; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
 .catch-zone.escaped .throw-ball { opacity: 0; transition: opacity .2s; }
 
-/* The sky a fly-by crosses: the whole width of the screen, behind the card, starting where the
-   card does. It is fixed, so a Kaimon that has flown off the edge never makes the page wider. */
-.fly-lane { position: fixed; left: 0; right: 0; z-index: 0; height: 0; pointer-events: none; }
-.mythic-fly { position: absolute; top: 8px; left: 0; width: 110px; height: 110px; opacity: 0; pointer-events: none; z-index: 0; filter: drop-shadow(0 0 18px #FF6B9A); }
+/* The sky a fly-by crosses: the whole width of the screen, behind the card, from a little above
+   the card's top edge. It ends at the screen's edges, so a Kaimon that has flown past is out
+   of sight and never makes the page wider. */
+.fly-lane { position: fixed; left: 0; right: 0; z-index: 0; height: 320px; margin-top: -40px; overflow: hidden; pointer-events: none; }
+.mythic-fly { position: absolute; top: 48px; left: 0; width: 110px; height: 110px; opacity: 0; pointer-events: none; z-index: 0; filter: drop-shadow(0 0 18px #FF6B9A); }
 .mythic-fly.go { animation: fly 2.8s ease-in-out forwards; }
 @keyframes fly {
   0% { transform: translate(-140px, 60px) scale(.7); opacity: 0; }
@@ -2872,7 +2873,6 @@ button.tp-slot:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--in
   .tp2 .to-name { font-size: 12.5px; letter-spacing: -.01em; }
   .tp-name { font-size: 13.5px; letter-spacing: -.01em; }
 }
-@media (max-width: 480px) { .tp2 .to-name.long { font-size: 11px; letter-spacing: -.02em; } .tp-name.long { font-size: 11.5px; letter-spacing: -.02em; } }
 
 /* ===== Grown-ups progress: a quick read (headline, 2 tips, times table grid, talk) ===== */
 .gu-progress { grid-column: 1 / -1; container: prog / inline-size; gap: 16px; }
@@ -3084,8 +3084,11 @@ button.tp-slot:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--in
 
 /* Team Papa and Boss Papa: dad jokes from the corner */
 .battle .play-top { position: relative; }
-.b-joke { position: absolute; z-index: 8; left: 58px; top: calc(100% + 8px); margin: 0; max-width: min(320px, calc(100% - 70px)); padding: 8px 13px 9px; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; pointer-events: none; animation: joke-in .24s cubic-bezier(.2, 1.3, .4, 1) both; transition: opacity .25s; }
-.b-joke::before { content: ''; position: absolute; left: 16px; top: -10px; width: 14px; height: 14px; background: var(--paper); border-left: 3px solid var(--ink); border-top: 3px solid var(--ink); transform: rotate(45deg); border-radius: 3px 0 0 0; }
+.b-joke { position: absolute; z-index: 8; left: 12px; top: calc(100% + 8px); display: flex; align-items: center; gap: 8px; margin: 0; max-width: min(360px, calc(100% - 24px)); padding: 6px 13px 7px 7px; background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); font-size: 15px; font-weight: 600; line-height: 1.25; pointer-events: none; animation: joke-in .24s cubic-bezier(.2, 1.3, .4, 1) both; transition: opacity .25s; }
+.bj-face { flex: none; width: 42px; height: 42px; border: 2px solid var(--ink); border-radius: 50%; background: #FFE3D6; overflow: hidden; }
+.bj-face img { display: block; width: 100%; height: 100%; }
+.b-joke.up { left: 104px; right: 0; top: 0; max-width: none; min-height: 100%; padding: 4px 9px 5px; font-size: 13px; line-height: 1.16; border-radius: 14px; }
+.b-joke.up .bj-face { display: none; }
 .b-joke.out { opacity: 0; }
 @keyframes joke-in { from { opacity: 0; transform: translateY(-8px) scale(.94); transform-origin: 20px 0; } }
 
@@ -3148,6 +3151,19 @@ button.tp-slot:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--in
   .cer-case { width: min(100%, 480px); grid-template-columns: repeat(5, 1fr); }
   .cer-prize { justify-content: center; }
   .cer-badge { width: clamp(120px, 24vh, 220px); }
+}
+
+/* Small phones: the whole badge fits above its name. */
+@media (max-height: 620px) and (max-width: 599px) {
+  .cer { padding-bottom: calc(var(--safe-b) + 10px); }
+  .cer-prize { gap: 5px; padding-bottom: 6px; }
+  .cer-badge { width: 84px; margin-bottom: 6px; }
+  .cer-title strong { font-size: 30px; -webkit-text-stroke-width: 7px; }
+  .cer-case { width: min(100%, 236px); gap: 4px; padding: 5px 8px; }
+  .cer-leader { height: auto; min-height: 118px; align-items: center; }
+  .cer-body { height: 118px; }
+  .cer-speech { margin-bottom: 0; padding: 7px 11px 8px; font-size: 14.5px; line-height: 1.22; }
+  .cer-actions { padding-top: 8px; }
 }
 
 /* Win and lose screens: a party when you win, a kind word when you don't */
