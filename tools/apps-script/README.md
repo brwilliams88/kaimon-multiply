@@ -77,6 +77,24 @@ old one answers `bad-request` to `owner`, and the game sends the usual "say yes"
 5. Paste `supabase/templates/sign-in.html` into Supabase again (see the end of this file).
    Only the name in it changed.
 
+### Kid drawings ("Send your Kaimon")
+
+The same new `Code.gs` also knows `kind: 'drawing'`: a kid's own Kaimon, sent in by a
+grown-up. Nothing else to set up, and no new permission. It goes to `FEEDBACK_TO`.
+
+- Until the new script is live, the old one mails a drawing as a plain **Feedback** note with
+  every answer in the text and the picture attached, so none are lost. It counts toward the
+  5 notes a device can send in a day.
+- The new script shows the drawing big with its answers, names the file
+  `kaimon-drawing.jpg`, allows 3 drawings a device each day (`DRAWING_DEVICE_DAILY`), and
+  turns away a drawing without the grown-up's yes.
+- If the script says no (the daily limit), the game keeps the drawing on the device and tries
+  again the next day.
+- Drawings are only in the email. They are not in the feedback table or the dashboard. To
+  delete one, delete the email in the `FEEDBACK_TO` inbox and in the Kaimon account's Sent.
+- Check after deploying: `sendTestEmails` sends one [Test] drawing with the others. Then send
+  one from the live game, from Grown-ups, Help, **Send your Kaimon**.
+
 ## Preview the email
 
 ```sh
@@ -115,8 +133,8 @@ the weekly stats digest to you, and holds the sign-in code email. Setup:
    all test emails. Optional: `NEWS_LAUNCH` (YYYY-MM-DD), otherwise the date of
    version 1.0.0 in the changelog.
 3. Run `sendTestEmails` (in Code.gs): one [Test] copy of every email goes to
-   `FEEDBACK_TO`: invite, weekly report, quiet week, two feedback notices, news,
-   the weekly digest and the sign-in code. The first run asks for permission to
+   `FEEDBACK_TO`: invite, weekly report, quiet week, two feedback notices, a kid's drawing,
+   news, the weekly digest and the sign-in code. The first run asks for permission to
    fetch URLs (for the changelog and Supabase).
 4. Run `previewNews` (sends nothing), then `scheduleNews` once. That adds `newsDaily`
    (every day at 10 am) and `sendUsageSummary` (Mondays at 7 am), California time.
