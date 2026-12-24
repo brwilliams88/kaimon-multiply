@@ -3,7 +3,7 @@
 import { active, save } from '../core/store.js';
 import { TYPES, byId, MYTHIC_ID } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
-import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords } from '../core/facts.js';
+import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText } from '../core/facts.js';
 import { regionByKey, regionsOf, regionTag } from '../core/lands.js';
 import { eqHTML } from './equation.js';
 import { lessonInline } from './trickArt.js';
@@ -15,7 +15,7 @@ import { SHARE, DUP_XP } from '../core/levels.js';
 import { syncNow } from '../core/sync.js';
 import { dadJoke, DAD_JOKES } from '../data/dadjokes.js';
 import { DIV_GYMS } from '../data/dividia.js';
-import { papa2Open, rivalReady, RIVAL_AT, rivalKey } from '../core/battle.js';
+import { SPLIT, splitStep, splitHit, papa2Open, rivalReady, RIVAL_AT, rivalKey } from '../core/battle.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
 import { sfx, setSound, unlock } from '../core/sound.js';
@@ -142,7 +142,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         <div class="arena">
           <div class="side foe">${hpBar('foe')}<div class="mon foe-mon"></div></div>
           <div class="center">
-            <div class="q-card"><div class="q"></div><span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
+            <div class="q-card">${land === 'div' && !calm ? '<span class="split-meter" role="img"></span>' : ''}<div class="q"></div><span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
             <p class="b-msg" aria-live="polite"></p>
           </div>
           <div class="side me"><div class="mon me-mon"></div>${hpBar('me')}</div>
@@ -344,6 +344,34 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 300); }, ms);
   }
 
+  // ---------- Split Strike ----------
+  function drawSplit() {
+    const m = $('.split-meter', root);
+    if (!m) return;
+    const n = S.split || 0, full = n >= SPLIT.fill;
+    m.innerHTML = `<b>${full ? 'Split ready!' : 'Split'}</b>${Array.from({ length: SPLIT.fill }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}`;
+    m.classList.toggle('full', full);
+    m.setAttribute('aria-label', full ? 'Split Strike is ready. Your next right answer uses it.' : `Split Strike: ${n} of ${SPLIT.fill}`);
+  }
+  // Small copies fan out from your Kaimon and hit together: about half a second.
+  async function splitFx(n) {
+    if (reducedMotion() || S.skip) return;
+    const from = spot(el.meMon), to = spot(el.foeMon), size = from.w * (n > 5 ? 0.34 : 0.42), dur = quick(p) ? 340 : 460;
+    const art = creatureArt(mine[S.me].species);
+    const minis = Array.from({ length: n }, (_, i) => {
+      const m = document.createElement('span'), a = n === 1 ? 0 : (i / (n - 1) - 0.5) * 2; // -1 to 1 across the fan
+      m.className = 'split-mini';
+      m.innerHTML = art;
+      m.style.cssText = `width:${size}px;height:${size}px;left:${-size / 2}px;top:${-size / 2}px`;
+      el.fx.appendChild(m);
+      const at = (x, y, s) => `translate(${x}px, ${y}px) scale(${s})`;
+      m.animate([{ transform: at(from.x, from.y, 0.3), opacity: 0 }, { transform: at(from.x + a * from.w * 0.7, from.y - from.h * (0.55 - Math.abs(a) * 0.2), 1), opacity: 1, offset: 0.42 }, { transform: at(to.x + a * to.w * 0.25, to.y, 0.8), opacity: 1 }], { duration: dur, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' });
+      return m;
+    });
+    await nap(dur);
+    minis.forEach((m) => m.remove());
+  }
+
   // ---------- send-out ----------
   // A ball arcs in, pops open with a flash, and the Kaimon bursts out. At the start
   // your trainer steps in and throws. About 600 ms; a tap skips it.
@@ -450,6 +478,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     S.skip = false;
     S.mustType = null; guideKeys(root, null); el.msg.classList.remove('learn');
     drawSnack(); // [systems]
+    drawSplit();
     S.shownAt = performance.now();
     startPower();
     S.mic?.ready();
@@ -517,22 +546,30 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       el.qcard.classList.add('right');
       el.q.innerHTML = eqHTML(S.card, { done: true });
       const me = mine[S.me], foe = opp.team[S.foe];
-      const hit = attack(me, pw, S.streak, foe); // [types] x1.5 strong, x0.75 weak
+      let hit = attack(me, pw, S.streak, foe); // [types] x1.5 strong, x0.75 weak
+      if (land === 'div' && !calm) { // Split Strike
+        const st = splitStep(S.split);
+        S.split = st.meter;
+        if (st.strike) hit = splitHit(hit);
+        else drawSplit();
+      }
       const move = moveName(me.species), effType = matchType(me.species);
-      el.msg.textContent = hit.special ? `${powerLabel(pw)}! ${me.species.name} used ${move}!` : `${powerLabel(pw)}! ${me.species.name} attacks!`;
-      if (hit.special) sfx.special();
+      el.msg.textContent = hit.split ? `Split Strike! ${me.species.name} splits into ${ans}!` : hit.special ? `${powerLabel(pw)}! ${me.species.name} used ${move}!` : `${powerLabel(pw)}! ${me.species.name} attacks!`;
+      if (hit.special || hit.split) sfx.special();
+      if (hit.split) callout('Split Strike!', { type: me.species.type, big: true, sub: `${factText(S.card.id)} = ${ans} ${ans === 1 ? 'hit' : 'hits'} at once!`, eff: hit.eff, effType });
       if (hit.special) callout(`${move}!`, { type: me.species.type, crit: hit.crit, sub: hit.crit ? 'Critical!' : '', eff: hit.eff, effType });
-      else if (hit.crit) callout('Critical!', { crit: true, eff: hit.eff, effType });
+      else if (hit.crit && !hit.split) callout('Critical!', { crit: true, eff: hit.eff, effType });
       const lunge = anim(el.meMon, 'lunge', q ? 200 : 260);
       await nap(q ? 40 : 60);
-      await shootFx(el.fx, el.arena, el.meMon, el.foeMon, me.species.type, { quick: q });
-      hitFx(el.foeMon, me.species.type, hit.special || hit.crit);
+      if (hit.split) await splitFx(ans); else await shootFx(el.fx, el.arena, el.meMon, el.foeMon, me.species.type, { quick: q });
+      if (hit.split) drawSplit();
+      hitFx(el.foeMon, me.species.type, hit.special || hit.crit || hit.split);
       await lunge;
       hit.crit ? sfx.crit() : sfx.hit();
       foe.hp -= hit.dmg;
       if (isWild) foe.hp = Math.max(1, foe.hp); // [wild] worn out, never knocked out: it still has to be caught
       popNumber(el.foeMon, '-' + hit.dmg, (hit.crit ? 'crit' : '') + (hit.eff ? ' eff-' + hit.eff : ''));
-      if (hit.eff) { if (!hit.special && !hit.crit) effPop(hit.eff, effType); say(hit.eff === 'strong' ? 'Super effective!' : 'Not very effective.'); } // [types]
+      if (hit.eff) { if (!hit.special && !hit.crit && !hit.split) effPop(hit.eff, effType); say(hit.eff === 'strong' ? 'Super effective!' : 'Not very effective.'); } // [types]
       anim(el.foeMon, 'shake', 420);
       drawHp(el.foeHp, opp.team, S.foe, true);
       const last = S.foe === opp.team.length - 1;

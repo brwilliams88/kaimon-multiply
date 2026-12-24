@@ -194,6 +194,16 @@ export function attack(mine, power, streak, foe = null) {
   return { dmg: Math.round(dmg), crit, special, eff: m.eff, why: m.why || '' };
 }
 
+// Split Strike (Dividia battles). Every right answer fills the meter by one. Once it is
+// full, the next right answer splits your Kaimon into as many small copies as the answer
+// and they all hit together. Then the meter starts over, so it is at most every 4th right
+// answer. A miss leaves the meter as it is.
+export const SPLIT = { fill: 3, bonus: 1.6 };
+// One right answer: { meter, strike }.
+export const splitStep = (meter) => ((meter || 0) >= SPLIT.fill ? { meter: 0, strike: true } : { meter: (meter || 0) + 1, strike: false });
+// The hit it makes. It takes the place of a special move, so the two never pile up.
+export const splitHit = (hit) => ({ ...hit, special: false, split: true, dmg: Math.round((hit.dmg / (hit.special ? 1.5 : 1)) * SPLIT.bonus) });
+
 // Special move name by type.
 const MOVES = {
   dragon: 'Gem Beam', fire: 'Flame Burst', leaf: 'Leaf Storm', water: 'Tidal Splash', wind: 'Twister',

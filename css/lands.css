@@ -24,3 +24,14 @@
 /* Halfzilla split into small ones (Papa's second gym). */
 .split-pack { display: grid; width: 100%; height: 100%; place-items: center; grid-template-columns: 1fr 1fr; }
 .mon .split-pack .kart { width: 100%; height: auto; aspect-ratio: 1; }
+
+/* Split Strike: a small meter on the card, and the copies that hit together. */
+.battle .q-card:has(.split-meter) { position: relative; }
+.split-meter { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 4px; padding: 1px 9px 2px; border: 2.5px solid #14213D; border-radius: 99px; background: #fff; font-size: 12px; line-height: 1.3; white-space: nowrap; color: #14213D; }
+.split-meter b { font-weight: 700; margin-right: 1px; }
+.split-meter i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #14213D; background: #E4E8EF; }
+.split-meter i.on { background: #A98BFF; }
+.split-meter.full { background: #FFD23F; }
+.split-meter.full i.on { background: #7C4DFF; }
+.split-mini { position: absolute; z-index: 5; display: block; transform-origin: 50% 50%; }
+.split-mini .kart { width: 100%; height: 100%; }

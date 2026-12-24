@@ -19,6 +19,7 @@ const R = await import('../js/core/report.js');
 const W = await import('../js/core/wild.js');
 const L = await import('../js/core/levels.js');
 const { answer, battle } = await import('../js/core/actions.js');
+const { byId } = await import('../js/data/creatures.js');
 const { regionsOf, tablesFor } = await import('../js/core/lands.js');
 
 const DAY = 86400000, now = Date.now();
@@ -185,4 +186,15 @@ test('Dividia words: every leader has all their lines, jokes are kind, and nothi
   assert.ok(!/\u2014|pok[eé]mon|maxwell|sebi/i.test(all));
   for (const l of Object.values(J.DIV_JOKES)) assert.ok(l.length >= 4);
   for (let i = 0; i < 30; i++) assert.ok(J.DIV_JOKES.appear.includes(J.dadJoke('appear', 'div')));
+});
+
+test('Split Strike: three right answers fill it, the next one uses it, and it never stacks with a special move', () => {
+  let meter = 0; const fired = [];
+  for (let i = 1; i <= 12; i++) { const st = B.splitStep(meter); meter = st.meter; if (st.strike) fired.push(i); }
+  assert.deepEqual(fired, [4, 8, 12]);
+  const me = { species: byId('halfin'), lv: 10 };
+  const plain = B.attack(me, 0.5, 1), special = B.attack(me, 0.5, 3);
+  assert.equal(B.splitHit(special).special, false);
+  assert.ok(B.splitHit(plain).dmg > plain.dmg && B.splitHit(plain).dmg <= plain.dmg * 1.7);
+  assert.ok(Math.abs(B.splitHit(special).dmg - B.splitHit(plain).dmg) <= 1);
 });
