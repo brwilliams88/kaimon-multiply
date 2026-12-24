@@ -43,11 +43,11 @@ const INK = '#14213D';
 // the coin is wide because it holds the sign); fs the size of the name.
 const at = (list) => Object.fromEntries(list);
 const PHONE = {
-  id: 'phone', view: 390, H: 482, land: 321, landH: 481.5, gap: 70, k: 321 / 1024, r: 14, bar: 60, sailZ: 1.32,
+  id: 'phone', view: 390, H: 482, land: 321, landH: 481.5, gap: 70, k: 321 / 1024, r: 14, bar: 60, sailZ: 2,
   mark: { mul: { w: 90, h: 58, drop: 16, row: true, fs: 12.5 }, div: { w: 76, h: 60, drop: 38, fs: 13 } }, hit: [76, 58],
   top: { mul: 34, div: 26 },
   mul: at([['m1', [185, 1262]], ['m2', [480, 1292]], ['m3', [800, 1290]], ['m4', [815, 958]], ['m5', [500, 968]], ['m6', [200, 958]], ['m7', [190, 660]], ['m8', [505, 672]], ['m9', [800, 682]], ['m10', [815, 398]], ['papa', [510, 412]], ['tower', [200, 418]]]),
-  div: at([['d1', [225, 1290]], ['d2', [510, 1326]], ['d3', [850, 1312]], ['d4', [850, 1030]], ['d5', [520, 1030]], ['d6', [190, 890]], ['d7', [392, 682]], ['d8', [855, 752]], ['d9', [875, 440]], ['d10', [556, 440]], ['papa2', [190, 488]]]),
+  div: at([['d1', [225, 1290]], ['d2', [510, 1314]], ['d3', [850, 1312]], ['d4', [850, 1030]], ['d5', [520, 1030]], ['d6', [190, 890]], ['d7', [384, 698]], ['d8', [855, 752]], ['d9', [875, 440]], ['d10', [556, 422]], ['papa2', [190, 488]]]),
   ends: { mul: [958, 1046], div: [40, 1070] }, // where the bridge lands on each plate
   // What moves, by land: [kind, x, y, size in units, delay in seconds].
   amb: {
@@ -59,7 +59,7 @@ const PHONE = {
   // and how wide it is. dock: Multara's ferry dock (Dividia's is painted on Lonestar Dunes).
   // bridgeon: where Bridgeon's back comes up, under the bridge. clock: the face of Countdown
   // Castle's clock on the Dividia plate, and its radius. dress: far things for the world view.
-  ferry: { mul: [354, 436], div: [386, 432], w: 34, hit: 56 }, dock: [291, 404, 48], bridgeon: [358, 392, 28],
+  ferry: { mul: [354, 436], div: [384, 432], w: 34, hit: 56 }, dock: [291, 404, 48], bridgeon: [358, 392, 28],
   logo: { mul: [510, 300, 8.5], div: [215, 306, 9] }, // the round emblem on each Papa's Gym: the game draws its P
   clock: { at: [583, 230], r: 10 }, peeks: 3,
   glints: [[344, 250], [150, 62], [410, 227], [607, 377], [438, 477]],
@@ -68,7 +68,7 @@ const PHONE = {
   clouds: [['cloud-3', 358, 150, 34], ['cloud-4', 684, 478, 52], ['cloud-3', 8, 474, 30]],
 };
 const WIDE = {
-  id: 'wide', view: 760, H: 510, land: 640, landH: 426.7, gap: 90, k: 640 / 1536, r: 17, bar: 60, sailZ: 1.28,
+  id: 'wide', view: 760, H: 510, land: 640, landH: 426.7, gap: 90, k: 640 / 1536, r: 17, bar: 60, sailZ: 1.8,
   mark: { mul: { w: 124, h: 70, drop: 19, row: true, fs: 15 }, div: { w: 100, h: 70, drop: 48, fs: 15 } }, hit: [100, 70],
   top: { mul: 80, div: 52 },
   mul: at([['m1', [225, 846]], ['m2', [590, 884]], ['m3', [930, 886]], ['m4', [1290, 888]], ['m5', [1280, 586]], ['m6', [930, 572]], ['m7', [590, 598]], ['m8', [235, 556]], ['m9', [240, 302]], ['m10', [600, 322]], ['papa', [935, 322]], ['tower', [1310, 336]]]),
@@ -135,7 +135,7 @@ export function bridgeLine(L) {
 export function camera(L, mode, land) {
   if (mode === 'sail') { // close on the ferry at a land's stop, for a crossing
     const z = L.sailZ, [fx, fy] = L.ferry[land];
-    return { x: f1(fx - L.view / 2 / z), y: f1(Math.max(0, Math.min(L.H - L.H / z + 16, fy - L.H * 0.62 / z))), z };
+    return { x: f1(fx - L.view / 2 / z), y: f1(Math.max(0, Math.min(L.H - L.H / z + 30, fy - L.H * 0.6 / z))), z };
   }
   if (mode !== 'world') return { x: panFor(L, land), y: 0, z: 1 };
   const z = +(L.view / worldW(L)).toFixed(4);

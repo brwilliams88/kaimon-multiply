@@ -73,7 +73,7 @@
 /* Dividia's two-part coin: the drawn sign in navy on white, then the number. The sign has
    no outline, so its two dots and its bar stay apart at any size. */
 .wm-two { width: calc(var(--d) * 1.717); }
-.wm-sg { position: absolute; left: 29.6%; top: 50%; width: calc(var(--d) * .53); height: calc(var(--d) * .53); transform: translate(-50%, -50%); display: block; color: var(--ink); --op-sw: 0; }
+.wm-sg { position: absolute; left: 29.8%; top: 50%; width: calc(var(--d) * .6); height: calc(var(--d) * .6); transform: translate(-50%, -50%); display: block; color: var(--ink); --op-sw: 0; }
 .wm-sg .op-div { display: block; width: 100%; height: 100%; margin: 0; }
 .wm-spot .wm-two .wm-n { left: 49%; right: 9%; font-size: calc(var(--d) * .56); }
 .wm-spot .wm-two .wm-n.long { font-size: calc(var(--d) * .46); letter-spacing: -.05em; }
@@ -148,20 +148,20 @@
 .wm-stage.trip.to-div :is(.wm-ferry, .wm-ferry-art) { --f0x: 0; --f0y: 0; --f1x: var(--dx); --f1y: var(--dy); }
 .wm-stage.trip.to-mul :is(.wm-ferry, .wm-ferry-art) { --f0x: var(--dx); --f0y: var(--dy); --f1x: 0; --f1y: 0; }
 .wm-stage.trip.to-div .wm-ferry-art > * { --flip: 1; } .wm-stage.trip.to-mul .wm-ferry-art > * { --flip: -1; } /* the bow leads; it turns round once it has docked */
-.wm-stage.trip .wm-ferry { opacity: 0; } /* its words wait for it on the other side */
+.wm-stage.trip :is(.wm-ferry, .wm-land, .wm-bridge, .wm-info) { opacity: 0; transition: none; } /* only the painting and the ship: the signs come back on the other side */
 .wm-wake { position: absolute; inset: 0; transform: scaleX(var(--flip, 1)); opacity: 0; pointer-events: none; }
-.wm-wake::before, .wm-wake::after { content: ""; position: absolute; right: 78%; bottom: 14%; width: 86%; height: 9%; border-radius: 99px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff); transform-origin: 100% 50%; rotate: -9deg; }
-.wm-wake::after { bottom: 2%; rotate: 9deg; width: 70%; }
+.wm-wake::before, .wm-wake::after { content: ""; position: absolute; right: 74%; bottom: 13%; width: 96%; height: 15%; border-radius: 99px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .96) 72%); transform-origin: 100% 50%; rotate: -11deg; }
+.wm-wake::after { bottom: 0; rotate: 10deg; width: 78%; height: 12%; }
 .wm-stage.trip .wm-wake { animation: wmWake 1.45s both; }
-@keyframes wmTrip { 0% { transform: var(--c0); animation-timing-function: cubic-bezier(.3, 0, .3, 1); } 24% { transform: var(--c1); animation-timing-function: cubic-bezier(.45, 0, .45, 1); } 78% { transform: var(--c2); animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 100% { transform: var(--c3); } }
-@keyframes wmCross { 0% { transform: translate3d(calc(var(--f0x) * var(--u)), calc(var(--f0y) * var(--u)), 0); } 50% { transform: translate3d(calc((var(--f0x) + var(--f1x)) / 2 * var(--u)), calc(((var(--f0y) + var(--f1y)) / 2 + var(--r) * .7) * var(--u)), 0); } 100% { transform: translate3d(calc(var(--f1x) * var(--u)), calc(var(--f1y) * var(--u)), 0); } }
+@keyframes wmTrip { 0% { transform: var(--c0); animation-timing-function: cubic-bezier(.3, 0, .3, 1); } 22% { transform: var(--c1); animation-timing-function: cubic-bezier(.45, 0, .45, 1); } 78% { transform: var(--c2); animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 100% { transform: var(--c3); } }
+@keyframes wmCross { 0% { transform: translate3d(calc(var(--f0x) * var(--u)), calc(var(--f0y) * var(--u)), 0); } 50% { transform: translate3d(calc((var(--f0x) + var(--f1x)) / 2 * var(--u)), calc(((var(--f0y) + var(--f1y)) / 2 + var(--r) * .9) * var(--u)), 0) rotate(calc(var(--flip, 1) * 4deg)); } 100% { transform: translate3d(calc(var(--f1x) * var(--u)), calc(var(--f1y) * var(--u)), 0); } }
 @keyframes wmWake { 0%, 20% { opacity: 0; } 34%, 68% { opacity: .95; } 84%, 100% { opacity: 0; } }
 .wm-ferry-art > * { display: block; width: 100%; transform-origin: 50% 0; transition: scale .5s; }
 .wm-stage[data-at="div"] .wm-ferry-art > * { --flip: -1; }
 .wm-ferry { min-height: 44px; padding: calc(var(--fh) * var(--u)) 0 0; border: 0; background: none; color: var(--ink); pointer-events: auto; display: flex; flex-direction: column; align-items: center; }
 .wm-sail { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); transform-origin: 50% 0; }
-.wm-sail b { font-size: calc(var(--fs) * .92 * var(--u)); line-height: 1; white-space: nowrap; -webkit-text-stroke: calc(var(--fs) * .34 * var(--u)) #fff; paint-order: stroke fill; }
-.wm-go { display: flex; align-items: center; gap: calc(2 * var(--u)); padding: calc(2.5 * var(--u)) calc(5 * var(--u)) calc(2.5 * var(--u)) calc(6 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--ink); border-radius: 99px; background: var(--sky-btn, #2D7FE0); color: #fff; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); font-size: calc(var(--fs) * var(--u)); font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.wm-sail b { font-size: calc(var(--fs) * .8 * var(--u)); line-height: 1; white-space: nowrap; -webkit-text-stroke: calc(var(--fs) * .34 * var(--u)) #fff; paint-order: stroke fill; }
+.wm-go { display: flex; align-items: center; gap: calc(2 * var(--u)); padding: calc(2.5 * var(--u)) calc(5 * var(--u)) calc(2.5 * var(--u)) calc(6 * var(--u)); border: max(2px, calc(2 * var(--u))) solid var(--ink); border-radius: 99px; background: var(--sky-btn, #2D7FE0); color: #fff; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); font-size: calc(var(--fs) * .88 * var(--u)); font-weight: 700; line-height: 1.15; white-space: nowrap; }
 .wm-go svg { width: calc(var(--fs) * var(--u)); height: calc(var(--fs) * var(--u)); display: block; }
 /* On a phone the sea between the lands is narrow: the words take two lines. */
 .wm-phone .wm-go { white-space: normal; width: min-content; text-align: left; border-radius: calc(11 * var(--u)); line-height: 1.02; padding: calc(3 * var(--u)) calc(5 * var(--u)) calc(3 * var(--u)) calc(7 * var(--u)); }

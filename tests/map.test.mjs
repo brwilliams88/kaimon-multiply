@@ -103,8 +103,8 @@ test('the camera: a land close up, or the whole world', () => {
     // A ferry trip goes in close on the ship at each stop, inside the painted world.
     for (const land of ['mul', 'div']) {
       const c = M.camera(L, 'sail', land), [fx, fy] = L.ferry[land];
-      assert.ok(c.z > 1.2 && c.z < 1.5 && c.x >= 0 && c.y >= 0 && c.y + L.H / c.z <= L.H + 20);
-      assert.ok(fx > c.x + 60 && fx < c.x + L.view / c.z - 60 && fy > c.y + 60 && fy < c.y + L.H / c.z - 20, `${L.id} ${land}`);
+      assert.ok(c.z >= 1.8 && c.z <= 2 && c.x >= 0 && c.y >= 0 && c.y + L.H / c.z <= L.H + 30.5);
+      assert.ok(Math.abs(fx - (c.x + L.view / c.z / 2)) < 1 && fy > c.y + L.H / c.z * 0.5 && fy < c.y + L.H / c.z - 40, `${L.id} ${land}`); // the ship is in the middle, in the lower half
     }
     const w = M.camera(L, 'world', 'div');
     assert.deepEqual(w, M.camera(L, 'world', 'mul')); // one world view, whichever land it came from
