@@ -2,12 +2,12 @@
 // (for example a parent's phone). Same two steps as Grown-ups: email, then code.
 import { requestCode, verifyCode, syncNow } from '../core/sync.js';
 import { sheet, toast, esc, busy, cleanCode, codeOk } from './dom.js';
-import { titleSrc, LOGO, uiImg, ballImg } from '../core/assets.js';
+import { titleSrc, LOGO_MATH, uiImg, ballImg } from '../core/assets.js';
 
 export function familySignInSheet(onDone) {
   let email = '';
   // Same look as the title screen: the art across the top with the logo on it.
-  const sh = sheet(`<div class="fs-hero" aria-hidden="true"><img class="fs-bg" src="${titleSrc(true)}" alt=""><img class="fs-logo" src="${LOGO}" alt=""></div><div class="fs-body" data-fs></div>`, { cls: 'fs-sheet' });
+  const sh = sheet(`<div class="fs-hero" aria-hidden="true"><img class="fs-bg" src="${titleSrc(true)}" alt=""><img class="fs-logo" src="${LOGO_MATH}" alt=""></div><div class="fs-body" data-fs></div>`, { cls: 'fs-sheet' });
   const box = sh.el.querySelector('[data-fs]');
   const draw = () => {
     box.innerHTML = !email ? `

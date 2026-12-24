@@ -1,13 +1,13 @@
 <p align="center">
   <a href="https://brwilliams88.github.io/kaimon-multiply/">
-    <img src="docs/readme/hero.png" alt="Kaimon Multiply logo beside Kai and the three starter Kaimon, Kaizo, Kaiko and Kipbun, on a sunny hilltop" width="100%">
+    <img src="share/card.jpg" alt="Kaimon Math logo beside Kai and the three starter Kaimon, Kaizo, Kaiko and Kipbun, on a sunny hilltop" width="100%">
   </a>
 </p>
 
-<h3 align="center">Free times tables practice for kids: answer 1 × 1 to 10 × 10, catch 60 original creatures, win a badge for every table.</h3>
+<h3 align="center">Free multiply and divide practice for kids: answer the cards, catch over 100 original creatures, win badges in two lands.</h3>
 
 <p align="center">
-  <a href="https://brwilliams88.github.io/kaimon-multiply/"><img src="docs/readme/play-now.png" alt="Play Kaimon Multiply now" width="280"></a>
+  <a href="https://brwilliams88.github.io/kaimon-multiply/"><img src="docs/readme/play-now.png" alt="Play Kaimon Math now" width="280"></a>
 </p>
 
 <p align="center">
@@ -31,14 +31,15 @@
 
 ## What it is
 
-Kaimon Multiply is a times tables game. A flashcard shows up with a wild Kaimon on it. Type the answer, or say it out loud. Get it right and your trainer throws a ball to catch it. Get it wrong and the card shows the answer and a quick trick from Teacher K.
+Kaimon Math is a multiply and divide game (it was called Kaimon Multiply until 2.0; the web address keeps the old name). A flashcard shows up with a wild Kaimon on it. Type the answer, or say it out loud. Get it right and your trainer throws a ball to catch it. Get it wrong and the card shows the answer and a quick trick from Teacher K.
 
-It was made for Kai, an 8 year old learning his times tables, and shared with his friends. The rule behind every choice: **most of the time is spent answering cards, and every reward comes from answering.** Battles are flashcard battles where every move is an answer. No trading, no maps to wander, no leaderboards.
+It was made for Kai, an 8 year old learning his times tables and division, and shared with his friends. The rule behind every choice: **most of the time is spent answering cards, and every reward comes from answering.** Battles are flashcard battles where every move is an answer. No trading, no maps to wander, no leaderboards. The world map is just a menu.
 
 ## What's in the game
 
 - **A guided first game.** Teacher K walks new trainers through four easy cards, a first catch and a quick look around Home.
-- **60 original Kaimon** across 10 regions, one region for each times table. Every Kaimon you own has its own level. Pick one as your **Buddy**, and watch it grow and evolve.
+- **Two lands.** Multara is for times tables and Dividia is for dividing, each with ten regions, ten gyms and ten badges.
+- **Over 100 original Kaimon.** Every Kaimon you own has its own level. Pick one as your **Buddy**, and watch it grow and evolve.
 - **Gyms and Boss Papa.** Each table has a Gym Leader with a badge to win. Faster answers hit harder. Beat them all to face Boss Papa and his dad jokes at Papa's Gym.
 - **The Hundred Tower and Megas.** Climb floors of legendary Kaimon. Each new floor gives a Mega Crystal for a stronger Mega form.
 - **Lightning Round.** 60 seconds with facts you already know. Beat your own best. Always optional, and Calm mode in Grown-ups hides it.
@@ -92,7 +93,7 @@ The [Install page](https://brwilliams88.github.io/kaimon-multiply/install.html) 
 
 ## For developers
 
-Kaimon Multiply is a static, installable web app in plain HTML, CSS and JavaScript modules. There is no build step.
+Kaimon Math is a static, installable web app in plain HTML, CSS and JavaScript modules. There is no build step.
 
 - **Run it:** serve the folder with any static server, for example `python3 -m http.server 8000`, then open <http://localhost:8000>.
 - **Before committing:** run `node tools/gen-sw.mjs` so the service worker caches the latest files for offline play.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Weekly reports · Kaimon Multiply</title>
+<title>Weekly reports · Kaimon Math</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <style>
@@ -28,7 +28,7 @@ button:focus-visible, a.btn:focus-visible { outline: 3px solid #2E6BFF; outline-
 <body>
 <main class="card" id="box"><img src="assets/ui/kaizo-think.webp" alt=""><h1>One moment...</h1></main>
 <script>
-// The Yes and Stop links in Kaimon Multiply report emails open this page. A tap on
+// The Yes and Stop links in Kaimon Math report emails open this page. A tap on
 // the button sends the answer to the Kaimon mailer. Opening the page alone does
 // nothing, so email link checkers can't say yes or stop for you.
 const MAILER = 'https://script.google.com/macros/s/AKfycbwKPSCF8wmDgn9KPxz0-YkBUCEYjqv3PjD_ynytTcLiyS0colGFhqKhLJxZ7IUuxou5bA/exec';
@@ -41,14 +41,14 @@ const post = async (body) => {
   return r.json();
 };
 const show = (img, title, text, button) => {
-  box.innerHTML = `<img src="assets/ui/${img}.webp" alt=""><h1>${title}</h1><p>${text}</p>${button || '<a class="btn" href="./">Play Kaimon Multiply</a>'}`;
+  box.innerHTML = `<img src="assets/ui/${img}.webp" alt=""><h1>${title}</h1><p>${text}</p>${button || '<a class="btn" href="./">Play Kaimon Math</a>'}`;
 };
 const offline = () => show('kaizo-oops', 'Couldn’t reach the server', 'Check the internet and tap the link in the email again.');
 const ask = (img, title, text, label, body, done) => {
   show(img, title, text, `<button id="go">${label}</button>`);
   document.getElementById('go').addEventListener('click', async (e) => {
     e.currentTarget.disabled = true; e.currentTarget.textContent = 'One moment...';
-    try { const r = await post(body); r.ok ? done() : show('kaizo-think', 'This link has run out', 'Ask the grown-up who added you to tap Resend in Kaimon Multiply, under Grown-ups.'); }
+    try { const r = await post(body); r.ok ? done() : show('kaizo-think', 'This link has run out', 'Ask the grown-up who added you to tap Resend in Kaimon Math, under Grown-ups.'); }
     catch { offline(); }
   });
 };
@@ -59,12 +59,12 @@ const ask = (img, title, text, label, body, done) => {
     const t = q.get('t');
     let who = null;
     try { who = await post({ type: 'who', t }); } catch { return offline(); }
-    if (!who.ok) return show('kaizo-think', 'This link has run out', 'Ask the grown-up who added you to tap Resend in Kaimon Multiply, under Grown-ups.');
+    if (!who.ok) return show('kaizo-think', 'This link has run out', 'Ask the grown-up who added you to tap Resend in Kaimon Math, under Grown-ups.');
     const name = who.trainer ? `<b>${esc(who.trainer)}</b>` : 'a trainer';
     ask('kaizo-wave', 'Say yes to weekly reports', `Get a short email each Sunday morning about how ${name} is doing with multiplication and division in Kaimon.`, 'Yes, send me reports', { type: 'confirm', t },
       () => show('kaizo-cheer', 'You’re all set', 'The first report comes next Sunday morning. Every report has a link to stop them.'));
   } else if (a === 'stop' && q.get('e') && q.get('p') && q.get('s')) {
-    ask('kaizo-think', 'Stop weekly reports?', 'You won’t get Kaimon Multiply weekly reports for this trainer anymore.', 'Stop these emails', { type: 'stop', e: q.get('e'), p: q.get('p'), s: q.get('s') },
+    ask('kaizo-think', 'Stop weekly reports?', 'You won’t get Kaimon Math weekly reports for this trainer anymore.', 'Stop these emails', { type: 'stop', e: q.get('e'), p: q.get('p'), s: q.get('s') },
       () => show('kaizo-cheer', 'Done', 'No more weekly reports will come for this trainer.'));
   } else {
     show('kaizo-think', 'This link looks broken', 'Try the link in the email again.');

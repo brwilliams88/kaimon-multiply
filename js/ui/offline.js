@@ -9,6 +9,7 @@ import { isOnline, artStatus, offlineReady, pendingChanges, onOfflineChange, sto
 import { waiting, flushOutbox, onOutboxChange } from '../core/outbox.js';
 import { isInstalled, platform } from './install.js';
 import { toast } from './dom.js';
+import { NAMES } from '../core/welcome2.js';
 
 // No signal: Wi-Fi arcs with a slash through them.
 export const noSignalIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.8 12.6a9 9 0 0 1 12.4 0"/><path d="M9.1 16.1a4.4 4.4 0 0 1 5.8 0"/><circle cx="12" cy="19.6" r="1.4" fill="currentColor" stroke="none"/><path d="M4 3.5 20 20.5" stroke-width="2.8"/></svg>';
@@ -75,7 +76,7 @@ export function startOfflineUI() {
 
 // "Works offline": a small sticker once every picture is saved on this device.
 export const offlineBadgeHTML = (cls = '') => offlineReady()
-  ? `<span class="off-badge ${cls}" data-off-badge title="Every picture is saved on this device. Kaimon Multiply plays with no internet.">${checkIcon}Works offline</span>` : '';
+  ? `<span class="off-badge ${cls}" data-off-badge title="Every picture is saved on this device. ${NAMES.now} plays with no internet.">${checkIcon}Works offline</span>` : '';
 
 // ---------- Grown-ups ----------
 
@@ -86,15 +87,15 @@ const and = (xs) => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + '
 
 function meterHTML() {
   const a = artStatus();
-  if (a.state === 'none') return `<div class="off-row"><span class="off-dot warn" aria-hidden="true">!</span><div><p class="step-title">This browser can't save Kaimon for offline play</p><p class="note">Open Kaimon Multiply in Safari or Chrome to play without the internet.</p></div></div>`;
+  if (a.state === 'none') return `<div class="off-row"><span class="off-dot warn" aria-hidden="true">!</span><div><p class="step-title">This browser can't save Kaimon for offline play</p><p class="note">Open ${NAMES.now} in Safari or Chrome to play without the internet.</p></div></div>`;
   if (a.state === 'done') return `<div class="off-row ready"><span class="off-dot ok" aria-hidden="true">${checkIcon}</span><div><p class="step-title">Ready to play offline</p><p class="note">All ${a.total} pictures are saved on this device. Practice, battles, catches and the Kaidex all work in airplane mode.</p></div></div>`;
   const pct = a.total ? Math.floor((a.done / a.total) * 100) : 0;
   const net = isOnline();
   const paused = !net || a.state === 'paused';
   const msg = !net
     ? 'No internet right now. It picks up by itself when the device is back online. The game still plays; some pictures may be missing until then.'
-    : a.state === 'paused' ? 'Some pictures didn’t download. Try again, or it tries by itself next time Kaimon Multiply opens.'
-    : a.total ? 'Saving the rest in the background. Keep Kaimon Multiply open for a minute or two.' : 'Getting ready...';
+    : a.state === 'paused' ? `Some pictures didn’t download. Try again, or it tries by itself next time ${NAMES.now} opens.`
+    : a.total ? `Saving the rest in the background. Keep ${NAMES.now} open for a minute or two.` : 'Getting ready...';
   return `<div class="off-row"><span class="off-dot" aria-hidden="true">${planeIcon}</span><div class="off-grow">
     <p class="step-title">${paused ? 'Offline download paused' : 'Getting ready to play offline'}</p>
     <div class="bar off-bar${paused ? ' paused' : ''}" role="progressbar" aria-label="Pictures saved for offline play" aria-valuemin="0" aria-valuemax="${a.total}" aria-valuenow="${a.done}"><span style="width:${pct}%"></span></div>
@@ -107,16 +108,16 @@ function storageHTML(info) {
   const pf = platform();
   const apple = pf === 'iphone' || pf === 'ipad';
   const installed = isInstalled();
-  const size = info.usage ? ` Kaimon Multiply uses about ${mb(info.usage)}.` : '';
+  const size = info.usage ? ` ${NAMES.now} uses about ${mb(info.usage)}.` : '';
   const safe = info.persisted === true;
   const canAsk = !safe && !info.denied && !!navigator.storage?.persist;
   const head = safe ? 'Progress kept safe on this device' : 'Progress saved on this device';
   const body = safe
-    ? `The browser promised not to clear Kaimon Multiply to make space, so progress stays put even when the device is full.${size}`
+    ? `The browser promised not to clear ${NAMES.now} to make space, so progress stays put even when the device is full.${size}`
     : apple && !installed
-      ? `Safari may clear a website's data if the device runs low on space or Kaimon Multiply isn't opened for a few weeks. Adding it to the Home Screen keeps it much safer. The steps are under Install on this device.${size}`
+      ? `Safari may clear a website's data if the device runs low on space or ${NAMES.now} isn't opened for a few weeks. Adding it to the Home Screen keeps it much safer. The steps are under Install on this device.${size}`
       : `The browser may clear a website's data if the device runs low on space.${canAsk ? ' Tap Keep my data to ask it not to.' : ''}${size}`;
-  const denied = info.denied ? `<p class="note off-denied">The browser said not yet. ${installed ? 'Playing often helps it say yes.' : 'Adding Kaimon Multiply to the Home Screen and playing often helps it say yes.'}</p>` : '';
+  const denied = info.denied ? `<p class="note off-denied">The browser said not yet. ${installed ? 'Playing often helps it say yes.' : `Adding ${NAMES.now} to the Home Screen and playing often helps it say yes.`}</p>` : '';
   return `<div class="off-row"><span class="off-dot ${safe ? 'ok' : 'soft'}" aria-hidden="true">${safe ? checkIcon : shieldIcon}</span><div>
     <p class="step-title">${head}</p><p class="note">${body}</p>${denied}
     ${canAsk ? '<button class="btn-chunky btn-sm" data-keepdata>Keep my data</button>' : ''}</div></div>`;
@@ -181,7 +182,7 @@ export function bindOfflinePanel(panel) {
       const granted = await keepData();
       info = { ...(await storageInfo()), denied: !granted };
       drawStore();
-      if (granted) toast('Done. The browser will keep Kaimon Multiply safe.');
+      if (granted) toast(`Done. The browser will keep ${NAMES.now} safe.`);
     }
   });
   net();

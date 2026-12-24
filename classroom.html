@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Share Kaimon with a class · Kaimon Multiply</title>
-<meta name="description" content="Share Kaimon Multiply with your child's class: a free times tables game with no ads and no sign-up. Privacy in plain words, a QR code and a one-page letter to print.">
+<title>Share Kaimon with a class · Kaimon Math</title>
+<meta name="description" content="Share Kaimon Math with your child's class: a free multiply and divide game with no ads and no sign-up. Privacy in plain words, a QR code and a one-page letter to print.">
 <meta name="theme-color" content="#CFE8FF">
 <link rel="canonical" href="https://brwilliams88.github.io/kaimon-multiply/classroom.html">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
@@ -18,7 +18,7 @@
 
   <header class="hero">
     <img src="assets/ui/kaizo-cheer.webp" alt="">
-    <div><h1>Share Kaimon with a class</h1><p>A free times tables game for kids. Here is everything a family needs to start, and a one-page letter you can print.</p></div>
+    <div><h1>Share Kaimon with a class</h1><p>A free multiply and divide game for kids. Here is everything a family needs to start, and a one-page letter you can print.</p></div>
   </header>
 
   <section class="card tldr" aria-labelledby="short">
@@ -53,9 +53,9 @@
 
   <section class="card" aria-labelledby="what">
     <h2 id="what"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7 H16.5 A4.5 4.5 0 0 1 21 11.5 V14.5 A3 3 0 0 1 15.8 16.5 L14.8 15.5 H9.2 L8.2 16.5 A3 3 0 0 1 3 14.5 V11.5 A4.5 4.5 0 0 1 7.5 7 Z" fill="none" stroke="#14213D" stroke-width="2.3" stroke-linejoin="round"/><path d="M8 9.8 V13.2 M6.3 11.5 H9.7" stroke="#14213D" stroke-width="2.1" stroke-linecap="round"/><circle cx="15.2" cy="10.6" r="1.25" fill="#14213D"/><circle cx="17.2" cy="12.8" r="1.25" fill="#14213D"/></svg></span>What it is</h2>
-    <img class="shot" src="share/screen-wide.jpg" width="1180" height="820" alt="A Kaimon Multiply card: 9 times 2, with a friendly purple cat creature and a number pad" loading="lazy">
-    <p>Kids answer times tables cards to catch friendly creatures called Kaimon, earn a badge from each times table's Gym Leader, and win battles where every move is an answer. Most of the time is real practice.</p>
-    <p class="short">Made by a parent, for kids learning their times tables.</p>
+    <img class="shot" src="share/screen-wide.jpg" width="1180" height="820" alt="A Kaimon Math card: 9 times 2, with a friendly purple cat creature and a number pad" loading="lazy">
+    <p>Kids answer multiply and divide cards to catch friendly creatures called Kaimon, earn badges from Gym Leaders, and win battles where every move is an answer. Most of the time is real practice.</p>
+    <p class="short">Made by a parent, for kids learning to multiply and divide.</p>
   </section>
 
   <section class="card" aria-labelledby="start">
@@ -89,7 +89,7 @@
       <label class="field"><span>Your email <em>(if you want a reply)</em></span><input type="email" data-email inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@example.com"></label>
       <p class="err" data-err role="alert" hidden></p>
       <p><button class="btn" type="submit" data-send disabled>Send</button></p>
-      <p class="short">Notes go only to the maker of Kaimon Multiply. Please don't share anything private. In the game, you can also open <b>Menu</b>, then <b>Send feedback</b>.</p>
+      <p class="short">Notes go only to the maker of Kaimon Math. Please don't share anything private. In the game, you can also open <b>Menu</b>, then <b>Send feedback</b>.</p>
     </form>
     <div class="fbf-done" data-fbdone role="status" hidden></div>
   </section>
@@ -106,10 +106,10 @@
   <article class="letter" id="letter" aria-label="Letter for families">
     <header class="l-head">
       <img src="assets/ui/kaizo-wave.webp" alt="">
-      <div><h1>Kaimon Multiply</h1><p>A free times tables game for kids</p></div>
+      <div><h1>Kaimon Math</h1><p>Multiply and divide. Catch Kaimon.</p></div>
     </header>
     <p class="l-hi">Dear families,</p>
-    <p>A few classmates are trying a new times tables game, and your child is invited. In Kaimon Multiply, kids answer times tables cards to catch friendly creatures, earn badges and win battles where every move is an answer. A few minutes a day adds up to real practice.</p>
+    <p>A few classmates are trying a math game, and your child is invited. In Kaimon Math, kids answer multiply and divide cards to catch friendly creatures, earn badges and win battles where every move is an answer. A few minutes a day adds up to real practice.</p>
     <div class="l-cols">
       <div>
         <h2>How to start</h2>
@@ -135,7 +135,7 @@
     </footer>
   </article>
 
-  <p class="center"><a class="btn" href="./">Play Kaimon Multiply</a></p>
+  <p class="center"><a class="btn" href="./">Play Kaimon Math</a></p>
   <p class="foot"><a href="privacy.html">Privacy</a> · <a href="install.html">Install help</a></p>
 </main>
 <script type="module">
@@ -153,7 +153,7 @@ $$('[data-short]').forEach((el) => { el.textContent = SHORT_TEXT; });
 
 function paint() {
   const url = classLink(code);
-  $$('[data-qr]').forEach((el) => { el.innerHTML = qrSvg(url, { margin: 2, label: 'QR code for the Kaimon Multiply link' }); });
+  $$('[data-qr]').forEach((el) => { el.innerHTML = qrSvg(url, { margin: 2, label: 'QR code for the Kaimon Math link' }); });
   // Break the link after a slash, never in the middle of a word.
   $('[data-link]').innerHTML = url.replace(/^https:\/\//, '').replace(/[&<>"]/g, '').split('/').map((x, i, a) => `<span class="nb">${x}${i < a.length - 1 ? '/' : ''}</span>`).join('<wbr>');
   // The page's own address keeps the code, so it can be bookmarked or passed on.
@@ -188,7 +188,7 @@ copyBtn.addEventListener('click', async () => {
 const shareBtn = $('[data-share]');
 if (typeof navigator.share === 'function') {
   shareBtn.hidden = false;
-  shareBtn.addEventListener('click', async () => { try { await navigator.share({ title: 'Kaimon Multiply', url: classLink(code) }); } catch { /* closed */ } });
+  shareBtn.addEventListener('click', async () => { try { await navigator.share({ title: 'Kaimon Math', url: classLink(code) }); } catch { /* closed */ } });
 }
 
 // The letter: preview on screen, and the only thing that prints.

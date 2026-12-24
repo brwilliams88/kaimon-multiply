@@ -3,15 +3,16 @@
 import { esc, sheet, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { APP_URL, SHORT_TEXT } from '../core/urls.js';
+import { NAMES } from '../core/welcome2.js';
 
 // Always share the public address, even from a test copy or the installed app.
 const PUBLIC_URL = APP_URL;
 // ref tags the link with where it was shared (share, link, email, text, whatsapp); see js/core/analytics.js.
 export const shareUrl = (ref) => { const u = document.querySelector('link[rel="canonical"]')?.href || PUBLIC_URL; return ref ? u + (u.includes('?') ? '&' : '?') + 'ref=' + encodeURIComponent(ref) : u; };
 
-export const SHARE_TITLE = 'Kaimon Multiply';
-export const SHARE_TEXT = 'Try Kaimon Multiply, a free times tables game.'; // kept for reference; shares send only the link
-const MAIL_SUBJECT = 'Kaimon Multiply';
+export const SHARE_TITLE = NAMES.now;
+export const SHARE_TEXT = `Try ${NAMES.now}, a free math game.`; // kept for reference; shares send only the link
+const MAIL_SUBJECT = NAMES.now;
 
 const hasNativeShare = () => typeof navigator.share === 'function';
 const canText = () => window.matchMedia('(pointer: coarse)').matches;
@@ -76,7 +77,7 @@ export function shareSheet(opts = {}) {
   const sh = sheet(`<div class="share">
     <h2>Share the game</h2>
     <figure class="share-preview">
-      <img src="share/card.jpg" alt="Kaimon Multiply: Answer times tables. Catch Kaimon." width="1200" height="630" draggable="false" onerror="this.parentNode.classList.add('no-img')">
+      <img src="share/card.jpg" alt="${NAMES.now}: Multiply and divide. Catch Kaimon." width="1200" height="630" draggable="false" onerror="this.parentNode.classList.add('no-img')">
       <figcaption><strong>${esc(SHARE_TITLE)}</strong><small>${esc(host)}</small></figcaption>
     </figure>
     <button class="btn-chunky btn-primary btn-xl share-copy" data-copy aria-live="polite">${ICON.copy}<span>Copy link</span></button>

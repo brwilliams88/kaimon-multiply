@@ -1,5 +1,5 @@
 /**
- * Kaimon Multiply: weekly report emails.
+ * Kaimon Math: weekly report emails.
  *
  * A Google Apps Script web app, run by the Kaimon Gmail account. The game posts
  * JSON here. The email itself is always built here from numbers, never from
@@ -70,13 +70,13 @@ function doGet(e) {
     var pend = props_().getProperty('t:' + q.t);
     var who = pend ? JSON.parse(pend) : null;
     return page_(who
-      ? { title: 'Say yes to weekly reports', body: 'Get a short email each Sunday morning about how <b>' + esc_(who.tr) + '</b> is doing with times tables and division in Kaimon Multiply.', button: 'Yes, send me reports', call: 'confirmYes', arg: q.t, done: 'You\u2019re all set. The first report comes next Sunday morning.' }
+      ? { title: 'Say yes to weekly reports', body: 'Get a short email each Sunday morning about how <b>' + esc_(who.tr) + '</b> is doing with times tables and division in Kaimon Math.', button: 'Yes, send me reports', call: 'confirmYes', arg: q.t, done: 'You\u2019re all set. The first report comes next Sunday morning.' }
       : { title: 'This link has run out', body: 'Ask the grown-up who added you to tap Resend in Kaimon\u2019s Grown-ups area.' });
   }
   if (q.a === 'stop' && q.e && q.p && q.s) {
-    return page_({ title: 'Stop weekly reports?', body: 'You won\u2019t get Kaimon Multiply weekly reports for this trainer anymore.', button: 'Stop these emails', call: 'stopReports', arg: [q.e, q.p, q.s].join('\n'), done: 'Done. No more weekly reports will come for this trainer.' });
+    return page_({ title: 'Stop weekly reports?', body: 'You won\u2019t get Kaimon Math weekly reports for this trainer anymore.', button: 'Stop these emails', call: 'stopReports', arg: [q.e, q.p, q.s].join('\n'), done: 'Done. No more weekly reports will come for this trainer.' });
   }
-  return page_({ title: 'Kaimon Multiply', body: 'Times tables and division practice with Kaimon. <a href="' + APP_URL + '">Open the game</a>.' });
+  return page_({ title: 'Kaimon Math', body: 'Times tables and division practice with Kaimon. <a href="' + APP_URL + '">Open the game</a>.' });
 }
 
 // Who a yes link is for, so the page can name the trainer. Nothing else is shared.
@@ -180,7 +180,7 @@ function feedbackMail_(f, to, opt) {
     '---', 'Version ' + f.version + (f.where ? ', from ' + f.where : ''),
     'Device: ' + ([f.os, f.browser].filter(function (x) { return x; }).join(', ') || 'not known'), 'Place: ' + (f.place || 'not known'),
     f.from ? 'They’d like a reply: ' + f.from : 'No reply address given.'];
-  var msg = { to: to, name: 'Kaimon Multiply feedback', subject: ((opt && opt.test) ? '[Test] ' : '') + 'Kaimon Multiply: ' + FEEDBACK_KINDS[f.kind] + (f.stars ? ' ' + new Array(f.stars + 1).join('★') : '') + (f.who ? ' from ' + f.who : ''),
+  var msg = { to: to, name: 'Kaimon Math feedback', subject: ((opt && opt.test) ? '[Test] ' : '') + 'Kaimon Math: ' + FEEDBACK_KINDS[f.kind] + (f.stars ? ' ' + new Array(f.stars + 1).join('★') : '') + (f.who ? ' from ' + f.who : ''),
     body: lines.join('\n'), htmlBody: renderFeedbackEmail_(f, opt) };
   if (f.from) msg.replyTo = f.from;
   if (f.shot) {
@@ -226,12 +226,12 @@ function renderFeedbackEmail_(f, opt) {
     + row('Device', esc_([f.os, f.browser].filter(function (x) { return x; }).join(', ') || 'Not known'))
     + row('Version', 'v' + esc_(f.version) + (f.where ? ' &middot; from ' + esc_(f.where) : ''))
     + row('Place', esc_(f.place || 'Not known'))
-    + row('Reply', f.from ? '<a href="mailto:' + esc_(f.from) + '?subject=' + encodeURIComponent('Re: your Kaimon Multiply note') + '" style="color:#1E6FD9;font-weight:700;">' + esc_(f.from) + '</a>' : '<span style="color:' + INK2 + ';">No reply email given</span>')
+    + row('Reply', f.from ? '<a href="mailto:' + esc_(f.from) + '?subject=' + encodeURIComponent('Re: your Kaimon Math note') + '" style="color:#1E6FD9;font-weight:700;">' + esc_(f.from) + '</a>' : '<span style="color:' + INK2 + ';">No reply email given</span>')
     + '</table>'));
   if (f.from) rows.push('<tr><td align="center" style="padding:20px 0 4px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" style="background:' + CORAL + ';border:3px solid ' + INK + ';border-radius:18px;box-shadow:0 4px 0 ' + INK + ';">'
-    + '<a href="mailto:' + esc_(f.from) + '?subject=' + encodeURIComponent('Re: your Kaimon Multiply note') + '" style="display:inline-block;padding:12px 26px;font-family:' + FONT + ';font-size:18px;font-weight:700;color:#FFFFFF;text-decoration:none;">Reply</a></td></tr></table></td></tr>');
+    + '<a href="mailto:' + esc_(f.from) + '?subject=' + encodeURIComponent('Re: your Kaimon Math note') + '" style="display:inline-block;padding:12px 26px;font-family:' + FONT + ';font-size:18px;font-weight:700;color:#FFFFFF;text-decoration:none;">Reply</a></td></tr></table></td></tr>');
   rows.push('<tr><td align="center" style="padding:16px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';">Every note is also saved in the <a href="' + app + 'admin.html" style="color:' + INK2 + ';">dashboard</a>.</td></tr>');
-  return shell_('Kaimon Multiply feedback', (f.stars ? f.stars + ' stars. ' : '') + (f.text || '').slice(0, 90), rows.join(''));
+  return shell_('Kaimon Math feedback', (f.stars ? f.stars + ' stars. ' : '') + (f.text || '').slice(0, 90), rows.join(''));
 }
 
 function invite_(b) {
@@ -265,8 +265,8 @@ function invite_(b) {
       to: to,
       subject: 'Say yes to ' + possessive_(trainer) + ' weekly Kaimon report',
       htmlBody: renderInviteEmail_(trainer, url, {}),
-      body: 'A grown-up wants to email you ' + possessive_(trainer) + ' weekly math report from Kaimon Multiply.\n\nSay yes here: ' + url + '\n\nNot expecting this? Ignore it. Nothing else will come.',
-      name: 'Kaimon Multiply',
+      body: 'A grown-up wants to email you ' + possessive_(trainer) + ' weekly math report from Kaimon Math.\n\nSay yes here: ' + url + '\n\nNot expecting this? Ignore it. Nothing else will come.',
+      name: 'Kaimon Math',
     });
   }
   return { ok: true, state: send.state, sent: !!send.token, wait: send.wait || null };
@@ -313,7 +313,7 @@ function report_(b) {
       subject: (test ? 'Test: ' : '') + possessive_(d.trainer) + ' weekly report: ' + d.label,
       htmlBody: html,
       body: reportText_(d) + '\n\nStop these emails: ' + stop,
-      name: 'Kaimon Multiply',
+      name: 'Kaimon Math',
     };
     if (img) msg.inlineImages = { trainer: img };
     try { MailApp.sendEmail(msg); sent++; } catch (err) { console.error(err); }
@@ -804,7 +804,7 @@ function renderReportEmail_(d, opt) {
   // Header art and title
   rows.push('<tr><td style="padding:0;">'
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background:#FFFFFF;border:3px solid ' + INK + ';border-radius:24px;overflow:hidden;">'
-    + '<tr><td style="padding:0;line-height:0;font-size:0;"><a href="' + app + '"><img src="' + img((!d.cards && !d.minutes) ? 'header-quiet.jpg' : 'header-report.jpg') + '" width="594" alt="Kaimon Multiply" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></a></td></tr>'
+    + '<tr><td style="padding:0;line-height:0;font-size:0;"><a href="' + app + '"><img src="' + img((!d.cards && !d.minutes) ? 'header-quiet.jpg' : 'header-report.jpg') + '" width="594" alt="Kaimon Math" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></a></td></tr>'
     + '<tr><td class="kp" style="padding:18px 22px 20px 22px;border-top:3px solid ' + INK + ';">'
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
     + '<td width="104" valign="middle" style="padding:0 16px 0 0;"><div style="width:96px;height:96px;border:3px solid ' + INK + ';border-radius:50%;background:' + SKY + ';overflow:hidden;text-align:center;"><img src="' + (opt.image || img('trainer-kai.png')) + '" width="96" height="96" alt="" style="display:block;width:96px;height:96px;border:0;"></div></td>'
@@ -858,11 +858,11 @@ function renderReportEmail_(d, opt) {
   // Button
   rows.push('<tr><td align="center" style="padding:22px 0 4px 0;">'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" style="background:' + CORAL + ';border:3px solid ' + INK + ';border-radius:18px;box-shadow:0 4px 0 ' + INK + ';">'
-    + '<a href="' + app + '" style="display:inline-block;padding:13px 28px;font-family:' + FONT + ';font-size:18px;font-weight:700;color:#FFFFFF;text-decoration:none;">Play Kaimon Multiply</a></td></tr></table></td></tr>');
+    + '<a href="' + app + '" style="display:inline-block;padding:13px 28px;font-family:' + FONT + ';font-size:18px;font-weight:700;color:#FFFFFF;text-decoration:none;">Play Kaimon Math</a></td></tr></table></td></tr>');
 
   // Footer
   rows.push('<tr><td align="center" style="padding:18px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';">'
-    + 'You get this because a grown-up added you in Kaimon Multiply\u2019s Grown-ups area, and you said yes.<br>'
+    + 'You get this because a grown-up added you in Kaimon Math\u2019s Grown-ups area, and you said yes.<br>'
     + (opt.stopUrl ? '<a href="' + esc_(opt.stopUrl) + '" style="color:' + INK2 + ';">Stop these emails</a> &middot; ' : '')
     + '<a href="' + app + '" style="color:' + INK2 + ';">brwilliams88.github.io/kaimon-multiply</a></td></tr>');
 
@@ -877,15 +877,15 @@ function renderInviteEmail_(trainer, url, opt) {
   var name = esc_(trainer);
   var rows = '<tr><td style="padding:0;">'
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background:#FFFFFF;border:3px solid ' + INK + ';border-radius:24px;">'
-    + '<tr><td style="padding:0;line-height:0;font-size:0;"><img src="' + base + 'header-invite.jpg" width="594" alt="Kaimon Multiply" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></td></tr>'
+    + '<tr><td style="padding:0;line-height:0;font-size:0;"><img src="' + base + 'header-invite.jpg" width="594" alt="Kaimon Math" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:21px 21px 0 0;"></td></tr>'
     + '<tr><td class="kp" style="padding:24px 26px 26px 26px;border-top:3px solid ' + INK + ';font-family:' + FONT + ';color:' + INK + ';">'
     + '<div style="font-size:26px;font-weight:700;line-height:32px;">Weekly reports for ' + name + '?</div>'
-    + '<div style="font-size:17px;line-height:25px;padding-top:10px;">A grown-up wants to email you <b>' + esc_(possessive_(trainer)) + '</b> math report from Kaimon Multiply each Sunday morning: minutes played, cards answered, tricky facts and new Kaimon.</div>'
+    + '<div style="font-size:17px;line-height:25px;padding-top:10px;">A grown-up wants to email you <b>' + esc_(possessive_(trainer)) + '</b> math report from Kaimon Math each Sunday morning: minutes played, cards answered, tricky facts and new Kaimon.</div>'
     + '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin-top:20px;"><tr><td align="center" style="background:' + GRASS + ';border:3px solid ' + INK + ';border-radius:18px;box-shadow:0 4px 0 ' + INK + ';">'
     + '<a href="' + esc_(url) + '" style="display:inline-block;padding:13px 28px;font-family:' + FONT + ';font-size:18px;font-weight:700;color:#FFFFFF;text-decoration:none;">Yes, send me reports</a></td></tr></table>'
     + '<div style="font-size:15px;line-height:22px;color:' + INK2 + ';padding-top:18px;">Not expecting this? Just ignore it. Nothing else will come.</div>'
     + '</td></tr></table></td></tr>'
-    + '<tr><td align="center" style="padding:18px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';"><a href="' + app + '" style="color:' + INK2 + ';">Kaimon Multiply</a> &middot; times tables and division practice for kids</td></tr>';
+    + '<tr><td align="center" style="padding:18px 16px 8px 16px;font-family:' + FONT + ';font-size:13px;line-height:19px;color:' + INK2 + ';"><a href="' + app + '" style="color:' + INK2 + ';">Kaimon Math</a> &middot; times tables and division practice for kids</td></tr>';
   return shell_('Say yes to weekly reports', 'A grown-up wants to send you ' + possessive_(trainer) + ' weekly math report.', rows);
 }
 
@@ -943,9 +943,9 @@ function page_(o) {
   var html = '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet"></head>'
     + '<body style="margin:0;background:' + SKY + ';font-family:Fredoka,Arial,sans-serif;color:' + INK + ';">'
     + '<div style="max-width:520px;margin:24px auto;padding:0 12px;"><div style="background:#fff;border:3px solid ' + INK + ';border-radius:24px;overflow:hidden;">'
-    + '<img src="' + ASSET_BASE + 'header-invite.jpg" alt="Kaimon Multiply" style="display:block;width:100%;height:auto;border-bottom:3px solid ' + INK + ';">'
+    + '<img src="' + ASSET_BASE + 'header-invite.jpg" alt="Kaimon Math" style="display:block;width:100%;height:auto;border-bottom:3px solid ' + INK + ';">'
     + '<div style="padding:22px 24px 26px;"><h1 style="margin:0;font-size:26px;">' + esc_(o.title) + '</h1><p style="font-size:17px;line-height:25px;">' + o.body + '</p>' + btn + '</div></div></div></body></html>';
-  return HtmlService.createHtmlOutput(html).setTitle('Kaimon Multiply').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return HtmlService.createHtmlOutput(html).setTitle('Kaimon Math').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 // ---------------------------------------------------------------- samples
@@ -980,7 +980,7 @@ function sendTestEmails() {
     mails.push({ subject: '[Test] ' + possessive_(d.trainer) + ' weekly report: ' + d.label + x[0], htmlBody: renderReportEmail_(d, { image: null, stopUrl: stop, test: false }) });
   });
   var stamp = ' (' + sentStamp_() + ')';
-  mails.forEach(function (m) { MailApp.sendEmail({ to: to, subject: m.subject + stamp, htmlBody: m.htmlBody, body: 'Sample email from Kaimon Multiply.', name: 'Kaimon Multiply' }); });
+  mails.forEach(function (m) { MailApp.sendEmail({ to: to, subject: m.subject + stamp, htmlBody: m.htmlBody, body: 'Sample email from Kaimon Math.', name: 'Kaimon Math' }); });
   // Feedback notices, as they arrive from the game: a note with a name and reply email, and a rating.
   [{ kind: 'idea', text: 'Can the Kaidex show which region each Kaimon lives in?\nAnd maybe a map sticker for each one.', stars: 0, name: 'Mia', from: to, version: '0.5.38', where: 'menu', os: 'ipad', browser: 'safari', place: { city: 'Mountain View', region: 'California', country: 'US' } },
    { kind: 'review', text: 'Kai loves the battles. The music is a bit loud.', stars: 4, version: '0.5.38', where: 'prompt', os: 'iphone', browser: 'safari' }].forEach(function (b) {

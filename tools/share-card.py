@@ -44,7 +44,7 @@ def main():
         wd.line([(x, 0), (x, H)], fill=(18, 70, 160, a))
     card.alpha_composite(wash)
 
-    logo = Image.open(ROOT / 'assets/brand/logo.webp').convert('RGBA')
+    logo = Image.open(ROOT / 'assets/brand/logo-math.webp').convert('RGBA')
     lw = 500
     logo = logo.resize((lw, round(logo.height * lw / logo.width)), Image.LANCZOS)
     shadow = Image.new('RGBA', logo.size, (0, 0, 0, 0))
@@ -54,7 +54,7 @@ def main():
     card.alpha_composite(logo, (30, 30))
 
     top = 30 + logo.height + 18
-    sticker_text(card, (52, top), 'Answer times tables.', fredoka(700, 50), (255, 255, 255))
+    sticker_text(card, (52, top), 'Multiply and divide.', fredoka(700, 50), (255, 255, 255))
     sticker_text(card, (52, top + 72), 'Catch Kaimon.', fredoka(700, 66), GOLD, stroke=8, drop=6)
 
     # Small note for grown-ups, as a white sticker pill.

@@ -26,6 +26,7 @@ import { VERSION } from '../data/changelog.js';
 import { IS_PREVIEW } from '../core/env.js';
 import { deviceKind, browserKind, currentPlace } from '../core/analytics.js';
 import { registerOutbox, outboxChanged } from '../core/outbox.js';
+import { NAMES } from '../core/welcome2.js';
 
 const SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
 const SB_KEY = 'sb_publishable_6VwJkmR4SMSCs7WXQKjbnA_R0hK8OUW';
@@ -254,11 +255,11 @@ function boxesHTML() {
 function formHTML(mode, prompt, keep = {}, again = false) {
   const rate = mode === 'rate';
   const sub = !rate ? 'Kaizo will take your note straight to the maker.'
-    : again ? (prompt ? 'Kaimon Multiply got a big update. Is it still fun?' : 'Here is your last rating. Change it any time.')
+    : again ? (prompt ? `${NAMES.now} got a big update. Is it still fun?` : 'Here is your last rating. Change it any time.')
       : prompt ? 'Having fun? Tell us what you think.' : 'How do you like the game?';
   return `<form class="fb" novalidate>
     <div class="fb-head">${uiImg('kaizo-feedback', 'fb-kaizo')}<div>
-      <h2${rate && again ? ' class="fb-long"' : ''}>${rate ? (again ? 'Update your rating' : 'Rate Kaimon Multiply') : 'Send feedback'}</h2>
+      <h2${rate && again ? ' class="fb-long"' : ''}>${rate ? (again ? 'Update your rating' : `Rate ${NAMES.now}`) : 'Send feedback'}</h2>
       <p class="fb-sub">${sub}</p>
     </div></div>
     <p class="fb-honest">${HONEST}</p>
@@ -278,7 +279,7 @@ function formHTML(mode, prompt, keep = {}, again = false) {
       <button type="submit" class="btn-chunky btn-primary btn-xl fb-send" data-send disabled>${rate ? (again ? 'Update rating' : 'Send rating') : 'Send'}</button>
       ${prompt ? '<button type="button" class="fb-later" data-close>Not now</button>' : ''}
     </div>
-    <p class="fb-note">Notes go only to the maker of Kaimon Multiply. Please don’t share anything private.</p>
+    <p class="fb-note">Notes go only to the maker of ${NAMES.now}. Please don’t share anything private.</p>
   </form>`;
 }
 

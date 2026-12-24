@@ -6,7 +6,7 @@ import { VERSION } from '../data/changelog.js';
 import { maybeShowInstall } from './install.js';
 import { byId, TYPES } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
-import { titleSrc, LOGO, typeIcon, trainerBody, uiImg } from '../core/assets.js';
+import { titleSrc, LOGO_MATH, typeIcon, trainerBody, uiImg } from '../core/assets.js';
 import { avatarSVG, trainerLook, PRESETS } from './avatars.js';
 import { lookPickerHTML, wireLookPicker } from './lookPicker.js';
 import { esc, on, $, sheet } from './dom.js';
@@ -14,6 +14,7 @@ import { sfx, unlock } from '../core/sound.js';
 import { wantsFirstGame } from './firstGame.js';
 import { openFeedback } from './feedback.js';
 import { betaNoteDue, betaNoteShown } from '../core/classBeta.js';
+import { NAMES } from '../core/welcome2.js';
 
 export function renderWelcome(root, go) {
   const profiles = allProfiles();
@@ -38,7 +39,7 @@ export function renderWelcome(root, go) {
           <source media="(min-aspect-ratio: 1/1)" srcset="${titleSrc(true)}">
           <img class="title-art" src="${titleSrc(false)}" alt="Kai with Kaizo, Kaiko and Kipbun" draggable="false">
         </picture>
-        <h1 class="title-logo"><img src="${LOGO}" alt="Kaimon Multiply" draggable="false"></h1>
+        <h1 class="title-logo"><img src="${LOGO_MATH}" alt="${NAMES.now}" draggable="false"></h1>
       </div>
       <div class="title-panel">
       ${profiles.length ? `
@@ -62,7 +63,7 @@ export function renderWelcome(root, go) {
           <button class="who-arrow" data-step="1" aria-label="Next trainer" tabindex="-1">${chevron(1)}</button>
         </div>
         <button class="btn-chunky btn-primary btn-xl who-play" data-play><span class="who-play-label"></span>${playIcon()}</button>` : `
-        ${beta ? `<div class="beta-note" role="note"><span class="beta-tag">Beta</span><p>You're one of the first to try Kaimon Multiply. Tell a <span style="white-space:nowrap">grown-up</span> what you think!</p><button class="beta-fb" data-betafb>Send feedback</button></div>` : ''}
+        ${beta ? `<div class="beta-note" role="note"><span class="beta-tag">Beta</span><p>You're one of the first to try ${NAMES.now}. Tell a <span style="white-space:nowrap">grown-up</span> what you think!</p><button class="beta-fb" data-betafb>Send feedback</button></div>` : ''}
         <p class="welcome-line">Multiply and divide. Catch Kaimon. Fill your Kaidex.</p>
         <button class="btn-chunky btn-primary btn-xl" data-new>Start</button>`}
       ${famFoot}
@@ -364,7 +365,7 @@ function fitTitleLogo(root) {
   const panel = root.querySelector('.title-panel');
   if (!hero || !logo || !art || !panel) return;
   const CAP = 0.36, FEET = 0.9, RATIO = 1152 / 768; // positions in the tall art
-  const LOGO = 2.31; // logo width / height
+  const LOGO = 720 / 326; // logo width / height
   const fit = () => {
     if (!hero.isConnected) { removeEventListener('resize', fit); ro?.disconnect(); return; }
     if (matchMedia('(min-aspect-ratio: 1/1)').matches) { logo.style.removeProperty('--logo-w'); art.removeAttribute('style'); hero.classList.remove('framed'); logo.style.visibility = ''; return; }
