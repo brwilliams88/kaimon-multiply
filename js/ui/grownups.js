@@ -28,7 +28,7 @@ import { tipText, headLine, heartText, factInfo, isCheer, talkText, TALK_TIP, FL
 import { TYPES } from '../data/creatures.js';
 import { voiceSupported } from '../core/voice.js';
 import { CHANGELOG, VERSION } from '../data/changelog.js';
-import { esc, on, sheet, toast, $, busy, cleanCode, codeOk, keyOf } from './dom.js';
+import { esc, signText, on, sheet, toast, kindError, codeError, $, busy, cleanCode, codeOk, keyOf } from './dom.js';
 import { reportPanelHTML, bindReportPanel } from './reportPanel.js';
 import { offlineChipHTML, offlinePanelHTML, bindOfflinePanel, pendingNote, outboxPillHTML } from './offline.js';
 import { isOnline, onOfflineChange } from '../core/offline.js';
@@ -103,13 +103,13 @@ function forgotPin(root, go) {
     <div class="sheet-actions"><button class="btn-chunky btn-primary" data-verify>Reset PIN</button><button class="btn-chunky" data-close>Cancel</button></div>`);
   const email = () => sh.el.querySelector('[data-email]').value;
   sh.el.querySelector('[data-send]').addEventListener('click', (e) => busy(e.currentTarget, 'Sending...', async () => {
-    try { await requestCode(email()); toast('Code sent. Check that inbox.'); } catch (err) { toast(err.message); }
+    try { await requestCode(email()); toast('Code sent. Check that inbox.'); } catch (err) { toast(kindError(err)); }
   }));
   sh.el.querySelector('[data-verify]').addEventListener('click', (e) => busy(e.currentTarget, 'Checking...', async () => {
     const code = cleanCode(sh.el.querySelector('[data-code]').value);
     if (!codeOk(code)) return toast('Type the code from the email.');
     try { await verifyCode(email(), code, { existingOnly: true }); clearPin(); sh.close(); toast('PIN cleared. Choose a new one.'); renderGrownups(root, go, { tab: guTab }); }
-    catch (err) { toast(err.message); }
+    catch (err) { toast(kindError(err)); }
   }));
 }
 
@@ -627,7 +627,7 @@ function drawMain(root, go) {
     const step1 = st.signedIn ? `
       <div class="step done">${check(true)}<div class="step-body">
         <p class="step-title">1. This device is signed in</p>
-        <p class="note">As <strong>${esc(st.email)}</strong>. ${st.busy ? 'Syncing now...' : st.lastSync ? 'Last synced ' + new Date(st.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : 'Not synced yet.'}${st.error && isOnline() ? ' Last problem: ' + esc(st.error) : ''}</p>
+        <p class="note">As <strong>${esc(st.email)}</strong>. ${st.busy ? 'Syncing now...' : st.lastSync ? 'Last synced ' + new Date(st.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : 'Not synced yet.'}${st.error && isOnline() ? ' Last problem: ' + esc(kindError(st.error)) : ''}</p>
         ${pendingNote() ? `<p class="sync-wait" data-syncwait>${esc(pendingNote())}</p>` : ''}
         <div class="btn-row"><button class="btn-chunky btn-sm" data-syncnow ${isOnline() ? '' : 'disabled'}>Sync now</button><button class="btn-chunky btn-sm" data-signout>Sign out on this device</button></div>
         <label class="trow news-row"><span class="sync-who"><span class="trow-name">News emails</span><small>News about Kaimon games: weekly for the first few weeks after launch, then about once a month. On unless you turn it off.</small></span><input type="checkbox" class="switch" data-newsrow ${newsOn ? 'checked' : ''} aria-label="News emails"></label>
@@ -676,7 +676,7 @@ function drawMain(root, go) {
   const send = (email, btn) => busy(btn, 'Sending...', async () => {
     if (!isOnline()) { toast('No internet right now. Connect to sign in.'); return; }
     try { await requestCode(email); pendingEmail = email.trim().toLowerCase(); drawSync(); syncPanel.querySelector('[data-code]')?.focus(); toast('Code sent. Check your email.'); }
-    catch (e) { toast(/rate|seconds/i.test(e.message) ? 'Please wait a minute before asking for another code.' : e.message); }
+    catch (e) { toast(/rate|seconds/i.test(e.message) ? 'Please wait a minute before asking for another code.' : kindError(e)); }
   });
   on(root, 'click', '[data-send]', (e, btn) => {
     const email = root.querySelector('[data-email]').value;
@@ -696,7 +696,7 @@ function drawMain(root, go) {
       toast('Signed in. Looking for family trainers...');
       await syncNow();
       renderMain(root, go);
-    } catch (err) { toast(/expired|invalid/i.test(err.message) ? 'That code didn\u2019t work. It may have expired. Send a new one.' : err.message); }
+    } catch (err) { toast(/expired|invalid/i.test(err.message) ? 'That code didn\u2019t work. It may have expired. Send a new one.' : kindError(err)); }
   }));
   on(root, 'click', '[data-syncnow]', (e, btn) => busy(btn, 'Syncing...', async () => { const ok = await syncNow(); toast(ok ? 'Synced' : 'Couldn\u2019t sync right now. Check the internet.'); }));
   on(root, 'click', '[data-signout]', () => { signOut(); renderMain(root, go); });
@@ -750,7 +750,7 @@ function drawMain(root, go) {
     const sh = sheet(`<h2>Restore from code</h2><textarea class="field code" placeholder="Paste backup code"></textarea><div class="sheet-actions"><button class="btn-chunky btn-primary" data-do>Restore</button><button class="btn-chunky" data-close>Cancel</button></div>`, { onClose: () => { open = false; } });
     sh.el.querySelector('[data-do]').addEventListener('click', (e) => busy(e.currentTarget, 'Restoring...', async () => {
       try { const np = await restoreBackup(sh.el.querySelector('textarea').value, () => open); if (!np) return; sh.close(); toast(`Restored ${np.name}`); go('home'); }
-      catch (err) { toast(err.message || 'That backup code is not valid.'); }
+      catch (err) { toast(codeError(err)); }
     }));
   });
   const after = () => (allProfiles().length ? renderMain(root, go) : go('welcome'));
@@ -795,7 +795,7 @@ function drawMain(root, go) {
   on(root, 'click', '[data-tm-addback]', async (e, el) => {
     el.disabled = true;
     try { const x = await addBackFromFamily(el.dataset.tmAddback); toast(`${x.name} is back on this device`); renderMain(root, go); }
-    catch (err) { toast(err.message); renderMain(root, go); }
+    catch (err) { toast(kindError(err)); renderMain(root, go); }
   });
   on(root, 'click', '[data-lock]', () => { unlockedUntil = 0; go('home');
   });

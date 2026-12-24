@@ -1,7 +1,7 @@
 // Grown-ups on a private test copy: in place of family sync, a way to copy the
 // family's progress here once. Nothing ever goes back (js/core/env.js).
 import { requestCode, verifyCode, copyFamilyHere } from '../core/sync.js';
-import { esc, toast, busy, cleanCode, codeOk } from './dom.js';
+import { esc, toast, kindError, busy, cleanCode, codeOk } from './dom.js';
 
 export function previewPanel(box, onDone) {
   let email = '';
@@ -25,7 +25,7 @@ export function previewPanel(box, onDone) {
       const v = box.querySelector('[data-pemail]').value.trim();
       if (!/^\S+@\S+\.\S+$/.test(v)) return toast('Type a grown-up\u2019s email first.');
       busy(btn, 'Sending...', async () => {
-        try { await requestCode(v); email = v.toLowerCase(); draw(); } catch (err) { toast(/rate|seconds/i.test(err.message) ? 'Please wait a minute before asking for another code.' : /signup|not allowed/i.test(err.message) ? 'That email isn\u2019t set up for family sync.' : err.message); }
+        try { await requestCode(v); email = v.toLowerCase(); draw(); } catch (err) { toast(/rate|seconds/i.test(err.message) ? 'Please wait a minute before asking for another code.' : /signup|not allowed/i.test(err.message) ? 'That email isn\u2019t set up for family sync.' : kindError(err)); }
       });
     }
     if (btn?.matches('[data-pcopy]')) {
@@ -37,7 +37,7 @@ export function previewPanel(box, onDone) {
           const names = await copyFamilyHere();
           toast(names.length ? `Copied ${names.join(', ')}.` : 'No family trainers to copy yet.', 3200);
           onDone?.();
-        } catch (err) { toast(/expired|invalid/i.test(err.message) ? 'That code didn\u2019t work. It may have expired. Send a new one.' : err.message, 3600); }
+        } catch (err) { toast(/expired|invalid/i.test(err.message) ? 'That code didn\u2019t work. It may have expired. Send a new one.' : kindError(err), 3600); }
       });
     }
   });

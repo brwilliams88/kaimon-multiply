@@ -201,3 +201,53 @@
 @media (prefers-reduced-motion: reduce) { .catch-holo { animation: none; } }
 .vsi-tag small .op-div { --op-sw: 10; width: 1.1em; height: 1.1em; margin-right: 1px; vertical-align: -.2em; }
 .screen-title .op-div { --op-sw: 12; }
+
+/* A gym intro on a small phone: the leader's side gets the room its words need, so the
+   prize pill never sits on the speech, and VS stays off the team faces. */
+@media (max-width: 360px) and (max-height: 620px) {
+  .vsi { grid-template-rows: auto minmax(0, 1.35fr) minmax(0, 1fr) auto; row-gap: 6px; padding-top: calc(var(--safe-t) + 8px); padding-bottom: calc(var(--safe-b) + 6px); }
+  .vsi-stake { min-height: 40px; padding: 3px 14px 3px 6px; }
+  .vsi-stake .vsi-badge, .vsi-stake .ball-svg, .vsi-stake .ball-img { width: 30px; height: 30px; }
+  .vsi-stake strong { font-size: 15px; }
+  .vsi-info { gap: 5px; padding: 0 0 4px; }
+  .vsi-speech { max-width: 68%; padding: 6px 10px; font-size: 13px; line-height: 1.22; }
+  .vsi-tag strong { font-size: 22px; }
+  .vsi-team .mini { width: 32px; height: 32px; }
+  .vsi-actions .btn-xl { min-height: 52px; }
+  .vsi-types { margin-bottom: 6px; padding-block: 3px; }
+  .vsi-vs { left: 50%; top: 47%; }
+  .vsi-vs span { font-size: 40px; -webkit-text-stroke-width: 7px; }
+}
+
+/* The HP number stays on one line. */
+.hp-bot .hp-num { flex: none; white-space: nowrap; }
+.hp-bot .hp-dots { min-width: 0; flex: 0 1 auto; }
+.battle .hp-bot .hp-dots i { flex: 0 1 14px; min-width: 0; }
+/* Small phones: the lesson after a miss comes first, so the snack steps aside. */
+@media (max-width: 360px) { .arena:has(.b-msg.learn) .snack-btn { visibility: hidden; } }
+/* On a phone the map's rows are close: the flag hangs lower, off the name above it. */
+.wm-phone [data-land-spots="div"] .wm-gym { top: -7%; }
+
+/* Long names are never cut. Two words ("Clover Unibud") take two lines, one long word
+   gets a little smaller. The class comes from nameFit in dom.js. */
+.sleeve .dex-name.two { white-space: normal; bottom: 4.5cqw; font-size: max(9.5px, 11cqw); line-height: .98; }
+.sleeve .dex-name.long { font-size: max(9.5px, 11cqw); letter-spacing: -.02em; }
+.tp-name.two, .tp2 .to-name.two { white-space: normal; line-height: 1.02; text-wrap: balance; }
+@container (max-width: 76px) { .sleeve .dex-name { left: 2cqw; right: 2cqw; font-size: 9.5px; letter-spacing: -.02em; } .sleeve .dex-name:is(.two, .long) { bottom: 3cqw; font-size: 8.8px; } .sleeve .dex-name.long { left: 0; right: 0; bottom: 8cqw; font-size: 7.9px; letter-spacing: -.04em; } .dex-caught .sl-card::before { height: 32cqw; } .sl-lv { bottom: 32cqw; } }
+@media (max-width: 360px) { .tp-name, .tp2 .to-name { font-size: 10.6px; letter-spacing: -.03em; } .tp-name.long, .tp2 .to-name.long { font-size: 9.2px; } }
+/* Small phones: the whole hello fits, and its button is never below the screen. */
+@media (max-height: 620px) and (max-width: 599px) {
+  .story-card { gap: 10px; padding: 12px; }
+  .story-foot.end { bottom: -12px; margin: 0 -12px -12px; padding: 6px 12px 16px; }
+  .story-gift, .story-sky { height: 30vh; }
+  .story-gift .kart { width: auto; height: 84%; aspect-ratio: 1; }
+  .story-k { gap: 8px; }
+  .story-teacher { width: 62px; }
+  .story-say { padding: 8px 11px; font-size: 15.5px; line-height: 1.28; }
+}
+/* A reward that is still on screen when a story card opens goes behind it. */
+.story-open .rw-pop { z-index: 50; }
+#toast.wide { width: max-content; }
+.nx-badge .op-tag .op-div { margin-right: 0; }
+.nx-badge b:has(.op-tag) { font-size: .92em; }
+@media (max-width: 360px) { .tt-mode-text strong:has(.op-div) { font-size: 18px; } }
