@@ -19,6 +19,7 @@ import { syncNow } from '../core/sync.js';
 import { dadJoke, DAD_JOKES } from '../data/dadjokes.js';
 import { DIV_GYMS } from '../data/dividia.js';
 import { KEEPER, LAST, canBattleBird, clearChamber } from '../core/isle.js'; // the Cave of X
+import { goInside, lairFx, solved } from './isleFx.js'; // and its special effects: nothing waits for them
 import { SPLIT, stretch, splitStep, splitHit, papa2Open, rivalReady, RIVAL_AT, rivalKey } from '../core/battle.js';
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
@@ -214,6 +215,8 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     val: $('.answer-val', root), hint: $('.answer-hint', root), streak: $('.streak-num', root),
     mic: $('[data-mic]', root), intro: $('.intro', root),
   };
+
+  const lair = kind === 'isle' ? (goInside(), lairFx(el.arena)) : null;
 
   // ---------- drawing ----------
   function setInput(v) { S.input = v; root.querySelectorAll('.answer-val').forEach((x) => { x.textContent = v || ''; x.classList.toggle('empty', !v); }); guideKeys(root, S.phase === 'learn' ? S.mustType : null, v || ''); }
@@ -569,6 +572,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       sfx.correct();
       el.qcard.classList.add('right');
       el.q.innerHTML = eqHTML(S.card, { done: true });
+      if (lair) solved(el.q);
       const me = mine[S.me], foe = opp.team[S.foe];
       let hit = attack(me, pw, S.streak, foe); // [types] x1.5 strong, x0.75 weak
       if (land === 'div' && !calm) { // Split Strike
@@ -588,6 +592,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       if (hit.split) await splitFx(ans); else await shootFx(el.fx, el.arena, el.meMon, el.foeMon, me.species.type, { quick: q });
       if (hit.split) drawSplit();
       hitFx(el.foeMon, me.species.type, hit.special || hit.crit || hit.split);
+      lair?.hit(el.foeMon);
       await lunge;
       hit.crit ? sfx.crit() : sfx.hit();
       foe.hp -= hit.dmg;
@@ -624,10 +629,12 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       el.qcard.classList.add('wrong');
       say(`Not quite. ${tellWords(S.card)}.`);
       el.q.innerHTML = eqHTML(S.card, { done: true });
+      if (lair) solved(el.q, { wrong: true });
       const fm = FOE_MOVES[foe.species.type];
       el.msg.textContent = fm ? `${foe.species.name} used ${fm}!` : `${foe.species.name} hits back!`;
       if (fm) callout(`${fm}!`, { type: foe.species.type, at: 'me' });
       const back = anim(el.foeMon, 'lunge-foe', q ? 200 : 260);
+      lair?.strike(el.foeMon, el.meMon);
       await nap(q ? 40 : 60);
       await shootFx(el.fx, el.arena, el.foeMon, el.meMon, foe.species.type, { quick: q });
       hitFx(el.meMon, foe.species.type, foe.species.type === 'papa');

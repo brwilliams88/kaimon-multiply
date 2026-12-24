@@ -213,6 +213,22 @@ const RECIPES = {
     nz(0.42, 0.8, 0.06, 'bp', 900, 600, { env: 'hold', a: 0.05, r: 0.3 })], { time: 0.16, fb: 0.3, mix: 0.25 }],
   // The S.S. Equals sounds its horn: two happy toots, the second one longer.
   toot: [0.36, [br('C4', 0, 0.15, 1, { env: 'hold', r: 0.06 }), br('G4', 0, 0.15, 0.55, { env: 'hold', r: 0.06 }), br('C4', 0.22, 0.4, 1, { env: 'hold', r: 0.2, vib: 0.004, vr: 5 }), br('G4', 0.22, 0.4, 0.55, { env: 'hold', r: 0.2 }), nz(0.2, 0.42, 0.18, 'hp', 4200)]],
+  // The Isle of X. door: stone grinding, then the lock bursts (at .53 s) and light pours out.
+  door: [0.5, [nz(0, 0.55, 0.8, 'lp', 160, 420, { q: 1.4, env: 'hold', a: 0.12, r: 0.08 }), sn(46, 0, 0.55, 0.7, { vib: 0.05, vr: 13, env: 'hold', a: 0.15, r: 0.08 }), pl('G4', 0.1, 0.06, 0.25, { ratio: 2.4, idx: 2 }), pl('A4', 0.3, 0.06, 0.3, { ratio: 2.4, idx: 2 }),
+    kick(0.53, 1), nz(0.53, 0.35, 0.7, 'lp', 5000, 400, { a: 0.001 }), pl('C5', 0.53, 0.12, 0.6, { ratio: 2.4, idx: 3 }),
+    ...['C5', 'E5', 'G5', 'C6', 'E6'].map((n, i) => bl(n, 0.6 + i * 0.06, 1.1, 0.4)), ...['C4', 'G4', 'E5'].map((n) => sn(n, 0.6, 1.1, 0.24, { env: 'hold', a: 0.3, r: 0.5 }))], { time: 0.15, fb: 0.35, mix: 0.3 }],
+  // stamp: a rubber stamp comes down on paper.
+  stamp: [0.4, [kick(0, 1), nz(0, 0.07, 0.8, 'lp', 3000, 500, { a: 0.001 }), pl('C4', 0, 0.08, 0.5, { idx: 2 }), bl('G6', 0.05, 0.4, 0.25), bl('C7', 0.09, 0.4, 0.2)]],
+  // lair: a low, warm swell, then XYbuddy's call as it bursts out of the nest (at 1.05 s).
+  lair: [0.42, [...['C3', 'G3', 'C4'].map((n) => br(n, 0, 1.05, 0.4, { env: 'hold', a: 0.8, r: 0.12 })), nz(0, 1.05, 0.3, 'lp', 200, 1200, { env: 'hold', a: 0.8, r: 0.1 }),
+    kick(1.05, 0.9), nz(1.05, 0.6, 0.6, 'bp', 700, 3200, { q: 0.9, env: 'hold', a: 0.03, r: 0.4 }),
+    sn('G5', 1.08, 0.2, 0.6, { to: 'E6', glide: 0.16, env: 'hold', r: 0.05 }), sn('E6', 1.26, 0.6, 0.7, { to: 'C6', glide: 0.55, vib: 0.02, vr: 8, env: 'hold', r: 0.3 }), tr('E6', 1.26, 0.6, 0.25, { to: 'C6', glide: 0.55, vib: 0.02, vr: 8, env: 'hold', r: 0.3 }),
+    ...['C4', 'E4', 'G4', 'C5'].map((n) => br(n, 1.1, 1.0, 0.45, { env: 'hold', a: 0.03, r: 0.6 })), bl('C7', 1.5, 0.7, 0.25), bl('G7', 1.62, 0.7, 0.2)], { time: 0.15, fb: 0.35, mix: 0.3 }],
+  // wing: one huge wingbeat of fire goes by.
+  wing: [0.4, [nz(0, 0.75, 1, 'bp', 260, 2600, { q: 0.8, env: 'hold', a: 0.36, r: 0.34 }), nz(0.1, 0.6, 0.5, 'lp', 300, 900, { env: 'hold', a: 0.3, r: 0.25 }), sn('C6', 0.2, 0.32, 0.18, { to: 'G6', env: 'hold', a: 0.06, r: 0.16 })]],
+  // voyage: water rushing by, and a small tune for the island as it comes out of the mist.
+  voyage: [0.26, [nz(0, 0.95, 0.5, 'bp', 500, 1600, { q: 0.7, env: 'hold', a: 0.35, r: 0.5 }), nz(0.75, 1.0, 0.5, 'bp', 600, 1500, { q: 0.7, env: 'hold', a: 0.35, r: 0.5 }), nz(1.5, 0.9, 0.35, 'bp', 700, 400, { q: 0.7, env: 'hold', a: 0.3, r: 0.5 }),
+    ...[['E5', 0.15], ['G5', 0.4], ['A5', 0.65], ['C6', 0.95], ['B5', 1.25], ['E6', 1.5]].flatMap(([n, t]) => [bl(n, t, 0.9, 0.5), pl(n, t, 0.2, 0.2)]), ...['A3', 'E4'].map((n) => sn(n, 0.1, 1.2, 0.3, { env: 'hold', a: 0.3, r: 0.4 })), ...['C4', 'G4'].map((n) => sn(n, 1.2, 1.1, 0.3, { env: 'hold', a: 0.2, r: 0.6 }))], { time: 0.16, fb: 0.35, mix: 0.3 }],
   mythic: [0.3, [...['E6', 'G6', 'A6', 'C7', 'A6'].map((n, i) => bl(n, i * 0.12, 0.7, 0.7)), sn('C5', 0, 1.1, 0.3, { env: 'hold', a: 0.3, r: 0.4, vib: 0.006, vr: 5 }), sn('G5', 0, 1.1, 0.25, { env: 'hold', a: 0.3, r: 0.4 }),
     nz(0, 1.0, 0.12, 'bp', 3000, 3000, { q: 2, env: 'hold', a: 0.3, r: 0.4 })], { time: 0.16, fb: 0.45, mix: 0.4 }],
 };

@@ -15,7 +15,8 @@ import { X_SIGN } from './equation.js';
 import { door, lockEq, scale, torch } from './isleArt.js';
 import { heroHTML, holdSpin } from './heroSpin.js';
 import { kidMark, kidLine } from './holo.js';
-import { esc, on, sheet, wait, say, reducedMotion, xText } from './dom.js';
+import { esc, on, sheet, say, reducedMotion, xText } from './dom.js';
+import { CAVE_GLOWS, SKIP_AFTER, birdHTML, field, goInside, lairIntro, spotIn, turn3d, voyage, xStone } from './isleFx.js'; // the special effects
 
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const REST = 'Come back tomorrow. The cave is resting.';
@@ -65,11 +66,15 @@ async function hello(p) {
 const SPOTS = [[16.4, 14.2, 24.1, 9.5], [34, 29.1, 41.7, 24], [49.5, 44.7, 57.4, 39.6], [61.2, 61, 69.3, 55.7], [74.1, 79.4, 83.3, 73.2]];
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+// Rocks and crystals close to the eye, dark and soft. They move more than the painting does,
+// which is all the depth there is (css/isleFx.css).
+const FORE = `<svg class="cv-fore" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true"><path d="M-30 -30 H630 V34 L604 78 L588 30 L566 52 L548 14 L500 26 L482 6 L300 -8 L150 2 L128 20 L108 4 L62 14 L44 44 L26 12 L4 58 L-30 30 Z" fill="#1B1646"/><path d="M-30 430 V322 L4 306 L26 336 L52 330 L78 366 L130 372 L168 396 L420 404 L486 388 L520 392 L548 362 L580 356 L600 318 L630 306 V430 Z" fill="#1B1646"/><path d="M10 348 L20 312 L36 300 L44 340 Z M572 372 L578 336 L592 324 L602 366 Z" fill="#2B6E8C"/><path d="M36 300 L44 340 L30 346 Z M592 324 L602 366 L588 368 Z" fill="#48B8C4"/></svg>`;
+
 // ---------- the screen ----------
 export function renderIsle(root, go) {
   const p = active();
   if (!isleOpen(p)) { queueMicrotask(() => go('home')); return; }
-  let busy = false;
+  let busy = false, entered = false;
   const bird = byId(ISLE_BIRD);
 
   let picked = 0; // the door the card is about: the one that is up, until another is tapped
@@ -81,7 +86,7 @@ export function renderIsle(root, go) {
   };
   const card = (c, st) => {
     const state = stateOf(c, st), nest = c.n === LAST, catchNow = nest && st.pending;
-    const art = nest ? `<span class="il-bird">${creatureArt(bird, { mode: birdCaught(p) || catchNow ? 'full' : 'seen' })}</span>` : '';
+    const art = nest ? `<span class="il-bird">${creatureArt(bird, { mode: birdCaught(p) || catchNow ? 'full' : 'seen' })}</span>` : state === 'open' ? xStone('il-stone') : ''; // the treasure of an open door
     const words = catchNow ? `${bird.name} is waiting to be caught!` : { open: nest ? `${bird.name} lives here.` : 'You opened this door!', ready: c.about, rest: REST, locked: nest ? c.about : `Open Chamber ${c.n - 1} first.` }[state];
     const cta = catchNow ? `<button class="btn-chunky btn-primary il-go" data-catch>${ballImg('legend', 'ball-svg')}Catch it!</button>`
       : state === 'ready' ? `<button class="btn-chunky btn-primary il-go" data-chamber="${c.n}">${nest ? 'Battle!' : 'Go in'}</button>` : '';
@@ -102,28 +107,36 @@ export function renderIsle(root, go) {
   const draw = () => {
     const st = caveState(p), now = picked || (st.pending || st.daily ? LAST : st.next);
     root.innerHTML = `
-      <section class="screen isle-screen">
+      <section class="screen isle-screen${entered ? '' : ' enter'}">
         <header class="topbar">
           <button class="icon-btn" data-back aria-label="Back">${BACK}</button>
           <div class="il-title"><h1 class="screen-title">${ISLE.name}</h1><p>${ISLE.taste}</p></div>
           <button class="pill il-help" data-lesson>${xText('What is x?')}</button>
         </header>
         <div class="il-layout">
-          <div class="il-hero" style="--scene:${esc(cssUrl(sceneSrc('isle')))}">
+          <div class="il-hero" style="--scene:${esc(cssUrl(sceneSrc('isle')))}"><span class="il-sky"></span>
             <p class="il-lead"><small>${KEEPER.name}</small>${xText(lead(st))}</p><span class="il-al">${trainerBody(KEEPER.id, st.pending || st.daily ? 'won' : 'talking')}</span>
           </div>
           <div class="il-cave">
             <h2 class="il-h">${ISLE.cave}<span>${st.cleared} of 5 open</span></h2>
-            <div class="cv" style="--scene:${esc(cssUrl(sceneSrc('cave')))}">${CHAMBERS.map((c) => spot(c, st, now)).join('')}</div>
-            ${st.daily ? `<div class="il-daily${st.dailyReady ? '' : ' done'}"><span class="il-daily-x">${X_SIGN}</span><span><strong>${xText(ISLE.daily)}</strong><i class="il-tag">Algebra</i><small>${st.dailyReady ? '8 cards, once a day' : 'Done! Come back tomorrow.'}</small></span>${st.dailyReady ? '<button class="btn-chunky btn-primary" data-daily>Start</button>' : ''}</div>` : ''}
+            <div class="cv" style="--scene:${esc(cssUrl(sceneSrc('cave')))}"><div class="cv-deep">${CHAMBERS.map((c) => spot(c, st, now)).join('')}</div>${FORE}</div>
+            ${st.daily ? `<div class="il-daily${st.dailyReady ? '' : ' done'}"><span class="il-daily-x">${xStone()}</span><span><strong>${xText(ISLE.daily)}</strong><i class="il-tag">Algebra</i><small>${st.dailyReady ? '8 cards, once a day' : 'Done! Come back tomorrow.'}</small></span>${st.dailyReady ? '<button class="btn-chunky btn-primary" data-daily>Start</button>' : ''}</div>` : ''}
             <div class="il-card" aria-live="polite">${card(chamberOf(now), st)}</div>
           </div>
         </div>
       </section>`;
+    entered = true;
+    // The cave breathes: dust, a few embers, crystals and the torches that burn.
+    const deep = root.querySelector('.cv-deep');
+    air ||= field(deep, { n: 24, glows: [...CAVE_GLOWS, ...SPOTS.slice(0, st.cleared).map(([, , x, y]) => [x / 100, y / 100 - 0.02, 0.1, 'ember'])] });
+    air.attach(deep);
+    turn3d(root.querySelector('.il-door .il-stone, .il-daily:not(.done) .xst'), { wait: 500 });
   };
+  let air = null;
   draw();
   unlock();
-  if (!p.tips?.['isle-hello'] && !caveState(p).pending) hello(p);
+  const trip = voyage(); // in from the map: over the sea and through the mist (nothing waits for it but the hello)
+  if (!p.tips?.['isle-hello'] && !caveState(p).pending) trip.then(() => { if (root.isConnected) hello(p); });
 
   const resting = () => {
     if (!limitReached(p)) return false;
@@ -143,7 +156,7 @@ export function renderIsle(root, go) {
     const n = +b.dataset.chamber;
     sfx.tap();
     if (busy || caveState(p).ready !== n || resting()) return;
-    if (n === LAST) { if (!p.dex[ISLE_BIRD]?.seen) { seen(p, ISLE_BIRD); save(); } return go('battle', { kind: 'isle' }); }
+    if (n === LAST) { if (!p.dex[ISLE_BIRD]?.seen) { seen(p, ISLE_BIRD); save(); } busy = true; return lairIntro(bird, () => { busy = false; if (root.isConnected) go('battle', { kind: 'isle' }); }); }
     if (n === 1 && !p.tips?.['isle-lesson']) { busy = true; const ok = await xLesson(p); busy = false; if (!ok) return; }
     if (root.isConnected) go('isleRun', { chamber: n });
   });
@@ -154,16 +167,19 @@ export function renderIsle(root, go) {
     if (busy || !caveState(p).pending) return;
     busy = true;
     const rm = reducedMotion(), ov = document.createElement('div');
-    ov.className = 'overlay tw-catch';
+    ov.className = 'overlay tw-catch cx';
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
     ov.setAttribute('aria-label', `Catch ${bird.name}`);
     ov.style.setProperty('--scene', cssUrl(sceneSrc('cave-lair')));
     ov.innerHTML = `
-      <div class="twc-stage"><img class="twc-ring" src="${fxSrc('shiny-ring')}" alt="" draggable="false"><div class="twc-mon">${creatureArt(bird)}</div>${heroHTML('legend', 'twc-ball', true)}<img class="twc-burst" src="${fxSrc('capture-burst')}" alt="" draggable="false"></div>
+      <div class="cx-dark" aria-hidden="true"></div>
+      <div class="twc-stage"><div class="cx-rays" aria-hidden="true"></div><img class="twc-ring" src="${fxSrc('shiny-ring')}" alt="" draggable="false"><div class="twc-mon">${birdHTML('kart')}</div>${heroHTML('legend', 'twc-ball', true)}<img class="twc-burst" src="${fxSrc('capture-burst')}" alt="" draggable="false"></div>
       <div class="twc-card"><p class="twc-kicker">${ISLE.cave}</p><h2>${bird.name} is tired out!</h2><p>Throw your Legend Ball. It never misses!</p>
         <button class="btn-chunky btn-primary btn-xl" data-throw>${ballImg('legend', 'ball-svg')}Throw the Legend Ball</button></div>`;
     document.body.appendChild(ov);
+    goInside();
+    const fire = field(ov, { kind: 'fire', n: 26, cls: 'ifx-top', glows: [[0.5, 0.42, 0.16, 'ember']], fit: [0.5, 0.3] });
     document.documentElement.classList.add('sheet-open');
     new Image().src = ballSrc('legend', true);
     sfx.mythic();
@@ -179,40 +195,59 @@ export function renderIsle(root, go) {
         save(); syncNow();
       }
       const card = ov.querySelector('.twc-card'), st = ov.querySelector('.twc-stage'), ball = ov.querySelector('.twc-ball img');
+      // The best catch in the game: the ball leaves the hand, time slows down just before it
+      // lands, the light is pulled in, three shakes, one quiet beat, and then the burst.
+      // After the first second a tap skips to the end of it.
+      let skip = rm, hurry = null;
+      const beat = (ms) => (skip ? Promise.resolve() : new Promise((r) => { const t = setTimeout(r, ms); hurry = () => { clearTimeout(t); r(); }; }));
+      const t0 = performance.now();
+      ov.addEventListener('click', () => { if (!skip && performance.now() - t0 > SKIP_AFTER) { skip = true; ov.classList.add('rush'); hurry?.(); } });
+      const mid = () => spotIn(st, ov);
       card.classList.add('hide');
       sfx.throw();
       st.classList.toggle('spun', spin.ready);
-      st.classList.add('throw');
-      if (spin.ready) spin.turn({ ms: 580 });
-      await wait(rm ? 0 : 620);
+      st.classList.add('throw'); ov.classList.add('dim');
+      if (spin.ready) spin.turn({ ms: 1040 });
+      await beat(1080);
       spin.end();
       st.classList.add('absorb');
-      if (!rm) ball.src = ballSrc('legend', true);
-      await wait(rm ? 0 : 520);
+      if (!rm) { ball.src = ballSrc('legend', true); const m = mid(); fire.implode(m.x, m.y, { from: m.w * 0.62 }); }
+      await beat(600);
       if (!rm) ball.src = ballSrc('legend');
       st.classList.add('wobble');
-      for (let i = 0; i < 3; i++) { await wait(rm ? 0 : 420); sfx.wobble(); }
-      st.classList.add('caught');
+      for (let i = 0; i < 3; i++) {
+        await beat(460);
+        if (skip) break;
+        sfx.wobble();
+        const m = mid(); fire.burst(m.x, m.y, { n: 8 + i * 5, speed: 120 + i * 40, up: 30, g: 40, from: m.w * 0.12, r: [4, 9], tints: ['gold', 'ember'] });
+      }
+      await beat(560); // the quiet beat
+      st.classList.add('caught'); ov.classList.add('lit');
       sfx.newCatch();
-      await wait(rm ? 0 : 700);
+      if (!rm) { const m = mid(); fire.burst(m.x, m.y, { n: 64, speed: m.w * 1.5, up: 130, g: 210, r: [7, 19], life: [0.7, 1.7], tints: ['gold.star', 'ember', 'gold', 'pink'] }); }
+      await beat(560);
+      const proud = turn3d(ov.querySelector('.twc-mon .xyb'), { ms: 1200 });
+      await beat(1000);
       card.innerHTML = `<p class="twc-kicker">Legendary · Kaidex #${String(bird.num).padStart(3, '0')}</p><h2>You caught ${bird.name}!</h2>
         <p>Nobody had ever caught the great fire bird, until you!</p>
         <div class="ie-al"><span>${trainerFace(KEEPER.id)}</span><p>I looked for X my whole life. You found it, and the Y too!</p></div>
         <p class="kid-said">${kidMark()}<span>${esc(kidLine(bird))}</span></p>
         <div class="sheet-actions"><button class="btn-chunky" data-dex>Kaidex</button><button class="btn-chunky btn-primary" data-done>Awesome!</button></div>`;
+      card.insertAdjacentHTML('beforeend', `<span class="cx-stamp" aria-hidden="true"><small>Kaidex</small><b>#${String(bird.num).padStart(3, '0')}</b><small>Caught!</small></span>`);
       card.classList.remove('hide');
       card.classList.add('won');
+      setTimeout(() => { if (ov.classList.contains('in')) sfx.stamp(); }, rm ? 0 : 560);
       card.querySelector('[data-done]').focus();
       const close = (to) => {
         sfx.tap();
         ov.classList.remove('in');
         document.documentElement.classList.remove('sheet-open');
-        setTimeout(() => { ov.remove(); busy = false; if (to) go(to); else if (root.isConnected) { picked = 0; draw(); scrollTo(0, 0); } }, rm ? 0 : 220);
+        setTimeout(() => { proud.end(); fire.stop(); ov.remove(); busy = false; if (to) go(to); else if (root.isConnected) { picked = 0; draw(); scrollTo(0, 0); } }, rm ? 0 : 220);
       };
       card.querySelector('[data-done]').addEventListener('click', () => close());
       card.querySelector('[data-dex]').addEventListener('click', () => close('kaidex'));
     }, { once: true });
   }
   // Beaten and not caught yet: it comes right to the trainer.
-  if (caveState(p).pending) setTimeout(() => { if (root.isConnected && !document.querySelector('.sheet-wrap')) catchBird(); }, reducedMotion() ? 50 : 450);
+  if (caveState(p).pending) trip.then(() => setTimeout(() => { if (root.isConnected && !document.querySelector('.sheet-wrap')) catchBird(); }, reducedMotion() ? 50 : 450));
 }
