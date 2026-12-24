@@ -340,7 +340,8 @@ test('the fare card: a ticket, the drawn sign, a pad and a quiet way to skip', (
   assert.match(html, /class="wf-ticket".*Ticket to Dividia.*Fair winds.*\+20 XP/);
   for (const pic of ['ticket', 'ticket-stamped', 'sail']) assert.ok(html.includes(`assets/ui/icons/${pic}.webp`), pic); // painted, with no letters or signs on them
   // Skipping is a small link, not a big button; Set sail waits, hidden, for an answer.
-  assert.match(html, /<button class="wf-skip" data-do="sail">Skip the fare</);
+  assert.match(html, /<button class="wf-skip" data-do="sail">Skip the fare and row</); // it says what skipping means
+  assert.equal(w.later, 'next time'); // after a wrong answer the stub reads "Fair winds next time": no XP is promised
   assert.match(html, /<button class="btn-chunky btn-primary wf-go" data-do="sail" hidden>Set sail</);
   assert.doesNotMatch(html, /Just sail/);
   assert.doesNotMatch(html + Object.values(w).join(' '), /\u2014|undefined|NaN/);
@@ -391,6 +392,135 @@ test('one fare card at a time: a second fast tap opens nothing', () => {
   M.fareEnd();
   assert.equal(M.fareBegin(), true);
   M.fareEnd();
+});
+
+test('no ticket means you row: slow, a little funny, and nothing won or lost', async () => {
+  // Skipping the card is the only way into the rowboat. Any answer, right or wrong, sails,
+  // and so does every later crossing that day (no card is shown then).
+  assert.equal(M.tripFor({ card: true, paid: false }), 'row');
+  assert.equal(M.tripFor({ card: true, paid: true }), 'ferry');
+  assert.equal(M.tripFor({ card: false, paid: false }), 'ferry');
+  // About 4 seconds, against the ferry's 1.45. With reduced motion: a 1.5 second still.
+  assert.deepEqual(M.rowPlan(false), { ms: 4000, still: false });
+  assert.deepEqual(M.rowPlan(true), { ms: 1500, still: true });
+  assert.ok(M.ROW.ms >= 3500 && M.ROW.ms <= 4500);
+  assert.equal(M.ROW.go, 'No ticket? Grab an oar!');
+  assert.equal(M.ROW.done, 'Phew. That was a long row.');
+  // Rowing earns nothing and records nothing: a skipped fare gives no bonus, and the row
+  // never reaches answer(). A right answer still sails with fair winds.
+  assert.equal(M.fareBonus(false), 0);
+  assert.equal(M.fareBonus(true), M.FARE.xp);
+  const p = fresh(), before = JSON.stringify(p);
+  for (const L of Object.values(M.LAYOUTS)) {
+    // The boat is on the map only while someone rows; the map has a place for its two lines.
+    const html = M.mapHTML(p, L);
+    assert.doesNotMatch(html, /wm-rowboat/);
+    assert.match(html, /<p class="wm-say" aria-hidden="true"><\/p>/);
+    for (const to of ['div', 'mul']) {
+      const boat = M.rowboatHTML(L, to), from = to === 'div' ? 'mul' : 'div', n = (k) => +boat.match(new RegExp(`--${k}:(-?[\\d.]+)`))[1];
+      assert.match(boat, /^<span class="wm-rowboat" aria-hidden="true"/);
+      assert.match(boat, /<img src="assets\/fx\/rowboat\.webp" alt="" draggable="false">/); // the painted one
+      assert.doesNotMatch(boat, /NaN|undefined/);
+      // It rows from this land's dock to the other one's, a little nearer than the ferry's lane, bow first.
+      assert.deepEqual([n('f0x'), n('f1x')], [L.ferry[from][0], L.ferry[to][0]]);
+      assert.ok(n('f0y') > L.ferry[from][1] && n('f1y') > L.ferry[to][1] && n('f1y') < L.H);
+      assert.equal(n('flip'), to === 'div' ? 1 : -1);
+    }
+  }
+  assert.equal(JSON.stringify(p), before); // drawing any of it changes nothing
+  // Home: the skip rows, and the row sends no 'kaimon:ferry' (that is the ship's bell), saves
+  // no answer, and only changes the land when the boat lands.
+  const home = (await import('node:fs')).readFileSync(new URL('../js/ui/home.js', import.meta.url), 'utf8');
+  const sail = home.match(/\n\s*sail: \(paid\) => \{[^\n]*\n/)[0];
+  assert.match(sail, /tripFor\(\{ card: true, paid \}\) === 'row'\) map\.row\(to, \(\) => \{ used\(\); landTo\(to, \{ quiet: true \}\); \}\); else \{ used\(\); sailNow\(\); \}/);
+  assert.doesNotMatch(sail, /recordAnswer|kaimon:ferry|syncNow|save\(/);
+  const css = (await import('node:fs')).readFileSync(new URL('../css/map.css', import.meta.url), 'utf8');
+  assert.match(css, /\.wm-stage\.row\.trip :is\(\.wm-sea, \.wm-world, \.wm-sky\) \{ animation-duration: 4s; \}/); // the same camera trip, at ROW.ms
+});
+
+test('a quest can stand on a place: a bubble on the map and a row in that place\'s sheet', () => {
+  let taps = 0;
+  const p = fresh(), marker = { region: 'd2', face: '<img src="face.webp" alt="">', label: 'Help Nozomi swim', onTap: () => taps++ };
+  for (const L of Object.values(M.LAYOUTS)) {
+    assert.doesNotMatch(M.mapHTML(p, L), /wm-quest/); // none passed, none drawn
+    const html = M.mapHTML(p, L, { markers: [marker] }), all = html.match(/<button class="wm-quest"[^>]*>/g) || [];
+    assert.equal(all.length, 1);
+    assert.match(all[0], /data-quest="d2"[^>]*aria-label="Help Nozomi swim"/);
+    assert.match(html, /class="wm-quest"[^>]*><span class="wm-quest-face"><img src="face\.webp" alt=""><\/span><img[^>]*src="assets\/ui\/icons\/quest\.webp"[^>]*>/); // the face, with the painted gold bubble
+    // It stands in its own land (Dividia), which a trainer in Multara cannot tap until they go there.
+    assert.match(html, /data-land-spots="div"[\s\S]*data-quest="d2"/);
+    assert.doesNotMatch(html.slice(html.indexOf('data-land-spots="mul"'), html.indexOf('data-land-spots="div"')), /wm-quest/);
+    assert.doesNotMatch(html, /NaN|undefined/);
+    // On every region, with the pin there or not, the bubble covers no marker and stays in the window.
+    for (const land of ['mul', 'div']) for (const s of M.spotsOf(L, land)) {
+      const pin = M.perch(L, land, s.key);
+      for (const avoid of [[], [pin]]) {
+        const q = M.questSpot(L, land, s.key, avoid);
+        assert.equal(q.clash, 0, `${L.id} ${s.key}`);
+        assert.ok(Math.hypot(q.x - s.x, q.y - s.y) < L.r * 6, `${L.id} ${s.key} is near its place`);
+      }
+    }
+    // A region key or a save key names the place: 2 is Multara's 2s.
+    assert.match(M.mapHTML(p, L, { markers: [{ ...marker, region: 2 }] }), /data-quest="m2"/);
+    assert.doesNotMatch(M.mapHTML(p, L, { markers: [{ ...marker, region: 'nowhere' }] }), /wm-quest/);
+    // landsHTML (what Home swaps in after a fare) draws the same things.
+    const lands = M.landsHTML(p, L, { markers: [marker] });
+    assert.match(lands, /data-land-spots="mul"[\s\S]*data-land-spots="div"[\s\S]*data-quest="d2"[\s\S]*class="wm-heres"/);
+  }
+  // The sheet: one row at the top of that region's sheet, and no row on any other.
+  const row = M.questRowsHTML('d2', [marker]);
+  assert.match(row, /^<button class="wms-quest" data-quest-row="0">.*<img src="face\.webp" alt="">.*quest\.webp.*<strong>Help Nozomi swim<\/strong>/);
+  assert.equal(M.questRowsHTML('d3', [marker]), '');
+  assert.equal(M.questRowsHTML('m2', [marker]), '');
+  assert.equal(M.questRowsHTML('d2'), '');
+  assert.match(M.questRowsHTML('d2', [{ ...marker, label: 'A <b> & more' }]), /A &lt;b&gt; &amp; more/); // a label is words, never markup
+  assert.equal(taps, 0); // drawing never runs a quest
+});
+
+test('the world view: no land signs, and the trainer\'s face stands where Next up is', () => {
+  for (const L of Object.values(M.LAYOUTS)) {
+    const p = fresh(), html = M.mapHTML(p, L, { face: '<svg class="me"></svg>' });
+    assert.doesNotMatch(html, /wm-post|wm-you/); // the buttons over the map already name the lands
+    // A new trainer's first place is the 1s in each land, so that is where the face is.
+    const heres = html.match(/<span class="wm-here"[^>]*>/g) || [];
+    assert.equal(heres.length, 2);
+    for (const land of ['mul', 'div']) {
+      const h = heres.find((t) => t.includes(`data-here="${land}"`)), key = M.hereOf(nextUp({ ...p, land }));
+      const s = M.spotsOf(L, land).find((q) => q.key === key), x = +h.match(/--x:([\d.]+)/)[1], y = +h.match(/--y:([\d.]+)/)[1];
+      assert.equal(key, land === 'mul' ? 'm1' : 'd1');
+      assert.ok(Math.abs(x - s.x) < 0.1 && y < s.y && s.y - y < L.r * 2, `${L.id} ${land}`);
+    }
+    assert.match(html, /class="wm-heres" aria-hidden="true"/); // a picture: the land buttons say "You are here"
+    assert.match(html, /data-zoom="mul"[^>]*aria-label="Multara\. 0 of 10 badges\. You are here\. Zoom in\."/);
+  }
+});
+
+test('Papa\'s Gym flies the Gym flag in each land from the day it opens until he is beaten there', () => {
+  const p = fresh();
+  assert.equal(M.flagged(p, 'papa'), false);
+  assert.equal(M.flagged(p, 'papa2'), false);
+  badges(p, 'mul');
+  assert.equal(M.flagged(p, 'papa'), true);
+  assert.equal(M.flagged(p, 'papa2'), false); // Dividia's badges open Dividia's
+  badges(p, 'div');
+  assert.equal(M.flagged(p, 'papa2'), true);
+  for (const L of Object.values(M.LAYOUTS)) {
+    const html = M.mapHTML({ ...p, land: 'div' }, L);
+    assert.match(html, /data-spot="papa2"[^>]*>(?:(?!<\/button>)[\s\S])*<span class="wm-gym[^"]*">Gym!<\/span>/);
+    assert.match(html, /data-spot="papa"[^>]*>(?:(?!<\/button>)[\s\S])*<span class="wm-gym[^"]*">Gym!<\/span>/);
+  }
+  p.battles.boss = 1;
+  assert.equal(M.flagged(p, 'papa'), false);
+  assert.equal(M.flagged(p, 'papa2'), true); // all 20 badges in, the second Papa not beaten yet
+  p.battles.champs[PAPA2_KEY] = 1;
+  assert.equal(papa2Won(p), true);
+  assert.equal(M.flagged(p, 'papa2'), false);
+  assert.equal(M.flagged(p, 'tower'), false);
+  // The pin goes to the second Papa's Gym whichever way Next up names that battle.
+  assert.equal(M.hereOf({ kind: 'dboss' }), 'papa2');
+  assert.equal(M.hereOf({ kind: 'boss2' }), 'papa2');
+  assert.equal(M.hereOf({ kind: 'boss', land: 'div' }), 'papa2');
+  assert.equal(M.hereOf({ kind: 'boss' }), 'papa');
 });
 
 test('a far island in the fog shows in the world view, and goes nowhere', () => {
