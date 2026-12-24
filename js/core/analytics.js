@@ -219,7 +219,7 @@ export function flush({ keepalive = false } = {}) {
 // t: answers per times table, from the daily tallies (see apply in actions.js).
 function tableTotals(p) {
   const t = {};
-  for (const r of Object.values(p.play || {})) for (const [tb, x] of Object.entries(r.t || {})) t[tb] = (t[tb] || 0) + ((x && x[0]) || 0);
+  for (const r of Object.values(p.play || {})) for (const [tb, x] of Object.entries({ ...r.t, ...r.td })) t[tb] = (t[tb] || 0) + ((x && x[0]) || 0);
   return t;
 }
 const counters = (p) => ({
@@ -245,7 +245,7 @@ export function collect() {
     const who = { trainer: p.name };
     if (dr > 0) {
       const t = {};
-      for (const [tb, n] of Object.entries(now.t || {})) { const d = n - ((was.t || {})[tb] || 0); if (d > 0 && /^([1-9]|10)$/.test(tb)) t[tb] = Math.min(d, 10000); }
+      for (const [tb, n] of Object.entries(now.t || {})) { const d = n - ((was.t || {})[tb] || 0); if (d > 0 && /^d?([1-9]|10)$/.test(tb)) t[tb] = Math.min(d, 10000); }
       track('round', dr, { cards: Math.max(0, da), right: Math.max(0, dc), ...(Object.keys(t).length ? { t } : {}) }, who); rows++;
     }
     if (db > 0) { track('battle', db, { wins: Math.max(0, dw) }, who); rows++; }

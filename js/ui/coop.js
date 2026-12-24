@@ -9,10 +9,12 @@ import { lookPickerHTML, wireLookPicker } from './lookPicker.js';
 import { trainerFace, trainerBody, uiImg, uiSrc, fxSrc, gymSrc, cssUrl, trainerKey } from '../core/assets.js';
 import { creatureArt } from '../core/art.js';
 import { byId } from '../data/creatures.js';
+import { currentLand } from '../core/lands.js';
+import { withSigns, DIV_SIGN } from './equation.js';
 import { $, on, esc, sheet, toast, reducedMotion, wait } from './dom.js';
 import {
   QUICK_LOOKS, NAME_MAX, cleanName, savePal, pals, partnersFor, playerFor, timeLeft, records, gamesWith, friendLevel, nextFriendLevel,
-  sideColor, LEFT_COLOR, initials, CATCH_LENGTHS, RUSH_LENGTHS, savedRun, RUSH_ORDER, gymLabel, coopOpen, livePals, clearRun, whoNow,
+  sideColor, LEFT_COLOR, initials, CATCH_LENGTHS, RUSH_LENGTHS, savedRun, rushOrder, rushGame, isPapaGym, gymKey, gymLabel, coopOpen, livePals, clearRunsWith, whoNow,
 } from '../core/coop.js';
 
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -38,10 +40,10 @@ export function teamPatchHTML(a, b, { size = 'md', label = true } = {}) {
 // ---------- Home ----------
 export function coopTileHTML(p) {
   if (!coopOpen(p)) return '';
-  const run = savedRun(p);
+  const land = currentLand(p), run = savedRun(p, land);
   const last = partnersFor(p)[0];
   const who = run ? whoNow(p, run.with) : last;
-  const sub = run ? `Keep going with ${esc(who.n)}: ${gymLabel(RUSH_ORDER[run.step])}` : 'Play with a friend';
+  const sub = run ? `Keep going with ${esc(who.n)}: ${gymLabel(rushOrder(land)[run.step])}` : 'Play with a friend';
   return `<button class="tile tile-coop${run ? ' ready' : ''}" data-coop aria-label="Times Two. ${sub}.">
     <span class="tt-tile-faces" aria-hidden="true">${faceOf(p.look, 'l')}${who ? faceOf(who.look, 'r') : '<span class="tt-face r tt-face-q">?</span>'}</span>
     <span class="tile-text"><strong>Times Two</strong><small>${sub}</small></span>
@@ -97,21 +99,23 @@ export function handoff(host, { from, to, title = 'TAG!', said = null, sub = '',
 
 // ---------- Team Records ----------
 export function recordsSheet(p, game = 'catch') {
+  const div = currentLand(p) === 'div' || records(p, 'rushd', 1).length > 0; // Dividia has its own Gym Rush list
   const draw = () => {
     const list = records(p, game, 10);
     const me = { n: p.name, look: p.look || null };
     const rows = list.map((r, i) => {
       const w = whoNow(p, r.w?.[0]);
       const d = new Date(r.t).toLocaleDateString([], { month: 'short', day: 'numeric' });
-      const what = game === 'rush' ? (r.won ? 'Beat Boss Papa!' : `${r.gy || 0} gym${r.gy === 1 ? '' : 's'}${r.gy ? `, to ${gymLabel(RUSH_ORDER[Math.max(0, (r.gy || 1) - 1)])}` : ''}`) : `${(r.pts || 0).toLocaleString()} points${r.st ? ` · ${'★'.repeat(r.st)}` : ''}`;
+      const what = game !== 'catch' ? (r.won ? 'Beat Boss Papa!' : `${r.gy || 0} gym${r.gy === 1 ? '' : 's'}${r.gy ? `, to ${gymLabel(rushOrder(game === 'rushd' ? 'div' : 'mul')[Math.max(0, (r.gy || 1) - 1)])}` : ''}`) : `${(r.pts || 0).toLocaleString()} points${r.st ? ` · ${'★'.repeat(r.st)}` : ''}`;
       return `<li class="tt-rec${i === 0 ? ' top' : ''}"><b class="tt-rec-n">${i + 1}</b>${teamPatchHTML(me, w, { size: 'sm', label: false })}<span class="tt-rec-text"><strong>${esc(me.n)} + ${esc(w.n)}</strong><small>${what} · ${d}</small></span></li>`;
     }).join('');
     return `<h2>Team Records</h2>
       <div class="tt-seg" role="tablist" aria-label="Game">
         <button role="tab" class="tt-seg-b${game === 'catch' ? ' on' : ''}" aria-selected="${game === 'catch'}" data-rg="catch">Catch Party</button>
-        <button role="tab" class="tt-seg-b${game === 'rush' ? ' on' : ''}" aria-selected="${game === 'rush'}" data-rg="rush">Gym Rush</button>
+        <button role="tab" class="tt-seg-b${game === 'rush' ? ' on' : ''}" aria-selected="${game === 'rush'}" data-rg="rush">Gym Rush${div ? ' ×' : ''}</button>
+        ${div ? `<button role="tab" class="tt-seg-b${game === 'rushd' ? ' on' : ''}" aria-selected="${game === 'rushd'}" data-rg="rushd">Gym Rush ${DIV_SIGN}</button>` : ''}
       </div>
-      ${rows ? `<ol class="tt-recs">${rows}</ol>` : `<p class="tt-empty">${game === 'rush' ? 'No Gym Rush runs yet. How far can your team get?' : 'No Catch Party games yet. Play one to set your first record!'}</p>`}
+      ${rows ? `<ol class="tt-recs">${rows}</ol>` : `<p class="tt-empty">${game !== 'catch' ? 'No Gym Rush runs yet. How far can your team get?' : 'No Catch Party games yet. Play one to set your first record!'}</p>`}
       <p class="note">Your own teams, best first. Only your family sees these.</p>
       <div class="sheet-actions"><button class="btn-chunky btn-primary" data-close>Done</button></div>`;
   };
@@ -134,7 +138,8 @@ export function renderCoop(root, go, params = {}) {
   unlock();
   if (!coopOpen(p)) { queueMicrotask(() => go('home')); return; }
   const host = { k: 'host', id: p.id, n: p.name, look: p.look || null };
-  const run = savedRun(p);
+  const land = currentLand(p), order = rushOrder(land);
+  const run = savedRun(p, land);
   let step = params.step || (run ? 'game' : 'who');
   let partner = params.partner || (run ? whoNow(p, run.with) : null);
   const pick = { game: params.game || lastPick().game || 'catch', len: params.len || lastPick().len || 'normal' };
@@ -211,7 +216,7 @@ export function renderCoop(root, go, params = {}) {
     if (!pl) { step = 'who'; return whoHTML(); }
     const n = gamesWith(p, pl.id);
     const nx = nextFriendLevel(n);
-    const r = savedRun(p);
+    const r = savedRun(p, land);
     const mine = r && r.with.id === pl.id;
     const lens = pick.game === 'rush' ? RUSH_LENGTHS : CATCH_LENGTHS;
     return `<div class="tt-game">
@@ -227,8 +232,8 @@ export function renderCoop(root, go, params = {}) {
           <span class="tt-mode-text"><strong>Catch Party</strong><small>Take turns catching Kaimon. Fill Team Power for a Team Throw!</small></span>
         </button>
         <button class="tt-mode${pick.game === 'rush' ? ' on' : ''}" data-game="rush" role="radio" aria-checked="${pick.game === 'rush'}">
-          <span class="tt-mode-art tt-art-rush" aria-hidden="true" style='background-image:${cssUrl(gymSrc(mine ? String(RUSH_ORDER[r.step]) : '1'))}'><span class="tt-mode-badge">${mine ? trainerFace(RUSH_ORDER[r.step] === 'papa' ? 'boss-papa' : champKeyOf(RUSH_ORDER[r.step])) : trainerFace('nozomi')}</span></span>
-          <span class="tt-mode-text"><strong>Gym Rush</strong><small>${mine ? `Keep going: next up ${gymLabel(RUSH_ORDER[r.step])}!` : 'Tag-team every Gym Leader, then Boss Papa.'}</small></span>
+          <span class="tt-mode-art tt-art-rush" aria-hidden="true" style='background-image:${cssUrl(gymSrc(gymKey(order[mine ? r.step : 0])))}'><span class="tt-mode-badge">${trainerFace(isPapaGym(order[mine ? r.step : 0]) ? 'boss-papa' : champKeyOf(order[mine ? r.step : 0]))}</span></span>
+          <span class="tt-mode-text"><strong>Gym Rush</strong><small>${mine ? `Keep going: next up ${gymLabel(order[r.step])}!` : 'Tag-team every Gym Leader, then Boss Papa.'}</small></span>
         </button>
       </div>
       <div class="tt-lens">
@@ -244,7 +249,7 @@ export function renderCoop(root, go, params = {}) {
 
   draw();
   on(root, 'click', '[data-back]', () => { sfx.tap(); if (step === 'game' && !run) { step = 'who'; return draw(); } if (step === 'new' || step === 'edit') { step = 'who'; return draw(); } go('home'); });
-  on(root, 'click', '[data-records]', () => { sfx.tap(); recordsSheet(p, pick.game); });
+  on(root, 'click', '[data-records]', () => { sfx.tap(); recordsSheet(p, pick.game === 'rush' ? rushGame(land) : pick.game); });
   on(root, 'click', '[data-new]', () => { sfx.tap(); draft = { name: '', look: QUICK_LOOKS[livePals(p).length % QUICK_LOOKS.length] }; step = 'new'; draw(); });
   on(root, 'click', '[data-edit]', (e, el) => {
     sfx.tap();
@@ -261,8 +266,7 @@ export function renderCoop(root, go, params = {}) {
       <div class="sheet-actions"><button class="btn-chunky btn-danger" data-yes>Remove</button><button class="btn-chunky" data-close>Keep ${esc(x.n)}</button></div>`);
     sh.el.querySelector('[data-yes]').addEventListener('click', () => {
       savePal(p, { id: x.id, gone: 1 });
-      const r = savedRun(p);
-      if (r && r.with.id === x.id) clearRun(p, r.id);
+      clearRunsWith(p, x.id);
       if (partner?.id === x.id) partner = null;
       save(); syncNow(); sh.close();
       toast(`${x.n} was removed`);
@@ -315,9 +319,9 @@ export function renderCoop(root, go, params = {}) {
     sfx.tap();
     const who = { k: pl.k, id: pl.id, n: pl.n, look: pl.look || null };
     if (pick.game === 'catch') return go('coopCatch', { partner: who, len: pick.len });
-    const r = savedRun(p);
+    const r = savedRun(p, land);
     if (r && !fresh && r.with.id !== pl.id) {
-      const sh = sheet(`<h2>Start a new Gym Rush?</h2><p>Your run with ${esc(whoNow(p, r.with).n)} is saved at ${gymLabel(RUSH_ORDER[r.step])}. A new run with ${esc(pl.n)} replaces it.</p>
+      const sh = sheet(`<h2>Start a new Gym Rush?</h2><p>Your run with ${esc(whoNow(p, r.with).n)} is saved at ${gymLabel(order[r.step])}. A new run with ${esc(pl.n)} replaces it.</p>
         <div class="sheet-actions"><button class="btn-chunky btn-primary" data-new-run>Start a new run</button><button class="btn-chunky" data-close>Keep it</button></div>`);
       sh.el.querySelector('[data-new-run]').addEventListener('click', () => { sh.close(); go('coopRush', { partner: who, len: pick.len, fresh: true }); });
       return;
@@ -326,7 +330,7 @@ export function renderCoop(root, go, params = {}) {
   };
   on(root, 'click', '[data-start]', () => start(false));
   on(root, 'click', '[data-restart]', () => {
-    const sh = sheet(`<h2>Start a new run?</h2><p>Your team goes back to the 1s gym. Your Team Record stays.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-new-run>Start over</button><button class="btn-chunky" data-close>Keep going instead</button></div>`);
+    const sh = sheet(`<h2>Start a new run?</h2><p>Your team goes back to ${gymLabel(order[0])} gym. Your Team Record stays.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-new-run>Start over</button><button class="btn-chunky" data-close>Keep going instead</button></div>`);
     sh.el.querySelector('[data-new-run]').addEventListener('click', () => { sh.close(); start(true); });
   });
 }

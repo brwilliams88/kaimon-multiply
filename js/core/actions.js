@@ -128,7 +128,7 @@ export function apply(p, ev) {
       break;
     }
     case SUP: applySurprise(p, ev); break; // a one-time surprise from a grown-up (surprise.js)
-    case 'pal': case 'pa': case 'pc': case 'team': case 'rsv': applyCoop(p, ev); break; // Times Two (coop.js)
+    case 'pal': case 'pa': case 'pc': case 'team': case 'rsv': case 'rsd': applyCoop(p, ev); break; // Times Two (coop.js)
     default: applySystems(p, ev); // [systems] 'use', 'prize', 'bolt' events
   }
 }

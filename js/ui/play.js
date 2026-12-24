@@ -3,6 +3,7 @@ import { TYPES, byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
 import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText, MISS, levelRank, LEVEL_LABEL, tableTier } from '../core/facts.js';
 import { regionByKey, regionsOf, landOfKey, tablesFor, regionTag, currentLand } from '../core/lands.js';
+import { holoCardHTML, bindHolo, typeChips } from './holo.js';
 import { eqHTML, withSigns } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, sighting, session } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
@@ -472,7 +473,8 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (out.caught && r) {
       S.catches.push({ id: sp.id, isNew: r.isNew, shiny: r.shiny });
       zone?.classList.add('caught');
-      if (zone) zone.querySelector('.catch-art').innerHTML = `${r.isNew ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(sp, { shiny: r.shiny })}`;
+      if (zone && r.isNew) holoReveal(zone, sp, r.shiny);
+      else if (zone) zone.querySelector('.catch-art').innerHTML = `${r.isNew ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(sp, { shiny: r.shiny })}`;
       if (msg) msg.innerHTML = r.dup ? `Caught ${esc(sp.name)}! <span class="catch-xp">+${DUP_XP} XP</span>` : `You caught ${esc(sp.name)}! <span class="catch-xp">Lv ${r.lv}</span>`;
       if (r.evolved?.length) setTimeout(() => toast(`${byId(r.evolved[0].from.split('.')[0]).name} is evolving! Check the home screen.`, 2600), 600);
     } else {
@@ -564,6 +566,19 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     }
   }
 
+  // A Kaimon you never had before shows up as its Kaidex card (holo.js). It leans with a
+  // finger or the mouse; a tap still moves on to the next question.
+  function holoReveal(zone, s, shiny, head = 'New Kaimon!') {
+    zone.classList.add('holo-in');
+    zone.insertAdjacentHTML('beforeend', `<div class="catch-holo"><div class="catch-holo-in">${holoCardHTML(s, { shiny, num: '#' + String(s.num).padStart(3, '0'), foot: `<span class="holo-types">${typeChips(s)}</span>` })}<strong class="holo-new" aria-hidden="true">${head}</strong></div></div>`);
+    // Between the answer and the message, whatever their sizes are on this screen.
+    const box = zone.querySelector('.catch-holo'), z = zone.getBoundingClientRect(), of = (sel) => $(sel, el.front)?.getBoundingClientRect();
+    const top = of('.qplate'), low = of('.catch-msg');
+    if (top) box.style.top = `${Math.max(0, top.bottom - z.top + 8)}px`;
+    if (low) box.style.bottom = `${Math.max(0, z.bottom - low.top + 18)}px`;
+    bindHolo(zone.querySelector('.holo'), { species: s, tapFlips: false }).hint(900);
+  }
+
   // It joined: the Kaimon pops back up, and a new one gets its banner.
   function caughtNow(zone, msg, result, lead = '') {
     zone.classList.add('caught');
@@ -572,9 +587,8 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     const shinyTag = result.shiny ? `<span class="tags"><span class="new-tag shiny-tag">${shinyStar()}Shiny! A rare sparkly one!</span></span>` : '';
     if (result.isNew) {
       sfx.newCatch();
-      const hard = s.rarity === 'rare' || s.rarity === 'legendary';
       const head = result.firstEver ? 'Your first catch!' : 'New Kaimon!';
-      zone.insertAdjacentHTML('beforeend', `<div class="new-banner${result.firstEver ? ' first' : ''}" aria-hidden="true"><span class="nb-rays"></span><strong>${head}</strong><small>${hard ? 'A rare find! ' : ''}#${String(s.num).padStart(3, '0')} added to your Kaidex</small></div>`);
+      holoReveal(zone, s, result.shiny, head);
       msg.innerHTML = `You caught ${esc(s.name)}! <span class="catch-xp">Lv ${result.lv}</span>${shinyTag}`;
     } else {
       sfx.caught();

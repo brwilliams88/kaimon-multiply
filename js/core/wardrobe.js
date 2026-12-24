@@ -18,7 +18,7 @@ export function progress(p, item) {
   const n = item.need || {};
   let have = 0, need = 1;
   if (n.right != null) { need = n.right; have = p.stats?.correct || 0; }
-  else if (n.facts) { need = n.n; have = countAtLeast(p, n.facts); }
+  else if (n.facts) { need = n.n; have = countAtLeast(p, n.facts) + countAtLeast(p, n.facts, 'div'); } // both lands
   else if (n.tables != null) { need = n.tables; have = tableMedals(p); }
   else if (n.papa) { need = 1; have = papaWon(p) ? 1 : 0; }
   return { have: Math.min(have, need), need };

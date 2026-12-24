@@ -181,3 +181,12 @@
 @keyframes birdIn { from { opacity: 0; transform: translate(-20%, 34%) scale(.45); } 45% { opacity: 1; } }
 @media (max-height: 760px) and (min-width: 900px) { .story-card { width: min(100%, 560px); gap: 10px; padding: 12px; } .story-pic { aspect-ratio: 2 / 1; } .story-gift, .story-sky { height: 32vh; } }
 @media (prefers-reduced-motion: reduce) { .story, .story-card { animation: none; } .story-sketch { display: none; } .story-flyer { animation: none; } }
+
+/* A new catch shows its Kaidex card. */
+.catch-holo { position: absolute; inset: 0; z-index: 3; container-type: size; display: grid; place-items: center; animation: holoPop .5s cubic-bezier(.3, 1.5, .5, 1) .35s backwards; }
+.catch-holo-in { position: relative; }
+.catch-holo .holo { --holo-w: min(78cqw, 71cqh, 330px); }
+.holo-new { position: absolute; z-index: 7; left: 50%; bottom: -14px; transform: translateX(-50%) rotate(-2deg); padding: 1px 14px 3px; border: 3px solid #14213D; border-radius: 99px; background: #FFD23F; font-size: 18px; white-space: nowrap; }
+@keyframes holoPop { from { opacity: 0; transform: scale(.2) rotate(-8deg); } }
+.catch-zone.holo-in > .catch-art { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .catch-holo { animation: none; } }

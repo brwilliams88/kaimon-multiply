@@ -59,7 +59,7 @@ export const BALL_INFO = {
   capture: { name: 'Capture Ball', does: 'Free, and it never runs out. Good for most Kaimon.', earn: 'Always in your bag.' },
   super: { name: 'Super Ball', does: 'Catches much better than a Capture Ball.', earn: 'Win Gym battles. A 5 streak gives a free Super throw.' },
   mega: { name: 'Mega Ball', does: 'Even better, for rare Kaimon.', earn: 'Beat a Gym Leader for the first time, or get a Good Work Stamp.' },
-  legend: { name: 'Legend Ball', does: 'Never misses. Save it for one you really want!', earn: 'Get a new medal on any times table.' },
+  legend: { name: 'Legend Ball', does: 'Never misses. Save it for one you really want!', earn: 'Get a new medal in any region.' },
 };
 export const ITEM_INFO = {
   snack: { name: 'Power Snack', art: 'power-snack', does: 'In a battle, tap it, then get a card right. Your Kaimon eats it and heals half its HP.', earn: 'Daily quests, Gym wins and Good Work Stamps.' },
