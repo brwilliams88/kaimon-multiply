@@ -14,6 +14,7 @@ import { claimRewards } from './quests.js';
 import { PAPA2_KEY, rivalKey } from './battle.js';
 import { FLOORS } from './tower.js';
 import { clearChamber, ISLE_BIRD, LAST } from './isle.js';
+import { passLesson, LESSONS } from './nozomi.js';
 import { MYTHIC_ID } from '../data/creatures.js';
 
 export const TEST_TRAINERS = [
@@ -25,6 +26,8 @@ export const TEST_TRAINERS = [
   { key: 'cave3', label: 'Cave, door 3 ready', name: 'Test: Cave 3' },
   { key: 'cave5', label: 'Cave, XYbuddy waiting', name: 'Test: XY battle' },
   { key: 'xy', label: 'XYbuddy caught', name: 'Test: XY caught' },
+  { key: 'nz1', label: 'Nozomi’s lessons: start', name: 'Test: Swim start' },
+  { key: 'nz3', label: 'Nozomi’s lessons: finale ready', name: 'Test: Swim tag' },
 ];
 
 const DAY = 86400000;
@@ -119,6 +122,12 @@ const BUILD = {
   done(T, p) { T.tips(27, 'first'); bothDone(T, p); T.balls(8); },
   cave3(T, p, now) { T.tips(27, 'first'); cave(T, p, now, 2); T.balls(8); },
   cave5(T, p, now) { T.tips(27, 'first'); cave(T, p, now, 4); T.balls(8); },
+  nz1(T, p) { T.tips(27, 'first'); multaraDone(T); dividia(T, p, DIV.slice(0, 2), []); T.buddyTo(26, 9); T.balls(9); },
+  nz3(T, p, now) {
+    BUILD.nz1(T, p);
+    T.tips(4, 'nz-hello');
+    for (const { n } of LESSONS) passLesson(p, n, daysAgo(now, LESSONS.length - n + 1)); // the game's own rule: in order, one a day
+  },
   xy(T, p, now) {
     T.tips(27, 'first');
     cave(T, p, now, LAST);

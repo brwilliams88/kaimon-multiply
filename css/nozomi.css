@@ -1,0 +1,128 @@
+/* Nozomi's Swim Lessons at Halfmoon Harbor (js/ui/nozomi.js), and the tag team battle. */
+
+/* ---------- on the map of Dividia, and in the harbor's sheet ---------- */
+.nz-pin { position: absolute; z-index: 6; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(40 * var(--u)); min-width: 34px; aspect-ratio: 1; padding: 0; border: 0; background: none; transform: translate(-50%, -50%); pointer-events: auto; }
+.nz-pin > span { display: block; width: 100%; height: 100%; overflow: hidden; border: 3px solid var(--ink); border-radius: 50%; background: #FFE9A3; box-shadow: 0 3px 0 var(--ink); }
+.nz-pin .face-img, .nz-row-face .face-img, .nz-says .face-img, .tag-face .face-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.nz-pin .nz-bang { position: absolute; right: -34%; top: -42%; width: 72%; height: 72%; }
+.nz-pin::after { content: ''; position: absolute; inset: -6px; }
+.nz-pin.todo { animation: nzHop 2.6s ease-in-out infinite; }
+@keyframes nzHop { 0%, 70%, 100% { translate: 0 0; } 78% { translate: 0 -7px; } 86% { translate: 0 0; } 91% { translate: 0 -3px; } }
+[inert] .nz-pin { pointer-events: none; }
+.nz-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 10px; padding: 9px 11px; border: 3px solid var(--ink); border-radius: 20px; background: #E3F6FD; text-align: left; }
+.nz-row-face { width: 52px; height: 52px; overflow: hidden; border: 2.5px solid var(--ink); border-radius: 50%; background: #FFE9A3; }
+.nz-row strong { font-size: 18px; line-height: 1.1; } .nz-row p { margin: 0; font-size: 15px; line-height: 1.25; }
+.nz-row .btn-chunky { padding: 8px 14px; font-size: 16px; white-space: nowrap; }
+
+/* ---------- the painted cove: always the whole width, everything in it in percent ---------- */
+.nz-cove { position: relative; width: 100%; aspect-ratio: 1280 / 853; background: #6EC1F2 var(--scene) center / 100% 100% no-repeat; }
+.nz-swimmer { position: absolute; z-index: 2; left: calc(15% + var(--at, 0) * 40%); top: 45%; width: 27%; height: auto; transition: left .9s cubic-bezier(.4, .1, .3, 1); animation: nzFloat 2.1s ease-in-out infinite; }
+@keyframes nzFloat { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(5%) rotate(1.5deg); } }
+.stroke .nz-swimmer { animation: nzStroke .9s ease-out, nzFloat 2.1s ease-in-out .9s infinite; }
+@keyframes nzStroke { 0% { transform: none; } 25% { transform: translateY(-9%) rotate(-7deg); } 55% { transform: translateY(6%) rotate(4deg); } 80% { transform: translateY(-3%) rotate(-3deg); } 100% { transform: rotate(-1.5deg); } }
+.nz-mark { position: absolute; z-index: 1; left: calc(43% + var(--reach) * 40%); top: 57%; width: 9%; transform: translate(-50%, -50%); }
+.nz-mark img { display: block; width: 100%; height: auto; }
+.nz-mark.hit { animation: nzHit .6s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes nzHit { 40% { transform: translate(-50%, -50%) scale(1.6); } }
+.nz-ding { position: absolute; z-index: 3; left: 88%; top: 45%; }
+.nz-ding i { position: absolute; width: 90px; height: 90px; margin: -45px; border: 5px solid #FFD23F; border-radius: 50%; opacity: 0; animation: nzRing 1.2s ease-out .1s 3; }
+.nz-ding i:nth-child(2) { animation-delay: .45s; } .nz-ding i:nth-child(3) { animation-delay: .8s; }
+@keyframes nzRing { from { opacity: 1; transform: scale(.25); } to { opacity: 0; transform: scale(1.7); } }
+.nz-ding b { position: absolute; right: -8px; bottom: 34px; padding: 1px 11px 2px; border: 3px solid var(--ink); border-radius: 99px; background: var(--sun); color: var(--ink); font-size: 18px; line-height: 1.3; animation: nzHitB .5s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes nzHitB { from { transform: scale(0) rotate(-20deg); } }
+
+/* ---------- her screen ---------- */
+.nz-screen .topbar { gap: 10px; }
+.nz-title { flex: 1; min-width: 0; }
+.nz-title .screen-title { font-size: clamp(19px, 5.7vw, 30px); line-height: 1.12; white-space: nowrap; outline: none; }
+.nz-title p { margin: 0; font-size: clamp(14px, 3.8vw, 17px); font-weight: 600; line-height: 1.2; color: var(--ink-2); }
+.nz-layout { display: grid; gap: 16px; width: 100%; max-width: 760px; margin: 0 auto; }
+.nz-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.nz-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; min-height: clamp(210px, 30vh, 380px); overflow: hidden; padding: 12px 0 0 12px; border: 3px solid var(--ink); border-radius: var(--r-lg); box-shadow: 0 6px 0 var(--ink); background: var(--sky) var(--scene) 40% 60% / cover no-repeat; }
+.nz-her { width: clamp(150px, 43vw, 320px); aspect-ratio: 1; margin: 0 -4px 4px -14px; filter: drop-shadow(0 5px 0 rgba(20, 33, 61, .28)); }
+.nz-her img, .nz-stand img, .nz-dip img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.nz-lead { align-self: center; margin: 0 0 12px; padding: 8px 14px 10px; border: 3px solid var(--ink); border-radius: 18px 18px 4px 18px; background: #fff; box-shadow: 0 4px 0 rgba(20, 33, 61, .3); font-size: clamp(17px, 4.7vw, 25px); font-weight: 600; line-height: 1.28; text-wrap: pretty; }
+.nz-lead small, .nz-beat .story-say small, .nz-prize .story-say small { display: block; font-size: 14px; font-weight: 700; color: #1F6B35; }
+.nz-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 13px 16px 15px; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink); background: #EEF1F6; }
+.nz-card.up { background: #FFF1C2; }
+.nz-card-t { flex: 1 1 200px; min-width: 0; } .nz-card strong { display: block; font-size: clamp(20px, 5.4vw, 26px); line-height: 1.15; }
+.nz-card small { font-size: 16px; font-weight: 600; color: var(--ink-2); }
+.nz-card .btn-chunky { flex: 1 0 auto; min-width: 132px; }
+.nz-steps { display: grid; gap: 4px; margin: 0; padding: 12px 14px; list-style: none; border: 3px solid var(--ink); border-radius: 22px; background: linear-gradient(#DDF5FD, #A9E1F5); box-shadow: 0 5px 0 var(--ink); }
+.nz-steps li { position: relative; display: flex; align-items: center; gap: 12px; padding: 5px 0; }
+.nz-steps li + li::before { content: ''; position: absolute; left: 20px; top: -11px; height: 16px; border-left: 4px dotted #fff; }
+.nz-step { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; font-size: 21px; font-weight: 700; color: var(--ink); }
+.nz-step svg { width: 26px; height: 26px; }
+.done > .nz-step { background: #8FE0A0; } .now > .nz-step { background: var(--sun); box-shadow: 0 0 0 4px rgba(255, 210, 63, .6); }
+.nz-step-t strong { display: block; font-size: 19px; line-height: 1.15; } .nz-step-t small { font-size: 15.5px; font-weight: 600; color: #33506A; }
+
+/* ---------- story beats ---------- */
+.nz-pic, .nz-end-pic { position: relative; flex: none; overflow: hidden; border: 3.5px solid #14213D; border-radius: 18px; }
+.nz-stand { position: absolute; z-index: 2; left: 50%; bottom: 3%; height: 80%; aspect-ratio: 1; transform: translateX(-50%); filter: drop-shadow(0 5px 0 rgba(20, 33, 61, .3)); }
+.nz-stand.side { left: 36%; }
+.nz-look { position: absolute; z-index: 1; left: 88%; top: 50%; width: 21%; aspect-ratio: 1; border: 5px solid #FFD23F; border-radius: 50%; transform: translate(-50%, -50%); animation: nzLook 1s ease-in-out infinite alternate; }
+@keyframes nzLook { to { transform: translate(-50%, -50%) scale(1.1); } }
+/* The grunt stands in the lane up to his belt. */
+.nz-dip { position: absolute; z-index: 2; left: 50%; top: 5%; width: 62%; height: 58%; margin-left: -31%; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 9% 9%; }
+.nz-dip > span { position: absolute; inset: 0 0 auto; aspect-ratio: 1; animation: nzPaddle 1.5s ease-in-out infinite alternate; }
+.near::after { content: ''; position: absolute; z-index: 1; left: 50%; top: 60%; width: 50%; height: 9%; margin-left: -25%; border: 4px solid #fff; border-radius: 50%; opacity: .85; animation: nzRipple 1.5s ease-in-out infinite alternate; }
+@keyframes nzPaddle { from { transform: translate(-3%, 0); } to { transform: translate(3%, 5%); } }
+@keyframes nzRipple { to { transform: scale(1.12, 1.2); opacity: .5; } }
+.nz-beat .story-say, .nz-prize .story-say { flex: none; border-radius: 4px 18px 18px 18px; }
+.nz-prize { gap: 11px; } .nz-prize .nz-pic { align-self: center; width: min(100%, 42vh); }
+.nz-prize .story-burst { left: 50%; top: 50%; translate: -50% -50%; z-index: 1; }
+.nz-crystal { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; padding: 7px 14px; border: 3px solid #14213D; border-radius: 18px; background: #FFF1C2; font-size: 18px; font-weight: 600; }
+.nz-crystal .sp3, .nz-crystal > img { width: 50px; height: 50px; }
+
+/* ---------- a lesson ---------- */
+.nz-swim .face.front { background: linear-gradient(#3FA0EC, #6EC1F2 60%, #18B8C8 60%); }
+.nz-cove.lane { position: absolute; left: 0; bottom: min(0px, 55cqh - 34cqw); -webkit-mask: linear-gradient(transparent, #000 16%); mask: linear-gradient(transparent, #000 16%); }
+.nz-top { position: relative; z-index: 4; display: flex; flex-direction: column; align-self: stretch; min-height: calc(100cqh - 46cqw); }
+.nz-top .qplate { margin-block: auto; }
+.nz-top .card-head { align-self: stretch; }
+.nz-swim .nz-top .qplate.done { --fs: clamp(40px, 15cqh, 104px); }
+.nz-goal { background: rgba(255, 255, 255, .94); } .nz-goal.ok { background: var(--sun); }
+
+/* ---------- the end of a lesson ---------- */
+.nz-end { align-items: center; justify-content: center; gap: 14px; }
+.nz-end-pic { width: min(100%, 520px, 50vh); border-width: 4px; border-radius: var(--r-lg); box-shadow: 0 7px 0 var(--ink); }
+.nz-end.won .nz-stand { animation: nzJump .8s cubic-bezier(.3, 1.5, .5, 1) 2; }
+@keyframes nzJump { 40% { translate: 0 -8%; } }
+.nz-end-card { width: min(100%, 520px); display: grid; justify-items: center; gap: 10px; padding: 16px 20px 20px; border: 4px solid var(--ink); border-radius: var(--r-lg); box-shadow: 0 8px 0 var(--ink); background: var(--paper); text-align: center; }
+.nz-end-card .screen-title { font-size: clamp(28px, 7.8vw, 38px); line-height: 1.1; outline: none; }
+.nz-says { display: flex; align-items: center; gap: 10px; margin: 0; text-align: left; font-size: 17px; font-weight: 600; line-height: 1.25; }
+.nz-says > span:first-child { flex: none; width: 56px; height: 56px; overflow: hidden; border: 3px solid var(--ink); border-radius: 50%; background: #FFE9A3; }
+.nz-says > span:last-child { padding: 7px 13px 8px; border: 2.5px solid var(--ink); border-radius: 16px 16px 16px 4px; background: #E9F8E4; }
+.nz-line { margin: 0; font-size: 19px; font-weight: 600; text-wrap: balance; } .nz-need { margin: 0; font-weight: 600; color: var(--ink-2); }
+.nz-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.nz-stats span { display: grid; padding: 6px 4px 8px; border: 2.5px solid var(--ink); border-radius: 16px; background: #EEF5FF; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.nz-stats strong { font-size: 27px; line-height: 1.15; color: var(--ink); } .nz-stats small { font-size: .62em; color: var(--ink-2); }
+.nz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 2px; }
+
+/* ---------- the tag team battle ---------- */
+.battle.v2 .center:has(.tag-meter) { padding-top: 18px; }
+.tag-meter { position: absolute; left: 50%; top: -21px; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 1px 10px 1px 2px; border: 2.5px solid var(--ink); border-radius: 99px; background: #fff; transform: translateX(-50%); }
+.tag-face { width: 28px; height: 28px; overflow: hidden; border: 2px solid var(--ink); border-radius: 50%; background: #FFE9A3; }
+.tag-meter i { width: 13px; height: 13px; border: 2px solid var(--ink); border-radius: 50%; background: #E4E8EF; }
+.tag-meter i.on { background: #38B6DE; }
+.tag-ally { position: absolute; z-index: 4; left: 54%; bottom: 16%; width: min(27%, 170px); aspect-ratio: 1; animation: tagIn .42s cubic-bezier(.3, 1.5, .5, 1); }
+.tag-ally .kart { width: 100%; height: 100%; } .tag-ally .kart img { width: 100%; height: 100%; object-fit: contain; }
+.tag-ally.out { opacity: 0; transform: translate(-60%, 50%); transition: opacity .24s, transform .24s; }
+.tag-ally.calm { animation: none; }
+@keyframes tagIn { from { opacity: 0; transform: translate(-130%, 70%) rotate(-24deg) scale(.6); } }
+.vsi-body .tag-pal { position: absolute; left: 47%; bottom: 0; width: 58%; height: 64%; }
+.vsi-me .vsi-body .tag-pal img { object-position: center bottom; }
+.battle-nozomi .vsi-me .vsi-body { left: -13%; }
+.duel-pic > .tag-pal { position: absolute; z-index: 2; right: -9%; bottom: -3%; width: 58%; height: 58%; }
+.duel-pic .tag-pal img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+
+@media (min-width: 1000px) and (orientation: landscape) {
+  .nz-layout { max-width: none; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } .nz-hero { min-height: min(68vh, 560px); }
+  .nz-end { flex-direction: row; gap: 24px; } .nz-end-pic { width: min(50%, 560px); }
+}
+@media (max-height: 620px) { .nz-end-pic { width: min(100%, 38vh); } .nz-end-card { gap: 6px; padding: 10px 14px 14px; } .nz-beat .nz-pic { width: min(100%, 48vh); align-self: center; } }
+@media (prefers-reduced-motion: reduce) {
+  .nz-pin.todo, .nz-swimmer, .stroke .nz-swimmer, .nz-mark.hit, .nz-ding b, .nz-look, .nz-dip > span, .near::after, .nz-end.won .nz-stand { animation: none; }
+  .nz-ding i { animation: none; opacity: 1; } .nz-ding i:nth-child(n + 2) { display: none; }
+  .nz-swimmer { transition: none; }
+}
