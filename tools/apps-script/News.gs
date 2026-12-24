@@ -499,41 +499,41 @@ function newsStory_(version) {
     newTitle: 'What\u2019s new',
     blocks: [
       { img: 'lands.jpg', alt: 'The new world map: green Multara on the left, the ten islands of Dividia on the right, with a bridge and a ferry between them.', title: 'A new land, all about dividing',
-        text: ['Dividia has ten islands, ten gyms and ten new badges. It is open from day one, and Multara, the times tables land, is right next door.',
-          'Sail across on the S.S. Equals, or stop at the Missing Number Bridge and find the number that is hiding.'] },
-      { img: 'kaimon.jpg', alt: 'Eleven of the new Kaimon in a meadow, with a pizza dinosaur, a bee, a clover horse and a kitten that splits in two.', title: '50 new Kaimon. Now there are 110',
-        text: ['A kitten that splits in two. A dinosaur with a pizza for a frill. A few legendary ones that take real work to find.', 'And some were drawn by real kids:'],
-        img2: { img: 'drawings.jpg', alt: 'Two kids\u2019 drawings, each next to the Kaimon it became: Slip-o-croc by Maxwell and Mega Octobuddy by Sebby.' },
-        caption: 'Slip-o-croc, drawn by Maxwell. Mega Octobuddy, drawn by Sebby.' },
+        text: ['Dividia has ten islands, ten gyms and ten new badges, and it is open from day one. Multara, the times tables land, is right next door.',
+          'Answer a card to pay the fare on the S.S. Equals and win fair winds. Skip it and you row across, slowly.'],
+        aside: { img: 'nozomi.png', alt: 'Nozomi in swim goggles and orange floaties.', text: 'Little Leader Nozomi is back, too. She wants to learn to swim, and your kid is the coach.' } },
+      { img: 'kaimon.jpg', alt: 'Eleven of the new Kaimon in a meadow, with a pizza dinosaur, a bee, a clover horse and a kitten that splits in two.', title: '50 new Kaimon, 110 in all',
+        text: ['A kitten that splits in two. A dinosaur with a pizza for a frill. And one very rare Kaimon that nobody has met yet. Some were drawn by real kids:'],
+        img2: { img: 'drawings.jpg', alt: 'Three kids\u2019 drawings, each above the Kaimon it became: Slip-o-croc by Maxwell, Mega Octobuddy by Sebby and Mossyshark by Kai.' },
+        caption: 'Slip-o-croc by Maxwell, Mega Octobuddy by Sebby and Mossyshark by Kai.' },
       { img: 'battle.jpg', alt: 'Maxbetter gives a thumbs up, Seb-Bee cheers in his bee hoodie, and a Kaimon splits into three copies.', title: 'A rival, a Honey Gym and Split Strike',
         text: ['Maxbetter gets better every time you meet him. His little brother Seb-Bee runs the Honey Gym.',
-          'Get 3 answers right in a Dividia battle to charge a Split Strike. Your Kaimon splits into copies, and they all attack together.'] },
+          'Get 3 right in a Dividia battle to charge a Split Strike. Your Kaimon splits into copies that attack together.'] },
       { img: 'devices.jpg', alt: 'Two tablets side by side, each with its own trainer and Kaimon.', title: 'Play together on two devices',
-        text: ['Open Times Two (it is called Share Two in Dividia), tap Two devices and send a friend the code. They can be in the same room or far away.',
-          'There is no chat and no way to meet strangers. The code is the only way in.'] },
+        text: ['Open Times Two (Share Two in Dividia), tap Two devices, get a code and tap **Send to a friend**. They tap the link and join, from the same room or far away. No chat, and no way to meet strangers.'] },
       { img: 'island.jpg', alt: 'A sunset beach with a big X in the sand, a glowing cave, and Captain Al Gebra, an old treasure hunter with a white mustache.', title: 'And a secret island',
         text: ['Beat Boss Papa in both lands and something far off comes out of the fog. Captain Al Gebra is waiting on the Isle of X with a first taste of real algebra.',
           'I won\u2019t say what is at the bottom of the cave.'] },
     ],
     tryIt: { title: 'Three fun things to try first', list: [
-      'Sail to Dividia. Answer one card for the captain and win fair winds: bonus XP.',
-      'Open your Kaidex and pick a card you caught. Tilt it, then flip it over.',
+      'Find the hiding number on the Missing Number Bridge.',
+      'Open a card in your Kaidex. Tilt it, then flip it over.',
       'Tap **Drawn by kids** in the Kaidex to see the real drawings.'] },
     grownups: { title: 'For grown-ups', rows: [
-      { img: 'family-save.png', title: SAVE_NAME, text: ['A cloud backup of your kid\u2019s progress, tied to your email. A lost tablet or a new phone doesn\u2019t mean starting over, and they can play on any device. If you got this email, you have turned it on already. Take a quick look in Grown-ups to check that every kid says **Backed up**.',
+      { img: 'family-save.png', title: SAVE_NAME, text: ['A cloud backup of your kid\u2019s progress, tied to your email. Lost tablet or new phone? Restore it and keep playing. If you got this email, it is on already. Check in Grown-ups that every kid says **Backed up**.',
         'I use your email to sign you in, keep the backup, and send the weekly report and news like this if you leave them on. It is never shared or sold.'] },
-      { img: 'report.png', title: 'A better weekly report', text: ['What is getting stronger and what to work on next, in both lands. It comes on Sundays, only after a week with play. You can turn it on or off in Grown-ups, under Weekly report.'] },
-      { img: 'drawing.png', title: 'Send your Kaimon', text: ['Does your kid draw their own? Send it to me from Grown-ups, on the Help tab. There is a drawing sheet to print, too. Some may join the game, with the drawing on the card and a first name, and only with your OK.'] },
+      { img: 'report.png', title: 'A better weekly report', text: ['What is getting stronger and what to work on next, in both lands. It comes on Sundays, only after a week with play. The on and off switch is in Grown-ups.'] },
+      { img: 'drawing.png', title: 'Send your Kaimon', text: ['Does your kid draw their own? Send it to me from Grown-ups, on the Help tab. Some may join the game, with the drawing and a first name on the card, and only with your OK.'] },
     ] },
     watch: { title: 'What to expect when you update', rows: [
       { title: 'It updates by itself.', text: 'Open the game with internet and give it a minute. The new version loads on its own.' },
       { title: 'A short welcome comes first.', text: 'Trainers who have played before get a quick tour from Teacher K. They can skip it.' },
-      { title: 'There is a new icon.', img: 'icon.png', alt: 'The new icon: Kaizo hugging a blue ball.', text: 'It still says Kaimon under it, and the old icon keeps working, so you don\u2019t have to do anything. Android phones and computers usually swap it by themselves after a while. An iPhone or iPad keeps the old one unless you add the game again.' },
-      { title: 'Where is Grown-ups?', text: 'Tap Menu on the map, then Grown-ups.' },
+      { title: 'There is a new icon.', img: 'icon.png', alt: 'The new icon: Kaizo hugging a blue ball.', text: 'It still says Kaimon under it, and the old icon keeps working, so you don\u2019t have to do anything. Android phones and computers usually swap it by themselves. An iPhone or iPad keeps the old one unless you add the game again.' },
+      { title: 'Where is Grown-ups?', text: 'Tap Menu on the map, then Grown-ups. Forgot the PIN? Use your email or wait a day to set a new one. Nothing is lost.' },
     ], care: { title: 'Please don\u2019t remove the old app first', text: ['Taking Kaimon off a Home Screen erases everything saved only on that device. Back up with ' + SAVE_NAME + ' **before** you remove it.',
       'Want the new icon on an iPhone or iPad? In the app, go to Grown-ups, Help, **New icon help**. It checks that every trainer is safe, then shows the steps. Add the new one first and remove the old one last.'] } },
     thanks: { title: 'Thank you', text: ['To Kai, Maxwell and Sebby, who drew some of these Kaimon. And to you, for letting your kid play a game that a dad makes for his son.',
-      'If something is broken, confusing or great, just reply. I would love to hear it.'], sign: 'Blair (Kai\u2019s dad)' },
+      'If something is broken, confusing or great, just reply to this email.'], sign: 'Blair (Kai\u2019s dad)' },
   };
   return null;
 }
@@ -579,7 +579,7 @@ function renderBigNews_(big, opt) {
 
   rows.push('<tr><td class="np" style="padding:30px 24px 0 24px;">' + bigH_(s.newTitle, 28) + '</td></tr>');
   s.blocks.forEach(function (b, i) {
-    rows.push(bigCard_(bigImg_(img, b, top), bigH_(b.title) + ps(b.text)
+    rows.push(bigCard_(bigImg_(img, b, top), bigH_(b.title) + ps(b.text) + (b.aside ? bigRow_(small(b.aside, 76), 76, bigP_(b.aside.text, { pad: '8px 0 2px 0' })) : '')
       + (b.img2 ? '<div style="padding:4px 0 8px 0;">' + bigImg_(img, b.img2, '12px') + '</div>' + bigP_(b.caption, { size: 15, color: N_INK2 }) : ''), { top: i ? 18 : 6 }));
   });
   rows.push(bigCard_('', bigH_(s.tryIt.title) + s.tryIt.list.map(function (t, i) {
@@ -615,7 +615,7 @@ function bigNewsText_(big, token) {
   add(s.title); L.push(''); s.lead.forEach(add);
   L.push('', s.button + ': ' + NEWS_PLAY_BIG);
   part(s.why.title, s.why.text);
-  part(s.newTitle, s.blocks.map(function (b) { return b.title + '\n' + b.text.join(' ') + (b.caption ? ' ' + b.caption : ''); }));
+  part(s.newTitle, s.blocks.map(function (b) { return b.title + '\n' + b.text.join(' ') + (b.aside ? ' ' + b.aside.text : '') + (b.caption ? ' ' + b.caption : ''); }));
   part(s.tryIt.title, [s.tryIt.list.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n')]);
   part(s.grownups.title, s.grownups.rows.map(function (r) { return r.title + '\n' + r.text.join(' '); }));
   part(s.watch.title, s.watch.rows.map(function (r) { return r.title + ' ' + r.text; }).concat([s.watch.care.title + '\n' + s.watch.care.text.join(' ')]));
