@@ -17,8 +17,6 @@ import { hintHTML } from './trickArt.js';
 import { cardFor } from '../core/facts.js';
 import { spinHTML, bindSpin } from './spin.js';
 
-// Item art. The Mega Crystal is the crystal art with a gold tint.
-const MEGA = new Set(['megaCrystal', 'mega']);
 // Items that turn in 3D, and the name of their spin.
 export const SPIN_ITEMS = { evolve: 'crystal-evolve', megaCrystal: 'crystal-mega' };
 // Teacher K's hint (saved key 'scroll'): her own face art with a speech bubble
@@ -46,7 +44,7 @@ export const scrollArt = hintArt;
 export const itemIcon = (key, cls = '') => {
   if (key === 'scroll') return hintArt(cls);
   const i = itemInfo(key);
-  return itemImg(i.art || 'bag', `${cls}${MEGA.has(key) ? ' item-mega' : ''}`);
+  return itemImg(i.art || 'bag', cls);
 };
 
 // One reward, like ['b', 'super', 1], ['i', 'charm', 1] or ['x', 'xp', 50]: icon and name.

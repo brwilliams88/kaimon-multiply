@@ -20,7 +20,7 @@ const splitShape = (open) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" vie
 export const ballSrc = (kind, open = false) => (kind === 'split' && !hasArt('balls', `split-${open ? 'open' : 'closed'}`) ? splitShape(open) : `assets/balls/${kind}-${open ? 'open' : 'closed'}.webp`);
 export const ballImg = (kind, cls = '') => img(ballSrc(kind), `ball-img ${cls}`);
 
-export const ITEMS = ['bag', 'evolution-crystal', 'good-work-stamp', 'hint-lamp', 'lucky-clover', 'medal-bronze', 'medal-silver', 'medal-gold', 'medal-star', 'power-snack', 'sparkle-charm', 'streak-flame', 'time-freeze', 'xp-star'];
+export const ITEMS = ['bag', 'evolution-crystal', 'good-work-stamp', 'hint-lamp', 'lucky-clover', 'medal-bronze', 'medal-silver', 'medal-gold', 'medal-star', 'mega-crystal', 'power-snack', 'sparkle-charm', 'streak-flame', 'time-freeze', 'xp-star'];
 export const itemImg = (name, cls = '') => img(`assets/items/${name}.webp`, `item-img ${cls}`);
 
 // The berries of a Fair Share card, drawn here until there is a picture.

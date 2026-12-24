@@ -10,7 +10,7 @@ import { renderBattle } from './ui/battle.js';
 import { renderTrainer } from './ui/trainer.js';
 import { renderTower } from './ui/tower.js'; // Hundred Tower hook
 import { renderLightning } from './ui/lightning.js'; // [systems] Lightning Round
-import { renderCoop } from './ui/coop.js'; import { renderCoopCatch } from './ui/coopCatch.js'; import { renderCoopRush } from './ui/coopRush.js'; // Times Two
+import { coopName } from './core/coop.js'; import { renderCoop } from './ui/coop.js'; import { renderCoopCatch } from './ui/coopCatch.js'; import { renderCoopRush } from './ui/coopRush.js'; // Times Two
 import { VERSION, CHANGELOG } from './data/changelog.js';
 import { startAutoSync, completeLinkSignIn, syncNow } from './core/sync.js';
 import { autoSendReports } from './core/mailer.js';
@@ -105,7 +105,7 @@ function go(name, params = {}) {
 const SCREEN_NAMES = { welcome: '', newTrainer: 'New trainer', meetPartner: 'Meet your Buddy', home: 'Home', play: 'Practice', kaidex: 'Kaidex', grownups: 'Grown-ups', battle: 'Battle', trainer: 'Trainer', lightning: 'Lightning Round', tower: 'The Hundred Tower', coop: 'Times Two', coopCatch: 'Catch Party', coopRush: 'Gym Rush' };
 let firstScreen = true;
 function nameScreen(root, name) {
-  const label = SCREEN_NAMES[name] || '';
+  const label = name === 'coop' ? coopName(currentLand(active())) : SCREEN_NAMES[name] || '';
   document.title = label ? `${label} · ${NAMES.now}` : NAMES.now;
   let h1 = root.querySelector('h1');
   if (!h1 && label) {

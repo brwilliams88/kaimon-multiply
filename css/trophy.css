@@ -54,6 +54,12 @@
 .trc-mempty { color: rgba(255, 255, 255, .4); }
 .trc-medal:not(.won) .trc-tag { color: rgba(255, 255, 255, .6); }
 
+/* Both lands on one shelf: each land's part starts with its sign, standing on the line above its row. */
+.trc-land + .trc-land { margin-top: 12px; }
+.trc-sign { display: grid; place-items: center; width: 34px; height: 25px; margin-left: 4px; border: 2px solid var(--ink); border-bottom: 0; border-radius: 9px 9px 0 0; background: #fff; color: var(--ink); font-size: 23px; font-weight: 700; line-height: 1; }
+.trc-sign .op-div { --op-sw: 0; display: block; width: 19px; height: 19px; }
+.trc-line { height: 3px; margin: 0 4px 8px; border-radius: 2px; background: rgba(255, 255, 255, .4); }
+
 /* Patches and Tower cups share the bottom shelf. */
 .trc-patches { display: grid; grid-template-columns: repeat(5, var(--tap)); justify-content: start; gap: 6px 8px; }
 .trc-patch { width: var(--tap); height: var(--tap); display: grid; place-items: center; border-radius: 50%; color: #fff; }
@@ -94,6 +100,12 @@
 .trc-go { flex: 0 0 auto; font-size: 28px; font-weight: 700; line-height: 1; margin-left: 2px; }
 @container (max-width: 400px) { .trc-peek:nth-child(n + 3) { display: none; } }
 @container (max-width: 250px) { .trc-peeks { display: none; } }
+
+/* The narrowest phones (320 wide): patches share the row instead of running off the glass. */
+@container (max-width: 270px) {
+  .trc-land { --pin: 36px; }
+  .trc-patches { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 0; justify-items: center; }
+}
 
 /* Wider cases: one row of badges, one row of medals. */
 @container (min-width: 440px) {

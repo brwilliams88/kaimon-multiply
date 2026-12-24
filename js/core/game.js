@@ -1,6 +1,6 @@
 import { buddyOf, roster, everOwned } from './levels.js';
 // Kaimon core rules: encounters, Capture Balls, catching, partner evolution, mythic cameos.
-import { SPECIES, MYTHIC_ID, FUTURE_ID, canJoin } from '../data/creatures.js';
+import { SPECIES, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { tableTier, levelRank, countAtLeast } from './facts.js';
 import { luckWeight } from './items.js'; // [systems] Lucky Lantern
 
@@ -78,13 +78,13 @@ export const dexState = (profile, id, R) => {
 // Kairos (Kairo's future form) looks like any empty sleeve until a trainer first spots it.
 export const dexVisible = () => true; // all of them show; Kairos is an ordinary empty sleeve until spotted
 
-// How many Kaimon there are to catch and how many this trainer has. Every screen that says
-// a number uses this. list: count only these species (one tab of the binder).
+// How many Kaimon the Kaidex has and how many this trainer has. Every screen that says a
+// number uses this. All of them count, Boss Papa's own two as well (Papazilla and Halfzilla
+// can be met but not caught). list: count only these species (one tab of the binder).
 export function dexCounts(profile, list = SPECIES) {
   let seen = 0, caught = 0, total = 0;
   const R = roster(profile);
   for (const s of list) {
-    if (!canJoin(s)) continue; // only Kaimon a trainer can really get count
     total++;
     const st = dexState(profile, s.id, R);
     if (st !== 'unknown') seen++;

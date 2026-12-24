@@ -29,6 +29,9 @@ import {
   recordGame, bestRecord, crateDue, gamesWith, friendLevel, nextFriendLevel, sideColor, LEFT_COLOR,
 } from '../core/coop.js';
 import { handoff, teamPatchHTML, faceOf } from './coop.js';
+import { prizeHTML } from './shareTwo.js';
+import { FAIR, wantsPack, shareWords } from '../core/fairshare.js';
+import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
 
 const DEL = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
 const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -44,7 +47,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
   const L = CATCH_LENGTHS[len];
   const FULL = powerFull(len);
   const players = [A, B];
-  for (const pl of players) Object.assign(pl, { sc: { recent: [], requeue: [], n: 0 }, extra: 0, run: 0, right: 0, answered: 0, catches: [], firsts: [], rares: [], best: 0, misses: [], xp: 0, stretch: 0 });
+  for (const pl of players) Object.assign(pl, { sc: { recent: [], requeue: [], n: 0 }, extra: 0, run: 0, right: 0, answered: 0, catches: [], firsts: [], rares: [], best: 0, misses: [], xp: 0, stretch: 0, packs: 0 });
   const T = { cur: 0, turn: 0, card: 0, streak: 0, best: 0, power: 0, throws: 0, pts: 0, catches: [], startedAt: Date.now(), phase: 'ask', input: '' };
   const id = 'c' + Date.now().toString(36);
   const before = bestRecord(host, 'catch');
@@ -139,6 +142,9 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     T.linger = null;
     const species = lingering ? lingering.species : coopEncounter(pl.prof, at, { stretch: T.stretch, rare: T.team });
     T.species = species;
+    // Fair Share packs, like solo play in Dividia: at most FAIR.perRound for each player.
+    T.pack = land === 'div' && !T.team && !lingering && wantsPack({ fact: fid, species, n: pl.sc.n, had: pl.packs });
+    if (T.pack) pl.packs++;
     T.wildLv = lingering ? lingering.lv : arrivalLevel(pl.k === 'pal' ? host : pl.prof, species);
     if (pl.k !== 'pal' && !lingering) seen(pl.prof, species.id);
     const region = regionByKey(at);
@@ -148,20 +154,21 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     const known = pl.k !== 'pal' && dexState(pl.prof, species.id) === 'caught';
     const rare = species.rarity === 'rare';
     el.front.innerHTML = `
-      <div class="card-head"><span class="chip wild-chip">${T.team ? '<strong>Team Throw!</strong> A rare one' : lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `Wild <strong>${esc(species.name)}</strong>${!known && pl.k !== 'pal' ? ' <span class="wild-new">New!</span>' : ''}`}</span><span class="chip card-type">${typeIcon(region.type)}${t.name}</span></div>
+      <div class="card-head"><span class="chip wild-chip">${T.team ? '<strong>Team Throw!</strong> A rare one' : lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `${T.pack ? 'A pack of' : 'Wild'} <strong>${esc(species.name)}</strong>${!known && pl.k !== 'pal' ? ' <span class="wild-new">New!</span>' : ''}`}</span><span class="chip card-type">${typeIcon(region.type)}${t.name}</span></div>
       <div class="qplate" style="${eqFit(T.shown)}">${eqHTML(T.shown)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
-      <div class="card-wild${T.team ? ' tt-teamcard' : ''}"><div class="wild-art">${T.team ? fxImg('shiny-ring', 'tt-rare-ring') : ''}${creatureArt(species)}<span class="wild-lv">Lv ${T.wildLv}</span></div>${rare && !T.team ? '<span class="tt-rare-tag">Rare!</span>' : ''}</div>
+      ${T.pack ? packHTML(species, T.shown) : `<div class="card-wild${T.team ? ' tt-teamcard' : ''}"><div class="wild-art">${T.team ? fxImg('shiny-ring', 'tt-rare-ring') : ''}${creatureArt(species)}<span class="wild-lv">Lv ${T.wildLv}</span></div>${rare && !T.team ? '<span class="tt-rare-tag">Rare!</span>' : ''}</div>`}
       <span class="tt-name-tag">${esc(pl.n)}</span>`;
     el.front.classList.remove('catching', 'has-belt');
+    el.front.classList.toggle('has-pack', T.pack);
     if (el.inner.classList.contains('flipped')) flip(false);
     el.back.innerHTML = '';
-    warmSpin(T.team ? 'mega' : ballForStreak(host, T.streak + 1));
+    if (!T.pack) warmSpin(T.team ? 'mega' : ballForStreak(host, T.streak + 1));
     setInput('');
     el.hint.textContent = '';
     T.phase = 'ask';
     T.mustType = null; guideKeys(root, null);
     T.shownAt = performance.now();
-    say(`${pl.n}. ${askWords(T.shown)}`);
+    say(`${pl.n}. ${T.pack ? shareWords(T.shown) : askWords(T.shown)}`);
     el.stage.dataset.left = Math.max(0, Math.min(2, L.cards - T.card - 1));
     drawHud();
     runPower();
@@ -193,7 +200,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     }
     const before = pl.prof.facts[T.fact]?.c || 0;
     const xp0 = pl.prof.xp || 0;
-    const r = answer(pl.prof, T.fact, ok, ms, 'coop');
+    const r = answer(pl.prof, T.fact, ok, ms, 'coop', null, { xp: T.pack ? FAIR.xp : 0 });
     pl.xp += (pl.prof.xp || 0) - xp0;
     if (ok && !before) pl.firsts.push(T.fact);
     if (r.after && levelRank(r.after) > levelRank(r.before) && levelRank(r.after) >= 2) pl.ups = [...(pl.ups || []), { id: T.fact, level: r.after }];
@@ -229,6 +236,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
       const team = T.team;
       if (!team) T.power = Math.min(FULL, T.power + 1);
       sfx.correct();
+      if (T.pack) return fairShare(pl, region, ms <= (pl.prof.settings.fastMs || 5000));
       const ball = team ? 'mega' : ballForStreak(host, T.streak);
       const fast = ms <= (pl.prof.settings.fastMs || 5000);
       const pw = powerFor(ms0);
@@ -297,6 +305,40 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
       el.val.dataset.ph = `Type ${ans}`;
     }
   }
+  // Fair Share: the right answer deals the berries out, and the pack always joins.
+  async function fairShare(pl, region, fast) {
+    const sp = T.species, res = giveCatch(pl, sp);
+    pl.catches.push(sp.id);
+    T.catches.push({ id: sp.id, by: pl.side, team: false, isNew: !!res?.isNew, shiny: !!res?.shiny });
+    const gained = catchPoints({ caught: true, rarity: sp.rarity, fast, streak: T.streak, team: false });
+    T.pts += gained;
+    save();
+    drawHud();
+    say(`Right! ${tellWords(T.shown)}.`);
+    el.front.classList.add('catching');
+    el.front.innerHTML = `
+      <div class="card-head"><span class="chip">${esc(region.name)}</span><span class="head-tags">${fast ? '<span class="chip card-type fast">Fast</span>' : ''}<span class="chip xp-chip">+${gained}</span></span></div>
+      <div class="qplate done" style="${eqFit(T.shown, { done: true })}">${eqHTML(T.shown, { done: true })}</div>
+      <div class="catch-zone fair absorbed">
+        <div class="catch-art">${res?.isNew && pl.k !== 'pal' ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(sp, { shiny: res?.shiny })}</div>
+        ${packCatchHTML(sp, T.shown)}
+      </div>
+      <p class="catch-msg" aria-live="polite">${T.shown.answer} each. Fair share!</p>`;
+    const zone = $('.catch-zone', el.front), msg = $('.catch-msg', el.front), q = quick(host);
+    await animatePack(zone, { nap, quick: q, sfx });
+    T.wake = null;
+    zone.querySelector('.pack-share')?.remove();
+    zone.classList.remove('absorbed');
+    zone.classList.add('caught');
+    const isNew = res?.isNew && pl.k !== 'pal';
+    isNew ? sfx.newCatch() : sfx.caught();
+    msg.innerHTML = `The pack joins ${esc(pl.n)}!${isNew ? ' <span class="catch-xp">New!</span>' : ''}`;
+    if (res?.shiny) msg.insertAdjacentHTML('beforeend', `<span class="tags"><span class="new-tag shiny-tag">${shinyStar()}Shiny!</span></span>`);
+    T.phase = 'done';
+    await wait(isNew ? (q ? 1100 : 1900) : (q ? 600 : 1100));
+    if (T.phase === 'done') advance();
+  }
+
   function checkRetype() {
     if (parseInt(T.input, 10) === T.mustType) { sfx.tap(); T.phase = 'done'; advance(); }
     else { setInput(''); sfx.wrong(); }
@@ -414,6 +456,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
         <div class="tt-res-grid">
           <div class="tt-res-col">
             <div class="res-card tt-res-pts"><span><b>${T.pts.toLocaleString()}</b><small>team points</small></span>${newRecord ? '<em class="tt-newrec">New team record!</em>' : `<small class="tt-rec-was">Team record: ${(before?.pts || 0).toLocaleString()}</small>`}</div>
+            ${prizeHTML(A, B, land)}
             <ul class="res-card tt-goals">${goals.map((g) => `<li class="${g.ok ? 'ok' : ''}"><span aria-hidden="true">${g.ok ? '★' : '☆'}</span>${esc(g.text)}</li>`).join('')}</ul>
             <div class="res-card tt-highs">
               ${players.map((pl) => `<p>${faceOf(pl.look, pl.side + ' sm')}<span><b>${esc(pl.n)}</b>: ${signText(high(pl))}</span></p>`).join('')}
