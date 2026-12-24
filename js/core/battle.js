@@ -204,6 +204,56 @@ export const splitStep = (meter, answer = 2) => ((meter || 0) >= SPLIT.fill ? { 
 // The hit it makes. It takes the place of a special move, so the two never pile up.
 export const splitHit = (hit) => ({ ...hit, special: false, split: true, dmg: Math.round((hit.dmg / (hit.special ? 1.5 : 1)) * SPLIT.bonus) });
 
+// ---------- Dividia battles last long enough for Split Strike ----------
+// A trainer stronger than a gym was built for used to win in 4 or 5 cards, so Split Strike
+// was hardly ever seen. For a stronger team, the HP of the Dividia Gym Leaders, the rival
+// and Papa's second gym goes up until a perfect, quick run with the Buddy takes `goal`
+// right answers. Damage never changes and HP never goes down. Multara, wild battles, the
+// Tower and Times Two never come here. Worked out when a battle starts, never saved.
+//   first: the fewest right answers once a team is as strong as the gym (one Split Strike)
+//   goal, last: right answers for a strong team, and at Papa's second gym and the last rival
+//   ramp: how many levels past the gym it takes to get there
+//   cap: right answers at this trainer's usual speed with some misses, so a slow kid is not
+//        stuck (real battles vary: about 14 is the long end)
+export const LONG = { first: 5, goal: 8, last: 10, ramp: 10, cap: 11 };
+// How strong a hit is, as a level: a Mega form or Kairo counts for many more.
+const strength = (m) => { const my = mythicStats(m.species); return my ? (my.base + my.perPower - 18) * 5 : (m.lv || 1) + (m.species.megaForm ? MEGA_POWER * 5 : 0); };
+// Right answers one Kaimon needs to beat a team with its HP times k. run: right answers in
+// a row before a miss.
+function cardsToWin(mine, team, k, power, run = Infinity) {
+  let n = 0, meter = 0;
+  for (const m of team) {
+    let hp = Math.round(m.base * k);
+    while (hp > 0 && n < 99) {
+      const st = splitStep(meter), hit = attack(mine, power, (n % run) + 1, m);
+      meter = st.meter; n++;
+      hp -= (st.strike ? splitHit(hit) : hit).dmg;
+    }
+  }
+  return n;
+}
+// How quickly this trainer usually answers these facts (5 seconds if we don't know yet).
+function usualPower(profile, tables) {
+  let c = 0, ms = 0;
+  for (const id of factsForTables(tables)) { const r = profile.facts?.[id]; if (r?.c) { c += r.c; ms += r.ms || 0; } }
+  return powerFor(c ? ms / c : 5000);
+}
+// Sets the HP of opp's team for this team (mine: from myTeam). Call it again if the team changes.
+export function stretch(profile, opp, mine) {
+  const last = opp.kind === 'dboss' || (opp.kind === 'rival' && opp.stage === 9);
+  if (!last && opp.kind !== 'rival' && !(opp.kind === 'champ' && regionByKey(opp.table)?.land === 'div')) return opp;
+  for (const m of opp.team) m.base ??= m.max;
+  const me = mine[0], over = strength(me) - Math.max(...opp.team.map((m) => m.lv));
+  let k = 1;
+  if (over >= 0) {
+    const goal = Math.round(LONG.first + ((last ? LONG.last : LONG.goal) - LONG.first) * Math.min(1, over / LONG.ramp));
+    const pace = usualPower(profile, opp.tables);
+    while (cardsToWin(me, opp.team, k, 1) < goal && cardsToWin(me, opp.team, k + 0.05, pace, 4) <= LONG.cap) k += 0.05;
+  }
+  for (const m of opp.team) m.hp = m.max = Math.round(m.base * k);
+  return opp;
+}
+
 // Special move name by type.
 const MOVES = {
   dragon: 'Gem Beam', fire: 'Flame Burst', leaf: 'Leaf Storm', water: 'Tidal Splash', wind: 'Twister',
