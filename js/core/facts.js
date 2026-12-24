@@ -140,6 +140,7 @@ const RECENT_MISS_MS = 3 * DAY;
 // comes in first and what Home suggests next.
 const FOUNDATION = [1, 2, 10, 5];
 const DERIVED = [3, 4, 9, 6, 8, 7];
+export const TEACH_ORDER = [...FOUNDATION, ...DERIVED]; // table numbers, easiest first
 // A divide fact is ranked by its divisor and answer, so ÷ comes in the same order.
 export function learnRank(id) {
   const [a, b] = parseFactId(id).family;
