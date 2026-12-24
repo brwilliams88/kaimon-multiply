@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 import { APP_URL } from '../js/core/urls.js';
 import { CHANGELOG } from '../js/data/changelog.js';
 
@@ -13,19 +14,19 @@ const TOKEN = '11111111-2222-3333-4444-555555555555', PLAY = APP_URL + '?src=new
 const people = [1, 2, 3].map((n) => ({ email: `p${n}@example.com`, token: TOKEN.replace(/.$/, n), joined_at: `2026-12-0${n}` }));
 
 // News.gs as Apps Script runs it, with stand-ins for Google. Nothing is really sent.
-function script(props = {}, quota = 100) {
-  const P = { ...props }, sent = [], logs = [];
+function script(props = {}, quota = 100, { list = people, log: changes = text('js/data/changelog.js'), mail = () => {} } = {}) {
+  const P = { ...props }, sent = [], logs = [], rpcs = [];
   const reply = (s) => ({ getResponseCode: () => 200, getContentText: () => s });
   const ctx = vm.createContext({ console,
     Logger: { log: (s) => logs.push(String(s)) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => P[k] ?? null, setProperty: (k, v) => { P[k] = v; }, deleteProperty: (k) => { delete P[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    MailApp: { sendEmail: (m) => sent.push(m), getRemainingDailyQuota: () => quota - sent.length },
-    Utilities: { formatDate: (d, tz, f) => { const s = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d); return f === 'yyyyMMdd' ? s.replace(/-/g, '') : s; } },
-    UrlFetchApp: { fetch: (u) => reply(u.includes('changelog.js') ? text('js/data/changelog.js') : JSON.stringify(people)) },
+    MailApp: { sendEmail: (m) => { mail(m); sent.push(m); }, getRemainingDailyQuota: () => quota - sent.length },
+    Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, computeDigest: (a, t) => [...new Int8Array(createHash(a).update(t).digest())], getUuid: () => 'salt', formatDate: (d, tz, f) => { const s = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d); return f === 'yyyyMMdd' ? s.replace(/-/g, '') : s; } },
+    UrlFetchApp: { fetch: (u) => { rpcs.push(u.split('/').pop()); return reply(u.includes('changelog.js') ? changes : u.endsWith('news_add') ? JSON.stringify(TOKEN) : JSON.stringify(list)); } },
   });
-  vm.runInContext(`${text('tools/apps-script/Code.gs')}\n${text('tools/apps-script/News.gs')}\n;globalThis.t = { previewNews, sendNewsTest, sendNews, newsDaily, renderNewsEmail_, newsText_, newsParseChangelog_, newsPlanFor_, newsStory_ };`, ctx);
-  return { t: ctx.t, P, sent, logs };
+  vm.runInContext(`${text('tools/apps-script/Code.gs')}\n${text('tools/apps-script/News.gs')}\n;globalThis.t = { previewNews, sendNewsTest, sendNews, newsDaily, renderNewsEmail_, newsText_, newsParseChangelog_, newsPlanFor_, newsStory_, newsStatus, inviteParse_, inviteMask_, previewNewsInvites, sendNewsInviteTest, sendNewsInvites, clearNewsInvites };`, ctx);
+  return { t: ctx.t, P, sent, logs, rpcs };
 }
 const S = script(), log = S.t.newsParseChangelog_(text('js/data/changelog.js'));
 const entries = log.filter((e) => e.version === '2.0.0');
@@ -97,4 +98,113 @@ test('sendNews: one each with its own unsubscribe link, never past the budget, a
   const early = script({ NEWS_KEY: 'k', NEWS_LAST: '1.2.2', NEWS_LAST_AT: String(Date.now() - 86400000) });
   assert.equal(early.t.newsDaily().state, 'not-due');
   assert.equal(early.sent.length, 0);
+});
+
+// ---------- one-time invites ----------
+const PASTE = 'Ann@Example.org\nBob Lee <bob@example.org>; cy@example.org , cy@example.org\n"Doe, Jane" <jane@example.org>\nP1@example.com\nnot@an@address\n  <mailto:di@example.org>.\n';
+const INVITED = ['ann', 'bob', 'cy', 'jane', 'di'].map((n) => n + '@example.org');
+const plainObj = (x) => JSON.parse(JSON.stringify(x));
+
+test('invites: a messy paste becomes clean addresses, and logs only ever show a mask', () => {
+  const got = plainObj(S.t.inviteParse_(PASTE));
+  assert.deepEqual(got.emails, [...INVITED.slice(0, 4), 'p1@example.com', 'di@example.org']);
+  assert.deepEqual([got.bad, got.twice, got.none], [['not@an@address'], 1, 1]);
+  assert.deepEqual(plainObj(S.t.inviteParse_('a@b.co c@d.co')).emails, ['a@b.co', 'c@d.co'], 'line breaks lost in the paste');
+  assert.deepEqual(plainObj(S.t.inviteParse_(null)).emails, []);
+  assert.equal(S.t.inviteMask_('blair@gmail.com'), 'b***@gmail.com');
+});
+
+test('invites: preview sends nothing and says why someone is skipped', () => {
+  const s = script({ NEWS_KEY: 'k', NEWS_INVITES: PASTE }), before = { ...s.P };
+  assert.deepEqual(plainObj(s.t.previewNewsInvites()), { send: 5, skip: 2 });
+  s.t.newsStatus();
+  assert.equal(s.sent.length, 0);
+  assert.deepEqual(s.P, before, 'nothing is written either');
+  const logs = s.logs.join('\n');
+  assert.match(logs, /p\*\*\*@example\.com \(on the news list/);
+  assert.match(logs, /not an email address/);
+  assert.match(logs, /Invites: 6 pasted, 0 of them sent/);
+  for (const e of [...INVITED, 'p1@example.com', 'Doe', 'Lee']) assert.ok(!logs.toLowerCase().includes(e.toLowerCase()), e);
+});
+
+test('invites: one email each, never twice, and it still works after sendNews', () => {
+  const s = script({ NEWS_KEY: 'k', NEWS_LAST: '2.0.0', NEWS_INVITES: PASTE });
+  assert.deepEqual(plainObj(s.t.sendNewsInvites()), { state: 'done', sent: 5, left: 0, failed: 0 });
+  assert.deepEqual(s.sent.map((m) => m.to), INVITED);
+  for (const m of s.sent) assert.ok(!m.cc && !m.bcc);
+  assert.equal(s.P.NEWS_LAST, '2.0.0');
+  assert.ok(!s.rpcs.includes('news_add'), 'joining the list is off by default');
+  assert.equal(s.t.sendNewsInvites().sent, 0);
+  s.t.clearNewsInvites();
+  assert.ok(!('NEWS_INVITES' in s.P));
+  assert.ok(!INVITED.some((e) => JSON.stringify(s.P).includes(e)), 'only hashes are kept');
+  s.P.NEWS_INVITES = 'BOB@example.org, new@example.org';
+  s.t.sendNewsInvites();
+  assert.deepEqual(s.sent.slice(5).map((m) => m.to), ['new@example.org']);
+  assert.ok(!INVITED.some((e) => s.logs.join().includes(e)));
+});
+
+test('invites: the daily budget is shared, and the next run carries on', () => {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()).replace(/-/g, '');
+  const s = script({ NEWS_KEY: 'k', NEWS_INVITES: PASTE, NEWS_DAY: JSON.stringify({ day, n: 78 }) });
+  assert.deepEqual(plainObj(s.t.sendNewsInvites()), { state: 'paused', sent: 2, left: 3, failed: 0 });
+  assert.equal(JSON.parse(s.P.NEWS_DAY).n, 80);
+  assert.equal(s.t.sendNewsInvites().sent, 0);
+  s.P.NEWS_DAY = JSON.stringify({ day: '20200101', n: 80 });
+  assert.equal(s.t.sendNewsInvites().state, 'done');
+  assert.deepEqual(s.sent.map((m) => m.to), INVITED);
+});
+
+test('invites: a failed send is not written down as sent', () => {
+  let bad = true;
+  const s = script({ NEWS_KEY: 'k', NEWS_INVITES: PASTE }, 100, { mail: (m) => { if (bad && m.to === INVITED[1]) throw new Error(`Invalid email: ${m.to}`); } });
+  assert.deepEqual(plainObj(s.t.sendNewsInvites()), { state: 'done', sent: 4, left: 0, failed: 1 });
+  assert.ok(!s.logs.join().includes(INVITED[1]));
+  bad = false;
+  s.t.sendNewsInvites();
+  assert.equal(s.sent.at(-1).to, INVITED[1]);
+});
+
+test('invites: refused before the release is live, from a trigger, or with a key that shows no list', () => {
+  const opts = { NEWS_KEY: 'k', NEWS_INVITES: PASTE };
+  const early = script(opts, 100, { log: "export const CHANGELOG = [{ version: '1.2.2', date: '2026-11-28', title: 'Old', items: [] }];" });
+  assert.equal(early.t.sendNewsInvites().state, 'not-ready');
+  assert.throws(() => early.t.sendNewsInviteTest('me@example.com'));
+  const trig = script(opts);
+  assert.equal(trig.t.sendNewsInvites({ triggerUid: '1' }).state, 'by-hand-only');
+  const wrong = script(opts, 100, { list: [] });
+  assert.throws(() => wrong.t.sendNewsInvites(), /NEWS_KEY/);
+  for (const s of [early, trig, wrong]) assert.equal(s.sent.length, 0);
+  assert.doesNotMatch(text('tools/apps-script/News.gs'), /newTrigger\('sendNewsInvites/);
+});
+
+test('invites: honest words at the top and the bottom, and no claim that Family Save is on', () => {
+  const s = script({ NEWS_KEY: 'k', FEEDBACK_TO: 'owner@example.com' });
+  s.t.sendNewsInviteTest();
+  const [m] = s.sent;
+  assert.equal(m.to, 'owner@example.com');
+  assert.match(m.subject, /^\[Test\] Kaimon Multiply grew up/);
+  for (const b of [m.htmlBody, m.body]) {
+    assert.match(b, /sending you this once because I think your family plays Kaimon/);
+    assert.match(b, /one-time note from Blair/);
+    assert.match(b, /Just reply and tell me/);
+    assert.doesNotMatch(b, /unsubscribe|You get this because you turned on|it is on already|\u2014|undefined/i);
+    assert.ok(b.includes(PLAY));
+  }
+  assert.ok(Buffer.byteLength(m.htmlBody) < 100000);
+  assert.match(html, /it is on already/); // the news list's own email is unchanged
+  assert.doesNotMatch(html, /one-time note/);
+});
+
+test('invites that join the list: only after sendNews, each with a working Unsubscribe', () => {
+  const s = script({ NEWS_KEY: 'k', NEWS_LAST: '1.2.2', NEWS_INVITES: 'ann@example.org', NEWS_INVITES_JOIN: 'yes' });
+  assert.equal(s.t.sendNewsInvites().state, 'send-news-first');
+  assert.equal(s.sent.length, 0);
+  s.P.NEWS_LAST = '2.0.0';
+  assert.equal(s.t.sendNewsInvites().state, 'done');
+  assert.ok(s.rpcs.includes('news_add'));
+  for (const b of [s.sent[0].htmlBody, s.sent[0].body]) {
+    assert.ok(b.includes(UNSUB + TOKEN) && b.includes('Blair added you because he thinks your family plays Kaimon.'));
+    assert.doesNotMatch(b, /one-time note|this once/);
+  }
 });
