@@ -189,25 +189,28 @@ with whichever `News.gs` is pasted in, and does not wait for you to say so.
    It has no "are you sure?". Run `newsStatus` after it to see that it is done.
 7. If you deleted the trigger, run `scheduleNews` once to turn the daily check back on.
 
-#### The same email to people Blair knows play
+#### The same email to families Blair knows play
 
-`sendNewsInvites` sends the release email once to addresses you paste in, whether or not they
-use Family Save. It opens with a line saying why they got it, and ends by saying it is a one-time
-note. They don't go on the news list. It runs only by hand and shares the 80 a day limit.
+`sendNewsInvites` adds the addresses you paste in to the news list, until they unsubscribe, and
+sends each one the release email. It says at the top that you added them, and has the usual
+Unsubscribe button. Anyone who opted out before is skipped. It runs only by hand and shares the 80
+a day limit.
 
-1. Do this after step 6 above. In **Project Settings > Script Properties** add `NEWS_INVITES` and
-   paste the addresses: one per line, or with commas or semicolons. `Name <address>` is fine.
-   Up to about 300 at a time. They are kept only there, never in this repo or in Supabase.
-2. Run `previewNewsInvites`. It sends nothing. It logs how many would get the email and why
-   anyone is skipped (on the news list, already got one, not an address). Addresses in the log
-   look like `b***@gmail.com`.
-3. Run `sendNewsInviteTest`: one [Test] copy to `FEEDBACK_TO`. Read the first line and the end.
-4. Run `sendNewsInvites`. **This one sends.** If it says `paused`, run it again the next day.
+1. Finish step 6 above first (`newsStatus` says nothing is in progress). It refuses until then, so
+   nobody gets two copies.
+2. Apply `supabase/migrations/20261224230000_news_add.sql` (once).
+3. In **Project Settings > Script Properties** add `NEWS_INVITES_JOIN` = `yes`, and `NEWS_INVITES`
+   with the addresses: one per line, or with commas or semicolons. `Name <address>` is fine. Up to
+   about 300 at a time. The pasted list is kept only there, never in this repo.
+4. Run `previewNewsInvites`. It sends nothing. It logs how many would get the email and why
+   anyone is skipped. Addresses in the log look like `b***@gmail.com`.
+5. Run `sendNewsInviteTest`: one [Test] copy to `FEEDBACK_TO`. Read the first line and the end.
+6. Run `sendNewsInvites`. **This one sends.** If it says `paused`, run it again the next day.
    Nobody gets it twice, even if you paste the same list again.
-5. Run `clearNewsInvites` to delete the pasted addresses.
+7. When it says `done`, run `clearNewsInvites` to delete the pasted addresses.
 
-`NEWS_INVITES_JOIN` = `yes` would also put them on the news list, with an Unsubscribe button. It
-is off, and needs `supabase/pending/news_add.sql` applied first.
+Without `NEWS_INVITES_JOIN` = `yes`, each person gets a one-time note instead and is not added to
+the list.
 
 For a later big release: add `big: true` to its changelog entry, add its story to
 `newsStory_`, put its pictures in a new folder in `assets/email/`, and run

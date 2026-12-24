@@ -70,7 +70,7 @@ The short version, from the [Privacy page](https://brwilliams88.github.io/kaimon
 
 - **No ads.** We never sell or share your data. No tracking cookies and no third-party trackers.
 - **No account needed.** Progress stays on your device. Friends can play as guests, and guest progress never leaves the device.
-- **Emails only go to grown-ups who sign up**, and every email has a way to stop. Emails typed in for weekly reports are never added to the news list.
+- **Emails go to grown-ups who sign up**, and to a few families Blair knows and adds himself. Every email has a way to stop. Emails typed in for weekly reports are never added to the news list.
 - **Usage counts, with an off switch.** To see if the game is fun and working, it sends simple counts to a private dashboard, like a random number made for the device (not linked to any email), trainer names, the kind of device, a rough city and play totals. Never emails, names of real people, photos or exact locations. A grown-up can turn this off in Grown-ups, on the Help tab.
 - **Family Save** stores the family's trainers and progress so every family device stays in step. Each family can only see its own trainers.
 

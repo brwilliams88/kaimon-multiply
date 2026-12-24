@@ -31,15 +31,17 @@
  * below leads the email with that story and its pictures instead of the list.
  * Who gets it, when, and how it is sent stay the same.
  *
- * One-time invites: the newest big release, sent once to people the maker knows play, on the
- * news list or not. By hand only, never from a trigger.
+ * Invites: the newest big release, sent to families the maker knows play. With
+ * NEWS_INVITES_JOIN = yes they also go on the news list, until they unsubscribe. Without it,
+ * each gets one note and nothing more. By hand only, never from a trigger.
  *   previewNewsInvites()    logs how many would get it and why others are skipped. Sends nothing.
  *   sendNewsInviteTest()    one [Test] copy to FEEDBACK_TO.
  *   sendNewsInvites()       sends. Past the daily cap, run it again the next day.
  *   clearNewsInvites()      deletes the pasted addresses. Who got one is remembered as hashes.
  * Script Properties: NEWS_INVITES (the addresses, pasted any way, up to about 300),
- * NEWS_INVITES_JOIN (optional: "yes" also adds them to the news list; needs the SQL in
- * supabase/pending/news_add.sql first). Kept by the script: NEWS_INVITES_SALT, NEWS_INVITES_SENT.
+ * NEWS_INVITES_JOIN ("yes" adds them to the news list; needs the migration
+ * 20261224230000_news_add.sql first, and waits until sendNews has finished).
+ * Kept by the script: NEWS_INVITES_SALT, NEWS_INVITES_SENT.
  */
 
 var NEWS_SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
@@ -708,6 +710,11 @@ function inviteList_(P) {
   return { todo: todo, skip: skip, twice: got.twice, none: got.none };
 }
 
+// Someone who joins the list before sendNews has finished would get the email twice.
+function inviteWaits_(P, big) {
+  return inviteJoin_(P) && !!(P.getProperty('NEWS_RUN') || newsCmp_(P.getProperty('NEWS_LAST') || '0', big.entry.version) < 0);
+}
+
 function previewNewsInvites() {
   var P = newsProps_(), big = invitePlan_(), L = inviteList_(P);
   Logger.log(big ? 'Would send "' + big.story.subject + '" once to ' + L.todo.length + ' people. Room for ' + newsBudget_(P) + ' more emails today.' : 'The big release is not on the live site yet, so sendNewsInvites would refuse.');
@@ -715,7 +722,8 @@ function previewNewsInvites() {
   L.skip.forEach(function (x) { Logger.log('  skip: ' + inviteMask_(x[0]) + ' (' + x[1] + ')'); });
   if (L.twice) Logger.log('  ' + L.twice + ' pasted more than once.');
   if (L.none) Logger.log('  ' + L.none + ' with no email address in it.');
-  Logger.log('Joining the news list is ' + (inviteJoin_(P) ? 'ON: they would get later news too.' : 'off: one note each, and nothing after it.'));
+  Logger.log('Joining the news list is ' + (inviteJoin_(P) ? 'ON: they stay on it until they unsubscribe. Anyone who opted out before is skipped when sending.' : 'off: one note each, and nothing after it.'));
+  if (big && inviteWaits_(P, big)) Logger.log('NOT YET: run sendNews first and let it finish. Until then sendNewsInvites refuses, so nobody gets two copies.');
   return { send: L.todo.length, skip: L.skip.length };
 }
 
@@ -734,7 +742,7 @@ function sendNewsInviteTest(to) {
   Logger.log('Sent a test invite to ' + inviteMask_(to) + '.');
 }
 
-// Returns { state: 'done' | 'paused' | 'not-ready' | 'send-news-first' | 'by-hand-only', sent, left, failed }.
+// Returns { state: 'done' | 'paused' | 'not-ready' | 'send-news-first' | 'by-hand-only', sent, left, failed, skipped }.
 function sendNewsInvites(e) {
   if (e && e.triggerUid) return newsLog_({ state: 'by-hand-only' }); // a trigger passes its own event
   var P = newsProps_(), lock = LockService.getScriptLock();
@@ -742,17 +750,21 @@ function sendNewsInvites(e) {
   try {
     var big = invitePlan_(), join = inviteJoin_(P);
     if (!big) return newsLog_({ state: 'not-ready' });
-    // Someone who joins the list before sendNews has finished would get the email twice.
-    if (join && (P.getProperty('NEWS_RUN') || newsCmp_(P.getProperty('NEWS_LAST') || '0', big.entry.version) < 0)) return newsLog_({ state: 'send-news-first' });
+    if (inviteWaits_(P, big)) return newsLog_({ state: 'send-news-first' });
     if (!P.getProperty('NEWS_INVITES_SALT')) P.setProperty('NEWS_INVITES_SALT', Utilities.getUuid());
-    var todo = inviteList_(P).todo, budget = newsBudget_(P), done = inviteSent_(P), sent = 0, failed = 0;
+    var todo = inviteList_(P).todo, budget = newsBudget_(P), done = inviteSent_(P), sent = 0, failed = 0, skipped = 0;
     var keep = function () { P.setProperty('NEWS_INVITES_SENT', JSON.stringify(done)); };
     for (var i = 0; i < todo.length && sent < budget; i++) {
       var r = todo[i], h = inviteHash_(P, r.email);
       if (join && !r.token) {
         done.p.push(h); keep();
         r.token = String(newsRpc_('news_add', { key: P.getProperty('NEWS_KEY'), address: r.email }) || '');
-        if (!/^[0-9a-f-]{36}$/i.test(r.token)) throw new Error('news_add did not add ' + inviteMask_(r.email) + '. Stopped.');
+        if (!/^[0-9a-f-]{36}$/i.test(r.token)) { // said no before: no email at all, not even a one-time note
+          done.p = done.p.filter(function (x) { return x !== h; }); keep();
+          skipped++;
+          Logger.log('  skip: ' + inviteMask_(r.email) + ' (opted out before, or the list would not take it)');
+          continue;
+        }
       }
       // Written down before it goes: if the script is cut off here, nobody gets it twice.
       done.s.push(h); keep();
@@ -767,8 +779,8 @@ function sendNewsInvites(e) {
       sent++;
       newsSpend_(P, 1);
     }
-    var left = todo.length - sent - failed;
-    return newsLog_({ state: left ? 'paused' : 'done', sent: sent, left: left, failed: failed });
+    var left = todo.length - sent - failed - skipped;
+    return newsLog_({ state: left ? 'paused' : 'done', sent: sent, left: left, failed: failed, skipped: skipped });
   } finally { lock.releaseLock(); }
 }
 
@@ -779,7 +791,7 @@ function clearNewsInvites() {
 
 // The words that differ from the news email.
 var INVITE_TOP = 'I\u2019m sending you this once because I think your family plays Kaimon.';
-var INVITE_TOP_JOIN = 'I think your family plays Kaimon, so I wanted you to see this.';
+var INVITE_TOP_JOIN = 'I added you to the Kaimon news list because I think your family plays. The Unsubscribe button at the bottom takes you off.';
 var INVITE_JOIN = 'Blair added you because he thinks your family plays Kaimon.';
 function inviteEnd_() {
   return ['This is a one-time note from Blair. You are not on a list and won\u2019t get another. Want the news emails? In the game, open Grown-ups, turn on ' + SAVE_NAME + ' and keep the news box checked.',
