@@ -4,6 +4,7 @@ import { coopSnap, mergeCoopSnap } from './coop.js'; // Times Two
 import { allProfiles, profileById, putProfile, newProfile, save, deviceId, syncState, setSyncState, deleteProfile, hiddenProfiles, unhideProfile } from './store.js';
 import { apply, emit, evolveReady } from './actions.js';
 import { mergeMonsSnap, monsSnap } from './levels.js';
+import { catchUp, needsCatchUp, stamp } from './catchup.js'; // after an update: what an older version read past
 import { mergeTowerSnap } from './tower.js'; import { mergeMegaSnap } from './megas.js'; // Hundred Tower and Mega hooks
 import { systemsSnap, mergeSystems } from './items.js'; // [systems] items, quests, Lightning Round
 import { SUP, surpriseSnap, mergeSurprises, mergeWins, gotCounts } from './surprise.js'; // one-time surprises
@@ -121,6 +122,9 @@ const profileRow = (p) => ({
 // Team and look each carry the time they were last changed, so the newest pick wins
 // on every device, even if another device saved some other setting later.
 const NOT_SETTINGS = new Set(['starter', 'look', 'team', 'lookAt', 'teamAt', 'setAt']);
+// Settings this version can change. Any other one belongs to a newer version: this device
+// never changes it, so the family's copy always wins and goes back up as it was.
+const MY_SETTINGS = new Set(['tables', 'sessionLength', 'fastMs', 'sound', 'voice', 'music', 'dailyLimit', 'quick', 'micMode', 'calm', 'reportOn', 'reportFrom', 'reportTo', 'reportSent']);
 function mergePicks(p, r, remoteNewer) {
   const st = r.settings || {};
   // Settings: the newest change to each one wins. Old rows without change times
@@ -128,9 +132,11 @@ function mergePicks(p, r, remoteNewer) {
   const rAt = st.setAt || {}, lAt = p.setAt || (p.setAt = {});
   for (const [k, v] of Object.entries(st)) {
     if (NOT_SETTINGS.has(k)) continue;
+    if (!MY_SETTINGS.has(k)) { p.settings[k] = v; continue; }
     const rt = rAt[k] || 0, lt = lAt[k] || 0;
     if (rt > lt || (!rt && !lt && remoteNewer)) { p.settings[k] = v; if (rt) lAt[k] = rt; }
   }
+  for (const [k, t] of Object.entries(rAt)) if (!MY_SETTINGS.has(k) && t > (lAt[k] || 0)) lAt[k] = t;
   for (const f of ['team', 'look']) {
     const rt = st[f + 'At'] || 0, lt = p[f + 'At'] || 0;
     if (rt > lt || (!rt && !lt && remoteNewer)) { if (st[f]) p[f] = st[f]; if (rt) p[f + 'At'] = rt; }
@@ -144,7 +150,7 @@ function profileFromRow(r) {
   p.updatedAt = r.updated_at;
   p.starter = (r.settings || {}).starter || 'kaimo';
   mergePicks(p, r, true);
-  return p;
+  return stamp(p); // its whole log is read by this version
 }
 
 // Delete a family trainer on every family device. Cannot be undone.
@@ -168,7 +174,7 @@ export async function addBackFromFamily(id) {
   let after = 0;
   for (;;) {
     const evs = await api(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&profile_id=eq.${encodeURIComponent(id)}&seq=gt.${after}&order=seq.asc&limit=1000`, { token: t });
-    for (const ev of evs) { after = ev.seq; applyRemote(p, ev); }
+    for (const ev of evs) { after = ev.seq; tryRemote(p, ev); }
     if (evs.length < 1000) break;
   }
   putProfile(p);
@@ -246,6 +252,40 @@ function applyRemote(p, ev) {
   else apply(p, ev);
 }
 
+// One event this version can't use must never stop the rest, or make the same page of
+// events count again on the next try. It stays in the family log.
+function tryRemote(p, ev) {
+  try { applyRemote(p, ev); } catch (e) { console.warn('Skipped an event', ev.id, e); }
+}
+
+// After an update: read each family trainer's whole log once and add what the older
+// version read past (catchup.js). Reads everything first, then applies in one go. If it
+// can't finish it waits before trying again (1 hour, then 2, 4, ... up to a day).
+async function catchUpAll(t, me) {
+  const st = syncState();
+  const list = allProfiles().filter(needsCatchUp);
+  if (!list.length || Date.now() < (st.catchWait?.until || 0)) return;
+  try {
+    const logs = Object.fromEntries(list.map((p) => [p.id, []]));
+    const ids = list.map((p) => encodeURIComponent(p.id)).join(',');
+    for (let after = 0; ;) {
+      const rows = await api(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&profile_id=in.(${ids})&seq=gt.${after}&seq=lte.${st.lastSeq || 0}&order=seq.asc&limit=1000`, { token: t });
+      for (const r of rows) { after = r.seq; logs[r.profile_id]?.push(r); }
+      if (rows.length < 1000) break;
+    }
+    const opts = { cut: st.catchTo || 0, me, applyOne: applyRemote };
+    const now = list.filter((p) => profileById(p.id) === p && p.family);
+    // Try it on copies first, so a slip can never leave a trainer half done.
+    for (const p of now) catchUp(JSON.parse(JSON.stringify(p)), logs[p.id], opts);
+    for (const p of now) catchUp(p, logs[p.id], opts);
+    if (syncState()) setSyncState({ ...syncState(), catchTo: undefined, catchWait: undefined });
+  } catch (e) {
+    console.warn('Catch-up will try again later', e);
+    const n = (st.catchWait?.n || 0) + 1;
+    if (syncState()) setSyncState({ ...syncState(), catchWait: { n, until: Date.now() + Math.min(24, 2 ** (n - 1)) * 3600000 } });
+  }
+}
+
 export function syncNow() {
   if (syncing) return syncing;
   const s = syncState();
@@ -296,7 +336,11 @@ export function syncNow() {
         }
       }
 
-      // 3. Pull everyone else's events since last time.
+      // After an update, remember how far the older version had read (see step 5).
+      if (syncState().catchTo == null && allProfiles().some(needsCatchUp)) setSyncState({ ...syncState(), catchTo: syncState().lastSeq || 0 });
+
+      // 3. Pull everyone else's events since last time. The place is saved with each
+      // page, so a page is never counted twice if a later one doesn't arrive.
       let lastSeq = syncState().lastSeq || 0;
       for (;;) {
         const rows = await api(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&seq=gt.${lastSeq}&order=seq.asc&limit=1000`, { token: t });
@@ -304,18 +348,20 @@ export function syncNow() {
           lastSeq = r.seq;
           if (r.device === me) continue;
           const p = profileById(r.profile_id);
-          if (p && p.family) applyRemote(p, r);
+          if (p && p.family) tryRemote(p, r);
         }
-        save();
+        if (syncState()) setSyncState({ ...syncState(), lastSeq }); else save();
         if (rows.length < 1000) break;
       }
       // 4. Once per device: look again for surprises (k = 'sup'). A version of the game
       // from before surprises read past them without using them. Using one twice is safe.
       if (!syncState().supScan) {
         const sups = await api('/rest/v1/events?select=id,seq,profile_id,device,t,k,d&k=eq.' + SUP + '&order=seq.asc&limit=200', { token: t });
-        for (const r of sups) { const p = profileById(r.profile_id); if (p && p.family) applyRemote(p, r); }
+        for (const r of sups) { const p = profileById(r.profile_id); if (p && p.family) tryRemote(p, r); }
         save();
       }
+      // 5. Once after an update.
+      await catchUpAll(t, me);
       setSyncState({ ...syncState(), lastSeq, lastSync: Date.now(), error: null, supScan: 1 });
       return true;
     } catch (e) {

@@ -82,6 +82,8 @@ export const bestRecord = (p, game) => records(p, game, 1)[0] || null;
 
 // ---------- applying events (from actions.js) ----------
 export const COOP_KINDS = new Set(['pal', 'pa', 'pc', 'team', 'rsv']);
+// Kept by the other events, never set by 'pal'. Anything else in one is a field to save.
+const PAL_OWN = new Set(['id', 't', 'at', 'facts', 'dex', 'games', 'last']);
 export function applyCoop(p, ev) {
   const d = ev.d || {};
   switch (ev.k) {
@@ -91,8 +93,8 @@ export function applyCoop(p, ev) {
       if (ev.t < x.t) x.t = ev.t;
       // Newest change wins for each field.
       const at = x.at || (x.at = {});
-      for (const [k, v] of [['n', d.n], ['look', d.look], ['pk', d.pk], ['gone', d.gone]]) {
-        if (v === undefined || (at[k] && at[k] > ev.t)) continue;
+      for (const [k, v] of Object.entries(d)) {
+        if (PAL_OWN.has(k) || v === undefined || (at[k] && at[k] > ev.t)) continue;
         x[k] = v; at[k] = ev.t;
       }
       break;
@@ -135,7 +137,8 @@ export function mergeCoopSnap(p, d) {
     if (!cur) { pals(p)[id] = JSON.parse(JSON.stringify(x)); continue; }
     // Name, look, team and removal: the newer change wins.
     const at = cur.at || (cur.at = {});
-    for (const k of ['n', 'look', 'pk', 'gone']) {
+    for (const k of new Set(['n', 'look', 'pk', 'gone', ...Object.keys(x.at || {})])) {
+      if (PAL_OWN.has(k)) continue;
       const t = x.at?.[k] || 0;
       if (t > (at[k] || 0)) { cur[k] = x[k]; at[k] = t; }
     }
@@ -329,7 +332,9 @@ export const unpackRun = (run) => ({
   ...run,
   teams: run.teams.map((t) => t.map((m) => ({ species: byId(m.n), lv: m.lv, key: m.key, hp: m.hp, max: m.max }))),
 });
-export const savedRun = (p) => (p.rush && !p.rush.done && p.rush.step != null ? p.rush : null);
+// A run from a newer version (a gym or Kaimon this one doesn't have) can't be played here.
+const canRun = (r) => RUSH_ORDER[r.step] != null && !!r.teams?.every((t) => t.every((m) => byId(m.n)));
+export const savedRun = (p) => (p.rush && !p.rush.done && p.rush.step != null && canRun(p.rush) ? p.rush : null);
 export const saveRun = (p, run) => emit(p, 'rsv', packRun(run));
 export const clearRun = (p, id) => emit(p, 'rsv', { id, done: 1 });
 
