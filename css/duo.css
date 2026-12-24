@@ -235,6 +235,6 @@
 }
 @media (max-width: 389px) and (max-height: 700px) { .screen.dz-step-join { padding-block: 8px; } }
 @media (max-width: 350px) {
-  .dz-step-join .tt-logo { height: 38px; }
-  .dz-send { font-size: 22px; padding-inline: 10px; }
+  .dz-step-join .st-logo-in { font-size: 25px; } .dz-step-join .st-logo-in b { -webkit-text-stroke-width: 7px; }
+  .dz-share .dz-send { font-size: 21px; padding-inline: 8px; }
 }
