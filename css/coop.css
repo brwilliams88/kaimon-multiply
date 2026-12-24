@@ -657,3 +657,61 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-check:has(.st-prize) .tt-check-art { height: 170px; min-height: 0; aspect-ratio: auto; }
 @keyframes st-deal { from { opacity: 0; transform: translateY(-26px) scale(.4); } }
 @media (prefers-reduced-motion: reduce) { .st-berries i { animation: none; } }
+
+/* ---------- small phones, on one device and on two ---------- */
+/* The top bar of Catch Party: points, the flame and the better ball each keep their own
+   room. A hot flame grows a lot elsewhere; here it only grows a little. */
+.tt-power-top .streak-flame { width: 20px; height: 20px; flex: none; }
+.tt-power-top .streak:is([data-tier="3"], [data-tier="4"], [data-tier="5"], [data-tier="6"]) .streak-flame { transform: scale(1.18); }
+.tt-power-top :is(b, small, .streak-num) { white-space: nowrap; }
+@media (max-width: 430px) {
+  .tt-power-top { gap: 6px; }
+  .tt-power-top b { font-size: 18px; }
+  .tt-power-top small { font-size: 0; }
+  .tt-power-top small::after { content: 'pts'; font-size: 12px; }
+  .tt-power-top .streak { margin-left: 2px; font-size: 17px; }
+  .tt-power-top:has(.tt-streak-ball:not([hidden])) small { display: none; }
+  .tt-streak-ball { width: 19px; height: 19px; flex: none; }
+}
+/* Short phones: the keys give the picture a little more room. */
+@media (max-height: 700px) and (max-width: 500px) and (orientation: portrait) {
+  .coop-play.play.v2, .coop-rush.play.v2 { gap: 8px; padding-top: calc(10px + var(--safe-t)); padding-bottom: calc(10px + var(--safe-b)); }
+  .coop-play.play.v2 .play-body, .coop-rush.play.v2 .play-body { gap: 10px; }
+  .coop-rush.battle.v2 .q { font-size: clamp(30px, 12cqw, 44px); }
+  .coop-rush.battle.v2 .q-card { padding: 2px 14px 7px; }
+  .coop-rush.battle.v2 .side.foe { top: 7px; }
+  .coop-rush.battle.v2 .side.me { bottom: 7px; }
+  .coop-rush.battle.v2 .hp { padding: 4px 9px; }
+  .coop-rush .hp-dots:empty { display: none; }
+  .coop-rush.battle.v2 .center { gap: 5px; }
+}
+@media (max-height: 620px) and (max-width: 500px) and (orientation: portrait) {
+  .coop-play.play.v2, .coop-rush.play.v2 { gap: 6px; padding-inline: 14px; }
+  .coop-play.play.v2 .key, .coop-rush.play.v2 .key { height: 42px; font-size: 25px; border-radius: 14px; box-shadow: 0 3px 0 var(--ink); }
+  .coop-play.play.v2 .pad, .coop-rush.play.v2 .pad { gap: 6px; }
+  .coop-play .icon-btn, .coop-rush .icon-btn { width: 44px; height: 44px; }
+  .coop-play .tt-hud-p .tt-face { width: 36px; height: 36px; }
+  .coop-play .play-top.tt-hud { gap: 6px; }
+  .coop-rush.battle.v2 .vs-chip small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .coop-rush.battle.v2 .mon { width: min(38cqw, 44cqh); }
+  .coop-rush.battle.v2 .hp-bot { display: none; }
+  .coop-play .card-wild .wild-art .wild-lv { font-size: 12px; }
+  /* After a miss: the fact and the box to type in come first, and the trick fits between. */
+  .coop-play.play.v2 .wrong .face.back { padding: 8px 12px; gap: 4px; }
+  .coop-play .wrong .face.back .card-head { display: none; }
+  .coop-play .wrong .face.back .answer-reveal { margin: 0; font-size: 34px; }
+  .coop-play .wrong .hint-scroll { flex: 1; min-height: 0; overflow: auto; padding: 6px 10px; font-size: 13.5px; }
+  .coop-play.play.v2 .wrong .retype { flex: none; }
+  .coop-play.play.v2 .wrong .retype .answer-val { font-size: 28px; }
+}
+.coop-play.play.v2 .wrong .retype .retype-label { display: inline; }
+@media (max-width: 430px) {
+  .coop-play .tt-name-tag { max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 350px) {
+  .tt-power-top { gap: 4px; }
+  .tt-power-top b { font-size: 16px; }
+  .tt-power-top .streak { margin-left: 5px; font-size: 15px; }
+  .tt-power-top .streak-flame { width: 17px; height: 17px; }
+  .tt-streak-ball { width: 16px; height: 16px; }
+}

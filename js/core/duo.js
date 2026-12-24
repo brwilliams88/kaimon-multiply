@@ -25,6 +25,7 @@ export const PING_MS = 10000, LOST_MS = 25000; // a quiet device says ping; sile
 export const AGAIN_MS = 2500;  // an answer nobody heard goes again
 export const FIND_MS = 8000;   // no host in the room by then: the code is wrong or old
 export const ALONE_MS = 20000; // after this the host may go on alone
+export const ENDED_MS = 60000; // and after this the friend is told the game looks over
 
 // ---------- codes ----------
 export const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0 O 1 I L
@@ -230,7 +231,7 @@ export function joinRoom({ code, name, look, who, team = null, open = openLink, 
   const waiting = new Map(); // taps the host has not heard yet
   Object.assign(R, { status: 'look', why: null, host: null, pick: null, S: null });
   const hi = () => R.send('hi', { p: PROTO, ver: VERSION, n: name, look, who, team });
-  const stop = (why) => { if (R.status === 'no') return; R.status = 'no'; R.why = why; clearTimeout(find); keepBack(null); R.tell('change'); };
+  const stop = (why) => { if (R.status === 'no') return; R.status = 'no'; R.why = why; clearTimeout(find); if (why !== 'net') keepBack(null); R.tell('change'); };
   const find = setTimeout(() => { if (R.status === 'look') stop(R.line === 'on' ? 'none' : 'net'); }, FIND_MS + 4000);
   let findOn = 0;
   R.online = () => { hi(); if (!findOn && R.status === 'look') findOn = setTimeout(() => { if (R.status === 'look') stop('none'); }, FIND_MS); };
@@ -270,6 +271,7 @@ export function joinRoom({ code, name, look, who, team = null, open = openLink, 
       R.heard(); R.tell('change');
       return;
     }
+    if (hostId && m.f === hostId && m.t === 'bye') keepBack(null); // that game is over: no way back to offer
     if (!hostId || m.f !== hostId || R.common(m)) return;
     if (m.t === 'got') return heard(m.x);
     if (m.t === 'full') {
