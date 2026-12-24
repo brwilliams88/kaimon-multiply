@@ -13,6 +13,7 @@
 // streaks, Gym Leader wins and medals. They are claimed with the same keyed
 // 'prize' event as quests, so they can never be given twice.
 import { today } from './store.js';
+import { dayCatches } from './game.js';
 import { tableTier, levelRank, levelOf, factsForTables } from './facts.js';
 import { grant, claimed } from './items.js';
 import { tablesFor, regionsOf, regionTag, dayTally } from './lands.js';
@@ -51,7 +52,7 @@ export const QUEST_KINDS = {
   right:  { text: (q) => `Get ${q.goal} right`, prog: (r) => r.c || 0, icon: 'star' },
   streak: { text: (q) => `Get ${q.goal} right in a row`, prog: (r) => r.s || 0, icon: 'flame' },
   table:  { text: (q) => `Answer ${q.goal} cards in the ${regionTag(q.t)}`, prog: (r, q) => dayTally(r, q.t)[0], icon: 'table' },
-  catch:  { text: (q) => `Catch ${q.goal} Kaimon`, prog: (r) => r.k || 0, icon: 'ball' },
+  catch:  { text: (q) => `Catch ${q.goal} Kaimon`, prog: (r, q, p, day) => dayCatches(p, day).k, icon: 'ball' },
   battle: { text: () => 'Win a battle', prog: (r) => r.w || 0, icon: 'battle' },
 };
 
@@ -91,7 +92,7 @@ export function questsFor(p, day = today()) {
 
 export function questProgress(p, q, day = today()) {
   const r = (p.play && p.play[day]) || {};
-  return Math.min(q.goal, QUEST_KINDS[q.kind].prog(r, q));
+  return Math.min(q.goal, QUEST_KINDS[q.kind].prog(r, q, p, day));
 }
 
 // Quests with their progress, done and claimed flags.

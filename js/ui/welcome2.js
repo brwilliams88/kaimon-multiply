@@ -10,7 +10,7 @@ import { cardFor } from '../core/facts.js';
 import { currentLand } from '../core/lands.js';
 import { limitReached } from '../core/playtime.js';
 import { NAMES, planWelcome } from '../core/welcome2.js';
-import { LOGO, LOGO_MATH, ICON_MATH, cssUrl, fxSrc, sceneSrc, trainerSrc } from '../core/assets.js';
+import { LOGO, LOGO_MATH, ICON_MATH, cssUrl, fxSrc, mapSrc, sceneSrc, trainerSrc } from '../core/assets.js';
 import { creatureArt } from '../core/art.js';
 import { setSound, sfx, unlock } from '../core/sound.js';
 import { signHTML, eqHTML } from './equation.js';
@@ -142,10 +142,15 @@ const iconCard = (p, go, close) => ({
   },
 });
 
-const door = (land, sym, scene, name, line) => `<button class="w2-door" data-go="${land}"><img src="${sceneSrc(scene, true)}" alt="" draggable="false"><span class="wm-sym">${signHTML(sym)}</span><strong>${name}</strong><span class="btn-chunky btn-primary">${line}</span></button>`;
+// A door: the land itself, as painted on the map, with its medal on the frame.
+const door = (land, sym, scene, name, does, line) => {
+  const place = mapSrc(`${land}-phone`), sea = mapSrc('sea'), medal = mapSrc(`crest-${land}`);
+  const pic = place ? `<span class="w2-place"${sea ? ` style="--sea:${cssUrl(sea).replace(/"/g, "'")}"` : ''}><img src="${place}" alt="" draggable="false"></span>` : `<span class="w2-place"><img class="flat" src="${sceneSrc(scene, true)}" alt="" draggable="false"></span>`;
+  return `<button class="w2-door w2-door-${land}" data-go="${land}">${pic}<span class="w2-medal">${medal ? `<img src="${medal}" alt="" draggable="false">` : ''}<b>${signHTML(sym)}</b></span><strong>${name}</strong><small>${does}</small><span class="btn-chunky btn-primary">${line}</span></button>`;
+};
 const goCard = (p, go, close) => ({
   pose: 'won', words: ['Where to first?', 'You can switch lands on the map any time.'], btn: null,
-  pic: `<div class="w2-doors">${door('mul', '×', '1', 'Multara', 'Play now')}${door('div', '÷', 'ferry', 'Dividia', 'Set sail')}</div>`,
+  pic: `<div class="w2-doors">${door('mul', '×', '1', 'Multara', 'The land of multiplying', 'Play now')}${door('div', '÷', 'ferry', 'Dividia', 'The land of dividing', 'Set sail')}</div>`,
   bind({ pic }) {
     pic.addEventListener('click', (e) => {
       const land = e.target.closest('[data-go]')?.dataset.go;

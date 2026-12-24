@@ -14,7 +14,7 @@ globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, remove
 globalThis.document ??= { addEventListener() {}, removeEventListener() {}, querySelector: () => null, body: { dataset: {} }, documentElement: { classList: { add() {}, remove() {}, contains: () => false } } };
 const { newProfile } = await import('../js/core/store.js');
 const { eqHTML, eqFit, withSigns, typedSigns, DIV_SIGN } = await import('../js/ui/equation.js');
-const { signText, kindError, codeError, NO_NET, nameFit } = await import('../js/ui/dom.js');
+const { signText, kindError, codeError, NO_NET, nameFit, nameW } = await import('../js/ui/dom.js');
 const { nextCard } = await import('../js/ui/home.js');
 const { questsCard } = await import('../js/ui/quests.js');
 const { mapHTML, tabsHTML, LAYOUTS } = await import('../js/ui/map.js');
@@ -130,4 +130,11 @@ test('long names are never cut: two words take two lines, one long word gets sma
   assert.equal(nameFit('Clover Unibud'), ' two');
   assert.equal(nameFit('Supernovasaur'), ' long');
   assert.equal(nameFit('Puddlepup'), '');
+});
+
+test('a name says how wide it really is, so its box can fit it', () => {
+  const w = (n) => +nameW(n).slice(5);
+  assert.ok(w('Moonmonarch') > w('Twinklesaur'), 'the same number of letters, but wider');
+  assert.equal(w('Clover Unibud'), w('Unibud') > w('Clover') ? w('Unibud') : w('Clover'));
+  assert.ok(Math.abs(w('Moonmonarch') - 6.41) < 0.1, 'as measured in the game font');
 });

@@ -27,11 +27,11 @@ import { teamSheet } from './teamPicker.js';
 import { trainerArt, trainerFull, playerArt, CHAMP_LINES } from './trainerArt.js';
 import { fxImg, poseSwap, glowBall, kairoArrive, kairoCaught, legendThrow } from './moments.js';
 import { heroHTML, holdSpin, turnOnce, warmSpin } from './heroSpin.js';
-import { sceneSrc, cssUrl, sceneKey, fxSrc, typeIcon, badgeImg, ballSrc, trainerFace } from '../core/assets.js';
+import { sceneSrc, cssUrl, sceneKey, fxSrc, typeIcon, badgeImg, ballSrc, trainerFace, trainerKey } from '../core/assets.js';
 import { quick } from '../core/prefs.js';
 import { limitReached } from '../core/playtime.js';
 import { startMusic, stopMusic, setPinch } from '../core/music.js';
-import { $, on, esc, signText, sheet, reducedMotion, soundButton, setFlame, fitText, say, wirePad, guideKeys } from './dom.js';
+import { $, on, esc, signText, sheet, reducedMotion, soundButton, setFlame, fitHpName, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
 import { vsHint, matchType, matchTypes } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
 import { pendingPrize } from '../core/surprise.js'; import { byId as wearItem } from '../core/wardrobe.js'; import { hatPic } from './wardrobe.js'; import { trainerLook as lookFor, charLook } from './avatars.js'; // a surprise's Boss Papa prize
@@ -217,7 +217,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const m = team[idx];
     $('.hp-name', box).textContent = known ? m.species.name : (box === el.foeHp && !p.dex[m.species.id]?.caught ? 'Wild ???' : m.species.name);
     $('.hp-lv', box).textContent = m.lv ? `Lv ${m.lv}` : '';
-    fitText($('.hp-name', box), 11);
+    fitHpName($('.hp-name', box));
     // One ball per Kaimon on that side: bright while it can still battle, gray once it's out.
     const left = team.filter((x) => x.hp > 0).length;
     $('.hp-dots', box).innerHTML = team.map((x, i) => `<i class="${x.hp <= 0 ? 'out' : i === idx ? 'on' : ''}"></i>`).join('');
@@ -351,8 +351,14 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const b = document.createElement('p');
     b.className = 'b-joke';
     b.setAttribute('role', 'status');
-    b.textContent = text;
+    b.innerHTML = `<span class="bj-face" aria-hidden="true">${trainerFace(trainerKey(opp))}</span><span>${esc(text)}</span>`;
+    // Right under the other side's name and HP, so those can always be read.
+    let y = el.foeHp.offsetHeight + el.arena.getBoundingClientRect().top - top.getBoundingClientRect().top;
+    for (let n = el.foeHp; n && n !== el.arena; n = n.offsetParent) y += n.offsetTop;
+    b.style.top = `${Math.round(y + el.arena.clientTop + 9)}px`;
     top.appendChild(b);
+    // Small phones have no room there without hiding the question: beside the face at the top instead.
+    if (b.offsetTop + b.offsetHeight + 4 > el.qcard.getBoundingClientRect().top - top.getBoundingClientRect().top) { b.classList.add('up'); b.style.top = ''; }
     setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 300); }, ms);
   }
 

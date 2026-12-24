@@ -19,7 +19,7 @@ import { trainerImg } from './avatars.js';
 import { gymSrc, gymInsideSrc, cssUrl, fxSrc, trainerFace, trainerBody, itemImg, trainerKey, uiSrc } from '../core/assets.js';
 import { ballIcon } from './home.js';
 import { quick } from '../core/prefs.js';
-import { $, on, esc, signText, sheet, reducedMotion, soundButton, setFlame, fitText, say, wirePad, guideKeys } from './dom.js';
+import { $, on, esc, signText, sheet, reducedMotion, soundButton, setFlame, fitHpName, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
 import {
   playerFor, poolFor, PACKS, packTeam, teamOf, avgLevel, rushFoe, hitBack, gymLabel, allOut, snackBreak, supportRight, SUPPORT,
@@ -241,7 +241,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
   function drawHp(box, m, team, idx, name) {
     $('.hp-name', box).textContent = name || m.species.name;
     $('.hp-lv', box).textContent = m.lv ? `Lv ${m.lv}` : '';
-    fitText($('.hp-name', box), 11);
+    fitHpName($('.hp-name', box));
     $('.hp-dots', box).innerHTML = team.map((x, i) => `<i class="${x.hp <= 0 ? 'out' : i === idx ? 'on' : ''}"></i>`).join('');
     const pct = Math.max(0, m.hp / m.max) * 100;
     const bar = $('.hp-bar > span', box);

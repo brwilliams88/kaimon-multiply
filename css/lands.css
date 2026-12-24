@@ -237,13 +237,45 @@
 @media (max-width: 360px) { .arena:has(.b-msg.learn) .snack-btn { visibility: hidden; } }
 
 
-/* Long names are never cut. Two words ("Clover Unibud") take two lines, one long word
-   gets a little smaller. The class comes from nameFit in dom.js. */
-.sleeve .dex-name.two { white-space: normal; bottom: 4.5cqw; font-size: max(9.5px, 11cqw); line-height: .98; }
-.sleeve .dex-name.long { font-size: max(9.5px, 11cqw); letter-spacing: -.02em; }
+/* Names are never cut. Two words ("Clover Unibud") take two lines, one long word gets a
+   little smaller (nameFit in dom.js). --nw is how wide the name really is in ems (nameW in
+   dom.js), and it caps the letter size, so every name fits its box at every size. */
+.sleeve .dex-name { --fit: calc((86cqw - 5px) / var(--nw, 6)); left: 2cqw; right: 2cqw; font-size: min(max(11px, 12.5cqw), var(--fit)); }
+.sleeve .dex-name.two { white-space: normal; bottom: 4.5cqw; font-size: min(max(9.5px, 11cqw), var(--fit)); line-height: .98; }
+.sleeve .dex-name.long { font-size: min(max(9.5px, 11cqw), var(--fit)); }
+.tp-slot, .tp2 .team-opt { container-type: inline-size; }
+/* They fit, so a hair of rounding must never turn the end into dots. */
+.sleeve .dex-name, .tp-name, .tp2 .to-name { overflow: visible; text-overflow: clip; }
+.tp-name, .tp2 .to-name { --fit: calc((100cqw - 1px) / var(--nw, 6)); letter-spacing: 0; font-size: min(15px, var(--fit)); }
+.tp2 .to-name { font-size: min(14.5px, var(--fit)); }
 .tp-name.two, .tp2 .to-name.two { white-space: normal; line-height: 1.02; text-wrap: balance; }
-@container (max-width: 76px) { .sleeve .dex-name { left: 2cqw; right: 2cqw; font-size: 9.5px; letter-spacing: -.02em; } .sleeve .dex-name:is(.two, .long) { bottom: 3cqw; font-size: 8.8px; } .sleeve .dex-name.long { left: 0; right: 0; bottom: 8cqw; font-size: 7.9px; letter-spacing: -.04em; } .dex-caught .sl-card::before { height: 32cqw; } .sl-lv { bottom: 32cqw; } }
-@media (max-width: 360px) { .tp-name, .tp2 .to-name { font-size: 10.6px; letter-spacing: -.03em; } .tp-name.long, .tp2 .to-name.long { font-size: 9.2px; } }
+@media (max-width: 480px) { .tp-name { font-size: min(13.5px, var(--fit)); } .tp2 .to-name { font-size: min(12.5px, var(--fit)); } }
+@media (max-width: 360px) { .tp-lv { font-size: 11.5px; white-space: nowrap; } }
+/* The page dots shrink to stay between the arrows (13 pages on a phone). */
+@media (max-width: 480px) { .binder-nav { gap: 14px; } .bn-mid { min-width: 0; } .bn-dots { gap: 5px; } .bn-dot { width: 10px; height: 10px; } .bn-dot.on { width: 20px; } .bn-dot::after { inset: -18px -4px; } }
+/* Small phones (320 wide): a shorter top and wider cards give the names room. The number
+   sits on the picture instead of under it. */
+@media (max-width: 360px) {
+  .binder-screen { gap: 6px; }
+  .binder-screen .topbar { gap: 8px; }
+  .binder-screen .screen-title { font-size: 23px; }
+  .dex-count { white-space: nowrap; line-height: 1.1; } .dex-count .dc-main { font-size: 15px; } .dex-count strong { font-size: 18px; } .dc-sub { gap: 5px; }
+  .dex-count .dc-sub > span { font-size: 13px; } .dc-shiny { font-size: 13px !important; padding: 2px 7px 2px 5px !important; } .dc-shiny .shiny-star { width: 15px; height: 15px; }
+  .bh-title { font-size: 17px; }
+  .binder-view { --gap: 6px; --pad: 7px; --ring: 13px; }
+  .bp-rings { left: 3px; }
+  .binder-nav { gap: 8px; } .bn-arrow { width: 46px; height: 46px; flex: none; } .bn-mid { gap: 3px; } .bn-dots { gap: 4px; } .bn-dot { width: 8px; height: 8px; border-width: 1.5px; } .bn-dot.on { width: 16px; } .bn-dot::after { inset: -18px -3px; }
+  .sleeve { aspect-ratio: 5 / 6; width: min(calc((100cqw - 2 * var(--pad) - var(--ring) - 6px - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100cqh - 2 * var(--pad) - 14px - (var(--rows) - 1) * var(--gap)) / var(--rows) * .833)); }
+  .sleeve .dex-name { --fit: calc((90cqw - 7px) / var(--nw, 6)); left: 0; right: 0; bottom: 5cqw; font-size: min(10.5px, var(--fit)); }
+  .sleeve .dex-name.two { bottom: 2.5cqw; font-size: min(9px, var(--fit)); }
+  .sleeve .dex-name.long { font-size: min(9.5px, var(--fit)); }
+  .sleeve .sl-art { width: 74cqw; height: 74cqw; }
+  .sleeve .dex-num { z-index: 2; top: 2cqw; left: 4cqw; font-size: 9px; line-height: 1; padding: 1px 3px; border-radius: 99px; background: rgba(255, 255, 255, .82); }
+  .sl-mega { left: 4cqw; }
+}
+/* A battle's HP box: a long name in two words takes two lines (fitHpName in dom.js). */
+.battle .hp-name.two { white-space: normal; line-height: .98; text-wrap: balance; }
+@media (max-width: 360px) { .battle.v2 .hp { width: 52cqw; padding-inline: 8px; } .battle.v2 .hp-top { gap: 5px; } }
 /* Small phones: the whole hello fits, and its button is never below the screen. */
 @media (max-height: 620px) and (max-width: 599px) {
   .story-card { gap: 10px; padding: 12px; }

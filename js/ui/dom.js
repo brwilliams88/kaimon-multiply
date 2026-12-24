@@ -268,6 +268,14 @@ export function setFlame(box, n) {
 // takes two lines, 'long' for one long word, which gets smaller (css/lands.css).
 export const nameFit = (name) => (name.length <= 11 ? '' : name.includes(' ') ? ' two' : ' long');
 
+// How wide a name is, in ems of the bold game font, as --nw for its style: the CSS caps the
+// letter size with it, so a name always fits its box whatever its letters are ("Moonmonarch"
+// is wider than most longer names). A name on two lines counts its longest word.
+const ABC = '71 61 63 65 60 61 72 65 24 53 60 57 81 67 72 59 78 60 54 64 67 73 95 69 64 60 56 55 50 55 53 42 55 56 25 23 51 31 79 57 56 54 54 43 46 43 57 58 74 54 58 54'.split(' ').map(Number); // A to Z, then a to z, in hundredths
+const letter = (c) => ABC[/[A-Z]/.test(c) ? c.charCodeAt(0) - 65 : /[a-z]/.test(c) ? c.charCodeAt(0) - 71 : -1] ?? 48;
+export const nameWide = (s) => [...s].reduce((w, c) => w + letter(c), 0) / 100;
+export const nameW = (name) => `--nw:${Math.max(...(nameFit(name) === ' two' ? name.split(' ') : [name]).map(nameWide)).toFixed(2)}`;
+
 // Shrink a one-line label until it fits its box (down to `min` px), so names
 // are shown in full instead of being cut off with "...".
 export function fitText(el, min = 11) {
@@ -278,6 +286,24 @@ export function fitText(el, min = 11) {
     size -= 0.5;
     el.style.fontSize = size + 'px';
   }
+}
+
+// The name in a battle's HP box, always in full: one line, a little smaller if it has to be.
+// If that would be too small, two words take two lines.
+export function fitHpName(el) {
+  if (!el) return;
+  el.classList.remove('two');
+  el.style.fontSize = '';
+  // The words themselves are measured: scrollWidth is a whole number, and a name wider than
+  // its box by a hair would still end in "...".
+  const words = document.createRange(), full = parseFloat(getComputedStyle(el).fontSize) || 16;
+  words.selectNodeContents(el);
+  const fits = () => words.getBoundingClientRect().width <= el.getBoundingClientRect().width;
+  const shrink = (min) => { for (let size = full; !fits() && size > min;) el.style.fontSize = (size -= 0.5) + 'px'; };
+  shrink(12);
+  if (fits()) return;
+  if (el.textContent.includes(' ')) { el.classList.add('two'); el.style.fontSize = '12px'; if (fits()) return; }
+  shrink(8);
 }
 
 // Number pad keys ([data-k]) answer on finger down, not on finger up: a click on a

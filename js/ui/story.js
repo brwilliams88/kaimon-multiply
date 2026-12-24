@@ -119,7 +119,7 @@ export async function divLesson(p) {
   s.close();
 }
 
-// The bird from the drawings: the kid's real drawing (the one on its card) fades into the real one, crossing the sky.
+// The bird from the drawings: the same real drawing that is pinned up on card 4 and printed on its card fades into the real one, crossing the sky.
 async function bird(p) {
   const s = stage('Something is flying over Dividia');
   if (!p.dex.xybuddy?.seen) seen(p, 'xybuddy');

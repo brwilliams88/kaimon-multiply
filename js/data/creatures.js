@@ -123,7 +123,7 @@ const RAW = [
   // d1 Lonestar Dunes (cosmic)
   ['Wholet', 'cosmic', 'd1', 'wholet', 1, 'A round little owlet. Divide it by one and it stays exactly the same.'],
   ['Wholowl', 'cosmic', 'd1', 'wholet', 2, 'It watches the one star over the dunes all night and never loses count.'],
-  ['Dune Twinklesaur', ['cosmic', 'stone'], 'd1', 'twinklesaur-d', 1, 'A sand-colored Twinklesaur with one big star on its back instead of many.', null, { id: 'twinklesaur-d', variantOf: 'twinklesaur' }],
+  ['Dune Twinklesaur', ['cosmic', 'stone'], 'd1', 'twinklesaur-d', 1, 'A sand-colored Twinklesaur with just one star, on its tail, instead of many.', null, { id: 'twinklesaur-d', variantOf: 'twinklesaur' }],
 
   // d2 Halfmoon Harbor (water)
   ['Halfin', 'water', 'd2', 'halfin', 1, 'A little fish shaped like a half moon. Two of them make a full one.'],
@@ -141,7 +141,7 @@ const RAW = [
   ['Cubbit', 'stone', 'd4', 'cubbit', 1, 'A square little rock cub. It stacks itself into towers of four.'],
   ['Blockbear', 'stone', 'd4', 'cubbit', 2, 'Its paws are perfect cubes. It breaks big boulders into equal blocks.'],
   ['Quarrilla', 'stone', 'd4', 'cubbit', 3, 'A quarry giant with four square fists. It shares the heavy lifting.'],
-  ['Quarry Gemmo', 'stone', 'd4', 'gemmo-d', 1, 'A Gemmo with four square gems, one on each side.', null, { id: 'gemmo-d', variantOf: 'gemmo' }],
+  ['Quarry Gemmo', 'stone', 'd4', 'gemmo-d', 1, 'A Gemmo with four square gems: two on top and two down its back.', null, { id: 'gemmo-d', variantOf: 'gemmo' }],
 
   // d5 Highfive Volcano (fire)
   ['Palmit', 'fire', 'd5', 'palmit', 1, 'A tiny lava gecko with big warm hands. It waves at everyone.'],

@@ -1,7 +1,7 @@
 // The trainer page: your Trainer License, battle team, Trophy case (badges, medals,
 // patches and the Item Bag, in js/ui/trophy.js) and stats.
 import { active, touch, save } from '../core/store.js';
-import { dexCounts, trainerTitle, trainerSince } from '../core/game.js';
+import { dexCounts, totalCatches, trainerTitle, trainerSince } from '../core/game.js';
 import { licenseExtras, patchName } from '../core/extras.js';
 import { syncNow } from '../core/sync.js';
 import { avatarSVG, trainerLook } from './avatars.js';
@@ -111,7 +111,7 @@ export function renderTrainer(root, go, params = {}) {
           <h2 class="section-title">Stats</h2>
           <dl class="tr-stats">
             <div><dt>Kaimon caught</dt><dd>${dex.caught} of ${dex.total}</dd></div>
-            <div><dt>Total catches</dt><dd>${p.stats.catches}</dd></div>
+            <div><dt>Total catches</dt><dd>${totalCatches(p)}</dd></div>
             <div><dt>Shiny</dt><dd>${shiny}</dd></div>
             <div><dt>Cards answered</dt><dd>${p.stats.answers}</dd></div>
             <div><dt>Right answers</dt><dd>${acc}%</dd></div>
