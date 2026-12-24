@@ -2,13 +2,11 @@
 // plus the email settings (on/off, up to 5 grown-ups, test send or copy).
 import { setSetting, save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
-import { weeklyReport, reportText, thisWeek, weekLabel, dayKey } from '../core/report.js';
+import { weeklyReport, reportText, briefWords, thisWeek, weekLabel, dayKey } from '../core/report.js';
+import { headLine } from '../core/insights.js';
 import { senderReady, invite, recipientStatus, sendReport, errorText, cleanEmail, validEmail, MAX_RECIPIENTS, queuedInvites } from '../core/mailer.js';
-import { kaimonSrc } from '../core/art.js';
 import { landById } from '../core/lands.js';
-import { factText } from '../core/facts.js';
 import { signHTML, withSigns } from './equation.js';
-import { reportLands, reportWithBothLands } from './twoLands.js';
 import { itemImg, ballImg, uiImg } from '../core/assets.js';
 import { avatarSVG, trainerLook, lookImage } from './avatars.js';
 import { SAVE_NAME } from '../core/names.js';
@@ -35,17 +33,34 @@ function change(n, unit, what) {
   return `<em class="wr-chg ${up ? 'up' : 'down'}" title="${Math.abs(n)}${unit} ${up ? 'more' : 'less'} than last week"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${up ? 'M6 2 L10.5 8.5 H1.5 Z' : 'M6 10 L10.5 3.5 H1.5 Z'}" fill="currentColor"/></svg>${Math.abs(n)}${unit}<span class="sr"> ${up ? 'more' : 'less'} ${what} than last week</span></em>`;
 }
 
-// Each land's part of the week, once there is division in it.
-function landsHTML(r) {
-  const list = reportLands(r);
-  if (!list.length) return '';
-  return `<div class="wr-lands">${list.map((x) => {
-    const l = landById(x.land);
-    return `<section class="wr-land" aria-label="${l.name}">
-      <p class="wr-land-h"><i class="gl-sym" aria-hidden="true">${signHTML(l.sym)}</i><strong>${l.name}</strong><span>${plural(x.cards, 'card')}, ${x.accuracy}% right</span></p>
-      ${x.tricky.length ? `<p class="wr-land-t">Practice next</p><div class="wr-chips">${x.tricky.map((f) => `<span class="wr-chip tricky">${withSigns(factText(f))}</span>`).join('')}</div>` : '<p class="wr-land-t">No misses. Worth a high five!</p>'}
+// The short version of the week (r.brief): the two lands, what is getting stronger, what to
+// work on next and the trend. Also used by the sample in the Save panel (reportSample.js).
+export function landsHTML(w) {
+  if (!w.lands.some((x) => x.land === 'div')) return ''; // times tables only: the totals above say it all
+  return `<div class="wr-lands">${w.lands.map((x) => {
+    const l = landById(x.land), ch = x.prev == null ? 0 : x.accuracy - x.prev;
+    return `<section class="wr-land" aria-label="${x.label}">
+      <i class="gl-sym" aria-hidden="true">${signHTML(l.sym)}</i>
+      <p><strong>${x.label}${change(ch, '%', 'right')}</strong><span><b>${x.cards}</b> card${x.cards === 1 ? '' : 's'} · <b>${x.minutes}</b> min · <b>${x.accuracy}%</b> right</span></p>
     </section>`;
   }).join('')}</div>`;
+}
+const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 10 10.5l4 3.5L20 6.5M14.5 6.5H20V12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const AIM = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+const words = (s) => withSigns(esc(s).replace(/\d+ [\u00d7\u00f7] \d+( = \d+)?/g, '<span class="nw">$&</span>')); // a fact never breaks over two lines
+export const strongerHTML = (w, head = '') => `<section class="wr-sec wr-up"><h4>${UP}Getting stronger</h4>
+    ${head ? `<p class="wr-lead">${words(head)}</p>` : ''}${w.stronger.map((s) => `<p>${words(s)}</p>`).join('')}
+    ${w.heart.map((h) => `<p class="wr-heart"><span><b>${h.n} of 100</b> ${h.land === 'div' ? 'division' : 'times table'} facts by heart</span>${h.more > 0 ? `<em class="wr-chg up">+${h.more} this week</em>` : ''}</p>`).join('')}</section>`;
+const say = (x) => `<p class="wr-lead">${words(x.title)}</p><p>${words(x.why)} <span class="wr-act">${words(x.act)}</span></p>`;
+export const nextHTML = (w, keep = false) => `<section class="wr-sec wr-next"><h4>${AIM}Work on next</h4>
+    ${w.twin ? `<div class="wr-twin">${say(w.twin)}</div>` : ''}${w.tip && !(w.twin && keep) ? say(w.tip) : ''}
+    ${w.tricky.length ? `<div class="wr-chips">${w.tricky.map((f) => `<span class="wr-chip tricky">${words(f)}</span>`).join('')}</div>` : ''}${w.trick ? `<p>${words(w.trick)}</p>` : ''}</section>`;
+export function trendHTML(w) {
+  if (!w.trend.length) return '';
+  const most = Math.max(1, ...w.trend.map((x) => x.minutes));
+  return `<section class="wr-sec"><h4>Week by week</h4><table class="wr-trend"><caption class="sr">Minutes, how much was right and days played for each week</caption><tbody>${w.trend.map((x) => `<tr${x.now ? ' class="now"' : ''}><th scope="row">${x.now ? 'This week' : esc(x.label)}</th>${x.cards
+    ? `<td class="wr-tbar" aria-hidden="true"><i style="width:${Math.max(6, Math.round((x.minutes / most) * 100))}%"></i></td><td>${x.minutes} min</td><td>${x.accuracy}%<span class="sr"> right</span></td><td>${plural(x.days, 'day')}</td>`
+    : '<td class="wr-tbar"></td><td colspan="3">No play</td>'}</tr>`).join('')}</tbody></table></section>`;
 }
 
 // The report card. Also used for any week (r from weeklyReport).
@@ -54,13 +69,12 @@ export function reportCardHTML(p, r) {
   const maxMin = Math.max(15, ...r.daily.map((d) => d.minutes));
   const todayIdx = r.partial ? r.daily.findIndex((d) => d.key === dayKey(new Date())) : 7;
   const wins = [
-    ...['star', 'gold', 'silver', 'bronze'].filter((k) => r.medals[k]).map((k) => `<div class="wr-win">${itemImg('medal-' + k)}<strong>${r.medals[k]}</strong><span>${k[0].toUpperCase() + k.slice(1)}</span></div>`),
+    ...['star', 'gold', 'silver', 'bronze'].filter((k) => !r.brief && r.medals[k]).map((k) => `<div class="wr-win">${itemImg('medal-' + k)}<strong>${r.medals[k]}</strong><span>${k[0].toUpperCase() + k.slice(1)}</span></div>`),
     r.caught ? `<div class="wr-win">${ballImg('capture')}<strong>${r.caught}</strong><span>caught</span></div>` : '',
     r.battles.won ? `<div class="wr-win">${itemImg('xp-star')}<strong>${r.battles.won}</strong><span>${r.battles.won === 1 ? 'battle won' : 'battles won'}</span></div>` : '',
     r.bestStreak ? `<div class="wr-win">${itemImg('streak-flame')}<strong>${r.bestStreak}</strong><span>best streak</span></div>` : '',
   ].filter(Boolean);
-  const isNew = new Set(r.newEntries.map((s) => s.id));
-  const mons = [...r.caughtList, ...r.newEntries.filter((s) => !r.caughtList.some((c) => c.id === s.id))].slice(0, 6);
+  const w = r.brief ? briefWords(r.brief) : null;
   return `
     <article class="wr-card" aria-label="${esc(p.name)}'s report for ${esc(r.label)}">
       <header class="wr-head">
@@ -77,9 +91,8 @@ export function reportCardHTML(p, r) {
       <div class="wr-days" role="img" aria-label="Minutes each day: ${r.daily.map((d) => `${d.name} ${d.minutes}`).join(', ')}">
         ${r.daily.map((d, i) => `<div class="wr-day${i > todayIdx ? ' later' : ''}${i === todayIdx && r.partial ? ' wr-today' : ''}"><span class="wr-dmin">${d.minutes || ''}</span><span class="wr-dbar"><i style="height:${d.minutes ? Math.max(8, Math.round((d.minutes / maxMin) * 100)) : 0}%"></i></span><b>${d.name[0]}</b></div>`).join('')}
       </div>
-      ${landsHTML(r)}
+      ${w ? `${landsHTML(w)}${strongerHTML(w, headLine(r.insights.head, r.insights.period))}${nextHTML(w, r.brief.tip.k === 'keep')}${trendHTML(w)}` : ''}
       ${wins.length ? `<div class="wr-wins">${wins.join('')}</div>` : ''}
-      ${mons.length ? `<div class="wr-mons">${mons.map((s) => `<figure class="wr-mon"><img src="${kaimonSrc(s.art)}" alt="" decoding="async"><figcaption>${esc(s.name)}${s.n > 1 ? ` <small>×${s.n}</small>` : ''}</figcaption>${isNew.has(s.id) ? '<span class="wr-new">New</span>' : ''}</figure>`).join('')}</div>` : ''}
       `}
       <p class="wr-foot">Kaidex: <b>${r.dex.caught}</b> of ${r.dex.total}${r.prev.cards || r.prev.minutes ? ` · Last week: ${r.prev.minutes} min, ${r.prev.cards} cards` : ''}</p>
     </article>`;
@@ -103,7 +116,7 @@ function mailHTML(p) {
   const ready = senderReady();
   const tag = (e) => { const k = STATE[st[e]]; return ready && k ? `<span class="wr-tag ${k[0]}">${k[1]}</span>` : ''; };
   return `
-    <label class="row wr-onrow"><span>Email a weekly report<small class="row-note">Sunday mornings, last week's report goes to the grown-ups below. It sends from a family device the first time the game is open after 9 am, in your own time zone.</small></span><input type="checkbox" class="switch" data-wr-on ${s.reportOn ? 'checked' : ''} aria-label="Email a weekly report"></label>
+    <label class="row wr-onrow"><span>Email a weekly report<small class="row-note">Sunday mornings, last week's report goes to the grown-ups below, if there was any play that week. It sends from a family device the first time the game is open after 9 am, in your own time zone.</small></span><input type="checkbox" class="switch" data-wr-on ${s.reportOn ? 'checked' : ''} aria-label="Email a weekly report"></label>
     ${p.family
       ? `<p class="note">${esc(p.name)} is in ${SAVE_NAME}, so this list is on every family device. Only one device sends each week.</p>`
       : '<p class="note">Turning this on sends this week’s summary from this device to be emailed. The summary is not kept on a server. Only the email addresses are kept, so we know who said yes.</p>'}
@@ -237,7 +250,7 @@ export function bindReportPanel(panel, p) {
   }));
 
   on(mail, 'click', '[data-wr-copy]', async () => {
-    const text = reportText(reportWithBothLands(weeklyReport(p, Date.now())));
+    const text = reportText(weeklyReport(p, Date.now()));
     try { await navigator.clipboard.writeText(text); toast('Report copied. Paste it into a message.'); }
     catch {
       const sh = sheet(`<h2>This week's report</h2><textarea class="field code wr-copytext" readonly>${esc(text)}</textarea><div class="sheet-actions"><button class="btn-chunky" data-close>Done</button></div>`);

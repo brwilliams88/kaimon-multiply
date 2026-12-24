@@ -3,7 +3,7 @@
 // and only mails grown-ups who said yes. Nothing is sent unless a grown-up
 // turned reports on and added an email.
 import { allProfiles, setSetting, deviceId, syncState } from './store.js';
-import { weeklyReport, lastFullWeek, mondayOf } from './report.js';
+import { weeklyReport, lastFullWeek, mondayOf, playedWeek } from './report.js';
 import { registerOutbox, outboxChanged } from './outbox.js';
 import { IS_PREVIEW } from './env.js';
 import { ownerPass } from './sync.js';
@@ -124,6 +124,7 @@ export const recipientStatus = (p) => post({ type: 'status', to: p.settings.repo
 // TODO at the 2.0 launch, only AFTER the new email script (the one that draws a picture by
 // file name) is deployed: stop filtering here, and send every Kaimon with its art key
 // (x.art, a string). Doing it before that would put broken pictures in real emails.
+// r.brief (both lands, twins, the trend) goes along now: the old script leaves out what it doesn't know.
 export const forEmail = (r) => {
   const mons = (list) => (list || []).filter((x) => /^\d+$/.test(x.art)).map((x) => ({ ...x, num: +x.art }));
   return { ...r, caughtList: mons(r.caughtList), newEntries: mons(r.newEntries) };
@@ -164,6 +165,9 @@ export function reportDue(p, now = Date.now()) {
   // Not a trainer yet that week.
   const end = mondayOf(week); end.setDate(end.getDate() + 7);
   if ((p.createdAt || 0) >= end.getTime()) return null;
+  // No cards that week: no email. Only the week that just ended is ever looked at, so older
+  // weeks never arrive in a pile when a kid comes back.
+  if (!playedWeek(p, week)) return null;
   return week;
 }
 

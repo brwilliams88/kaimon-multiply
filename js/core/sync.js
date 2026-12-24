@@ -61,7 +61,7 @@ export async function verifyCode(email, code, { existingOnly = false } = {}) {
   const r = await api('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: e, token: code.trim() } });
   if (existingOnly || IS_PREVIEW) {
     const known = await api('/rest/v1/rpc/my_family', { method: 'POST', body: {}, token: r.access_token });
-    if (!known) throw new Error(`Nothing is saved with that email yet. Use the email you picked for ${SAVE_NAME}.`);
+    if (!known) throw new Error(`Nothing is backed up with that email yet. Use the email you picked for ${SAVE_NAME}.`);
   }
   const family = await familyOf(r.access_token);
   if (!family) throw new Error(`Couldn\u2019t set up ${SAVE_NAME} for that email. Try again.`);

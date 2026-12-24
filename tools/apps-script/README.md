@@ -77,6 +77,17 @@ old one answers `bad-request` to `owner`, and the game sends the usual "say yes"
 5. Paste `supabase/templates/sign-in.html` into Supabase again (see the end of this file).
    Only the name in it changed.
 
+What changes in the report itself: the new script also reads `report.brief` (both lands, what
+is getting stronger, what to work on next, a times fact whose division twin gets away, and
+four weeks in rows) and shows it in place of the older "What to practice next". The game
+already sends it. The old script ignores it and keeps showing its times tables report, with
+division counted in the totals only. The new script still shows the older cards for a game
+from before 2.0. Nothing is emailed for a week with no cards: the game doesn't send one, and
+the new script turns one away (`empty: true`) if an older game does.
+
+After step 3, check the **Send a test report** email on a phone: every division sign should
+read as division at a glance.
+
 ### Known gap
 
 Reports to the email a trainer was saved with have no overall daily cap of their own.
@@ -109,7 +120,8 @@ grown-up. Nothing else to set up, and no new permission. It goes to `FEEDBACK_TO
 node tools/apps-script/preview.mjs
 ```
 
-This writes `preview.html`, `preview-empty.html` and `preview-invite.html` next to
+This writes `preview.html` (both lands), `preview-multiply.html` (one land), `preview-empty.html`
+(a test report in a week with no play) and `preview-invite.html` next to
 this file, using the same template code as the script and the game's own
 `weeklyReport()` on sample play. Open them through the local test server so the
 pictures in `assets/email/` load.
@@ -141,7 +153,7 @@ the weekly stats digest to you, and holds the sign-in code email. Setup:
    all test emails. Optional: `NEWS_LAUNCH` (YYYY-MM-DD), otherwise the date of
    version 1.0.0 in the changelog.
 3. Run `sendTestEmails` (in Code.gs): one [Test] copy of every email goes to
-   `FEEDBACK_TO`: invite, weekly report, quiet week, two feedback notices, a kid's drawing,
+   `FEEDBACK_TO`: invite, weekly report, two feedback notices, a kid's drawing,
    news, the weekly digest and the sign-in code. The first run asks for permission to
    fetch URLs (for the changelog and Supabase).
 4. Run `previewNews` (sends nothing), then `scheduleNews` once. That adds `newsDaily`

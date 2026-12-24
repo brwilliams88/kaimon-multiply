@@ -5,11 +5,14 @@
 // (run tools/apps-script/signin-template.mjs). tests/familysave.test.mjs lists any that drift.
 export const SAVE_NAME = 'Family Save';
 
-export const SAVE_BTN = 'Save progress with your email';
-export const SIGN_IN_LINE = 'Already saved? Sign in with your email';
+// What it is, said right by the name wherever it is new to someone (data-saveline in the pages).
+export const SAVE_LINE = 'A cloud backup of your progress';
+export const SAVE_BTN = 'Back up with your email';
+export const SIGN_IN_LINE = 'Already backed up? Restore with your email';
 
 // privacy.html, install.html, classroom.html and unsubscribe.html
 export function fillNames(doc) {
   doc.querySelectorAll('[data-savename]').forEach((el) => { el.textContent = SAVE_NAME; });
+  doc.querySelectorAll('[data-saveline]').forEach((el) => { el.textContent = SAVE_LINE; });
   doc.querySelectorAll('[data-signin]').forEach((el) => { el.textContent = SIGN_IN_LINE; });
 }

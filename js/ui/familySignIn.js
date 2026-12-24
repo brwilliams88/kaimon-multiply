@@ -2,7 +2,7 @@
 // (for example a parent's phone). Same two steps as Grown-ups: email, then code.
 import { requestCode, verifyCode, syncNow } from '../core/sync.js';
 import { sheet, toast, esc, kindError, busy, cleanCode, codeOk } from './dom.js';
-import { SAVE_BTN } from '../core/names.js';
+import { SAVE_BTN, SAVE_NAME } from '../core/names.js';
 import { titleSrc, LOGO_MATH, uiImg, ballImg } from '../core/assets.js';
 
 export function familySignInSheet(onDone) {
@@ -12,7 +12,7 @@ export function familySignInSheet(onDone) {
   const box = sh.el.querySelector('[data-fs]');
   const draw = () => {
     box.innerHTML = !email ? `
-      <div class="fs-head">${uiImg('kaizo-wave', 'fs-kaizo')}<div><h2>Welcome back</h2><p>Type the grown-up's email you saved with, and we'll send a code. Not saved yet? On the device with the progress, open Grown-ups and tap <b>${SAVE_BTN}</b>.</p></div></div>
+      <div class="fs-head">${uiImg('kaizo-wave', 'fs-kaizo')}<div><h2>Welcome back</h2><p>Restore your trainers from your ${SAVE_NAME} cloud backup. Type the grown-up's email you used, and we'll send a code. No backup yet? On the device with the progress, open Grown-ups and tap <b>${SAVE_BTN}</b>.</p></div></div>
       <input class="field fs-field" type="email" autocomplete="email" placeholder="Grown-up's email" data-email>
       <div class="fs-actions"><button class="btn-chunky btn-primary btn-xl" data-send>${ballImg('capture', 'fs-ball')}Email me a code</button><button class="link-btn" data-close>Not now</button></div>`
     : `

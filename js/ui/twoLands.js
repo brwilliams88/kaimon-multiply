@@ -3,7 +3,7 @@
 import { TYPES } from '../data/creatures.js';
 import { landOfFact, regionsOf, regionByKey, regionTag, tablesFor, sortTables, currentLand } from '../core/lands.js';
 import { tableTier } from '../core/facts.js';
-import { insights, isCheer } from '../core/insights.js';
+import { insights } from '../core/insights.js';
 
 // Has this trainer been to Dividia? Until then the trainer page looks as it always did.
 export const metDividia = (p) => currentLand(p) === 'div'
@@ -55,25 +55,4 @@ export function weekCards(p, land, now = Date.now()) {
     if (r) { const div = sum(r.td)[0]; n += land === 'div' ? div : Math.max(0, (r.a || 0) - div); }
   }
   return n;
-}
-
-// A weekly report (report.js) split by land: [{ land, cards, accuracy, tricky: [fact ids] }].
-// Empty until the trainer divides that week, so other reports stay as they were.
-export function reportLands(r) {
-  if (!r.division) return [];
-  const row = (land, tables, tricky) => {
-    const cards = tables.reduce((n, t) => n + t.answers, 0), right = tables.reduce((n, t) => n + t.right, 0);
-    return { land, cards, accuracy: cards ? Math.round((right / cards) * 100) : null, tricky: tricky.slice(0, 3).map((x) => x.f) };
-  };
-  return [row('mul', r.tables, r.trickiest), row('div', r.division.tables, r.division.trickiest)].filter((x) => x.cards);
-}
-
-// The report's "What to practice next" with both lands in it. The times tables tips
-// alone can say "No trouble spots" in a week when only division was missed.
-export function reportWithBothLands(r) {
-  const div = r.division?.insights;
-  if (!div || !r.insights) return r;
-  const spots = div.tips.filter((t) => !isCheer(t) && t.k !== 'keep');
-  if (!spots.length) return r;
-  return { ...r, insights: { ...r.insights, tips: [...r.insights.tips.filter((t) => t.k !== 'keep' && t.k !== 'comeback'), ...spots] } };
 }

@@ -85,11 +85,11 @@ export function renderGrownups(root, go, params = {}) {
       if (v !== first) { first = null; toast('Those didn\u2019t match. Try again.'); ask('Choose 4 digits only grown-ups know.'); return; }
       await setPin(v); unlockedUntil = Date.now() + 10 * 60 * 1000; toast('Parent PIN set'); renderGrownups(root, go, { ...params, tab: guTab });
     }, '', backTo);
-    ask(params.draw ? 'First, choose 4 digits only grown-ups know. Then send the drawing.' : params.save ? 'First, choose 4 digits only grown-ups know. Then save your progress.' : 'Choose 4 digits only grown-ups know. It guards settings and the Good Work Stamp.');
+    ask(params.draw ? 'First, choose 4 digits only grown-ups know. Then send the drawing.' : params.save ? 'First, choose 4 digits only grown-ups know. Then back up your progress.' : 'Choose 4 digits only grown-ups know. It guards settings and the Good Work Stamp.');
     return;
   }
   if (Date.now() > unlockedUntil) {
-    runPinPad(root, go, 'Grown-ups only', params.draw ? 'Enter the parent PIN, then send the drawing.' : params.save ? 'Enter the parent PIN, then save your progress.' : 'Enter the parent PIN.', async (v) => {
+    runPinPad(root, go, 'Grown-ups only', params.draw ? 'Enter the parent PIN, then send the drawing.' : params.save ? 'Enter the parent PIN, then back up your progress.' : 'Enter the parent PIN.', async (v) => {
       if (await checkPin(v)) { unlockedUntil = Date.now() + 10 * 60 * 1000; renderGrownups(root, go, { ...params, tab: guTab }); }
       else { toast('That PIN isn\u2019t right.'); }
     }, '<button class="link-btn" data-forgot>Forgot the PIN?</button>', backTo);
@@ -503,7 +503,7 @@ function drawMain(root, go) {
             </div>`).join('')}
           </div>
           ${Object.keys(hiddenProfiles()).length && syncStatus().signedIn ? `<div class="tm-hidden"><p class="step-title">Family trainers removed from this device</p>${Object.entries(hiddenProfiles()).map(([id, name]) => `<div class="row"><span>${esc(name)}</span><button class="btn-chunky btn-sm" data-tm-addback="${id}">Add back</button></div>`).join('')}</div>` : ''}
-          <p class="note">A trainer you don't save stays on this device and is never uploaded. That's right for a friend who plays as a guest. A backup code is another way to keep a copy.</p>
+          <p class="note">A trainer you don't back up stays on this device and is never uploaded. That's right for a friend who plays as a guest. A backup code is another way to keep a copy.</p>
           <div class="btn-row">
             <button class="btn-chunky" data-backup>Copy ${esc(p.name)}'s backup code</button>
             <button class="btn-chunky" data-restore>Restore from code</button>
@@ -511,7 +511,7 @@ function drawMain(root, go) {
         </div>
         ${coopOpen(p) && livePals(p).length ? `<div class="panel tt-pals-panel">
           <h2>${esc(p.name)}'s Times Two friends</h2>
-          <p class="note">Friends made for Times Two${metDividia(p) ? ' (Share Two in Dividia)' : ''}. They save with ${esc(p.name)}. To change a name or look, tap the pencil next to the friend in Times Two.</p>
+          <p class="note">Friends made for Times Two${metDividia(p) ? ' (Share Two in Dividia)' : ''}. They are saved and backed up with ${esc(p.name)}. To change a name or look, tap the pencil next to the friend in Times Two.</p>
           <div class="tm-list">${livePals(p).map((x) => `
             <div class="tm"><span class="tm-main"><span class="tm-text"><strong>${esc(x.n)}</strong><small>Times Two friend</small></span></span>
               <div class="tm-actions"><button class="btn-chunky btn-sm btn-danger-soft" data-pal-remove="${esc(x.id)}">Remove</button></div></div>`).join('')}

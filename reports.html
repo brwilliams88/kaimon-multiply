@@ -61,10 +61,10 @@ const ask = (img, title, text, label, body, done) => {
     try { who = await post({ type: 'who', t }); } catch { return offline(); }
     if (!who.ok) return show('kaizo-think', 'This link has run out', 'Ask the grown-up who added you to tap Resend in Kaimon Math, under Grown-ups.');
     const name = who.trainer ? `<b>${esc(who.trainer)}</b>` : 'a trainer';
-    ask('kaizo-wave', 'Say yes to weekly reports', `Get a short email each Sunday morning about how ${name} is doing with multiplication and division in Kaimon.`, 'Yes, send me reports', { type: 'confirm', t },
-      () => show('kaizo-cheer', 'You’re all set', 'The first report comes next Sunday morning. Every report has a link to stop them.'));
+    ask('kaizo-wave', 'Say yes to weekly reports', `Get a short email each Sunday morning about how ${name} is doing with multiplying and dividing in Kaimon: what’s getting stronger and what to work on next. It only comes for weeks with play.`, 'Yes, send me reports', { type: 'confirm', t },
+      () => show('kaizo-cheer', 'You’re all set', 'Reports come on Sunday mornings, after a week with play. Every report has a link to stop them.'));
   } else if (a === 'stop' && q.get('e') && q.get('p') && q.get('s')) {
-    ask('kaizo-think', 'Stop weekly reports?', 'You won’t get Kaimon Math weekly reports for this trainer anymore. Saved progress stays saved.', 'Stop the weekly report', { type: 'stop', e: q.get('e'), p: q.get('p'), s: q.get('s') },
+    ask('kaizo-think', 'Stop weekly reports?', 'You won’t get Kaimon Math weekly reports for this trainer anymore. Backed up progress stays backed up.', 'Stop the weekly report', { type: 'stop', e: q.get('e'), p: q.get('p'), s: q.get('s') },
       () => show('kaizo-cheer', 'Done', 'No more weekly reports will come for this trainer.'));
   } else {
     show('kaizo-think', 'This link looks broken', 'Try the link in the email again.');

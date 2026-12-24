@@ -16,7 +16,7 @@ All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` 
 - New legendary Kaimon are waiting. Can you find them?
 - More ways to earn Mega Crystals: your first win at each Dividia gym can give you one.
 - Holo cards you can tilt and flip, plus balls, badges and crystals that turn in 3D.
-- New: Family Save. Save your progress with a grown-up's email, so it is never lost and you can play on any device. Grown-ups can get a weekly report too.
+- New: Family Save. A cloud backup of your progress with a grown-up's email. Restore it and play on any device. Grown-ups can get a new weekly report too: what is getting stronger and what to work on next, in both lands.
 - Kai, Maxwell and Sebby drew some of these Kaimon! Flip their cards to see the real drawings, or tap Drawn by kids in the Kaidex.
 - New: Send your Kaimon! A grown-up can send in a Kaimon your kid drew, from Grown-ups or Drawn by kids in the Kaidex. There is a drawing sheet to print too.
 - Thank you, Maxwell, for the ideas: division, legendary Kaimon and more Mega Crystals.
