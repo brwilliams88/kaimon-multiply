@@ -80,7 +80,7 @@
 .wm-spot .wm-two .wm-n { left: 49%; right: 9%; font-size: calc(var(--d) * .56); }
 .wm-spot .wm-two .wm-n.long { font-size: calc(var(--d) * .46); letter-spacing: -.05em; }
 /* The name plate hangs under the coin. */
-.wm-name { position: relative; flex: none; margin-top: calc(-5 * var(--u)); padding: calc(6.4 * var(--u)) calc(5 * var(--u)) calc(2.6 * var(--u)); min-width: calc(var(--d) + 10 * var(--u)); border: max(1.5px, calc(1.8 * var(--u))) solid var(--ink); border-radius: calc(7 * var(--u)); background: #FFFBEF; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); font-size: calc(var(--fs) * var(--u)); line-height: .98; font-weight: 700; text-align: center; white-space: nowrap; }
+.wm-name { position: relative; flex: none; margin-top: calc(-5 * var(--u)); padding: calc(6.4 * var(--u)) calc(5 * var(--u)) calc(2.6 * var(--u)); min-width: calc(var(--d) + 10 * var(--u)); border: max(1.5px, calc(1.8 * var(--u))) solid var(--ink); border-radius: calc(7 * var(--u)); background: #FFFBEF; box-shadow: 0 calc(2.5 * var(--u)) 0 var(--ink); font-size: max(calc(var(--fs) * var(--u)), 11.5px); line-height: .98; font-weight: 700; text-align: center; white-space: nowrap; }
 /* Multara's markers are rows: the plate tucks in behind the coin, on its right. */
 .wm-rows .wm-spot { flex-direction: row; align-items: flex-end; justify-content: center; padding-bottom: calc(2.5 * var(--u)); }
 .wm-rows .wm-name { margin: 0 0 0 calc(var(--r) * -.62 * var(--u)); padding: calc(2.4 * var(--u)) calc(5 * var(--u)) calc(2.6 * var(--u)) calc((var(--r) * .62 + 3.5) * var(--u)); min-width: 0; border-radius: 0 calc(7 * var(--u)) calc(7 * var(--u)) 0; text-align: left; line-height: 1.02; }
@@ -209,10 +209,10 @@
 .wm-dress { opacity: .96; }
 /* The far island in the fog: small and quiet, a secret and not a place to go. Only the world
    view shows it. The tap target is bigger than the picture. */
-.wm-mystery { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); padding: 0; border: 0; background: none; color: var(--ink); opacity: 0; pointer-events: none; }
-.wm-mystery::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(48px / var(--zw)); height: calc(48px / var(--zw)); translate: -50% -50%; }
+.wm-mystery { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); min-width: calc(48px / var(--zw)); min-height: calc(48px / var(--zw)); translate: -50% -50%; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); opacity: 0; pointer-events: none; }
+.wm-mystery-in { position: relative; display: block; width: calc(var(--w) * var(--u)); }
 .wm-mystery-pic { display: block; width: 100%; opacity: .92; }
-.wm-mystery b { position: absolute; left: 61%; top: 13.5%; translate: -50% -50%; rotate: -6deg; font-size: calc(var(--w) * .13 * var(--u)); line-height: 1; font-weight: 700; color: #6B5BB5; }
+.wm-mystery b { position: absolute; left: 61%; top: 13.5%; translate: -50% -50%; rotate: -6deg; font-size: calc(var(--w) * .16 * var(--u)); line-height: 1; font-weight: 700; color: #5B4BB0; }
 .wm-stage.world .wm-mystery { opacity: 1; pointer-events: auto; }
 .wm-mystery:focus-visible { outline: 0; } .wm-mystery:focus-visible .wm-mystery-pic { outline: calc(4px / var(--zw)) solid var(--coral); outline-offset: calc(3px / var(--zw)); border-radius: 30%; }
 

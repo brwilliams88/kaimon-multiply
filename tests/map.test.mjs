@@ -336,6 +336,7 @@ test('a far island in the fog shows in the world view, and goes nowhere', () => 
     // Far out at sea: above both plates, and inside the world view's window.
     const [x, y, w] = L.mystery, cam = M.camera(L, 'world', 'mul');
     assert.ok(y + w < Math.min(L.top.mul, L.top.div) && y > cam.y + L.bar / cam.z && x > 0 && x + w < M.worldW(L), L.id);
+    assert.ok(w * cam.z < 50, L.id); // small: a secret, not a button
   }
 });
 
