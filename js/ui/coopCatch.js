@@ -8,7 +8,7 @@ import { TYPES, byId } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
 import { pickNext, onAnswer, cardFor, askWords, tellWords, factText, levelRank, LEVEL_LABEL } from '../core/facts.js';
 import { regionByKey, currentLand } from '../core/lands.js';
-import { eqHTML } from './equation.js';
+import { eqHTML, eqFit } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, item as giveItem, session, emit } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
 import { ballForStreak, rollCatch, BALLS, dexState, partnerOf } from '../core/game.js';
@@ -23,7 +23,7 @@ import { ballSrc, sceneSrc, cssUrl, sceneKey, fxSrc, typeIcon, itemImg, trainerF
 import { fxImg, glowBall } from './moments.js';
 import { heroHTML, holdSpin, warmSpin } from './heroSpin.js';
 import { quick } from '../core/prefs.js';
-import { $, on, esc, sheet, wait, toast, soundButton, reducedMotion, setFlame, say, wirePad, guideKeys } from './dom.js';
+import { $, on, esc, signText, sheet, wait, toast, soundButton, reducedMotion, setFlame, say, wirePad, guideKeys } from './dom.js';
 import {
   playerFor, poolFor, isStretch, coopEncounter, CATCH_LENGTHS, totalCards, powerFull, catchPoints, catchStars,
   recordGame, bestRecord, crateDue, gamesWith, friendLevel, nextFriendLevel, sideColor, LEFT_COLOR,
@@ -149,7 +149,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
     const rare = species.rarity === 'rare';
     el.front.innerHTML = `
       <div class="card-head"><span class="chip wild-chip">${T.team ? '<strong>Team Throw!</strong> A rare one' : lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `Wild <strong>${esc(species.name)}</strong>${!known && pl.k !== 'pal' ? ' <span class="wild-new">New!</span>' : ''}`}</span><span class="chip card-type">${typeIcon(region.type)}${t.name}</span></div>
-      <div class="qplate">${eqHTML(T.shown)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
+      <div class="qplate" style="${eqFit(T.shown)}">${eqHTML(T.shown)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
       <div class="card-wild${T.team ? ' tt-teamcard' : ''}"><div class="wild-art">${T.team ? fxImg('shiny-ring', 'tt-rare-ring') : ''}${creatureArt(species)}<span class="wild-lv">Lv ${T.wildLv}</span></div>${rare && !T.team ? '<span class="tt-rare-tag">Rare!</span>' : ''}</div>
       <span class="tt-name-tag">${esc(pl.n)}</span>`;
     el.front.classList.remove('catching', 'has-belt');
@@ -253,7 +253,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
       el.front.classList.add('catching');
       el.front.innerHTML = `
         <div class="card-head"><span class="chip">${esc(region.name)}</span><span class="head-tags">${fast ? '<span class="chip card-type fast">Fast</span>' : ''}<span class="chip xp-chip">+${gained}</span></span></div>
-        <div class="qplate done">${eqHTML(T.shown, { done: true })}</div>
+        <div class="qplate done" style="${eqFit(T.shown, { done: true })}">${eqHTML(T.shown, { done: true })}</div>
         <div class="catch-zone${glowBall(ball) ? ' ball-glow' : ''}${team ? ' tt-team-zone' : ''}">
           <div class="catch-art">${res?.isNew && pl.k !== 'pal' ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(T.species, { shiny: res?.shiny })}</div>
           ${team ? `<div class="tt-buddy" aria-hidden="true">${trainerImg(other().look || null, 'won')}</div>` : ''}
@@ -286,7 +286,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
       }
       el.back.innerHTML = `
         <div class="card-head"><span class="chip">Not quite</span></div>
-        <div class="card-q answer-reveal">${eqHTML(T.shown, { done: true })}</div>
+        <div class="card-q answer-reveal" style="${eqFit(T.shown, { done: true })}">${eqHTML(T.shown, { done: true })}</div>
         <div class="hint-scroll">${lessonHTML(pl.prof, T.shown)}<span class="hint-teacher" aria-hidden="true">${trainerBody('teacher-k', 'point')}</span></div>
         <div class="retype"><span class="learn-teacher">${trainerFace('teacher-k')}</span><span class="retype-label">Type it to keep going</span><span class="answer-val empty" data-ph="${ans}"></span></div>`;
       flip(true, 'wrong');
@@ -416,7 +416,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal' } = {}) {
             <div class="res-card tt-res-pts"><span><b>${T.pts.toLocaleString()}</b><small>team points</small></span>${newRecord ? '<em class="tt-newrec">New team record!</em>' : `<small class="tt-rec-was">Team record: ${(before?.pts || 0).toLocaleString()}</small>`}</div>
             <ul class="res-card tt-goals">${goals.map((g) => `<li class="${g.ok ? 'ok' : ''}"><span aria-hidden="true">${g.ok ? '★' : '☆'}</span>${esc(g.text)}</li>`).join('')}</ul>
             <div class="res-card tt-highs">
-              ${players.map((pl) => `<p>${faceOf(pl.look, pl.side + ' sm')}<span><b>${esc(pl.n)}</b>: ${esc(high(pl))}</span></p>`).join('')}
+              ${players.map((pl) => `<p>${faceOf(pl.look, pl.side + ' sm')}<span><b>${esc(pl.n)}</b>: ${signText(high(pl))}</span></p>`).join('')}
             </div>
           </div>
           <div class="tt-res-col">

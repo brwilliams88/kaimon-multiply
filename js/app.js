@@ -18,7 +18,7 @@ import { startOutbox } from './core/outbox.js';
 import { startOffline } from './core/offline.js';
 import { startOfflineUI, afterScreen } from './ui/offline.js';
 import { trainerPNG } from './ui/reportPanel.js';
-import { toast, soundIcon } from './ui/dom.js';
+import { toast, soundIcon, kindError } from './ui/dom.js';
 import { coachEnd } from './ui/coach.js';
 import { openTime } from './core/actions.js';
 import { stopMusic, startMusic, musicFor } from './core/music.js';
@@ -153,7 +153,7 @@ startOfflineUI();
 
 // Several trainers on one device: start on "Who's playing?". One trainer: straight in.
 go(!active() || allProfiles().length > 1 ? 'welcome' : (active().starter ? 'home' : 'meetPartner'));
-completeLinkSignIn().then((email) => { if (email) { toast('This device is signed in for family sync'); if (!active() || allProfiles().length > 1) go('welcome'); } }).catch((e) => toast(e.message));
+completeLinkSignIn().then((email) => { if (email) { toast('This device is signed in for family sync'); if (!active() || allProfiles().length > 1) go('welcome'); } }).catch((e) => toast(kindError(e)));
 startAutoSync();
 
 // Weekly report emails: once a week, when the app opens, send last week's report

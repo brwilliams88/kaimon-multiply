@@ -1,9 +1,15 @@
 import { sfx } from '../core/sound.js';
+import { withSigns } from './equation.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Plain text for the screen: safe, and with every ÷ drawn (a typed one reads as a plus, see
+// equation.js). Use it for any text that can name a Dividia region or a ÷ fact. The span
+// keeps the words and the sign in one piece inside a button that spaces out its parts.
+export const signText = (s) => { const t = withSigns(esc(s)); return t.includes('op-div') ? `<span class="sg">${t}</span>` : t; };
 
 export function on(root, event, selector, fn) {
   root.addEventListener(event, (e) => {
@@ -15,7 +21,8 @@ export function on(root, event, selector, fn) {
 export function toast(msg, ms = 2600) {
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); void t.offsetWidth; }
-  t.textContent = msg;
+  t.innerHTML = signText(msg);
+  t.classList.toggle('wide', msg === NO_NET);
   t.classList.add('show');
   clearTimeout(t._h);
   t._h = setTimeout(() => t.classList.remove('show'), ms);
@@ -229,6 +236,17 @@ export async function busy(btn, label, work) {
   try { return await work(); }
   finally { if (btn.isConnected) { btn.innerHTML = html; btn.disabled = false; btn.removeAttribute('aria-busy'); delete btn.dataset.busy; } }
 }
+// What to say when something online fails. Messages we wrote (and the sign-in server's
+// plain ones) are shown as they are; a browser's own error text ("Failed to fetch") never is.
+export const NO_NET = 'Can’t reach the internet right now. Check your Wi-Fi and try again.';
+export function kindError(err) {
+  const m = String(err?.message ?? err ?? '').trim();
+  if (/fetch|network|load failed|internet connection|connection was lost|offline|timed? ?out|aborted/i.test(m)) return NO_NET;
+  if (!m || /^Error \d+$/.test(m) || /^(Type|Syntax|Range|Reference|URI)Error$/.test(err?.name || '') || /JSON|undefined|null|<html/i.test(m)) return 'Something didn’t work just now. Try again in a minute.';
+  return m;
+}
+// Restoring a backup code: anything but our own message means the code was typed or copied wrong.
+export const codeError = (err) => (err?.name === 'Error' && err.message ? kindError(err) : 'That code doesn’t look right. Check it and try again.');
 // Sign-in codes are 6 digits; accept 6 to 10 in case the server setting changes.
 export const cleanCode = (v) => (v || '').replace(/\D/g, '');
 export const codeOk = (c) => c.length >= 6 && c.length <= 10;
@@ -245,6 +263,10 @@ export function setFlame(box, n) {
   if (t > old) sfx.streak(t);
   if (t > old && t >= 3) { box.classList.remove('flare'); void box.offsetWidth; box.classList.add('flare'); setTimeout(() => box.classList.remove('flare'), 700); }
 }
+
+// The class for a Kaimon's name in a small box: 'two' for a long name in two words, which
+// takes two lines, 'long' for one long word, which gets smaller (css/lands.css).
+export const nameFit = (name) => (name.length <= 11 ? '' : name.includes(' ') ? ' two' : ' long');
 
 // Shrink a one-line label until it fits its box (down to `min` px), so names
 // are shown in full instead of being cut off with "...".

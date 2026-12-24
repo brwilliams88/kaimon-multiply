@@ -21,14 +21,31 @@ export const DIV_SIGN_SMALL = divSign(9, 10, 43, 14);
 // A sign ready to show: the drawn ÷, or the typed sign for anything else.
 export const signHTML = (sym) => (sym === '÷' ? DIV_SIGN : sym);
 
-// Text with every ÷ swapped for the drawn sign. Pass text that is already safe to show.
-export const withSigns = (safeText) => String(safeText).replaceAll('÷', DIV_SIGN);
+// Text with every ÷ swapped for the drawn sign. A sign and its number ("÷7s") stay together
+// on one line. Pass text that is already safe to show; for plain text use signText (dom.js).
+export const withSigns = (safeText) => String(safeText).replace(/÷(\d+s?)?/g, (m, n) => (n ? `<span class="op-tag">${DIV_SIGN}${n}</span>` : DIV_SIGN));
+
+// Typed ÷ signs that would show as text in some markup. Labels for screen readers and the
+// hidden copy beside a drawn sign don't count. Tests use it: every ÷ on screen is drawn.
+export const typedSigns = (html) => String(html).replace(/<span class="sr(-only)?[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]*>/g, '\n').split('\n').filter((t) => t.includes('÷'));
+
+// How wide an equation is, in ems, for the boxes that shrink a long one to fit: the
+// numbers, the sign and the empty spot (Fredoka's digits, 0 to 9). Goes on the box that
+// holds eqHTML: <div class="qplate" style="${eqFit(card)}">. Used in css/lands.css.
+const DIGIT = [0.555, 0.369, 0.556, 0.555, 0.541, 0.483, 0.511, 0.512, 0.531, 0.511];
+const wide = (n) => [...String(n)].reduce((w, d) => w + DIGIT[d], 0);
+export function eqFit(card, { done = false } = {}) {
+  const c = typeof card === 'string' ? cardFor(card) : card;
+  const all = wide(c.left) + wide(c.right) + wide(c.total);
+  const spot = done ? 0 : Math.max(1.25, wide(c.answer) + (c.answer > 99 ? 0.3 : 0.14)) - wide(c.answer);
+  return `--eq:${(all + spot + (c.sym === '÷' ? 0.705 : 0.375)).toFixed(2)}`;
+}
 
 export function eqHTML(card, { done = false } = {}) {
   const c = typeof card === 'string' ? cardFor(card) : card;
   const slot = done ? `<span class="ans">${c.answer}</span>` : '<span class="answer-val empty" data-ph="?"></span>';
   const num = (v, side) => (c.ask === side ? slot : `<span>${v}</span>`);
-  // Only 100 ÷ 10 and 10 × ? = 100 are this wide: css/lands.css draws them smaller on phones.
+  // Only 100 ÷ 10 and 10 × ? = 100 are this wide (css/lands.css).
   const long = `${c.left}${c.right}${c.ask ? c.total : ''}`.length > 4 ? ' long' : '';
   return `${num(c.left, 'a')}<span class="times${long}${c.sym === '÷' ? ' is-div' : ''}">${signHTML(c.sym)}</span>${num(c.right, 'b')}<span class="eq">=</span>${c.ask ? `<span>${c.total}</span>` : slot}`;
 }

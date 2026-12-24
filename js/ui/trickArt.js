@@ -2,7 +2,7 @@
 // Drawn as inline SVG from trickSplit, so the picture and the trick text agree.
 import { trickSplit, trickFor, turnaroundHint, hintLadder, missingLine } from '../core/facts.js';
 import { itemImg } from '../core/assets.js';
-import { esc } from './dom.js';
+import { esc, signText } from './dom.js';
 
 const P = 12;      // dot pitch (svg units)
 const R = 4.7;     // dot radius
@@ -89,7 +89,7 @@ export function triangleSVG(card, { hide = false } = {}) {
   </svg>`;
 }
 const usesFamily = (card) => card.op === 'div' || !!card.ask;
-const teacherSays = (text) => `<p class="trick"><span class="trick-tag">${itemImg('hint-lamp')}Teacher K's trick</span> ${esc(text)}</p>`;
+const teacherSays = (text) => `<p class="trick"><span class="trick-tag">${itemImg('hint-lamp')}Teacher K's trick</span> ${signText(text)}</p>`;
 
 // The whole trick block for the hint scroll: turnaround line first (if the partner
 // fact is known), otherwise Teacher K's trick.

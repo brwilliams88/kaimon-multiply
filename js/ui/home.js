@@ -21,7 +21,8 @@ import { save, touch, setSetting, setLand } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
 import { byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { avatarSVG, trainerLook } from './avatars.js';
-import { esc, on, $, sheet, soundIcon, toast, fitText, reducedMotion, say } from './dom.js';
+import { withSigns } from './equation.js';
+import { esc, signText, on, $, sheet, soundIcon, toast, fitText, reducedMotion, say } from './dom.js';
 import { sfx, unlock } from '../core/sound.js';
 import { shareGame, shareIcon } from './share.js';
 import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
@@ -68,11 +69,11 @@ function regionStar(p, table) {
 // Up to four facts as little chips, then "+3" for the rest.
 function factChips(facts) {
   const show = facts.slice(0, 4);
-  return `<span class="nu-facts">${show.map((id) => `<span>${factText(id)}</span>`).join('')}${facts.length > show.length ? `<span class="more">+${facts.length - show.length}</span>` : ''}</span>`;
+  return `<span class="nu-facts">${show.map((id) => `<span>${signText(factText(id))}</span>`).join('')}${facts.length > show.length ? `<span class="more">+${facts.length - show.length}</span>` : ''}</span>`;
 }
 
 // Next up: one big card that says exactly what to do now. One tap starts it.
-function nextCard(p, nu) {
+export function nextCard(p, nu) {
   const R = nu.table ? regionByKey(nu.table) : null, tag = regionTag(nu.table);
   const T = R ? TYPES[R.type] : null;
   const prog = (n, lvl, frac) => `<span class="nu-prog"><span class="nu-prog-top">${medal(lvl)}<span><b>${n} of 10</b> facts at ${LEVEL_LABEL[lvl]}</span></span><span class="bar"><span style="width:${Math.round(frac * 100)}%"></span></span></span>`;
@@ -125,10 +126,10 @@ function nextCard(p, nu) {
     </span>
     <span class="nu-kicker">${esc(c.kicker)}</span>
     <span class="nu-body">
-      <span class="nu-title">${c.title}</span>
-      <span class="nu-sub${c.extra ? ' has-extra' : ''}">${c.sub}</span>
+      <span class="nu-title">${withSigns(c.title)}</span>
+      <span class="nu-sub${c.extra ? ' has-extra' : ''}">${withSigns(c.sub)}</span>
       ${c.extra || ''}
-      <span class="nu-go">${esc(c.cta)}${ARROW}</span>
+      <span class="nu-go">${signText(c.cta)}${ARROW}</span>
     </span>
   </button>`;
 }

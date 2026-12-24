@@ -4,7 +4,7 @@ import { creatureArt, shinyStar } from '../core/art.js';
 import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText, MISS, levelRank, LEVEL_LABEL, tableTier } from '../core/facts.js';
 import { regionByKey, regionsOf, landOfKey, tablesFor, regionTag, currentLand } from '../core/lands.js';
 import { holoCardHTML, bindHolo, typeChips } from './holo.js';
-import { eqHTML, withSigns } from './equation.js';
+import { eqHTML, eqFit, withSigns } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, sighting, session } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
 import { pickEncounter, shyPeek, ballForStreak, rollCatch, mythicCameo, BALLS, dexState } from '../core/game.js';
@@ -215,7 +215,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     root.style.setProperty('--scene', cssUrl(sceneSrc(bridge ? 'bridge' : sceneKey({ table: at }))));
     el.front.innerHTML = `
       <div class="card-head"><span class="chip wild-chip" aria-live="polite">${lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `${S.pack ? 'A pack of' : 'Wild'} <strong>${esc(species.name)}</strong>${known ? '' : ' <span class="wild-new">New!</span>'}`}</span><span class="chip card-type" title="${esc(region.name)}">${typeIcon(region.type)}${t.name}</span></div>
-      <div class="qplate">${eqHTML(S.card)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
+      <div class="qplate" style="${eqFit(S.card)}">${eqHTML(S.card)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
       ${S.pack ? packHTML(species, S.card) : `<div class="card-wild${lingering ? ' stay' : ''}${S.wildBattle ? ' strong' : ''}"><div class="wild-art">${creatureArt(species)}<span class="wild-lv" aria-label="Level ${S.wildLv}">Lv ${S.wildLv}</span></div>${S.wildBattle ? '<span class="wild-strong"><span>Strong one!</span> <span>Battle it first</span></span>' : ''}</div>
       ${beltHTML(species)}`}`;
     el.front.classList.toggle('has-pack', !!S.pack);
@@ -375,7 +375,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       el.front.classList.add('catching');
       el.front.innerHTML = (`
         <div class="card-head"><span class="chip">${region.name}</span><span class="head-tags">${fast ? '<span class="chip card-type fast">Fast</span>' : ''}<span class="chip xp-chip">${itemImg('xp-star')}+${gained} XP${lv.boosted ? '<span class="x3" aria-hidden="true">×3</span><span class="sr-only">, triple XP</span>' : ''}</span></span></div>
-        <div class="qplate done">${eqHTML(S.card, { done: true })}</div>
+        <div class="qplate done" style="${eqFit(S.card, { done: true })}">${eqHTML(S.card, { done: true })}</div>
         <div class="catch-zone${glowBall(ball) ? ' ball-glow' : ''}">
           <div class="catch-art">${result?.isNew ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(S.species, { shiny: result?.shiny })}</div>
           <div class="catch-thrower" aria-hidden="true">${trainerImg(trainerLook(p), 'throw')}</div>
@@ -420,7 +420,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       }
       el.back.innerHTML = `
         <div class="card-head"><span class="chip">Not quite</span></div>
-        <div class="card-q answer-reveal">${eqHTML(S.card, { done: true })}</div>
+        <div class="card-q answer-reveal" style="${eqFit(S.card, { done: true })}">${eqHTML(S.card, { done: true })}</div>
         <div class="hint-scroll">${lessonHTML(p, S.card)}<span class="hint-teacher" aria-hidden="true">${trainerBody('teacher-k', 'point')}</span></div>
         <div class="retype"><span class="learn-teacher">${trainerFace('teacher-k')}</span><span class="retype-label">Type it to keep going</span><span class="answer-val empty" data-ph="${ans}"></span></div>`;
       flip(true, 'wrong');
@@ -449,7 +449,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     el.front.classList.add('catching');
     el.front.innerHTML = `
       <div class="card-head"><span class="chip">${region.name}</span><span class="head-tags">${fast ? '<span class="chip card-type fast">Fast</span>' : ''}<span class="chip xp-chip">${itemImg('xp-star')}+${gained} XP${lv.boosted ? '<span class="x3" aria-hidden="true">×3</span><span class="sr-only">, triple XP</span>' : ''}</span></span></div>
-      <div class="qplate done">${eqHTML(S.card, { done: true })}</div>
+      <div class="qplate done" style="${eqFit(S.card, { done: true })}">${eqHTML(S.card, { done: true })}</div>
       <div class="catch-zone wild-call"><div class="catch-art">${creatureArt(sp)}<span class="wild-lv">Lv ${wildLv}</span></div></div>
       <p class="catch-msg" aria-live="polite"><strong>${esc(sp.name)}</strong> wants to battle!</p>`;
     sfx.special();
@@ -462,7 +462,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     document.body.appendChild(host);
     document.documentElement.classList.add('wild-open');
     const out = await new Promise((resolve) => {
-      renderBattle(host, (name, params) => resolve(params || {}), { kind: 'wild', wild: { species: sp, lv: wildLv, table: S.card.table, pool, streak: S.streak } });
+      renderBattle(host, (name, params) => resolve(params || {}), { kind: 'wild', wild: { species: sp, lv: wildLv, table: S.card.table, pool, streak: S.streak, ask: bridge ? ask : null } });
       host.firstElementChild?.classList.add('screen-in');
     });
     S.xp = (S.xp || 0) + ((p.xp || 0) - xp0);
@@ -499,7 +499,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     el.front.classList.add('catching');
     el.front.innerHTML = `
       <div class="card-head"><span class="chip">${region.name}</span><span class="head-tags">${fast ? '<span class="chip card-type fast">Fast</span>' : ''}<span class="chip xp-chip">${itemImg('xp-star')}+${gained} XP${lv.boosted ? '<span class="x3" aria-hidden="true">×3</span><span class="sr-only">, triple XP</span>' : ''}</span></span></div>
-      <div class="qplate done">${eqHTML(S.card, { done: true })}</div>
+      <div class="qplate done" style="${eqFit(S.card, { done: true })}">${eqHTML(S.card, { done: true })}</div>
       <div class="catch-zone fair absorbed">
         <div class="catch-art">${result.isNew ? fxImg('badge-burst', 'catch-halo') : ''}${creatureArt(sp, { shiny: result.shiny })}</div>
         ${packCatchHTML(sp, S.card)}

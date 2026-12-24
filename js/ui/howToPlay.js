@@ -6,7 +6,7 @@ import { signHTML } from './equation.js';
 import { LANDS } from '../core/lands.js';
 import { BOOST } from '../core/levels.js';
 import { byId, SPECIES } from '../data/creatures.js';
-import { ballImg, itemImg, badgeImg, uiImg, trainerFace, trainerBody, sceneSrc, gymSrc, cssUrl } from '../core/assets.js';
+import { ballImg, berryImg, itemImg, badgeImg, uiImg, trainerFace, trainerBody, sceneSrc, gymSrc, cssUrl } from '../core/assets.js';
 import { esc, sheet, reducedMotion } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { hintArt } from './items.js'; import { calmMode } from '../core/lightning.js'; // [systems] quests, items, Lightning Round
@@ -89,6 +89,15 @@ function cards(p) {
         <span class="hd-wild">${creatureArt(SPECIES.find((s) => s.rarity === 'rare' && s.region === 3) || buddy)}<b class="hd-wlv">Lv 24</b></span>
         <span class="hd-whp"><i></i></span>
         <span class="hd-throw hd-wball">${ballImg('super')}</span>
+      </div>`,
+    },
+    { // the Missing Number Bridge, Fair Share packs and Split Strike
+      key: 'more', title: 'Three more surprises',
+      text: 'Find hidden numbers on the Missing Number Bridge. Share berries to catch a whole pack. Get 3 right in a Dividia battle to charge a Split Strike!',
+      art: `<div class="hd-art hd-scene" ${scene('bridge')}>
+        <span class="hd-q hd-miss"><b>6</b><i>×</i><b class="hd-a">?</b><i>=</i><b>42</b></span>
+        <span class="hd-pack">${[0, 1, 2].map(() => `<span>${creatureArt(byId('splitten') || buddy)}<b>${berryImg()}4</b></span>`).join('')}</span>
+        <span class="hd-split"><b>Split</b><i></i><i></i><i></i></span>
       </div>`,
     },
     {

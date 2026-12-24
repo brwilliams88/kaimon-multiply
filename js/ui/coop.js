@@ -11,7 +11,7 @@ import { creatureArt } from '../core/art.js';
 import { byId } from '../data/creatures.js';
 import { currentLand } from '../core/lands.js';
 import { withSigns, DIV_SIGN } from './equation.js';
-import { $, on, esc, sheet, toast, reducedMotion, wait } from './dom.js';
+import { $, on, esc, signText, sheet, toast, reducedMotion, wait } from './dom.js';
 import {
   QUICK_LOOKS, NAME_MAX, cleanName, savePal, pals, partnersFor, playerFor, timeLeft, records, gamesWith, friendLevel, nextFriendLevel,
   sideColor, LEFT_COLOR, initials, CATCH_LENGTHS, RUSH_LENGTHS, savedRun, rushOrder, rushGame, isPapaGym, gymKey, gymLabel, coopOpen, livePals, clearRunsWith, whoNow,
@@ -47,7 +47,7 @@ export function coopTileHTML(p) {
   const sub = run ? `Keep going with ${esc(who.n)}: ${gymLabel(rushOrder(land)[run.step])}` : 'Play with a friend';
   return `<button class="tile tile-coop${run ? ' ready' : ''}" data-coop aria-label="Times Two. ${sub}.">
     <span class="tt-tile-faces" aria-hidden="true">${faceOf(p.look, 'l')}${who ? faceOf(who.look, 'r') : '<span class="tt-face r tt-face-q">?</span>'}</span>
-    <span class="tile-text"><strong>Times Two</strong><small>${sub}</small></span>
+    <span class="tile-text"><strong>Times Two</strong><small>${withSigns(sub)}</small></span>
     <span class="quick-go" aria-hidden="true">${ARROW}</span>
   </button>`;
 }
@@ -107,7 +107,7 @@ export function recordsSheet(p, game = 'catch') {
     const rows = list.map((r, i) => {
       const w = whoNow(p, r.w?.[0]);
       const d = new Date(r.t).toLocaleDateString([], { month: 'short', day: 'numeric' });
-      const what = game !== 'catch' ? (r.won ? 'Beat Boss Papa!' : `${r.gy || 0} gym${r.gy === 1 ? '' : 's'}${r.gy ? `, to ${gymLabel(rushOrder(game === 'rushd' ? 'div' : 'mul')[Math.max(0, (r.gy || 1) - 1)])}` : ''}`) : `${(r.pts || 0).toLocaleString()} points${r.st ? ` · ${'★'.repeat(r.st)}` : ''}`;
+      const what = game !== 'catch' ? (r.won ? 'Beat Boss Papa!' : `${r.gy || 0} gym${r.gy === 1 ? '' : 's'}${r.gy ? `, to ${signText(gymLabel(rushOrder(game === 'rushd' ? 'div' : 'mul')[Math.max(0, (r.gy || 1) - 1)]))}` : ''}`) : `${(r.pts || 0).toLocaleString()} points${r.st ? ` · ${'★'.repeat(r.st)}` : ''}`;
       return `<li class="tt-rec${i === 0 ? ' top' : ''}"><b class="tt-rec-n">${i + 1}</b>${teamPatchHTML(me, w, { size: 'sm', label: false })}<span class="tt-rec-text"><strong>${esc(me.n)} + ${esc(w.n)}</strong><small>${what} · ${d}</small></span></li>`;
     }).join('');
     return `<h2>Team Records</h2>
@@ -234,7 +234,7 @@ export function renderCoop(root, go, params = {}) {
         </button>
         <button class="tt-mode${pick.game === 'rush' ? ' on' : ''}" data-game="rush" role="radio" aria-checked="${pick.game === 'rush'}">
           <span class="tt-mode-art tt-art-rush" aria-hidden="true" style='background-image:${cssUrl(gymSrc(gymKey(order[mine ? r.step : 0])))}'><span class="tt-mode-badge">${trainerFace(isPapaGym(order[mine ? r.step : 0]) ? 'boss-papa' : champKeyOf(order[mine ? r.step : 0]))}</span></span>
-          <span class="tt-mode-text"><strong>Gym Rush</strong><small>${mine ? `Keep going: next up ${gymLabel(order[r.step])}!` : 'Tag-team every Gym Leader, then Boss Papa.'}</small></span>
+          <span class="tt-mode-text"><strong>Gym Rush${land === 'div' ? ` ${DIV_SIGN}` : ''}</strong><small>${mine ? `${land === 'div' ? 'Every card is division! ' : ''}Keep going: next up ${signText(gymLabel(order[r.step]))}!` : land === 'div' ? 'Every card is division! Tag-team Dividia’s Gym Leaders, then Boss Papa.' : 'Tag-team every Gym Leader, then Boss Papa.'}</small></span>
         </button>
       </div>
       <div class="tt-lens">
@@ -322,7 +322,7 @@ export function renderCoop(root, go, params = {}) {
     if (pick.game === 'catch') return go('coopCatch', { partner: who, len: pick.len });
     const r = savedRun(p, land);
     if (r && !fresh && r.with.id !== pl.id) {
-      const sh = sheet(`<h2>Start a new Gym Rush?</h2><p>Your run with ${esc(whoNow(p, r.with).n)} is saved at ${gymLabel(order[r.step])}. A new run with ${esc(pl.n)} replaces it.</p>
+      const sh = sheet(`<h2>Start a new Gym Rush?</h2><p>Your run with ${esc(whoNow(p, r.with).n)} is saved at ${signText(gymLabel(order[r.step]))}. A new run with ${esc(pl.n)} replaces it.</p>
         <div class="sheet-actions"><button class="btn-chunky btn-primary" data-new-run>Start a new run</button><button class="btn-chunky" data-close>Keep it</button></div>`);
       sh.el.querySelector('[data-new-run]').addEventListener('click', () => { sh.close(); go('coopRush', { partner: who, len: pick.len, fresh: true }); });
       return;
@@ -331,7 +331,7 @@ export function renderCoop(root, go, params = {}) {
   };
   on(root, 'click', '[data-start]', () => start(false));
   on(root, 'click', '[data-restart]', () => {
-    const sh = sheet(`<h2>Start a new run?</h2><p>Your team goes back to ${gymLabel(order[0])} gym. Your Team Record stays.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-new-run>Start over</button><button class="btn-chunky" data-close>Keep going instead</button></div>`);
+    const sh = sheet(`<h2>Start a new run?</h2><p>Your team goes back to ${signText(gymLabel(order[0]))} gym. Your Team Record stays.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-new-run>Start over</button><button class="btn-chunky" data-close>Keep going instead</button></div>`);
     sh.el.querySelector('[data-new-run]').addEventListener('click', () => { sh.close(); start(true); });
   });
 }

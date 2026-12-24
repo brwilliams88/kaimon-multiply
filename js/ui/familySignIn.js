@@ -1,7 +1,7 @@
 // Family sign-in as a sheet, for devices that have no family trainer yet
 // (for example a parent's phone). Same two steps as Grown-ups: email, then code.
 import { requestCode, verifyCode, syncNow } from '../core/sync.js';
-import { sheet, toast, esc, busy, cleanCode, codeOk } from './dom.js';
+import { sheet, toast, esc, kindError, busy, cleanCode, codeOk } from './dom.js';
 import { titleSrc, LOGO_MATH, uiImg, ballImg } from '../core/assets.js';
 
 export function familySignInSheet(onDone) {
@@ -22,7 +22,7 @@ export function familySignInSheet(onDone) {
   };
   const send = (e, btn) => busy(btn, 'Sending...', async () => {
     try { await requestCode(e); email = e.trim().toLowerCase(); draw(); }
-    catch (err) { toast(/rate|seconds/i.test(err.message) ? 'Please wait a minute before asking for another code.' : err.message); }
+    catch (err) { toast(/rate|seconds/i.test(err.message) ? 'Please wait a minute before asking for another code.' : kindError(err)); }
   });
   box.addEventListener('click', async (ev) => {
     const t = ev.target.closest('button');
@@ -42,7 +42,7 @@ export function familySignInSheet(onDone) {
         toast('Signed in. Looking for family trainers...');
         await syncNow();
         onDone?.();
-      } catch (err) { toast(/expired|invalid/i.test(err.message) ? 'That code didn\u2019t work. It may have expired. Send a new one.' : err.message); } });
+      } catch (err) { toast(/expired|invalid/i.test(err.message) ? 'That code didn\u2019t work. It may have expired. Send a new one.' : kindError(err)); } });
     }
   });
   box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); box.querySelector('[data-send],[data-verify]')?.click(); } });

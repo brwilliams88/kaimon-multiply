@@ -8,7 +8,7 @@ import { roster, buddyOf, current } from '../core/levels.js';
 import { setBuddy } from './teamPicker.js';
 import { save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
-import { esc, on, sheet, reducedMotion, toast } from './dom.js';
+import { esc, nameFit, signText, on, sheet, reducedMotion, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { megaEntryHTML, bindMegaEntry } from './mega.js'; // Mega hook
 import { megaUnlocked } from '../core/megas.js';
@@ -106,7 +106,7 @@ function sleeveHTML(p, s, lazy, R, bk) {
     <span class="sl-card">
       <span class="dex-num">${num3(s.num)}</span>
       ${art ? `<span class="sl-art">${art}</span>` : `<span class="sl-big" aria-hidden="true">${String(s.num).padStart(3, '0')}</span>`}
-      ${st === 'unknown' ? '' : `<span class="dex-name">${esc(name)}</span>`}
+      ${st === 'unknown' ? '' : `<span class="dex-name${nameFit(name)}">${esc(name)}</span>`}
       ${st === 'caught' ? `<span class="sl-type" aria-hidden="true">${typesOf(s).map((k) => typeIcon(k)).join('')}</span>` : ''}
       ${marks}
     </span>
@@ -122,7 +122,7 @@ export function renderKaidex(root, go) {
   let R = roster(p), bk = buddyOf(p, R).key; // levels on the cards, and which one is the Buddy
   const shinyTotal = Object.values(p.dex).reduce((t, x) => t + (x.shiny || 0), 0);
   const listOf = (f) => SPECIES.filter((s) => dexVisible(p, s)).filter(FILTERS.find((x) => x.f === f).test);
-  const doneOf = (f) => { const l = listOf(f); return l.length && l.every((s) => dexState(p, s.id, R) === 'caught'); };
+  const doneOf = (f) => { const n = dexCounts(p, listOf(f)); return n.total > 0 && n.caught === n.total; };
   root.innerHTML = `
     <section class="screen kaidex binder-screen">
       <header class="topbar">
@@ -152,8 +152,8 @@ export function renderKaidex(root, go) {
     const list = listOf(filter);
     const fx = FILTERS.find((x) => x.f === filter);
     root.querySelector('.bh-title').textContent = fx.title;
-    const caughtHere = list.filter((s) => dexState(p, s.id, R) === 'caught').length;
-    root.querySelector('.bh-count').innerHTML = `<strong>${caughtHere}</strong> of ${list.length}`;
+    const here = dexCounts(p, list); // Boss Papa's own Kaimon have a page but can't be caught, so they don't count
+    root.querySelector('.bh-count').innerHTML = `<strong>${here.caught}</strong> of ${here.total}`;
     const pages = [];
     for (let i = 0; i < Math.max(1, list.length); i += per()) pages.push(list.slice(i, i + per()));
     while (pages.length % L.pages) pages.push([]);
@@ -340,7 +340,7 @@ function showEntry(p, s, onBuddy) {
         const r = RARITY[s.rarity] || RARITY.common;
         const rows = [
           ['Rarity', `<span class="rar-dots" aria-label="${r[2]} of 5">${'<i class="on"></i>'.repeat(r[2])}${'<i></i>'.repeat(5 - r[2])}</span> ${r[0]}`],
-          ['Found', esc(foundIn(s))],
+          ['Found', signText(foundIn(s))],
         ];
         if (st === 'caught' && e.caught > 0) {
           rows.push(['Caught', `<strong>${e.caught}</strong> time${e.caught === 1 ? '' : 's'}${e.shiny ? ` · <button class="shiny-word" data-showshiny>${shinyStar()}${e.shiny} shiny</button>` : ''}`]);

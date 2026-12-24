@@ -12,9 +12,17 @@
 /* A private test copy says so (js/core/env.js). */
 .preview-banner { margin: 0; padding: 3px 12px; text-align: center; font-size: 13px; font-weight: 600; color: #14213D; background: #FFD23F; border: 2.5px solid #14213D; border-radius: 99px; justify-self: center; align-self: center; }
 
-/* The widest equations (100 ÷ 10) get smaller on a narrow card instead of touching its edges. */
-.play.v2 .qplate:not(.done):has(.times.long) { font-size: min(clamp(40px, 15cqh, 104px), 16.5cqw); }
-.face.back .card-q:has(.times.long) { font-size: min(clamp(30px, 12cqh, 96px), 15cqw); }
+/* A long equation gets just small enough for its card. --eq is how wide this one is, in
+   ems (eqFit in equation.js); --fs is the size it has when there is room. The other
+   numbers are the = sign, the gaps, the plate's padding and the space at the card's edge. */
+.qplate { font-size: min(var(--fs), var(--cap, 100cqw), (100cqw - var(--edge, 15px)) / (var(--eq, 1) + 1.69)); }
+.face.back .answer-reveal { font-size: min(var(--fs), var(--cap, 100cqw), (100cqw - var(--edge, 24px)) / (var(--eq, 1) + 1.155)); }
+/* Division cards are all new, so they keep a little more air at the edges. */
+.qplate:has(.is-div) { --edge: 32px; }
+.answer-reveal:has(.is-div) { --edge: 44px; }
+/* The widest of all, with 100 in the question, keep a little more air. */
+.qplate:not(.done):has(.times.long) { --cap: 16.5cqw; }
+.face.back .answer-reveal:has(.times.long) { --fs: clamp(30px, 12cqh, 96px); --cap: 15cqw; }
 /* Small phones: the triangle and Teacher K's line are the lesson; the counting row gives them its room. */
 @container (max-height: 340px) { .hint-scroll:has(.fam) > p, .hint-scroll:has(.fam) > .ladder { display: none; } }
 
@@ -63,29 +71,42 @@
 .trc-badges.ten { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @container (min-width: 520px) { .trc-badges.ten { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
 
+@container (min-width: 520px) { .trc-badges.twelve { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+
 /* How to play: the two lands. */
 .hd-isle { bottom: 14%; width: 32%; aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 5px 0 var(--ink); background: var(--hd-bg) center / cover no-repeat, var(--sky); }
 .hd-isle.i0 { left: 4%; } .hd-isle.i1 { left: 40%; }
 .hd-isle b { position: absolute; inset: 22%; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 30%; background: var(--paper); font-size: clamp(34px, 11vw, 50px); line-height: 1; color: var(--ink); }
 .hd-isle small { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); padding: 1px 12px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--paper); font-size: 15px; font-weight: 700; }
+.hd-art > .hd-miss { left: 50%; right: auto; transform: translateX(-50%); }
+.hd-miss .hd-a { min-width: 1.3em; text-align: center; border-radius: 9px; background: #EEF5FF; box-shadow: inset 0 0 0 2.5px #BFD7F5; }
+.hd-art > .hd-pack { left: 0; right: 0; bottom: 6%; display: flex; justify-content: center; gap: 5%; }
+.hd-pack > span { position: relative; width: 23%; aspect-ratio: 1; }
+.hd-pack .kart { position: relative; width: 100%; height: 100%; }
+.hd-pack b { position: absolute; z-index: 2; left: 50%; bottom: -4px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 0 8px 0 4px; border: 2.5px solid var(--ink); border-radius: 99px; background: #fff; font-size: 16px; line-height: 1.35; }
+.hd-pack .item-img { width: 1.2em; height: 1.2em; }
+.hd-art > .hd-split { left: 50%; top: 37%; transform: translateX(-50%); display: flex; align-items: center; gap: 5px; padding: 1px 12px 2px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--sun); font-size: 15px; }
+.hd-split i { width: 13px; height: 13px; border: 2px solid var(--ink); border-radius: 50%; background: #7C4DFF; }
 .hd-k.hd-k-lands { left: auto; right: -9%; height: 84%; bottom: -5%; }
-/* The drawn ÷ sign (js/ui/equation.js). Two clear dots and a bar, with the sticker
-   outline drawn around each piece so they never close up into a plus sign. */
+/* The drawn ÷ sign (js/ui/equation.js): two clear dots and a bar, in the color of the
+   words around it. Where those words wear the sticker outline, --op-sw draws one around
+   each piece of the sign, so the pieces never close up into a plus sign. */
 .op-div { display: inline-block; width: .82em; height: .82em; vertical-align: -.09em; overflow: visible; }
-.op-div g { fill: currentColor; stroke: var(--op-ink, var(--ink)); stroke-width: var(--op-sw, 7); stroke-linejoin: round; paint-order: stroke fill; }
-.times.is-div { -webkit-text-stroke: 0; }
+.op-div g { fill: currentColor; stroke: var(--op-ink, var(--ink)); stroke-width: var(--op-sw, 0); stroke-linejoin: round; paint-order: stroke fill; }
+.op-tag { position: relative; white-space: nowrap; }
+.op-tag .sr-only { left: 0; top: 0; margin: 0; }
+.op-tag .op-div { margin-right: .05em; }
+.times.is-div { -webkit-text-stroke: 0; --op-sw: 7; }
 .card-q .times.is-div, .q .times.is-div, .qplate .times.is-div { font-size: .86em; }
-.bolt-q .op-div { --op-sw: 0; }
+.bolt-q .times.is-div { --op-sw: 0; }
 .wms-n .op-div { --op-sw: 9; width: .78em; height: .78em; }
 .wm-n small:has(.op-div) { font-size: .86em; margin-right: .04em; }
 .wm-n small .op-div { --op-sw: 13; width: .9em; height: .9em; vertical-align: -.06em; }
-.wm-sym .op-div { --op-sw: 0; width: .8em; height: .8em; }
+.wm-sym .op-div { width: .8em; height: .8em; }
 
-/* The drawn ÷ on these screens: plain text around it has no outline, so neither does the sign. */
-:is(.gl-sym, .gl-tab, .nx, .tg, .tt, .wr-land, .lic-sym, .trc-tag, .bd-where, .badge-detail > p, .hd-isle) .op-div { --op-sw: 0; }
 :is(.gl-sym, .lic-sym, .hd-isle, .gl-tab) .op-div { display: block; width: .86em; height: .86em; margin: auto; }
 /* A sheet title is white with a thick outline: the sign there is plain navy, so it stays clear. */
-.badge-detail > h2 .op-div { --op-sw: 0; color: var(--ink); margin-right: 3px; }
+.sheet .sheet-title .op-div { color: var(--ink); margin-right: 3px; }
 .tg-corner .op-div, .tg-rh .op-div, .trc-tag .op-div { width: .86em; height: .86em; }
 .trc-tag .op-div { margin-right: 1px; }
 .tg-rh span { white-space: nowrap; }
@@ -155,6 +176,7 @@
 .story-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; }
 .story-foot.end { justify-content: center; }
 .story-foot .btn-chunky { min-width: 140px; }
+.story-foot.end { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 8px 16px 20px; background: linear-gradient(rgba(255, 253, 246, 0), #FFFDF6 10px); }
 .story-dots { display: flex; gap: 8px; }
 .story-dots i { width: 13px; height: 13px; border: 2.5px solid #14213D; border-radius: 50%; background: #fff; }
 .story-dots i.on { background: #FFD23F; }
@@ -172,8 +194,6 @@
 .story-facts span:not(.sr-only) { padding: 4px 16px 6px; border: 3px solid #14213D; border-radius: 16px; background: #CFE8FF; white-space: nowrap; }
 .story-facts span + span { background: #E9E0FF; }
 .story-facts b { color: #C2370F; }
-/* Small or plain text around the drawn sign has no outline, so the sign has none either. */
-:is(.story, .co-sub, .res, .chip, .vsi-stake, .vs-chip, .btn-chunky, .tt-seg-b, .tt-vx-name) .op-div { --op-sw: 0; }
 .story-sky { background: linear-gradient(#FFB277, #FFE3B0); }
 .story-sketch { position: absolute; height: 84%; border: 3px solid #14213D; transform: rotate(-4deg); animation: sketchOut 1s ease-in .9s forwards; }
 @keyframes sketchOut { 60% { opacity: .5; transform: rotate(0) scale(1.05); } to { opacity: 0; transform: scale(1.15); } }
@@ -193,3 +213,54 @@
 @media (prefers-reduced-motion: reduce) { .catch-holo { animation: none; } }
 .vsi-tag small .op-div { --op-sw: 10; width: 1.1em; height: 1.1em; margin-right: 1px; vertical-align: -.2em; }
 .screen-title .op-div { --op-sw: 12; }
+
+/* A gym intro on a small phone: the leader's side gets the room its words need, so the
+   prize pill never sits on the speech, and VS stays off the team faces. */
+@media (max-width: 360px) and (max-height: 620px) {
+  .vsi { grid-template-rows: auto minmax(0, 1.35fr) minmax(0, 1fr) auto; row-gap: 6px; padding-top: calc(var(--safe-t) + 8px); padding-bottom: calc(var(--safe-b) + 6px); }
+  .vsi-stake { min-height: 40px; padding: 3px 14px 3px 6px; }
+  .vsi-stake .vsi-badge, .vsi-stake .ball-svg, .vsi-stake .ball-img { width: 30px; height: 30px; }
+  .vsi-stake strong { font-size: 15px; }
+  .vsi-info { gap: 5px; padding: 0 0 4px; }
+  .vsi-speech { max-width: 68%; padding: 6px 10px; font-size: 13px; line-height: 1.22; }
+  .vsi-tag strong { font-size: 22px; }
+  .vsi-team .mini { width: 32px; height: 32px; }
+  .vsi-actions .btn-xl { min-height: 52px; }
+  .vsi-types { margin-bottom: 6px; padding-block: 3px; }
+  .vsi-vs { left: 50%; top: 47%; }
+  .vsi-vs span { font-size: 40px; -webkit-text-stroke-width: 7px; }
+}
+
+/* The HP number stays on one line. */
+.hp-bot .hp-num { flex: none; white-space: nowrap; }
+.hp-bot .hp-dots { min-width: 0; flex: 0 1 auto; }
+.battle .hp-bot .hp-dots i { flex: 0 1 14px; min-width: 0; }
+/* Small phones: the lesson after a miss comes first, so the snack steps aside. */
+@media (max-width: 360px) { .arena:has(.b-msg.learn) .snack-btn { visibility: hidden; } }
+/* On a phone the map's rows are close: the flag hangs lower, off the name above it. */
+.wm-phone [data-land-spots="div"] .wm-gym { top: -7%; }
+
+/* Long names are never cut. Two words ("Clover Unibud") take two lines, one long word
+   gets a little smaller. The class comes from nameFit in dom.js. */
+.sleeve .dex-name.two { white-space: normal; bottom: 4.5cqw; font-size: max(9.5px, 11cqw); line-height: .98; }
+.sleeve .dex-name.long { font-size: max(9.5px, 11cqw); letter-spacing: -.02em; }
+.tp-name.two, .tp2 .to-name.two { white-space: normal; line-height: 1.02; text-wrap: balance; }
+@container (max-width: 76px) { .sleeve .dex-name { left: 2cqw; right: 2cqw; font-size: 9.5px; letter-spacing: -.02em; } .sleeve .dex-name:is(.two, .long) { bottom: 3cqw; font-size: 8.8px; } .sleeve .dex-name.long { left: 0; right: 0; bottom: 8cqw; font-size: 7.9px; letter-spacing: -.04em; } .dex-caught .sl-card::before { height: 32cqw; } .sl-lv { bottom: 32cqw; } }
+@media (max-width: 360px) { .tp-name, .tp2 .to-name { font-size: 10.6px; letter-spacing: -.03em; } .tp-name.long, .tp2 .to-name.long { font-size: 9.2px; } }
+/* Small phones: the whole hello fits, and its button is never below the screen. */
+@media (max-height: 620px) and (max-width: 599px) {
+  .story-card { gap: 10px; padding: 12px; }
+  .story-foot.end { bottom: -12px; margin: 0 -12px -12px; padding: 6px 12px 16px; }
+  .story-gift, .story-sky { height: 30vh; }
+  .story-gift { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .story-gift .kart { width: auto; height: 88%; aspect-ratio: 1; }
+  .story-k { gap: 8px; }
+  .story-teacher { width: 62px; }
+  .story-say { padding: 8px 11px; font-size: 15.5px; line-height: 1.28; }
+}
+/* A reward that is still on screen when a story card opens goes behind it. */
+.story-open .rw-pop { z-index: 50; }
+#toast.wide { width: max-content; }
+.nx-badge .op-tag .op-div { margin-right: 0; }
+.nx-badge b:has(.op-tag) { font-size: .92em; }
+@media (max-width: 360px) { .tt-mode-text strong:has(.op-div) { font-size: 18px; } }
