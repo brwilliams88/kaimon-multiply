@@ -26,6 +26,10 @@
  * (before launch: monthly), and only when there are versions newer than NEWS_LAST.
  * At most 80 news emails a day, and always 20 left in Gmail's daily quota for
  * weekly reports and invites.
+ *
+ * Big releases: a changelog entry with "big: true" and a story in newsStory_()
+ * below leads the email with that story and its pictures instead of the list.
+ * Who gets it, when, and how it is sent stay the same.
  */
 
 var NEWS_SB_URL = 'https://qabevoqmalqjvesqzuse.supabase.co';
@@ -34,6 +38,7 @@ var NEWS_APP = 'https://brwilliams88.github.io/kaimon-multiply/';
 var NEWS_CHANGELOG_URL = NEWS_APP + 'js/data/changelog.js';
 var NEWS_UNSUB = NEWS_APP + 'unsubscribe.html?t=';
 var NEWS_PLAY = NEWS_APP + '?ref=news';
+var NEWS_PLAY_BIG = NEWS_APP + '?src=newsletter'; // the button in a big release email
 var NEWS_IMG = NEWS_APP + 'assets/email/';
 var NEWS_DAILY_MAX = 80;
 var NEWS_RESERVE = 20;
@@ -214,7 +219,15 @@ function newsPlanFor_(log, from, to, started, entries) {
   // The very first email (nothing sent before): the top highlights and "lots more", no long list.
   var first = !from && entries.length > NEWS_FULL;
   if (first) subject = 'New in Kaimon Math: ' + entries[0].title + ', and lots more';
+  var big = newsBig_(entries);
+  if (big) subject = big.story.subject;
   return { entries: entries, subject: subject, first: first, more: first ? 0 : Math.max(0, entries.length - NEWS_FULL - NEWS_LIST) };
+}
+
+// The newest big release in this email that has a story, or null for the usual list.
+function newsBig_(entries) {
+  var e = entries.filter(function (x) { return x.big && newsStory_(x.version); })[0];
+  return e ? { entry: e, story: newsStory_(e.version), others: entries.length - 1 } : null;
 }
 
 // Versions newer than `since`, newest first. With no `since` (the first email
@@ -251,7 +264,7 @@ function newsParseChangelog_(src) {
   return out.value.filter(function (e) {
     return e && /^\d+\.\d+\.\d+$/.test(e.version) && typeof e.title === 'string' && !e.quiet;
   }).map(function (e) {
-    return { version: e.version, date: String(e.date || ''), title: String(e.title), items: (Array.isArray(e.items) ? e.items : []).filter(function (x) { return typeof x === 'string'; }) };
+    return { version: e.version, date: String(e.date || ''), title: String(e.title), items: (Array.isArray(e.items) ? e.items : []).filter(function (x) { return typeof x === 'string'; }), big: e.big === true };
   }).sort(function (a, b) { return newsCmp_(b.version, a.version); });
 }
 
@@ -373,6 +386,8 @@ function newsPill_(text, bg, fg) {
 // first: the very first news email. It shows the top highlights and "lots more", not a long list.
 function renderNewsEmail_(entries, opt) {
   opt = opt || {};
+  var big = newsBig_(entries);
+  if (big) return renderBigNews_(big, opt);
   var img = opt.base || NEWS_IMG, play = opt.playUrl || NEWS_PLAY;
   var unsub = NEWS_UNSUB + encodeURIComponent(opt.token || '');
   var full = entries.slice(0, NEWS_FULL), listed = opt.first ? [] : entries.slice(NEWS_FULL, NEWS_FULL + NEWS_LIST);
@@ -418,6 +433,13 @@ function renderNewsEmail_(entries, opt) {
   }
   rows.push('<tr><td align="center" style="padding:24px 0 6px 0;">' + newsBtn_(play, 'Play Kaimon Math', N_CORAL, '#FFFFFF') + '</td></tr>');
 
+  newsFooter_(rows, unsub, play);
+
+  return newsShell_('New in Kaimon Math', newest.title ? newest.title + (opt.first ? ', and lots more.' : entries.length > 1 ? ' and ' + (entries.length - 1) + ' more updates.' : '.') : '', rows.join(''));
+}
+
+// Why they get it, the Unsubscribe button and the privacy link: the same in every news email.
+function newsFooter_(rows, unsub, play) {
   rows.push('<tr><td align="center" class="np" style="padding:22px 20px 6px 20px;font-family:' + N_FONT + ';font-size:14px;line-height:21px;color:' + N_INK2 + ';">'
     + 'You get this because you turned on ' + SAVE_NAME + ' in Kaimon Math and kept news emails on.</td></tr>');
   rows.push('<tr><td align="center" style="padding:10px 0 4px 0;">'
@@ -425,11 +447,11 @@ function renderNewsEmail_(entries, opt) {
     + '<a href="' + newsEsc_(unsub) + '" style="display:inline-block;padding:9px 20px;font-family:' + N_FONT + ';font-size:15px;font-weight:700;color:' + N_INK + ';text-decoration:none;">Unsubscribe</a></td></tr></table></td></tr>');
   rows.push('<tr><td align="center" style="padding:10px 16px 8px 16px;font-family:' + N_FONT + ';font-size:13px;line-height:19px;color:' + N_INK2 + ';">'
     + 'Or turn off news emails in the game\u2019s Grown-ups area.<br><a href="' + NEWS_APP + 'privacy.html" style="color:' + N_INK2 + ';">Privacy</a> &middot; <a href="' + newsEsc_(play) + '" style="color:' + N_INK2 + ';">brwilliams88.github.io/kaimon-multiply</a></td></tr>');
-
-  return newsShell_('New in Kaimon Math', newest.title ? newest.title + (opt.first ? ', and lots more.' : entries.length > 1 ? ' and ' + (entries.length - 1) + ' more updates.' : '.') : '', rows.join(''));
 }
 
 function newsText_(entries, token, first) {
+  var big = newsBig_(entries);
+  if (big) return bigNewsText_(big, token);
   var L = ['New in Kaimon Math', ''];
   entries.slice(0, first ? NEWS_FULL : NEWS_FULL + NEWS_LIST).forEach(function (e) {
     L.push('v' + e.version + ': ' + e.title);
@@ -440,17 +462,168 @@ function newsText_(entries, token, first) {
   return L.join('\n');
 }
 
-function newsShell_(title, preheader, rows) {
+// systemFonts: leave the web font out.
+function newsShell_(title, preheader, rows, systemFonts) {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     + '<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>' + newsEsc_(title) + '</title>'
-    + '<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">'
+    + (systemFonts ? '' : '<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">')
     + '<style>body{margin:0;padding:0;background:' + N_SKY + ';}a{color:' + N_INK + ';}'
-    + '@media (max-width:620px){.nwrap{padding:12px 8px!important;}.np{padding-left:16px!important;padding-right:16px!important;}.nstat{display:inline-block!important;width:50%!important;box-sizing:border-box;padding-bottom:8px!important;}}</style></head>'
+    + '@media (max-width:620px){.nwrap{padding:12px 8px!important;}.np{padding-left:16px!important;padding-right:16px!important;}.nstat{display:inline-block!important;width:50%!important;box-sizing:border-box;padding-bottom:8px!important;}}' + (systemFonts ? '@media (max-width:480px){.nh1{font-size:27px!important;line-height:33px!important;}}' : '') + '</style></head>'
     + '<body style="margin:0;padding:0;background:' + N_SKY + ';">'
     + '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:' + N_SKY + ';">' + newsEsc_(preheader) + '&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>'
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' + N_SKY + ';"><tr><td class="nwrap" align="center" style="padding:24px 12px;">'
     + '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">' + rows + '</table>'
     + '</td></tr></table></body></html>';
+}
+
+// ---------------------------------------------------------------- big releases
+
+// The story of a big release, by version. To make one for a later release: mark its
+// changelog entry "big: true", add its words here, and put its pictures (JPG or PNG,
+// 1200 px wide, under 150 KB) in assets/email/<dir>. Plain text only: it is escaped,
+// except **bold**. A typed division sign can read as a plus, so spell it out.
+function newsStory_(version) {
+  if (version === '2.0.0') return {
+    dir: 'news-2.0/',
+    subject: 'Kaimon Multiply grew up. Meet Kaimon Math',
+    preheader: 'A whole land for division, 50 new Kaimon, and everything your kid earned is still there.',
+    eyebrow: 'The biggest update yet',
+    title: 'Kaimon Multiply grew up',
+    hero: { img: 'hero.jpg', alt: 'Kaimon Math. Kai and three Kaimon stand on a hill above the sea, with two lands behind them.' },
+    lead: ['It is now **Kaimon Math**, and everything your kid earned is still there: every trainer, every Kaimon, every badge.'],
+    button: 'Play Kaimon Math',
+    why: { title: 'Why I made it', text: [
+      'Kids who finish their times tables need division next. It comes easiest when it is tied to the facts they already know. If you know 6 times 7 is 42, you are most of the way to 42 divided by 6.',
+      'That is what the new land, Dividia, is for. (Division was one of Maxwell\u2019s ideas. Good one, Maxwell.)',
+      'The game still works the same way. Answer cards, catch Kaimon, earn badges. In a battle, every move is an answer.'] },
+    newTitle: 'What\u2019s new',
+    blocks: [
+      { img: 'lands.jpg', alt: 'The new world map: green Multara on the left, the ten islands of Dividia on the right, with a bridge and a ferry between them.', title: 'A new land, all about dividing',
+        text: ['Dividia has ten islands, ten gyms and ten new badges. It is open from day one, and Multara, the times tables land, is right next door.',
+          'Sail across on the S.S. Equals, or stop at the Missing Number Bridge and find the number that is hiding.'] },
+      { img: 'kaimon.jpg', alt: 'Eleven of the new Kaimon in a meadow, with a pizza dinosaur, a bee, a clover horse and a kitten that splits in two.', title: '50 new Kaimon. Now there are 110',
+        text: ['A kitten that splits in two. A dinosaur with a pizza for a frill. A few legendary ones that take real work to find.', 'And some were drawn by real kids:'],
+        img2: { img: 'drawings.jpg', alt: 'Two kids\u2019 drawings, each next to the Kaimon it became: Slip-o-croc by Maxwell and Octobuddy by Sebby.' },
+        caption: 'Slip-o-croc, drawn by Maxwell. Octobuddy, drawn by Sebby.' },
+      { img: 'battle.jpg', alt: 'Maxbetter gives a thumbs up, Seb-Bee cheers in his bee hoodie, and a Kaimon splits into three copies.', title: 'A rival, a Honey Gym and Split Strike',
+        text: ['Maxbetter gets better every time you meet him. His little brother Seb-Bee runs the Honey Gym.',
+          'Get 3 answers right in a Dividia battle to charge a Split Strike. Your Kaimon splits into copies, and they all attack together.'] },
+      { img: 'devices.jpg', alt: 'Two tablets side by side, each with its own trainer and Kaimon.', title: 'Play together on two devices',
+        text: ['Open Times Two (it is called Share Two in Dividia), tap Two devices and send a friend the code. They can be in the same room or far away.',
+          'There is no chat and no way to meet strangers. The code is the only way in.'] },
+      { img: 'island.jpg', alt: 'A sunset beach with a big X in the sand, a glowing cave, and Captain Al Gebra, an old treasure hunter with a white mustache.', title: 'And a secret island',
+        text: ['Beat Boss Papa in both lands and something far off comes out of the fog. Captain Al Gebra is waiting on the Isle of X with a first taste of real algebra.',
+          'I won\u2019t say what is at the bottom of the cave.'] },
+    ],
+    tryIt: { title: 'Three fun things to try first', list: [
+      'Sail to Dividia. Answer one card for the captain and win fair winds: bonus XP.',
+      'Open your Kaidex and pick a card you caught. Tilt it, then flip it over.',
+      'Tap **Drawn by kids** in the Kaidex to see the real drawings.'] },
+    grownups: { title: 'For grown-ups', rows: [
+      { img: 'family-save.png', title: SAVE_NAME, text: ['A cloud backup of your kid\u2019s progress, tied to your email. A lost tablet or a new phone doesn\u2019t mean starting over, and they can play on any device. If you got this email, you have turned it on already. Take a quick look in Grown-ups to check that every kid says **Backed up**.',
+        'I use your email to sign you in, keep the backup, and send the weekly report and news like this if you leave them on. It is never shared or sold.'] },
+      { img: 'report.png', title: 'A better weekly report', text: ['What is getting stronger and what to work on next, in both lands. It comes on Sundays, only after a week with play. You can turn it on or off in Grown-ups, under Weekly report.'] },
+      { img: 'drawing.png', title: 'Send your Kaimon', text: ['Does your kid draw their own? Send it to me from Grown-ups, on the Help tab. There is a drawing sheet to print, too. Some may join the game, with the drawing on the card and a first name, and only with your OK.'] },
+    ] },
+    watch: { title: 'What to expect when you update', rows: [
+      { title: 'It updates by itself.', text: 'Open the game with internet and give it a minute. The new version loads on its own.' },
+      { title: 'A short welcome comes first.', text: 'Trainers who have played before get a quick tour from Teacher K. They can skip it.' },
+      { title: 'There is a new icon.', img: 'icon.png', alt: 'The new icon: Kaizo hugging a blue ball.', text: 'It still says Kaimon under it, and the old icon keeps working, so you don\u2019t have to do anything. Android phones and computers usually swap it by themselves after a while. An iPhone or iPad keeps the old one unless you add the game again.' },
+      { title: 'Where is Grown-ups?', text: 'Tap Menu on the map, then Grown-ups.' },
+    ], care: { title: 'Please don\u2019t remove the old app first', text: ['Taking Kaimon off a Home Screen erases everything saved only on that device. Back up with ' + SAVE_NAME + ' **before** you remove it.',
+      'Want the new icon on an iPhone or iPad? In the app, go to Grown-ups, Help, **New icon help**. It checks that every trainer is safe, then shows the steps. Add the new one first and remove the old one last.'] } },
+    thanks: { title: 'Thank you', text: ['To Kai, Maxwell and Sebby, who drew some of these Kaimon. And to you, for letting your kid play a game that a dad makes for his son.',
+      'If something is broken, confusing or great, just reply. I would love to hear it.'], sign: 'Kai\u2019s dad' },
+  };
+  return null;
+}
+
+function bigP_(text, opt) {
+  opt = opt || {};
+  return '<p style="margin:0;padding:' + (opt.pad || '0 0 10px 0') + ';font-family:' + N_FONT + ';font-size:' + (opt.size || 17) + 'px;line-height:' + Math.round((opt.size || 17) * 1.5) + 'px;color:' + (opt.color || N_INK) + ';">'
+    + newsEsc_(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/Seb-Bee/g, '<span style="white-space:nowrap;">Seb-Bee</span>') + '</p>';
+}
+function bigH_(text, size) {
+  return '<h2 style="margin:0;padding:0 0 8px 0;font-family:' + N_FONT + ';font-size:' + (size || 24) + 'px;line-height:' + Math.round((size || 24) * 1.25) + 'px;font-weight:700;color:' + N_INK + ';">' + newsEsc_(text) + '</h2>';
+}
+// A wide picture. The alt text is styled too, for mail apps that hide pictures.
+function bigImg_(base, pic, round) {
+  return '<img src="' + base + pic.img + '" width="594" alt="' + newsEsc_(pic.alt) + '" style="display:block;width:100%;max-width:594px;height:auto;border:0;border-radius:' + round + ';font-family:' + N_FONT + ';font-size:15px;line-height:22px;color:' + N_INK + ';">';
+}
+// A white card with an optional picture across its top.
+function bigCard_(pic, inner, opt) {
+  opt = opt || {};
+  var bg = opt.bg || '#FFFFFF';
+  return '<tr><td style="padding:' + (opt.top === undefined ? 18 : opt.top) + 'px 0 0 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="' + bg + '" style="border-collapse:separate;background:' + bg + ';border:3px solid ' + N_INK + ';border-radius:24px;">'
+    + (pic ? '<tr><td style="padding:0;border-bottom:3px solid ' + N_INK + ';">' + pic + '</td></tr>' : '')
+    + '<tr><td class="np" style="padding:20px 24px 14px 24px;font-family:' + N_FONT + ';color:' + N_INK + ';">' + inner + '</td></tr></table></td></tr>';
+}
+function bigRow_(left, width, inner) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="' + width + '" valign="top" style="width:' + width + 'px;padding:2px 14px 8px 0;">' + left + '</td><td valign="top" style="padding:0 0 8px 0;">' + inner + '</td></tr></table>';
+}
+
+// big: from newsBig_. opt: the same as renderNewsEmail_ ({ token, test, base, playUrl }).
+function renderBigNews_(big, opt) {
+  var s = big.story, img = (opt.base || NEWS_IMG) + s.dir, play = opt.playUrl || NEWS_PLAY_BIG;
+  var top = '21px 21px 0 0', rows = [];
+  var ps = function (list, o) { return list.map(function (t) { return bigP_(t, o); }).join(''); };
+  var link = function (html) { return '<a href="' + newsEsc_(play) + '" style="text-decoration:none;color:' + N_INK + ';">' + html + '</a>'; };
+  var btn = function () { return newsBtn_(play, newsEsc_(s.button), '#D6402B', '#FFFFFF'); };
+  var small = function (pic, w) { return '<img src="' + img + pic.img + '" width="' + w + '" height="' + w + '" alt="' + newsEsc_(pic.alt || '') + '" style="display:block;border:0;width:' + w + 'px;height:' + w + 'px;">'; };
+
+  rows.push(bigCard_(link(bigImg_(img, s.hero, top)),
+    '<div style="font-size:14px;font-weight:700;line-height:20px;color:#1D5FC4;">' + (opt.test ? 'Test &middot; ' : '') + newsEsc_(s.eyebrow) + '</div>'
+    + '<h1 class="nh1" style="margin:0;padding:2px 0 8px 0;font-family:' + N_FONT + ';font-size:32px;line-height:38px;font-weight:700;color:' + N_INK + ';">' + newsEsc_(s.title) + '</h1>'
+    + ps(s.lead, { size: 18 }) + '<div style="padding:8px 0 12px 0;">' + btn() + '</div>', { top: 0 }));
+  rows.push(bigCard_('', bigH_(s.why.title) + ps(s.why.text)));
+
+  rows.push('<tr><td class="np" style="padding:30px 24px 0 24px;">' + bigH_(s.newTitle, 28) + '</td></tr>');
+  s.blocks.forEach(function (b, i) {
+    rows.push(bigCard_(bigImg_(img, b, top), bigH_(b.title) + ps(b.text)
+      + (b.img2 ? '<div style="padding:4px 0 8px 0;">' + bigImg_(img, b.img2, '12px') + '</div>' + bigP_(b.caption, { size: 15, color: N_INK2 }) : ''), { top: i ? 18 : 6 }));
+  });
+  rows.push(bigCard_('', bigH_(s.tryIt.title) + s.tryIt.list.map(function (t, i) {
+    return bigRow_('<div style="width:28px;height:28px;border:2px solid ' + N_INK + ';border-radius:16px;background:#FFFFFF;text-align:center;font-family:' + N_FONT + ';font-size:16px;font-weight:700;line-height:28px;color:' + N_INK + ';">' + (i + 1) + '</div>', 32, bigP_(t, { pad: '4px 0 2px 0' }));
+  }).join(''), { bg: '#FFE58A' }));
+
+  // For grown-ups: calmer, with small pictures.
+  rows.push(bigCard_('', bigH_(s.grownups.title, 28) + s.grownups.rows.map(function (r) {
+    return bigRow_(small(r, 52), 52, bigH_(r.title, 20) + ps(r.text, { size: 16 }));
+  }).join('')));
+  rows.push(bigCard_('', bigH_(s.watch.title) + s.watch.rows.map(function (r) {
+    var words = bigP_('**' + r.title + '** ' + r.text, { size: 16 });
+    return r.img ? bigRow_(small(r, 72), 72, words) : words;
+  }).join('')
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFE9E2" style="border-collapse:separate;background:#FFE9E2;border:2px solid ' + N_INK + ';border-radius:16px;margin:6px 0 10px 0;"><tr><td style="padding:14px 16px 6px 16px;">'
+    + bigH_(s.watch.care.title, 19) + ps(s.watch.care.text, { size: 16 }) + '</td></tr></table>'));
+
+  rows.push(bigCard_('', bigH_(s.thanks.title) + ps(s.thanks.text) + bigP_('**' + s.thanks.sign + '**')));
+  rows.push('<tr><td align="center" style="padding:26px 0 4px 0;">' + btn() + '</td></tr>');
+  if (big.others) rows.push('<tr><td align="center" class="np" style="padding:18px 20px 0 20px;">' + bigP_(bigOthers_(big), { size: 14, color: N_INK2 }) + '</td></tr>');
+  newsFooter_(rows, NEWS_UNSUB + encodeURIComponent(opt.token || ''), play);
+  return newsShell_(s.title, s.preheader, rows.join(''), true);
+}
+
+function bigOthers_(big) {
+  return 'This email also covers ' + big.others + ' smaller update' + (big.others > 1 ? 's' : '') + '. See them all in the game under Grown-ups, What\u2019s new.';
+}
+
+function bigNewsText_(big, token) {
+  var s = big.story, L = [];
+  var add = function (t) { L.push(t.replace(/\*\*/g, '')); };
+  var part = function (title, list) { L.push('', title.toUpperCase(), ''); list.forEach(function (t, i) { if (i) L.push(''); add(t); }); };
+  add(s.title); L.push(''); s.lead.forEach(add);
+  L.push('', s.button + ': ' + NEWS_PLAY_BIG);
+  part(s.why.title, s.why.text);
+  part(s.newTitle, s.blocks.map(function (b) { return b.title + '\n' + b.text.join(' ') + (b.caption ? ' ' + b.caption : ''); }));
+  part(s.tryIt.title, [s.tryIt.list.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n')]);
+  part(s.grownups.title, s.grownups.rows.map(function (r) { return r.title + '\n' + r.text.join(' '); }));
+  part(s.watch.title, s.watch.rows.map(function (r) { return r.title + ' ' + r.text; }).concat([s.watch.care.title + '\n' + s.watch.care.text.join(' ')]));
+  part(s.thanks.title, s.thanks.text.concat([s.thanks.sign]));
+  L.push('', s.button + ': ' + NEWS_PLAY_BIG);
+  if (big.others) L.push('', bigOthers_(big));
+  L.push('', 'You get this because you turned on ' + SAVE_NAME + ' in Kaimon Math and kept news emails on.', 'Unsubscribe: ' + NEWS_UNSUB + encodeURIComponent(token || ''));
+  return L.join('\n');
 }
 
 // ---------------------------------------------------------------- weekly stats digest

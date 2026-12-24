@@ -1,4 +1,5 @@
-// Builds preview.html (the weekly report email) and preview-invite.html from
+// Builds preview.html (the weekly report email), preview-invite.html and
+// preview-release.html (the big release news email) from
 // sample data, using the same template code as the Apps Script (Code.gs) and
 // the same weeklyReport() as the game. Run: node tools/apps-script/preview.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -68,4 +69,9 @@ writeFileSync(new URL('preview-multiply.html', here), T.renderReportEmail_(one, 
 const empty = T.cleanReport_(JSON.parse(JSON.stringify(weeklyReport(p, '2026-11-15', at(22, 9, 30)))), 'Kai', '2026-11-15');
 writeFileSync(new URL('preview-empty.html', here), T.renderReportEmail_(empty, { base, image: base + 'trainer-kai.png', stopUrl: '#stop' }));
 writeFileSync(new URL('preview-invite.html', here), T.renderInviteEmail_('Kai', '#yes', { base }));
-console.log(`Wrote preview.html (${html.length} bytes), preview-multiply.html, preview-empty.html and preview-invite.html. ${data.cards} cards, ${data.accuracy}% right.`);
+// The news email for the newest big release ("big: true" in the changelog), with News.gs as it runs.
+const nctx = vm.createContext({ console });
+vm.runInContext(['Code.gs', 'News.gs'].map((f) => readFileSync(new URL(f, here), 'utf8')).join('\n') + '\n;globalThis.__n = { newsParseChangelog_, renderNewsEmail_ };', nctx);
+const bigOne = nctx.__n.newsParseChangelog_(readFileSync(new URL('../../js/data/changelog.js', here), 'utf8')).filter((e) => e.big).slice(0, 1);
+if (bigOne.length) writeFileSync(new URL('preview-release.html', here), nctx.__n.renderNewsEmail_(bigOne, { base, token: 'preview' }));
+console.log(`Wrote preview.html (${html.length} bytes), preview-multiply.html, preview-empty.html, preview-invite.html and preview-release.html. ${data.cards} cards, ${data.accuracy}% right.`);
