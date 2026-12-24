@@ -26,14 +26,17 @@ export function planWelcome({ version, prev, saved, profiles }) {
 }
 
 // ---------- what would be lost ----------
-// Changes whenever a trainer plays, makes a friend or gets a stamp, so a backup code only
+// Changes whenever a trainer plays, uses a ball or item, makes a friend or gets a stamp, so a backup code only
 // counts while it still holds everything.
 export function backupSig(p) {
   const sum = (o, f) => Object.values(o || {}).reduce((n, x) => n + (f(x) || 0), 0);
   const kaimon = (o) => sum(o, (e) => (e.caught || 0) + (e.shiny || 0));
-  return [p.stats?.answers, p.stats?.correct, p.stats?.sessions, p.stats?.stars, p.xp, kaimon(p.dex), p.trophies?.length, p.battles?.played,
+  const bag = (o) => Object.entries(o || {}).filter(([, n]) => n).sort().map((x) => x.join(':')).join(',');
+  return [bag(p.balls), bag(p.items), p.stats?.answers, p.stats?.correct, p.stats?.sessions, p.stats?.stars, p.xp, kaimon(p.dex), p.trophies?.length, p.battles?.played,
     Object.values(p.pals || {}).map((x) => `${x.id}${x.gone ? '-' : ''}:${x.n}:${sum(x.facts, (r) => r.a)}:${kaimon(x.dex)}`).join(',')].map((v) => v || 0).join('|');
 }
+
+export const bagSig = (sig) => 'bag ' + sig; // compared with the family log: only balls or items differ
 
 // One trainer. sync: { signedIn, lastSync, error } (sync.js status). Safe has to be proven:
 //   backups  { id: sig } the codes a grown-up says they saved
@@ -45,6 +48,7 @@ export function backupSig(p) {
 //   'signedout' a family trainer, but nobody is signed in here, so we can't tell
 //   'waiting'   some play has not gone up to the family yet
 //   'stamps'    all in the family, except Good Work Stamp notes and photos (they never sync)
+//   'bag'       all in the family log, except that this device has more balls or items
 //   'unproven'  looks fine, but not compared with the family log since the last play
 // by, when nothing would be lost: 'code' | 'sync'
 export function trainerSafety(p, sync, { backups = {}, marks = {}, proofs = {} } = {}) {
@@ -56,9 +60,10 @@ export function trainerSafety(p, sync, { backups = {}, marks = {}, proofs = {} }
     : !sync.signedIn ? 'signedout'
     : p.outbox?.length || p.firstSnap || !sync.lastSync || sync.error ? 'waiting'
     : p.trophies?.length ? 'stamps'
+    : proofs[p.id] === bagSig(backupSig(p)) ? 'bag'
     : proofs[p.id] !== backupSig(p) ? 'unproven' : null;
   if (!why) return { ...base, safe: true, by: 'sync' };
-  return { ...base, safe: false, why, friends: why === 'stamps' ? [] : friends }; // friends go up with their host
+  return { ...base, safe: false, why, friends: why === 'stamps' || why === 'bag' ? [] : friends }; // friends go up with their host
 }
 // Can finishing family sync make this trainer safe? For the others only a backup code can.
 export const syncHelps = (t) => ['device', 'signedout', 'waiting'].includes(t.why);
@@ -80,5 +85,5 @@ export const needsPin = ({ hasPin, unlocked }) => !!hasPin && !unlocked;
 export const listNames = (a) => (a.length < 2 ? a[0] || '' : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 export function lossText(t) {
   const also = t.friends.length ? ` Times Two friends too: ${listNames(t.friends)}.` : '';
-  return { marked: 'Some play may be saved only on this device. Family sync can’t bring it all back.', unproven: 'We couldn’t check that everything is in your family sync.', device: 'Saved only on this device.', signedout: 'A family trainer, but this device is signed out of family sync.', waiting: 'Some play is still waiting to go to your family.', stamps: 'Good Work Stamp notes and photos are saved only on this device.' }[t.why] + also;
+  return { bag: 'This device has more balls or items than your family sync.', marked: 'Some play may be saved only on this device. Family sync can’t bring it all back.', unproven: 'We couldn’t check that everything is in your family sync.', device: 'Saved only on this device.', signedout: 'A family trainer, but this device is signed out of family sync.', waiting: 'Some play is still waiting to go to your family.', stamps: 'Good Work Stamp notes and photos are saved only on this device.' }[t.why] + also;
 }
