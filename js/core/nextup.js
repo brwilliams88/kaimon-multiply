@@ -2,8 +2,8 @@
 // Screens turn the answer into words and art; this file only decides.
 // Pure: it reads the profile (and the date) and never changes it.
 import { tableTier, levelOf, levelRank, LEVELS, RULES, factsForTables, trickyFacts, tableOfFact, twinGold, TEACH_ORDER } from './facts.js';
-import { tablesFor, sortTables, numberOf, currentLand, landOfFact } from './lands.js';
-import { champReady, bossUnlocked, quizReady, quizFacts } from './battle.js';
+import { tablesFor, sortTables, numberOf, currentLand, landOfFact, startedLand } from './lands.js';
+import { champReady, bossUnlocked, papa2Open, papa2Won, quizReady, quizFacts } from './battle.js';
 import { limitReached } from './playtime.js';
 import { today } from './store.js';
 
@@ -81,7 +81,7 @@ const firstNew = (p, tables) => teachOrder(p, tables)[0];
 const firstSteps = (p, land = currentLand(p)) => Object.entries(p.facts || {}).filter(([id, r]) => landOfFact(id) === land && levelRank(levelOf(r)) >= levelRank('bronze')).length < 10;
 
 // Every good thing to do now, best first. Each has a score; higher is better.
-//   boss    95       every badge won, Boss Papa never beaten
+//   boss    95       every badge won, Boss Papa never beaten (second: his gym in Dividia)
 //   gym     90       lowest table at Bronze whose Gym Leader is not beaten yet
 //   weak    70 to 88 a shaky table (weakest first), see tableWeakness
 //   tricky  75 to 85 3+ facts missed this week, not fixed (until done today);
@@ -111,6 +111,7 @@ export function suggestions(p, now = Date.now()) {
   const gym = tables.find((t) => champReady(p, t) && !p.battles.champs[t]);
   const weak = tables.map((t) => tableWeakness(p, t, now)).filter((w) => w.weak && w.table !== gym);
   if (currentLand(p) === 'mul' && bossUnlocked(p) && !p.battles.boss) add({ kind: 'boss', score: 95 });
+  if (currentLand(p) === 'div' && papa2Open(p) && !papa2Won(p)) add({ kind: 'boss', second: true, score: 95 });
   if (gym) add({ kind: 'gym', table: gym, score: 90 });
   // Tricky facts that all sit in one weak table are that table's Power up round instead.
   const tricky = trickyFacts(p, tables, now);
@@ -149,7 +150,7 @@ export function turnOf(p, now = Date.now()) {
 export const ROTATION = [0, 1, 0, 2];
 export function nextUp(p, { turn, now = Date.now() } = {}) {
   if (limitReached(p)) return { kind: 'rest' };
-  if (triedCount(p) === 0) {
+  if (!startedLand(p)) {
     const t = firstNew(p, tablesOf(p));
     return { kind: 'region', table: t, first: true, score: 100, ...medalProgress(p, t) };
   }

@@ -19,7 +19,7 @@ const PREFIX = { mul: 'm', div: 'd' };
 
 // Dividia's ten regions, in order. Most leader names are stand-ins and may change.
 const DIVIDIA = [
-  { name: 'Lonestar Dunes', type: 'cosmic', badge: 'Lone Star Badge', champion: 'Little Leader' },
+  { name: 'Lonestar Dunes', type: 'cosmic', badge: 'Lone Star Badge', champion: 'Starkeeper Solo' },
   { name: 'Halfmoon Harbor', type: 'water', badge: 'Halfmoon Badge', champion: 'Luna' },
   { name: 'Clover Fields', type: 'leaf', badge: 'Clover Badge', champion: 'Farmer Trey' },
   { name: 'Foursquare Quarry', type: 'stone', badge: 'Square Badge', champion: 'Mason Quad' },
@@ -57,6 +57,17 @@ export const regionTag = (k) => { const r = regionByKey(k); return !r ? '' : (r.
 // ---------- the trainer's land ----------
 // Which land this trainer is in now. It stays on this device (setLand in store.js).
 export const currentLand = (profile) => landById(profile?.land).id;
+
+// Has this trainer started playing in a land? The ferry's fare is one answer there, saved like
+// any other card, so an answer or two on a day may only be fares: a day with at least
+// STARTED_AT answers counts, and so does any play from before the days were kept.
+export const STARTED_AT = 3;
+export function startedLand(profile, landId = currentLand(profile)) {
+  const days = Object.values(profile?.play || {}).map((d) => Object.values((landId === 'mul' ? d.t : d.td) || {}).reduce((n, x) => n + (x[0] || 0), 0));
+  if (days.some((n) => n >= STARTED_AT)) return true;
+  const all = Object.entries(profile?.facts || {}).reduce((n, [id, r]) => n + (landOfFact(id) === landId ? r?.a || 0 : 0), 0);
+  return all > days.reduce((n, x) => n + x, 0);
+}
 
 // The regions a grown-up has turned on, as save keys in order. None set (or none
 // left on) means all ten. Multara: settings.tables. Dividia: settings.divTables.
