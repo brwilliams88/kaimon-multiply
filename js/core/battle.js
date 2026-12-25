@@ -174,6 +174,7 @@ function papa2(profile, tables) {
   const [a, b] = [...mine, ...big.filter((s) => !mine.includes(s))];
   return {
     kind: 'dboss', table: PAPA2_KEY, name: 'Boss Papa', title: 'Papa’s Gym, the second location', rematch: papa2Won(profile),
+    finale: true, // two halves and a Final rep (finale.js)
     team: [foe(a.id, 30, 55), foe(b.id, 32, 55), foe('halfzilla', 42, 48), foe('halfzilla', 21, 28, { split: 2 }), foe('halfzilla', 10, 20, { split: 4 })],
     tables, says: PAPA2,
   };
@@ -219,7 +220,8 @@ export const splitHit = (hit) => ({ ...hit, special: false, split: true, dmg: Ma
 // right answers. Damage never changes and HP never goes down. Multara, wild battles, the
 // Tower and Times Two never come here. Worked out when a battle starts, never saved.
 //   first: the fewest right answers once a team is as strong as the gym (one Split Strike)
-//   goal, last: right answers for a strong team, and at Papa's second gym and the last rival
+//   goal, last: right answers for a strong team, and for the last rival
+//   finale: the same for Papa's second gym. Its two halves (finale.js) add the rest
 //   ramp: how many levels past the gym it takes to get there
 //   cap: right answers at this trainer's usual speed with some misses, so a slow kid is not
 //        stuck
@@ -227,7 +229,7 @@ export const splitHit = (hit) => ({ ...hit, special: false, split: true, dmg: Ma
 //        right answers a quarter as long, and a Buddy that can faint. Real luck varies a
 //        little more, so 12 here keeps a battle within 14 right answers (tools/split-sim.mjs).
 //        Only a battle that was longer than that before stays so (HP never goes down).
-export const LONG = { first: 5, goal: 8, last: 10, ramp: 10, cap: 11, bad: 12 };
+export const LONG = { first: 5, goal: 8, last: 10, finale: 8, ramp: 10, cap: 11, bad: 12 };
 // How strong a hit is, as a level: a Mega form or Kairo counts for many more.
 const strength = (m) => { const my = mythicStats(m.species); return my ? (my.base + my.perPower - 18) * 5 : (m.lv || 1) + (m.species.megaForm ? MEGA_POWER * 5 : 0); };
 // Right answers a team needs to beat another with its HP times k. mine: the Buddy first; it
@@ -260,7 +262,7 @@ export function stretch(profile, opp, mine) {
   const me = mine[0], over = strength(me) - Math.max(...opp.team.map((m) => m.lv));
   let k = 1;
   if (over >= 0) {
-    const goal = Math.round(LONG.first + ((last ? LONG.last : LONG.goal) - LONG.first) * Math.min(1, over / LONG.ramp));
+    const goal = Math.round(LONG.first + ((opp.finale ? LONG.finale : last ? LONG.last : LONG.goal) - LONG.first) * Math.min(1, over / LONG.ramp));
     const { power, acc } = usual(profile, opp.tables);
     const unlucky = [power * (power < 0.9 ? 0.75 : 1), Math.max(1, Math.round(acc / Math.max(0.01, 1 - acc) / 4))];
     while (cardsToWin([me], opp.team, k, 1) < goal && cardsToWin([me], opp.team, k + 0.05, power, 4) <= LONG.cap && cardsToWin(mine, opp.team, k + 0.05, ...unlucky) <= LONG.bad) k += 0.05;

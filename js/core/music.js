@@ -64,10 +64,11 @@ function makePlayer(g, track, at, fadeIn, smooth = false) {
   lp.connect(out);
   const pan = (v) => { if (!ctx.createStereoPanner) return out; const pn = ctx.createStereoPanner(); pn.pan.value = v; pn.connect(out); return pn; };
   const sides = T.leadB || track === 'party' ? { l: pan(-0.6), r: pan(0.6) } : null;
-  return { g, ctx, track, T, out, send, sides, step: 0, next: at, until: Infinity, pinch: false };
+  return { g, ctx, track, T, out, send, sides, step: 0, next: at, until: Infinity, pinch: false, lift: false };
 }
 
 function tone(pl, type, f, t, dur, vol, o = {}) {
+  if (pl.lift) f *= LIFT;
   const { ctx } = pl;
   const osc = ctx.createOscillator(), gn = ctx.createGain();
   osc.type = type;
@@ -265,6 +266,13 @@ function schedule(pl, i, t) {
     if (s === 8) { drum(pl, 'clap', t, 0.9); drum(pl, 'snare', t, 0.6); }
     if (s === 12) drum(pl, 'open', t);
     if (s % 4 === 0 || pl.pinch) drum(pl, 'hat', t, 0.6);
+    if (pl.lift) { // the second half
+      if (n) tone(pl, 'square', n.f * 2, t, sl * n.len * 0.9, 0.013, { cut: 3200, echo: true });
+      if (s % 4 === 2) tone(pl, 'sawtooth', root * 2, t, sl * 1.4, 0.04, { cut: 800 });
+      if (s === 8 || s === 11) drum(pl, 'kick', t, 0.6);
+      if (s === 4) drum(pl, 'snare', t, 0.45);
+      if (s === 0 && bar % 4 === 0) drum(pl, 'open', t, 1.3);
+    }
     return;
   }
   // Boss: Papa's Gym. Brassy lead, stomping four-on-the-floor, power-chord hits.
@@ -315,9 +323,9 @@ function drop(pl) {
 function follow(ctx) {
   if (graph && graph.ctx === ctx) return;
   graph = makeGraph(ctx);
-  const keep = live().map((p) => ({ track: p.track, pinch: p.pinch, step: p.step }));
+  const keep = live().map((p) => ({ track: p.track, pinch: p.pinch, lift: p.lift, step: p.step }));
   players.splice(0).forEach((p) => { try { p.out.disconnect(); } catch {} });
-  for (const k of keep) players.push(Object.assign(makePlayer(graph, k.track, ctx.currentTime + 0.05, 0.3), { pinch: k.pinch, step: k.step }));
+  for (const k of keep) players.push(Object.assign(makePlayer(graph, k.track, ctx.currentTime + 0.05, 0.3), { pinch: k.pinch, lift: k.lift, step: k.step }));
   graph.duckTo = micBusy() || micModeBattle() ? DUCK : 1;
   graph.duck.gain.value = graph.duckTo;
 }
@@ -386,6 +394,11 @@ export function startMusic(track) {
 }
 
 export function setPinch(on) { live().forEach((p) => { if (!isHomeTune(p.track)) p.pinch = on; }); }
+// The second half at Papa's second gym (finale.js): the same tune, two keys higher, with the
+// drums at full speed and the lead doubled an octave up. It lasts as long as that battle's
+// music does.
+export const LIFT = 2 ** (2 / 12);
+export function setLift(on) { live().forEach((p) => { if (p.track === 'boss2') p.lift = on; }); }
 
 export function stopMusic(fade = 0.4) {
   // Turning Sound off keeps the screen's wish, so the music comes back with it.
@@ -428,6 +441,7 @@ export const musicStatus = () => ({
   playing: live().map((p) => p.track),
   fading: players.filter((p) => p.until !== Infinity).map((p) => p.track),
   pinch: live().some((p) => p.pinch),
+  lift: live().some((p) => p.lift),
   duck: graph ? +graph.duck.gain.value.toFixed(3) : null,
   levels: Object.fromEntries(players.map((p) => [p.track + (p.until === Infinity ? '' : '-out'), +p.out.gain.value.toFixed(3)])),
   engine: audioCtx()?.state || 'none',
@@ -462,12 +476,12 @@ document.addEventListener('visibilitychange', () => {
 // ---------- offline previews ----------
 // Render a track (and optionally a crossfade into another) with an OfflineAudioContext.
 // fade: how long the crossfade takes. bar: start at this bar.
-export async function renderMusic(track, seconds, { pinch = false, then = null, at = 0, fade = FADE, bar = 0 } = {}) {
+export async function renderMusic(track, seconds, { pinch = false, lift = false, then = null, at = 0, fade = FADE, bar = 0 } = {}) {
   const rate = 44100;
   const ctx = new OfflineAudioContext(1, Math.ceil(rate * seconds), rate);
   const g = makeGraph(ctx);
   const parts = [makePlayer(g, track, 0, 0.3)];
-  parts[0].pinch = pinch;
+  parts[0].pinch = pinch; parts[0].lift = lift;
   parts[0].step = bar * 16;
   if (then) {
     const smooth = isHomeTune(track) && isHomeTune(then);

@@ -86,8 +86,8 @@ export function holoCardHTML(s, { mode = 'full', shiny = false, mega = false, na
   </div>`;
 }
 
-// Wires one card. onFlip(isBack) runs on every flip. tapFlips: a quick tap turns it over.
-export function bindHolo(root, { species = null, mode = 'full', tapFlips = true, onFlip } = {}) {
+// Wires one card. onFlip(isBack) runs on every flip, onArt(look) after setLook put a new picture in. tapFlips: a quick tap turns it over.
+export function bindHolo(root, { species = null, mode = 'full', tapFlips = true, onFlip, onArt } = {}) {
   const q = (sel) => root.querySelector(sel);
   const tilt = q('.holo-tilt'), flipEl = q('.holo-flip'), front = q('.holo-front'), back = q('.holo-back');
   const scene = q('.holo-scene'), foil = q('.holo-foil'), glares = [...root.querySelectorAll('.holo-glare')];
@@ -207,6 +207,7 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
       const nm = q('.holo-name');
       nm.textContent = mega ? species.mega?.name || species.name : species.name;
       nm.classList.toggle('long', nm.textContent.length > 10);
+      onArt?.({ shiny, mega });
       if (raf || cur.a) paint();
     };
     // Swap once the new picture is ready, so the card never blinks empty.

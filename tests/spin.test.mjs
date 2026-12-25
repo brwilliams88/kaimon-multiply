@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { ART_FILES } from '../js/data/artFiles.js';
 import { spinSizes, spinSrc } from '../js/core/assets.js';
-import { FRAMES, bindSpin, canSpin, dragTo, frameAt, kindOf, pickSize, restAt, spinHTML } from '../js/ui/spin.js';
+import { FRAMES, REACH, swingAt, bindSpin, canSpin, dragTo, frameAt, kindOf, pickSize, restAt, spinHTML } from '../js/ui/spin.js';
 
-const NAMES = ['capture', 'super', 'mega', 'legend', 'split', 'crystal-evolve', 'crystal-mega', 'xybuddy', 'x-stone', 'cave-key', ...Array.from({ length: 10 }, (_, i) => [`badge-${i + 1}`, `badge-d${i + 1}`]).flat()];
+const NAMES = ['capture', 'super', 'mega', 'legend', 'split', 'crystal-evolve', 'crystal-mega', 'xybuddy', 'x-stone', 'cave-key', 'mossyshark', 'glitcher', 'harbor-bell', ...Array.from({ length: 10 }, (_, i) => [`badge-${i + 1}`, `badge-d${i + 1}`]).flat()];
 
 test('any position is one of the 24 frames', () => {
   assert.deepEqual([0, 23, 24, -1, 48.4, -24, 11.6].map(frameAt), [0, 23, 0, 23, 0, 0, 12]);
@@ -63,7 +63,7 @@ test('every strip on the list is there and is 24 square frames', () => {
     }
   }
   for (const f of ART_FILES.spin) bytes += statSync(new URL(`../assets/spin/${f}.webp`, import.meta.url)).size;
-  assert.ok(bytes < 6.5e6, `spins are ${bytes} bytes`);
+  assert.ok(bytes < 7.7e6, `spins are ${bytes} bytes`);
 });
 
 test('markup: a button with a name, decoration without one, flat when there is no strip', () => {
@@ -96,4 +96,29 @@ test('binding nothing is safe', async () => {
   const s = bindSpin(null);
   assert.equal(await s.play(), false);
   s.stop(); s.destroy();
+});
+
+test('Glitcher only ever leans: never past frames 21 to 3, so his arm always reads as a question mark', () => {
+  assert.equal(kindOf('glitcher'), 'lean'); assert.equal(REACH.glitcher, 3);
+  const good = [21, 22, 23, 0, 1, 2, 3];
+  for (const from of [-3, 0, 2.5]) for (let dx = -900; dx <= 900; dx += 7) assert.ok(good.includes(frameAt(dragTo('lean', from, dx, 200, REACH.glitcher))), `${from} ${dx}`);
+  for (let k = 0; k <= 1; k += 0.01) for (const times of [1, 3]) assert.ok(good.includes(frameAt(swingAt(k, 3, times))));
+  for (const v of [-9, 0, 9]) for (const at of [-3, 1, 3]) assert.equal(restAt('lean', at, v), 0);
+  assert.equal(swingAt(0, 3), 0); assert.ok(Math.abs(swingAt(1, 3, 3)) < 1e-9, 'it ends at the front');
+  assert.ok(swingAt(1 / 12, 3, 3) > 2.6 && Math.abs(swingAt(11 / 12, 3, 3)) < 1.3, 'a bell swings less each time');
+});
+
+test('Mossyshark, Glitcher and the bell: their flat pictures stay under the strip, and shiny ones stay flat', async () => {
+  globalThis.matchMedia ??= () => ({ matches: false }); globalThis.document ??= { addEventListener() {}, querySelector: () => null }; globalThis.window ??= globalThis; globalThis.addEventListener ??= () => {}; globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+  assert.match(spinHTML('mossyshark'), /class="sp3 +soft".*assets\/kaimon\/mossyshark\.webp/);
+  assert.match(spinHTML('glitcher'), /assets\/kaimon\/glitcher\.webp/);
+  assert.match(spinHTML('harbor-bell', { label: 'The Harbor Bell' }), /^<button.*assets\/ui\/icons\/bell\.webp/);
+  for (const n of ['mossyshark', 'glitcher', 'harbor-bell']) assert.ok(!spinHTML(n).includes('assets/spin/'), 'the strip is not asked for yet');
+  const K = await import('../js/ui/kaiSpin.js'), { byId } = await import('../js/data/creatures.js');
+  for (const id of ['mossyshark', 'glitcher']) {
+    assert.match(K.spinArt(byId(id)), new RegExp(`data-spin="${id}"`));
+    assert.ok(!K.spinArt(byId(id), { shiny: true }).includes('sp3')); assert.match(K.spinArt(byId(id), { shiny: true }), /shiny/);
+  }
+  assert.ok(!K.spinArt(byId('kaimo')).includes('sp3'));
+  K.catchTurn(null, byId('glitcher')); K.turnOnCard(null, byId('glitcher')).destroy(); // nothing there is fine
 });

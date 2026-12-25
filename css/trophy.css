@@ -127,4 +127,4 @@
 .trc-bag-sheet .bag-item { cursor: pointer; }
 
 /* Keepsakes from the game's stories (the Harbor Bell) */
-.trc-keep img { width: 80%; height: 80%; object-fit: contain; }
+.trc-keep > :is(.trc-ki, .ui-icon) { width: 80%; height: 80%; }

@@ -12,7 +12,7 @@ import { papa2Won, PAPA2_KEY } from '../core/battle.js';
 import { towerState, towerRelevant, towerLockedLine } from '../core/tower.js';
 import { nozomiWon, HARBOR_BELL } from '../core/nozomi.js';
 import { creatureArt } from '../core/art.js';
-import { badgeImg, itemImg, ballImg, uiImg, iconImg, ITEMS } from '../core/assets.js';
+import { badgeImg, itemImg, ballImg, uiImg, ITEMS } from '../core/assets.js';
 import { JACKETS } from './avatars.js';
 import { lookOf } from './wardrobe.js';
 import { patchSVG } from './patchArt.js';
@@ -79,7 +79,7 @@ function towerBtns(p) {
 }
 // Keepsakes: one-of-a-kind things from the game's stories. The shelf shows once there is one.
 const keepsakes = (p) => [nozomiWon(p) && HARBOR_BELL].filter(Boolean);
-const keepBtn = (k) => `<button class="trc-tower won" data-keepsake="${k.id}" aria-label="${esc(k.name)}"><span class="trc-twart trc-keep">${iconImg(k.icon, 40)}</span><span class="trc-tag" aria-hidden="true">${esc(k.tag)}</span></button>`;
+const keepBtn = (k) => `<button class="trc-tower won" data-keepsake="${k.id}" aria-label="${esc(k.name)}"><span class="trc-twart trc-keep">${spinHTML(k.id, { cls: 'trc-ki' })}</span><span class="trc-tag" aria-hidden="true">${esc(k.tag)}</span></button>`;
 // The drawer: the Item Bag, with a peek at the best few things inside.
 function drawerBtn(p) {
   const rows = bagRows(p).filter((r) => r.key !== 'capture' && r.count > 0);
@@ -172,9 +172,11 @@ function medalSheet(p, t) {
 }
 function keepSheet(p, id) {
   const k = keepsakes(p).find((x) => x.id === id);
-  if (k) sheet(`<div class="badge-detail won"><span class="bd-art">${iconImg(k.icon, 120)}</span><h2>${esc(k.name)}</h2><p class="bd-where">A keepsake from Halfmoon Harbor</p>
+  if (!k) return;
+  const sh = sheet(`<div class="badge-detail won"><span class="bd-art">${spinHTML(k.id, { label: k.name })}</span><h2>${esc(k.name)}</h2><p class="bd-where">A keepsake from Halfmoon Harbor</p>
     <p>${esc(k.about)}</p>
-    <button class="btn-chunky btn-primary" data-close>Ding!</button></div>`, { x: true });
+    <button class="btn-chunky btn-primary" data-close>Ding!</button></div>`, { x: true, onClose: () => spin.destroy() });
+  const spin = bindSpin(sh.el.querySelector('.sp3'), { hello: true });
 }
 function towerSheet(p, n, go) {
   if (towerRelevant(p)) { go('tower'); return; }
@@ -244,6 +246,7 @@ function wireSpins(root) {
     live.add(n);
     bindSpin(n, { surface: n.closest('button'), tap: false, hello: i === 0 && 'case' });
   });
+  root.querySelectorAll('.trc-keep .sp3').forEach((n) => { if (!live.has(n)) { live.add(n); bindSpin(n, { surface: n.closest('button'), tap: false }); } });
 }
 
 export function wireTrophyCase(root, p, { go, draw }) {

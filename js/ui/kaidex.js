@@ -13,6 +13,7 @@ import { sfx } from '../core/sound.js';
 import { megaEntryHTML, bindMegaEntry } from './mega.js'; // Mega hook
 import { megaUnlocked } from '../core/megas.js';
 import { JOIN_WINS } from '../core/papaJoin.js';
+import { turnOnCard } from './kaiSpin.js'; // Mossyshark and Glitcher turn with a finger
 import { withSigns } from './equation.js';
 import { holoCardHTML, bindHolo, typesOf, typeChips, sketchKey, sketchSrc, creditLine, drawnName, drawnArt, canMotion, kidMark } from './holo.js';
 
@@ -405,16 +406,19 @@ function showEntry(p, s, onBuddy) {
         </div>
       </div>
       <div class="entry-info">${body}</div>
-    </div>`, { cls: 'entry-sheet card-sheet', x: true, onClose: () => { card.destroy(); rowWatch?.disconnect(); } });
+    </div>`, { cls: 'entry-sheet card-sheet', x: true, onClose: () => { card.destroy(); turning?.destroy(); rowWatch?.disconnect(); } });
   const flipBtn = sh.el.querySelector('[data-flip]');
+  let turning = null;
+  const turn3 = (look = {}) => { turning?.destroy(); turning = caught ? turnOnCard(sh.el.querySelector('.holo'), s, look) : null; };
   const card = bindHolo(sh.el.querySelector('.holo'), {
-    species: s, mode: caught ? 'full' : 'seen',
+    species: s, mode: caught ? 'full' : 'seen', onArt: turn3,
     onFlip: (back) => {
       sfx.tap();
       flipBtn.setAttribute('aria-pressed', back);
       flipBtn.querySelector('span').textContent = back ? 'See the front' : sketchKey(s) ? 'See the drawing' : 'See the back';
     },
   });
+  turn3();
   card.hint();
   bindMegaEntry(sh, p, s, st); // Mega hook
   const setLook = (k) => {
