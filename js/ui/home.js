@@ -28,7 +28,7 @@ import { shareGame, shareIcon } from './share.js';
 import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
-import { LAYOUTS, mapHTML, landsHTML, tabsHTML, tabLabel, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareUsed, fareHow, fareState, openFare, tripFor, SAIL_MS, CROSS, MYSTERY, ISLE } from './map.js'; // the world map
+import { LAYOUTS, mapHTML, landsHTML, tabsHTML, tabLabel, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareUsed, fareHow, fareState, openFare, tripFor, bridgeWords, SAIL_MS, CROSS, MYSTERY, ISLE } from './map.js'; // the world map
 import { isleOpen } from '../core/isle.js';
 import { nozomiMarker } from './nozomi.js'; // Nozomi's Swim Lessons, at Halfmoon Harbor
 import { payFare } from '../core/mossy.js'; import { teaseFare, mossyCrossing } from './mossy.js'; // Mossyshark follows the ferry
@@ -60,7 +60,7 @@ const MAP_SEEN = 'kaimon.map2.seen';
 const firstLook = () => { try { return !localStorage.getItem(MAP_SEEN); } catch { return false; } };
 const lookDone = () => { try { localStorage.setItem(MAP_SEEN, '1'); } catch { /* private mode */ } };
 // The bridge's sheet has been seen on this device, so the bridge is one tap from now on.
-const BRIDGE_SEEN = 'kaimon.map2.bridge';
+const BRIDGE_SEEN = 'kaimon.map2.bridge2'; // 2: the bridge became a way across, so its sheet is shown once more
 const bridgeKnown = () => { try { return !!localStorage.getItem(BRIDGE_SEEN); } catch { return false; } };
 const bridgeMet = () => { try { localStorage.setItem(BRIDGE_SEEN, '1'); } catch { /* private mode */ } };
 // What this device remembers for each trainer, by trainer id. Never saved with the trainer
@@ -360,6 +360,9 @@ export function renderHome(root, go, params = {}) {
     crossTimer = setTimeout(() => { if (root.isConnected && currentLand(p) === here) takeFerry(free); }, reducedMotion() ? 0 : 560); // the glide back takes half a second
   };
   drawMap();
+  // Just walked over the bridge (play.js): the pin drops onto the new land. The results said where
+  // the trainer arrived; here a screen reader hears it once more, with no caption over the pin.
+  if (params.walked && !params.guide) setTimeout(() => { if (root.isConnected) { map.arrive(); say(bridgeWords(currentLand(p)).arrived); } }, 500);
   // Turning the device or resizing the window can change the layout.
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(() => { if (!root.isConnected) ro.disconnect(); else if (layoutFor() !== L) drawMap(); });
@@ -428,21 +431,27 @@ export function renderHome(root, go, params = {}) {
   const rideToIsle = () => { if (!isle) return; sfx.throw?.(); map.ride(toIsle); };
   on(root, 'click', '[data-isle]', () => { unlock(); if (!map.rowing()) rideToIsle(); });
   on(root, 'click', '[data-isle-hint]', () => { unlock(); if (map.rowing()) return; sfx.tap(); map.world(); say(ISLE.name); });
-  // The Missing Number Bridge is a place to play. The first tap on a device opens its sheet
-  // (what it is, and that the ferry is the way across). After that one tap plays, and the
-  // small i button brings the sheet back. A trainer's very first game is always the guided one.
+  // The Missing Number Bridge is the long way across, on foot: one round of missing-number
+  // cards, and when the round is finished the trainer is in the other land (play.js does
+  // that, from cross; leaving the round early goes nowhere). No fare is asked or used, and
+  // it never counts for Mossyshark. The first tap on a device opens its sheet (what it is,
+  // and where a round walks to). After that one tap plays, and the small i button brings
+  // the sheet back. A trainer's very first game is always the guided one, and crosses nothing;
+  // once today's play time is used up there is no round, so no crossing by bridge either.
+  const bridgeTo = () => (wantsFirstGame(p) || limitReached(p) ? null : ferryWords(currentLand(p)).to);
   const playBridge = () => {
     sfx.tap();
     if (timesUp()) return;
     if (wantsFirstGame(p)) go('play', { table: bridgeTable(p) });
-    else go('play', { ask: MISS }); // a mix of the trainer's multiply facts with a number hidden
+    else go('play', { ask: MISS, cross: bridgeTo() }); // a mix of the trainer's multiply facts with a number hidden
   };
+  const bridgeSheet = () => openBridge(playBridge, { to: bridgeTo(), ...(isle ? { ride: rideToIsle } : {}) });
   on(root, 'click', '[data-bridge]', () => {
     unlock();
     if (bridgeKnown()) return playBridge();
-    sfx.tap(); bridgeMet(); openBridge(playBridge, isle ? { ride: rideToIsle } : {});
+    sfx.tap(); bridgeMet(); bridgeSheet();
   });
-  on(root, 'click', '[data-bridge-info]', () => { unlock(); sfx.tap(); bridgeMet(); openBridge(playBridge, isle ? { ride: rideToIsle } : {}); });
+  on(root, 'click', '[data-bridge-info]', () => { unlock(); sfx.tap(); bridgeMet(); bridgeSheet(); });
   on(root, 'click', '[data-menu]', () => { unlock(); sfx.tap(); homeMenu(p, go); });
   on(root, 'click', '[data-balls]', () => { unlock(); sfx.tap(); ballsHelp(p); });
   // Evolution moments: each evolution is shown once on this device, for any Kaimon.

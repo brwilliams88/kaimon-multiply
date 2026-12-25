@@ -278,17 +278,17 @@ test('the map draws every spot as a labelled button, with no broken numbers or l
   assert.doesNotMatch(M.tabsHTML(p), /data-world/); // the welcome deck's picture of the map has no zoom button
 });
 
-test('the ferry is how a trainer travels, and the bridge is a place to play', () => {
+test('the ferry is the quick way across, and the bridge is the long way', () => {
   assert.deepEqual(M.ferryWords('mul'), { to: 'div', name: 'S.S. Equals', go: 'Sail to Dividia', label: 'S.S. Equals, the ferry. Sail to Dividia.' });
   assert.equal(M.ferryWords('div').to, 'mul');
   assert.equal(M.ferryWords('div').go, 'Sail to Multara');
-  assert.match(M.BRIDGE.label, /^Missing Number Bridge\. A place to play/);
+  assert.equal(M.BRIDGE.label, 'Missing Number Bridge. Find the hidden numbers to walk across.');
   assert.match(M.BRIDGE.ferry, /S\.S\. Equals/);
   const p = fresh();
   for (const L of Object.values(M.LAYOUTS)) {
     const html = M.mapHTML(p, L);
     assert.match(html, /data-ferry[^>]*aria-label="S\.S\. Equals, the ferry\. Sail to Dividia\."/);
-    assert.match(html, /data-bridge[^>]*aria-label="Missing Number Bridge\. A place to play: find the hidden number\."/);
+    assert.match(html, /data-bridge[^>]*aria-label="Missing Number Bridge\. Find the hidden numbers to walk across\."/);
     assert.match(html, /data-bridge-info[^>]*aria-label="About the Missing Number Bridge"/);
     // Multara's dock is where its ferry stop is.
     const dockEnd = L.dock[0] + L.dock[2], dockFoot = L.dock[1] + L.dock[2] * 203 / 320; // the picture is 320 by 203
@@ -616,8 +616,9 @@ test('Papa\'s Gym flies the Gym flag in each land from the day it opens until he
 test('the S.S. Equals is the only way across: a swipe, the other land\'s button and a tap on it only lead to the ship', async () => {
   const fs = await import('node:fs'), read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   const home = read('../js/ui/home.js'), map = read('../js/ui/map.js'), css = read('../css/map.css');
-  assert.equal(M.CROSS.line, 'Take the S.S. Equals to cross.');
+  assert.equal(M.CROSS.line, 'Sail or walk the bridge to cross.'); // both ways, short
   // Home moves the trainer in one place only (landTo), reached by the ferry's sail and by a rowboat landing.
+  // (The other way across is a finished round on the bridge: play.js, tested below.)
   assert.equal((home.match(/setLand\(/g) || []).length, 1);
   assert.match(home, /const landTo = \(id, \{ quiet = false \} = \{\}\) => \{\n    if \(id === currentLand\(p\)\) return;\n    setLand\(p, id\);/);
   assert.deepEqual(home.match(/landTo\([^)]*\)/g).filter((x) => !x.startsWith('landTo(id, {')).sort(), ['landTo(id)', 'landTo(to, { quiet: true })']);
@@ -686,6 +687,56 @@ test('the stamped ticket sits on the same open corner of the ferry button in bot
     assert.ok(d1.x0 > f.div[0], `${L.id}: the sign is at the right`);
     assert.ok(ticket.x1 < d1.x0 && ticket.x0 > M.camera(L, 'land', 'div').x, `${L.id}: the ticket is clear of the sign and inside the window`);
   }
+});
+
+test('the Missing Number Bridge is the long way across: a finished round walks over, a quit round does not', async () => {
+  const fs = await import('node:fs'), read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  const play = read('../js/ui/play.js'), home = read('../js/ui/home.js'), store = read('../js/core/store.js');
+  // Both directions, and only for a real bridge round that asks for the other land.
+  assert.equal(M.bridgeWalk({ bridge: true, cross: 'div', here: 'mul' }), 'div');
+  assert.equal(M.bridgeWalk({ bridge: true, cross: 'mul', here: 'div' }), 'mul');
+  assert.equal(M.bridgeWalk({ bridge: true, cross: 'div', here: 'div' }), null); // already there
+  assert.equal(M.bridgeWalk({ bridge: true, cross: null, here: 'mul' }), null); // "Play again", or any round Home did not start as a crossing
+  assert.equal(M.bridgeWalk({ bridge: false, cross: 'div', here: 'mul' }), null); // a table's own round, or the guided first game
+  assert.equal(M.bridgeWalk({ bridge: true, cross: 'isle', here: 'mul' }), null);
+  // play.js: the land is set in one place, when the round is finished, whatever the answers were.
+  assert.equal((play.match(/setLand\(/g) || []).length, 1);
+  const finish = play.slice(play.indexOf('  function finish() {'), play.indexOf('// Results: celebrate'));
+  assert.match(finish, /const walked = bridgeWalk\(\{ bridge: bridge && !table, cross, here: currentLand\(p\) \}\);\n    if \(walked\) setLand\(p, walked\);/);
+  assert.doesNotMatch(finish.slice(0, finish.indexOf('const walked')), /S\.correct|acc\b/); // right or wrong: it never blocks
+  // finish() runs only when every card of the round has been played; the X leaves without it.
+  assert.deepEqual(play.match(/[^\n]*\bfinish\(\)[^\n]*/g).map((l) => l.trim().slice(0, 44)), ['if (S.n >= S.length) return finish();', 'function finish() {']);
+  // No fare on a bridge crossing: nothing of the ferry's or Mossyshark's is touched by a round.
+  assert.doesNotMatch(play, /payFare|fareUsed|FARE_LOG|fare:|mossyCrossing|kaimon:ferry/);
+  // Nothing new is saved: the land is the same field the ferry writes, and cross only rides in the screen's params.
+  assert.match(store, /export function setLand\(p, landId\) \{ p\.land = landId; save\(\); landWatch\.forEach/);
+  assert.doesNotMatch(play, /p\.cross|localStorage[^\n]*cross|sessionStorage[^\n]*cross/);
+  const { setLand } = await import('../js/core/store.js');
+  const p = fresh(), boat = fresh();
+  setLand(boat, 'div'); // what a ferry trip leaves in a save
+  setLand(p, 'div'); assert.equal(p.land, 'div');
+  assert.equal(Object.keys(p).sort().join(), Object.keys(boat).sort().join());
+  assert.equal(JSON.stringify({ ...p, id: 0, createdAt: 0, updatedAt: 0 }), JSON.stringify({ ...boat, id: 0, createdAt: 0, updatedAt: 0 })); // a walk leaves the same save a sail does, with no paid fare in it
+  // Home starts the round with the other land, except in the guided first game and once play time is used up.
+  assert.match(home, /const bridgeTo = \(\) => \(wantsFirstGame\(p\) \|\| limitReached\(p\) \? null : ferryWords\(currentLand\(p\)\)\.to\);/);
+  assert.match(home, /if \(timesUp\(\)\) return;\n    if \(wantsFirstGame\(p\)\) go\('play', \{ table: bridgeTable\(p\) \}\);\n    else go\('play', \{ ask: MISS, cross: bridgeTo\(\) \}\);/);
+  assert.match(play, /on\(root, 'click', '\[data-again\]', \(\) => go\(limitReached\(p\) \? 'home' : 'play', \{ table, focus, ask \}\)\);/); // Play again stays in the land just reached
+  assert.match(play, /go\('home', guide \? \{ guide: 'next' \} : walked \? \{ walked: true \} : \{\}\)/); // Home drops the pin on the new land
+  // The words: the sheet and its button say where one round walks to; the results say where the trainer arrived.
+  const w = M.bridgeWords('div');
+  assert.equal(w.btn, 'Walk to Dividia');
+  assert.equal(w.walk, 'This is the long way across, on foot. Play one round and you walk to Dividia.');
+  assert.equal(w.arrived, 'You walked across to Dividia!');
+  assert.equal(M.bridgeWords('mul').btn, 'Walk to Multara');
+  assert.equal(M.bridgeWords('mul').arrived, 'You walked across to Multara!');
+  assert.deepEqual([M.bridgeWords(null).btn, M.bridgeWords(null).walk], ['Play', '']); // the guided first game: a place to play, no promise
+  assert.match(M.BRIDGE.ferry, /S\.S\. Equals/);
+  assert.doesNotMatch(Object.values(w).join(' '), /not a way across|\u2014/);
+  assert.match(play, /\$\{walked \? `<p class="res-walk" role="status">\$\{esc\(bridgeWords\(walked\)\.arrived\)\}<\/p>` : ''\}/);
+  // The bridge's own cards and Bridgeon's count are as they were.
+  const { BRIDGE_NEED } = await import('../js/core/legends.js');
+  assert.equal(BRIDGE_NEED, 60);
+  assert.match(play, /const bridge = !guide && ask === MISS && \(!table \|\| landOfKey\(table\) === 'mul'\);\n  const land = guide \|\| bridge \? 'mul' :/); // the same multiply facts from either side
 });
 
 test('a sail is one long smooth trip, and everything timed to it goes by one number', async () => {
