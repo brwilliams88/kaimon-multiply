@@ -2,7 +2,7 @@
 // Any grown-up's email can start a family. Each family only sees its own rows; guests stay on the device.
 import { coopSnap, mergeCoopSnap } from './coop.js'; // Times Two
 import { allProfiles, profileById, putProfile, importBackup, newProfile, save, deviceId, syncState, setSyncState, deleteProfile, hiddenProfiles, unhideProfile } from './store.js';
-import { apply, emit, evolveReady } from './actions.js';
+import { apply, emit, evolveReady, mergeDates } from './actions.js';
 import { mergeMonsSnap, monsSnap } from './levels.js';
 import { catchUp, needsCatchUp, stamp } from './catchup.js'; // after an update: what an older version read past
 import { mergeTowerSnap } from './tower.js'; import { mergeMegaSnap } from './megas.js'; // Hundred Tower and Mega hooks
@@ -261,6 +261,8 @@ export function applySnapshot(p, d) {
   for (const [id, e] of Object.entries(d.dex || {})) {
     const cur = p.dex[id] || (p.dex[id] = { seen: 0, caught: 0, shiny: 0 });
     cur.seen += e.seen || 0; cur.caught += e.caught || 0; cur.shiny += e.shiny || 0;
+    if (e.esc) cur.esc = (cur.esc || 0) + e.esc; // got away
+    mergeDates(cur, e); // every version's snapshot carries these; before 2.1.1 they were not read
   }
   for (const k of Object.keys(d.balls || {})) p.balls[k] = (p.balls[k] || 0) + d.balls[k];
   for (const k of Object.keys(d.items || {})) p.items[k] = (p.items[k] || 0) + d.items[k];
@@ -291,7 +293,7 @@ export function applySnapshot(p, d) {
 }
 
 // Counts that applySnapshot adds up.
-const ADDS = ['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.seen', 'dex.*.caught', 'dex.*.shiny', 'mythic.sightings', 'bridge', 'bolt.runs', 'tower.floors.*.p', 'tower.floors.*.w',
+const ADDS = ['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.seen', 'dex.*.caught', 'dex.*.shiny', 'dex.*.esc', 'mythic.sightings', 'bridge', 'bolt.runs', 'tower.floors.*.p', 'tower.floors.*.w',
   ...['answers', 'correct', 'sessions', 'msPlayed', 'catches', 'stars'].map((k) => 'stats.' + k), ...['played', 'wins', 'grunts', 'boss', 'champs.*'].map((k) => 'battles.' + k),
   ...['open', 'ms', 'a', 'c', 'n', 'bonus', 'k', 'b', 'w', 'lr', 'h.*', 't.*.*', 'td.*.*', 'm.*', 'kn.*'].map((k) => 'play.*.' + k), ...['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.caught', 'dex.*.shiny'].map((k) => 'pals.*.' + k)].map((s) => s.split('.'));
 function most(now, was, [k, ...rest]) {

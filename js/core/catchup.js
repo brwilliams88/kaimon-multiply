@@ -14,8 +14,9 @@
 import { newProfile } from './store.js';
 import { mergeMonsSnap } from './levels.js';
 import { applyMega, mergeMegaSnap } from './megas.js';
+import { mergeDates } from './actions.js';
 
-export const SCHEMA = 2; // 1: v1.2.3. 2: v2.0 (Dividia)
+export const SCHEMA = 3; // 1: v1.2.3. 2: v2.0 (Dividia). 3: v2.1.1 (Kaidex dates)
 export const OLD_KINDS = ['a', 'seen', 'esc', 'catch', 'ball', 'item', 'sight', 'sess', 'open', 'bonus', 'mega', 'evo', 'bud', 'tip', 'got', 'stamp', 'battle', 'sup', 'pal', 'pa', 'pc', 'team', 'rsv', 'use', 'prize', 'bolt', 'snap'];
 // Every event kind this version can apply (actions.js, items.js, coop.js, sync.js).
 export const KINDS = [...OLD_KINDS, 'rsd'];
@@ -46,6 +47,17 @@ export const LATER = [
   function bridgeCards(p, { scratch }) { if (scratch.bridge > (p.bridge || 0)) p.bridge = scratch.bridge; },
   // 2.0: a saved Dividia Gym Rush that came in a first snapshot ('rsd' events are kinds of their own).
   function dividiaRush(p, { scratch }) { if (scratch.rushDiv && (scratch.rushDiv.at || 0) > (p.rushDiv?.at || 0)) p.rushDiv = scratch.rushDiv; },
+  // 2.1.1: Kaidex dates and the got-away count from before a trainer's first backup. Every
+  // snapshot carries them, but older versions left them out when they read one. Only for
+  // Kaimon this trainer has met here, and the bigger count wins, so nothing is added twice.
+  function kaidexDates(p, { scratch }) {
+    for (const [id, r] of Object.entries(scratch.dex || {})) {
+      const e = p.dex[id];
+      if (!e) continue;
+      mergeDates(e, e.caught ? r : { firstSeen: r.firstSeen });
+      if (r.esc > (e.esc || 0)) e.esc = r.esc;
+    }
+  },
 ];
 // 2.0 also saves these, and none of them needs a step here:
 //   settings.divTables  comes with the family's trainer row, and 1.2.3 passes it on as it is

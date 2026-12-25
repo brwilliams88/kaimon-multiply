@@ -20,6 +20,13 @@ function dexEntry(p, id) {
   return p.dex[id] || (p.dex[id] = { seen: 0, caught: 0, shiny: 0 });
 }
 
+// Dates on a Kaidex entry: the earliest first ones and the latest last one win, so the same
+// play gives the same dates on every device, whatever order it arrives in (sync.js too).
+export function mergeDates(e, r) {
+  for (const k of ['firstSeen', 'first']) if (r[k] > 0 && !(e[k] <= r[k])) e[k] = r[k];
+  if (r.last > 0) e.last = Math.max(e.last || 0, r.last);
+}
+
 export function apply(p, ev) {
   const d = ev.d || {};
   switch (ev.k) {
@@ -48,7 +55,7 @@ export function apply(p, ev) {
     case 'seen': {
       const e = dexEntry(p, d.n);
       e.seen++;
-      if (!e.firstSeen) e.firstSeen = ev.t;
+      mergeDates(e, { firstSeen: ev.t });
       onSeen(p); // [systems] Lucky Lantern counts wild Kaimon
       break;
     }
@@ -59,8 +66,7 @@ export function apply(p, ev) {
       const e = dexEntry(p, d.n);
       if (!e.seen) e.seen = 1;
       e.caught++;
-      if (!e.first) e.first = ev.t;
-      e.last = ev.t;
+      mergeDates(e, { first: ev.t, last: ev.t });
       if (d.s) e.shiny++;
       p.stats.catches++;
       applyCatch(p, d);
@@ -75,7 +81,7 @@ export function apply(p, ev) {
       break;
     case 'sight':
       // d.f: a sighting of Kairos, Kairo's future form.
-      if (d.f) { const e = dexEntry(p, 'kairos'); e.seen++; if (!e.firstSeen) e.firstSeen = ev.t; }
+      if (d.f) { const e = dexEntry(p, 'kairos'); e.seen++; mergeDates(e, { firstSeen: ev.t }); }
       else p.mythic.sightings++;
       p.mythic.lastSeen = Math.max(p.mythic.lastSeen || 0, ev.t);
       break;

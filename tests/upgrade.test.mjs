@@ -1,5 +1,5 @@
 // A family device that stayed on an older version for weeks and then gets 2.0 must end up
-// exactly like one that was on 2.0 all along (js/core/catchup.js, SCHEMA 2).
+// exactly like one that was on 2.0 all along (js/core/catchup.js, SCHEMA 2 and up).
 // Run: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,7 +44,7 @@ for (const v of ['1.2.3', '1.2.2']) test(`weeks on ${v}, then 2.0: the same as 2
   const p = await run(left[v]);
   assert.deepEqual(progress(p), always);
   assert.deepEqual(p.caughtUp, { v: C.SCHEMA, k: C.KINDS });
-  assert.equal(C.SCHEMA, 2);
+  assert.equal(C.SCHEMA, 3);
   assert.equal(levelOf(p.facts['42/6']), 'gold');
   assert.equal(p.battles.champs.d6, 1);
   assert.equal(p.facts['6x7'].a, 25, 'missing-number answers count for the times table fact');
