@@ -34,6 +34,8 @@ import { stepGone } from '../core/duoGate.js';
 import { duoStage } from './duoStage.js';
 import { prizeHTML } from './shareTwo.js';
 import { handoff, tagLines, teamPatchHTML, faceOf } from './coop.js';
+import { turnBar } from './turnBar.js';
+import { colorOf, shades } from './sides.js';
 import { GYM_SCENES } from '../data/gymScenes.js';
 import { DIV_GYMS } from '../data/dividia.js';
 import { currentLand, numberOf, regionTag } from '../core/lands.js';
@@ -61,9 +63,10 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
   setSound(host.settings.sound);
   unlock();
   const players = [A, B];
+  root.style.setProperty('--pr', colorOf(B)); // the ring around the right player's face
   const V = { due: 0, fi: 0, act: [0, 0] }; // what this screen is doing right now, and which Kaimon it shows
   let leave = () => go('coop');
-  let el, duo = null, S = null, run = null, wired = false;
+  let el, bar = null, duo = null, S = null, run = null, wired = false;
   const wakers = new Set();
 
   function packPick() {
@@ -161,7 +164,8 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     if (host.settings.music !== false) startMusic('duet'); // the Times Two theme under the scene; battle at VS
     wire();
     duo?.end();
-    duo = G.duo ? duoStage(G, { root, sec: el.sec, go, meter: '.dz-charge', redraw, stop: (to) => leave(false, to), rewind: () => { V.shownAt = performance.now(); }, charge: CHARGE.max }) : null;
+    bar = turnBar(root, el.sec, players);
+    duo = G.duo ? duoStage(G, { root, sec: el.sec, bar, go, meter: '.dz-charge', redraw, stop: (to) => leave(false, to), rewind: () => { V.shownAt = performance.now(); }, charge: CHARGE.max }) : null;
     if (reducedMotion()) el.sec.querySelector('.tt-cut').classList.add('calm');
     cutNext();
   }
@@ -183,7 +187,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       if (on) { void x.offsetWidth; x.classList.add('hop'); }
     });
     const box = cut.querySelector('.tt-cut-box');
-    box.style.setProperty('--tc', who.c);
+    for (const [k, v] of Object.entries(shades(who.c))) box.style.setProperty(`--${k}`, v);
     box.querySelector('.tt-cut-who').textContent = who.n;
     const text = box.querySelector('.tt-cut-text');
     const words = ln.t.replace(/\{A\}/g, A.n).replace(/\{B\}/g, B.n);
@@ -261,7 +265,9 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     el.sec.classList.toggle('tt-l', pl.side === 'l');
     el.sec.classList.toggle('tt-r', pl.side === 'r');
     el.sec.classList.toggle('tt-support', inSupport());
-    el.sec.style.setProperty('--tc', pl.side === 'r' ? sideColor(B.look) : LEFT_COLOR);
+    bar.turn(pl);
+    bar.segs(S.cards, TURN_CARDS);
+    if (!G.duo) bar.solo(pl, inSupport() ? 'Support turn' : `Card ${Math.min(S.cards + 1, TURN_CARDS)} of ${TURN_CARDS}`);
     const f = S.foe[V.fi];
     el.foeMon.innerHTML = creatureArt(f.species);
     drawHp(el.foeHp, f, S.foe, V.fi);
@@ -279,7 +285,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       row.querySelector('.tt-dots').innerHTML = teamOfPl(i).map((m) => `<i class="${m.hp <= 0 ? 'out' : ''}"></i>`).join('');
     });
     const tc = root.querySelector('.tt-turnc');
-    if (tc) tc.textContent = inSupport() ? `Support · ${run.sup[run.cur] % SUPPORT.revive}/${SUPPORT.revive}` : `${Math.min(S.cards + 1, TURN_CARDS)}/${TURN_CARDS}`;
+    if (tc && !G.duo) tc.textContent = inSupport() ? `Support ${run.sup[run.cur] % SUPPORT.revive} of ${SUPPORT.revive}` : '';
     el.streak.textContent = S.streak;
     const box = el.streak.closest('.streak');
     box.classList.toggle('hot', S.streak >= 3);

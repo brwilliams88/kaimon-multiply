@@ -4,78 +4,80 @@
 import { esc, sheet, toast, reducedMotion, $ } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { uiImg, uiSrc } from '../core/assets.js';
-import { sideColor, LEFT_COLOR } from '../core/coop.js';
 import { CHEERS, CHEER_MS, ALONE_MS, ENDED_MS } from '../core/duo.js';
 import { curOf } from '../core/duoPlay.js';
 import { faceOf } from './coop.js';
+import { colorOf } from './sides.js';
 
 const ico = (name, px) => `<img class="dz-ico" src="${uiSrc(name)}" alt="" width="${px}" height="${px}" draggable="false">`;
 const DOTS = '<i class="dz-dots" aria-hidden="true"><b></b><b></b><b></b></i>';
 const FORCE_MS = 12000; // a double hit waits this long before one player may go on without the other
 export const cheersHTML = () => `<div class="dz-cheers" role="group" aria-label="Cheer for your friend">${CHEERS.map((c) => `<button class="dz-cheer" data-cheer="${c.id}">${ico(c.icon, 44)}<span>${esc(c.text)}</span></button>`).join('')}</div>`;
 
-export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge = 0 }) {
+export function duoStage(G, { root, sec, bar, go, meter, redraw, stop, rewind, charge = 0 }) {
   const R = G.duo, me = G.players[G.me], pal = G.players[1 - G.me];
   const live = () => !!G.duo && !ended;
-  let ended = false, final = false, gaveUp = 0, away = null, state = '';
+  let ended = false, final = false, gaveUp = 0, away = null;
   const offs = [];
 
-  // ---------- the band: whose turn it is ----------
-  const band = document.createElement('div');
-  band.className = 'dz-band';
-  $('.play-top', sec).after(band);
+  // ---------- the turn bar: whose turn it is ----------
+  const band = bar.el;
   const panel = document.createElement('div');
   panel.className = 'dz-panel';
   panel.hidden = true;
   $('.pad-wrap', sec).appendChild(panel);
   sec.classList.add('duo');
+  // On the partner's turn the last key sends a star to the team, so it looks like one.
+  const go2 = $('.key-go', sec), goSays = go2?.getAttribute('aria-label');
+  go2?.insertAdjacentHTML('beforeend', `<img class="dz-go-star" src="${uiSrc('icons/star-burst')}" alt="" draggable="false">`);
+  // Gym Rush: the stars the next Tag Strike has, between the two teams. A short phone has no
+  // room for that row, so there the bar shows them (turn.css).
+  const chargeHTML = charge ? `<span class="dz-charge" role="img"><small>Tag Strike</small><span>${Array.from({ length: charge }, () => '<i></i>').join('')}</span></span>` : '';
+  if (charge) { const at = $('.tt-turnc', sec); if (at) at.innerHTML = chargeHTML; }
   // A long trainer name, short enough that "’s turn" always shows beside it.
-  // (Gym Rush has less room: the Tag Strike meter sits there too.)
-  const cap = charge ? 7 : 10;
+  const cap = charge && innerWidth < 360 ? 7 : 10;
   const brief = (n) => { const w = String(n).split(' ')[0]; return w.length > cap ? `${w.slice(0, cap - 1)}…` : w; };
-  const turnOf = (n) => (charge && brief(n) !== String(n).split(' ')[0] ? 'Their turn' : `${brief(n)}’s turn`);
-  const color = (pl) => (pl.side === 'r' ? sideColor(pl.look) : LEFT_COLOR);
+  const turnOf = (n) => `${brief(n)}’s turn`;
+  const clap = `<button class="dz-cheer-btn" data-cheers aria-label="Cheer for ${esc(pal.n)}">${ico('icons/clap', 34)}</button>`;
+  // The same thing in fewer words, for the smallest phones in Gym Rush.
+  const two = (long, short) => `<span class="dz-lg">${long}</span><span class="dz-st">${short}</span>`;
+  // Who is helping: their face with a shield on it, and the word.
+  const helper = (pl, text) => `<span class="dz-role">${faceOf(pl.look, pl.side)}${ico('icons/shield', 20)}<b>${text}</b></span>`;
 
-  function say(cls, face, big, small) {
-    const key = cls + big + small;
-    if (key !== state) {
-      state = key;
-      band.className = 'dz-band ' + cls;
-      band.style.setProperty('--dc', color(face));
-      band.innerHTML = `${cls === 'dbl' ? `<span class="dz-both">${faceOf(G.players[0].look, 'l')}${faceOf(G.players[1].look, 'r')}</span>` : faceOf(face.look, face.side)}<span class="dz-band-text" aria-live="polite"><b>${esc(big)}</b><small>${small}</small></span>
-        ${charge ? `<span class="dz-charge" role="img"><small>Tag Strike</small><span>${Array.from({ length: charge }, () => '<i></i>').join('')}</span></span>` : ''}
-        <button class="dz-cheer-btn" data-cheers aria-label="Cheer for ${esc(pal.n)}">${ico('icons/clap', 34)}</button>`;
-    }
+  function say(cls, face, big, small, html = false) {
+    bar.set(cls, face, big, small ? (html ? small : esc(small)) : '', { both: cls === 'dbl' || cls === 'half', right: chargeHTML + clap });
     drawCharge();
   }
   function drawCharge() {
-    const box = $('.dz-charge', band);
-    if (!box) return;
-    box.setAttribute('aria-label', `Tag Strike power ${G.S.charge} of ${charge}`);
-    box.querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < G.S.charge));
+    sec.querySelectorAll('.dz-charge').forEach((box) => {
+      box.setAttribute('aria-label', `Tag Strike power ${G.S.charge} of ${charge}`);
+      box.querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < G.S.charge));
+    });
   }
   const show = (html) => { panel.innerHTML = html; panel.hidden = false; sec.classList.add('dz-paneled'); };
   const quiet = () => { clearTimeout(gaveUp); panel.hidden = true; panel.innerHTML = ''; sec.classList.remove('dz-paneled'); };
 
   function card() {
-    if (!live()) { band.remove(); quiet(); return; }
     quiet();
+    if (!live()) return;
     const mine = G.mine(curOf(G.S)), dbl = G.S.q.dbl;
-    sec.classList.toggle('dz-mine', mine);
+    sec.classList.toggle('dz-mine', mine && !dbl);
     sec.classList.toggle('dz-theirs', !mine && !dbl);
-    if (dbl) say('dbl', mine ? me : pal, 'Double hit!', charge ? 'Both answer it!' : 'Both of you answer this one');
-    else if (mine) say('mine', me, 'Your turn!', charge ? `${esc(brief(pal.n))} can help` : `${esc(brief(pal.n))} is backing you up`);
-    else say('theirs', pal, turnOf(pal.n), charge ? 'Answer too!' : 'Answer too, to back them up');
+    sec.classList.toggle('dz-dbl', !!dbl);
+    go2?.setAttribute('aria-label', mine || dbl ? goSays : `Back up ${pal.n} with this answer`);
+    if (dbl) say('dbl', mine ? me : pal, 'Double hit!', 'Both of you answer!');
+    else if (mine) say('mine', me, 'Your turn!', helper(pal, two(`${esc(brief(pal.n))} is your backup`, `${esc(brief(pal.n))} helps`)), true);
+    else say('theirs', pal, turnOf(pal.n), `${helper(me, 'Backup')}<span class="dz-hint">${two('Answer to help!', 'Answer too!')}</span>`, true);
   }
   // The answer is in and the throw is on: no more "answer now". half: a double hit that only
   // one of them got. typed: this partner was still typing.
   function result(half, typed) {
     if (!live()) return;
     const mine = G.mine(curOf(G.S)), who = mine ? me : pal;
-    if (half) say('half', who, 'So close!', charge ? 'It takes you both!' : 'Only one of you got it. A Team Throw needs both!');
+    if (half) say('half', who, 'So close!', charge ? 'A double hit takes you both' : 'A Team Throw takes you both');
     else if (G.S.q.dbl) say('dbl', who, 'Double hit!', 'You both got it!');
-    else if (mine) say('mine', me, 'You got it!', '&nbsp;');
-    else say('theirs', pal, `${brief(pal.n)} got it!`, typed ? 'They were first this time' : '&nbsp;');
+    else if (mine) say('mine', me, 'You got it!');
+    else say('theirs', pal, `${brief(pal.n)} got it!`, typed ? `${brief(pal.n)} was first this time` : '');
   }
   // The turn taker waits for the partner's half of a double hit.
   function waitHalf() {
@@ -93,9 +95,9 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
   // ---------- the spark: a right backup answer flies to the team's meter ----------
   function spark(by) {
     drawCharge();
-    const to = $(meter, sec), from = by === G.me ? $('.answer', sec) : $(`.tt-hud-${G.players[by].side}, .dz-band`, sec);
+    const to = [...sec.querySelectorAll(meter)].find((x) => x.getClientRects?.().length) || $(meter, sec), from = by === G.me ? go2 : [$(`.tt-hud-${G.players[by].side}, .tt-team-${G.players[by].side}`, sec), $('.dz-role', band)].find((x) => x?.getClientRects?.().length) || band;
     if (!to || !from) return;
-    if (by !== G.me) { sfx.keyDel(); const w = $('.dz-band-text small', band); if (w) { w.textContent = charge ? `${pal.n} helped!` : `${pal.n} backed you up!`; w.className = 'pop'; } }
+    if (by !== G.me) { sfx.keyDel(); const w = $('.dz-band-text small', band); if (w) { w.innerHTML = `${ico('icons/star-burst', 20)}${two(`${esc(brief(pal.n))} backed you up!`, `${esc(brief(pal.n))} helped!`)}`; w.className = 'pop'; } }
     const t = to.getBoundingClientRect(), f = from.getBoundingClientRect();
     to.classList.remove('dz-hit'); void to.offsetWidth; to.classList.add('dz-hit');
     if (reducedMotion()) return;
@@ -127,7 +129,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     document.querySelector('.dz-burst')?.remove();
     const b = document.createElement('div');
     b.className = 'dz-burst' + (reducedMotion() ? ' calm' : '');
-    b.style.setProperty('--dc', color(pal));
+    b.style.setProperty('--pr', colorOf(G.players[1]));
     b.setAttribute('role', 'status');
     // Low on the picture, never over the numbers.
     const at = $('.arena, .stage', sec)?.getBoundingClientRect();
@@ -147,9 +149,10 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     if (!away) {
       away = document.createElement('div');
       away.className = 'dz-away';
+      away.style.setProperty('--pr', colorOf(G.players[1]));
       document.body.appendChild(away);
       away.addEventListener('click', (e) => {
-        if (e.target.closest('[data-alone]')) { sfx.tap(); hide(); band.remove(); quiet(); sec.classList.remove('duo', 'dz-mine', 'dz-theirs'); G.alone(); }
+        if (e.target.closest('[data-alone]')) { sfx.tap(); hide(); quiet(); sec.querySelectorAll('.dz-charge').forEach((x) => x.remove()); go2?.setAttribute('aria-label', goSays); sec.classList.remove('duo', 'dz-mine', 'dz-theirs', 'dz-dbl'); G.alone(); }
         else { const b = e.target.closest('[data-leave]'); if (b) { sfx.tap(); hide(); stop(b.dataset.leave); } }
       });
     }
@@ -228,7 +231,7 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
     both() {
       if (!live()) return;
       const mine = G.mine(curOf(G.S));
-      if (!G.S.a[G.me]) say('dbl', mine ? me : pal, 'Double hit!', charge ? 'Your turn to answer!' : `${esc(brief(pal.n))} answered. Your turn to answer!`);
+      if (!G.S.a[G.me]) say('dbl', mine ? me : pal, 'Double hit!', `${brief(pal.n)} did it. Now you!`);
     },
     // Back after a drop, on a card that is already half answered.
     again() {
@@ -236,13 +239,13 @@ export function duoStage(G, { root, sec, go, meter, redraw, stop, rewind, charge
       if (G.mine(curOf(G.S))) waitHalf(); else backed(G.S.a[G.me].ok, G.S.q.dbl);
     },
     // My own miss: the band says so, whatever it said before.
-    oops() { if (live()) say('mine', me, 'Your turn!', charge ? 'Type the answer' : 'Learn it, then type it'); },
+    oops() { if (live()) say('mine', me, 'Your turn!', 'Learn it, then type it'); },
     learning() {
       if (!live()) return;
       say('theirs', pal, turnOf(pal.n), 'Learning this one');
       show(`<div class="dz-wait">${uiImg('kaizo-think', 'dz-think')}<p><b>${esc(pal.n)} is learning it</b><span>One more try${DOTS}</span></p></div><p class="dz-cheer-h">Cheer for ${esc(pal.n)}!</p>${cheersHTML()}`);
     },
-    ready() { if (live()) { say('theirs', pal, 'Ready!', `Waiting for ${esc(pal.n)}${DOTS}`); show(`<div class="dz-wait">${ico('icons/hourglass', 64)}<p><b>You’re ready!</b><span>Waiting for ${esc(pal.n)}${DOTS}</span></p></div>`); } },
+    ready() { if (live()) { sec.classList.add('dz-dbl'); say('dbl', me, 'You’re ready!'); show(`<div class="dz-wait">${ico('icons/hourglass', 64)}<p><b>Almost time</b><span>Waiting for ${esc(pal.n)}${DOTS}</span></p></div>`); } },
     blocks: () => live() && (!panel.hidden || !!away),
     over(last) { final = last; quiet(); look(); },
     results() {

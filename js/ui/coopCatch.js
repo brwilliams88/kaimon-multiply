@@ -27,7 +27,7 @@ import { heroHTML, holdSpin, warmSpin } from './heroSpin.js';
 import { quick } from '../core/prefs.js';
 import { $, on, esc, num, signText, sheet, wait, toast, soundButton, reducedMotion, setFlame, say, wirePad, guideKeys } from './dom.js';
 import {
-  playerFor, CATCH_LENGTHS, gamesWith, friendLevel, nextFriendLevel, sideColor, LEFT_COLOR,
+  playerFor, CATCH_LENGTHS, gamesWith, friendLevel, nextFriendLevel,
 } from '../core/coop.js';
 import { catchGame, isHere } from '../core/catchGame.js';
 import { localGame, hostGame, friendGame } from '../core/duoPlay.js';
@@ -37,6 +37,7 @@ import { handoff, tagLines, teamPatchHTML, faceOf } from './coop.js';
 import { prizeHTML } from './shareTwo.js';
 import { shareWords } from '../core/fairshare.js';
 import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
+import { turnBar } from './turnBar.js';
 
 const DEL = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
 const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -101,7 +102,8 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
   const me = () => players[G.S.cur];
   const other = () => players[1 - G.S.cur];
   const myTurn = () => G.mine(G.S.cur);
-  const duo = G.duo ? duoStage(G, { root, sec, go, meter: '.tt-power-bar', redraw: resume, stop: (to) => leave(to), rewind: () => { T.shownAt = performance.now(); } }) : null;
+  const bar = turnBar(root, sec, players);
+  const duo = G.duo ? duoStage(G, { root, sec, bar, go, meter: '.tt-power-bar', redraw: resume, stop: (to) => leave(to), rewind: () => { T.shownAt = performance.now(); } }) : null;
 
   function setInput(v) { T.input = v; root.querySelectorAll('.answer-val').forEach((x) => { x.textContent = v || ''; x.classList.toggle('empty', !v); }); guideKeys(root, T.phase === 'learn' ? T.mustType : null, v || ''); }
   let flipTimer = 0;
@@ -114,13 +116,10 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
     const pl = me(), S = G.S;
     sec.classList.toggle('tt-l', pl.side === 'l');
     sec.classList.toggle('tt-r', pl.side === 'r');
-    sec.style.setProperty('--tc', pl.side === 'r' ? sideColor(B.look) : LEFT_COLOR);
+    bar.turn(pl);
+    bar.segs(S.card, L.cards);
+    if (!G.duo) bar.solo(pl, `Card ${Math.min(S.card + 1, L.cards)} of ${L.cards}`);
     root.querySelectorAll('.tt-hud-p').forEach((x) => x.classList.toggle('on', x.dataset.side === pl.side));
-    // Turn dots under each face: the one playing fills a dot per card.
-    root.querySelectorAll('.tt-hud-p').forEach((x) => {
-      const mine = x.dataset.side === pl.side;
-      x.querySelector('.tt-pips').innerHTML = mine ? Array.from({ length: L.cards }, (_, i) => `<i class="${i < S.card ? 'done' : i === S.card ? 'now' : ''}"></i>`).join('') : '';
-    });
     sec.querySelector('.tt-power').setAttribute('aria-label', `${pl.n}'s turn, card ${Math.min(S.card + 1, L.cards)} of ${L.cards}. Team Power.`);
     el.pts.textContent = S.pts.toLocaleString();
     el.fill.style.transform = `scaleX(${Math.min(1, S.power / FULL)})`;
@@ -404,13 +403,15 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
     const party = stars >= 2;
     // Two devices: which ones are in this trainer's Kaidex, and which in the friend's. A
     // Team Throw catch is in both.
-    const caughtBy = () => [G.me, 1 - G.me].map((i) => {
-      const pl = players[i], each = S.catches.filter((c) => c.team || c.by === pl.side);
+    const caughtBy = (i) => {
+      const pl = players[i], each = S.catches.filter((c) => c.team || c.by === pl.side), kinds = [];
+      // The same one three times is one picture with a 3 on it.
+      for (const c of each) { const k = kinds.find((x) => x.id === c.id && !x.team === !c.team && !x.shiny === !c.shiny); if (k) k.n++; else kinds.push({ ...c, n: 1 }); }
       return `<section class="res-card res-sec dz-caught${i === G.me ? ' mine' : ''}">
               <h2 class="res-h">${faceOf(pl.look, pl.side + ' sm')}${i === G.me ? 'You' : esc(pl.n)} caught<span class="res-count">${num(each.length)}</span></h2>
-              ${each.length ? `<div class="res-catches">${each.map((c, k) => { const s = byId(c.id); return `<div class="res-catch${c.team ? ' new' : ''}" style="--i:${k}">${creatureArt(s, { shiny: c.shiny })}<span${s.name.length > 10 ? ' class="long"' : ''}>${esc(s.name)}</span>${c.team ? '<em>Team!</em>' : ''}</div>`; }).join('')}</div>` : '<p class="res-empty"><span>None this time. Fast answers throw harder!</span></p>'}
+              ${each.length ? `<div class="res-catches">${kinds.map((c, k) => { const s = byId(c.id); return `<div class="res-catch${c.team ? ' new' : ''}" style="--i:${k}">${creatureArt(s, { shiny: c.shiny })}<span${s.name.length > 10 ? ' class="long"' : ''}>${esc(s.name)}</span>${c.team ? '<em>Team!</em>' : ''}${c.n > 1 ? `<b class="tt-many" aria-label="${num(c.n)} of them">×${num(c.n)}</b>` : ''}</div>`; }).join('')}</div>` : '<p class="res-empty"><span>None this time. Fast answers throw harder!</span></p>'}
             </section>`;
-    }).join('');
+    };
     root.innerHTML = `
       <section class="screen coop-res">
         <div class="tt-res-top">
@@ -427,10 +428,10 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
             <ul class="res-card tt-goals">${goals.map((g) => `<li class="${g.ok ? 'ok' : ''}"><span aria-hidden="true">${g.ok ? '★' : '☆'}</span>${esc(g.text)}</li>`).join('')}</ul>
             <div class="res-card tt-highs">
               ${players.map((pl, i) => `<p>${faceOf(pl.look, pl.side + ' sm')}<span><b>${esc(pl.n)}</b>: ${signText(high(S.fin.pl[i]))}</span></p>`).join('')}
-            </div>
+            </div>${G.duo ? caughtBy(1 - G.me) : ''}
           </div>
           <div class="tt-res-col">
-            ${G.duo ? caughtBy() : `<section class="res-card res-sec">
+            ${G.duo ? caughtBy(G.me) : `<section class="res-card res-sec">
               <h2 class="res-h">${ballIcon('capture')}Caught together<span class="res-count">${num(S.catches.length)}</span></h2>
               ${uniq.length ? `<div class="res-catches">${uniq.map((c, i) => { const s = byId(c.id); return `<div class="res-catch${c.team ? ' new' : ''}" style="--i:${i}">${creatureArt(s, { shiny: c.shiny })}<span${s.name.length > 10 ? ' class="long"' : ''}>${esc(s.name)}</span>${c.team ? '<em>Team!</em>' : ''}</div>`; }).join('')}</div>` : '<p class="res-empty"><span>No catches this time. Fast answers throw harder!</span></p>'}
             </section>`}

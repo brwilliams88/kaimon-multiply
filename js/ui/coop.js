@@ -14,11 +14,12 @@ import { withSigns, DIV_SIGN } from './equation.js';
 import { $, on, esc, num, signText, sheet, toast, reducedMotion, wait } from './dom.js';
 import {
   QUICK_LOOKS, NAME_MAX, cleanName, savePal, pals, partnersFor, playerFor, timeLeft, records, gamesWith, friendLevel, nextFriendLevel,
-  sideColor, LEFT_COLOR, initials, CATCH_LENGTHS, RUSH_LENGTHS, savedRun, rushOrder, rushGame, isPapaGym, gymKey, gymLabel, coopOpen, livePals, clearRunsWith, whoNow, coopName,
+  sideColor, initials, CATCH_LENGTHS, RUSH_LENGTHS, savedRun, rushOrder, rushGame, isPapaGym, gymKey, gymLabel, coopOpen, livePals, clearRunsWith, whoNow, coopName,
 } from '../core/coop.js';
 import { NAMES } from '../core/welcome2.js';
 import { coopLogo, shareHello } from './shareTwo.js';
 import { duoOn, wayBack } from '../core/duo.js';
+import { colorOf, colorVars, sideVars } from './sides.js';
 
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L5 15.5 L15.5 5 a2.1 2.1 0 0 1 3 0 l.5 .5 a2.1 2.1 0 0 1 0 3 L8.5 19 Z M13.5 7 L17 10.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
@@ -27,8 +28,14 @@ const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M1
 export const LOGO = uiSrc('times-two');
 
 // A trainer's face in a round frame (any look: Kai, a drawn trainer or a made one).
+// The ring around it is the player's color: blue on the left (l), their jacket on the right (r).
+// In a game the screen says which jacket color that is (--pr, turnBar.js); elsewhere ringOf does.
 export const faceOf = (look, cls = '') => `<span class="tt-face ${cls}">${trainerImg(look || null, 'face')}</span>`;
+export const ringOf = (look, cls = '') => faceOf(look, cls).replace('>', ` style="--ring:${sideColor(look)}">`);
 
+// Both trainers cheering in front of a burst, with their names: when two players meet.
+export const duoHero = (a, b) => `<div class="tt-duo" aria-hidden="true"><img class="tt-duo-burst" src="${uiSrc('tt-burst')}" alt="" draggable="false">
+    ${[[a, 'l'], [b, 'r']].map(([x, side]) => `<span class="tt-duo-kid ${side}">${trainerImg(x.look || null, 'won')}<b style="${sideVars({ look: x.look, side })}">${esc(x.n)}</b></span>`).join('')}</div>`;
 // ---------- the Team Patch ----------
 // Every pair gets its own badge, drawn here: both faces, the team color (the
 // partner's jacket color) and both initials.
@@ -48,7 +55,7 @@ export function coopTileHTML(p) {
   const who = run ? whoNow(p, run.with) : last;
   const sub = run ? `Keep going with ${esc(who.n)}: ${gymLabel(rushOrder(land)[run.step])}` : 'Play with a friend';
   return `<button class="tile tile-coop${run ? ' ready' : ''}" data-coop aria-label="${coopName(land)}. ${sub}.">
-    <span class="tt-tile-faces" aria-hidden="true">${faceOf(p.look, 'l')}${who ? faceOf(who.look, 'r') : '<span class="tt-face r tt-face-q">?</span>'}</span>
+    <span class="tt-tile-faces" aria-hidden="true">${faceOf(p.look, 'l')}${who ? ringOf(who.look, 'r') : '<span class="tt-face r tt-face-q">?</span>'}</span>
     <span class="tile-text"><strong>${coopName(land)}</strong><small>${withSigns(sub)}</small></span>
     <span class="quick-go" aria-hidden="true">${ARROW}</span>
   </button>`;
@@ -71,12 +78,11 @@ export function handoff(host, { from, to, title = 'TAG!', said = null, sub = '',
   const out = new Promise((resolve) => {
     const calm = reducedMotion();
     const ov = document.createElement('div');
-    ov.className = 'tt-handoff tt-tag' + (calm ? ' calm' : '') + (intro ? ' intro' : '');
-    const color = (pl) => (pl.side === 'r' ? sideColor(pl.look) : LEFT_COLOR);
+    ov.className = 'tt-handoff tt-tag' + (calm ? ' calm' : '') + (intro ? ' intro' : '') + (sub ? ' with-sub' : '');
     const L = from.side === 'l' ? from : to, R = from.side === 'l' ? to : from;
     const lines = said || [[from, pick(FROM_LINES)], [to, pick(TO_LINES)]];
     const bubble = (pl, i) => { const ln = lines.find(([w]) => w === pl); return ln ? `<p class="tt-tag-say ${pl.side}" style="--d:${i}">${esc(ln[1])}</p>` : ''; };
-    ov.style.setProperty('--fc', color(from)); ov.style.setProperty('--tc', color(to));
+    ov.style.setProperty('--fc', colorOf(from)); ov.style.setProperty('--tc', colorOf(to));
     ov.innerHTML = `<div class="tt-tag-wash" aria-hidden="true"></div>
       <div class="tt-tag-stage" role="dialog" aria-modal="true" aria-label="${esc(intro ? title : `${to.n}'s turn`)}">
         <span class="tt-tag-k l${L === to ? ' next' : ''}">${trainerImg(L.look || null, 'won')}</span>
@@ -86,7 +92,7 @@ export function handoff(host, { from, to, title = 'TAG!', said = null, sub = '',
       </div>
       <div class="tt-tag-foot">
         ${sub ? `<p class="tt-tag-sub">${sub}</p>` : ''}
-        ${watch ? `<p class="dz-watch">${faceOf(to.look, 'b')}<span>Waiting for ${esc(to.n)}<i class="dz-dots" aria-hidden="true"><b></b><b></b><b></b></i></span></p>` : `<button class="btn-chunky btn-xl tt-ho-go" style="--tc:${color(to)}" disabled data-ho-go>${faceOf(to.look, 'b')}<span>${button || `Go, ${esc(to.n)}!`}</span></button>`}
+        ${watch ? `<p class="dz-watch">${faceOf(to.look, 'b')}<span>Waiting for ${esc(to.n)}<i class="dz-dots" aria-hidden="true"><b></b><b></b><b></b></i></span></p>` : `<button class="btn-chunky btn-xl tt-ho-go" style="${sideVars(to)}" disabled data-ho-go>${faceOf(to.look, 'b')}<span>${button || `Go, ${esc(to.n)}!`}</span></button>`}
       </div>`;
     host.appendChild(ov);
     requestAnimationFrame(() => ov.classList.add('open'));
@@ -194,7 +200,6 @@ export function renderCoop(root, go, params = {}) {
         ${coopLogo(land)}
         <button class="pill tt-rec-btn" data-records aria-label="Team Records">${trophy()}<span>Records</span></button>
       </header>
-      <p class="tt-sub">Play with a friend</p>
       ${hello}
       ${step === 'who' ? whoHTML() : step === 'new' || step === 'edit' ? newHTML() : gameHTML()}
     </section>`;
@@ -227,24 +232,29 @@ export function renderCoop(root, go, params = {}) {
       const lvl = friendLevel(n);
       return `<div class="tt-partner-row">
         <button class="tt-partner" data-partner="${esc(x.k)}:${esc(x.id)}">
-          ${faceOf(x.look, 'r')}
+          ${ringOf(x.look, 'r')}
           <span class="tt-partner-text"><strong>${esc(x.n)}</strong><small>${x.k === 'pro' ? 'Family trainer' : lvl ? lvl : 'Friend'}${n ? ` · ${n} game${n === 1 ? '' : 's'} together` : ''}</small></span>
           <span class="quick-go" aria-hidden="true">${ARROW}</span>
         </button>
         ${x.k === 'pal' ? `<button class="tt-edit" data-edit="${esc(x.id)}" aria-label="Edit ${esc(x.n)}">${PENCIL}</button>` : ''}
       </div>`;
     };
-    return `<div class="tt-who">
+    return `<div class="tt-who${list.length > 1 || farRun ? ' many' : ''}">
+      <div class="tt-who-top">
+      <img class="tt-who-art" src="${uiSrc('tt-highfive')}" alt="" draggable="false">
       <div class="tt-me">
         <span class="tt-me-pair">${faceOf(host.look, 'l big')}<span class="tt-me-x" aria-hidden="true">${land === 'div' ? DIV_SIGN : '×'}</span><span class="tt-face r big tt-face-q" aria-hidden="true">?</span></span>
         <span class="tt-me-text"><small>Playing now</small><strong>${esc(host.n)}</strong></span>
       </div>
       <h1 class="tt-h">Who's playing with you?</h1>
-      ${farRun ? `<button class="tt-partner dz-farrun" data-far-run>${faceOf(whoNow(p, farRun.with).look, 'r')}<span class="tt-partner-text"><strong>Keep going with ${esc(whoNow(p, farRun.with).n)}</strong><small>Gym Rush. Next up: ${signText(gymLabel(order[farRun.step]))}${duoOn() ? '' : '. You play both turns'}</small></span><span class="quick-go" aria-hidden="true">${ARROW}</span></button>` : ''}
+      </div>
+      <div class="tt-who-list">
+      ${farRun ? `<button class="tt-partner dz-farrun" data-far-run>${ringOf(whoNow(p, farRun.with).look, 'r')}<span class="tt-partner-text"><strong>Keep going with ${esc(whoNow(p, farRun.with).n)}</strong><small>Gym Rush. Next up: ${signText(gymLabel(order[farRun.step]))}${duoOn() ? '' : '. You play both turns'}</small></span><span class="quick-go" aria-hidden="true">${ARROW}</span></button>` : ''}
       ${duoOn() ? doorHTML() : ''}
       <div class="tt-partners">
         <button class="tt-partner tt-new" data-new><span class="tt-face r tt-face-plus" aria-hidden="true">+</span><span class="tt-partner-text"><strong>New friend</strong><small>Ready in a few seconds</small></span><span class="quick-go" aria-hidden="true">${ARROW}</span></button>
         ${list.map(row).join('')}
+      </div>
       </div>
     </div>`;
   };
@@ -280,7 +290,7 @@ export function renderCoop(root, go, params = {}) {
       <div class="tt-team">
         ${teamPatchHTML(host, pl, { size: 'lg' })}
         <div class="tt-team-text"><strong>${esc(host.n)} + ${esc(pl.n)}</strong>
-          <small>${friendLevel(n) ? `${friendLevel(n)}` : 'First game together!'}${nx ? ` · ${nx.left} more to ${nx.name}` : ''}</small>
+          <small>${friendLevel(n) ? `${friendLevel(n)}` : 'First game together!'}${nx && n ? ` · ${nx.left} more to ${nx.name}` : ''}</small>
           <button class="link-btn" data-swap>Change partner</button></div>
       </div>
 ${modesHTML({ pick, land, step: mine ? r.step : 0, going: mine })}
@@ -415,7 +425,7 @@ export function maybeTimesTwoIntro(p, go) {
 export function timesTwoIntro(p, go) {
   const steps = [
     { splash: true, btn: 'What is it?', later: true },
-    { pose: 'cheer', head: 'New: Times Two', text: `${esc(p.name)}, guess what? Now you can play with a friend, on one device!`, btn: 'Tell me!' },
+    { pose: 'cheer', head: 'New: Times Two', text: `${esc(p.name)}, guess what? Now you can play with a friend, on one device or on two!`, btn: 'Tell me!' },
     { pose: 'point', pic: uiSrc('tt-throw'), text: '<b>Catch Party!</b> Take turns with a friend. Every right answer fills your Team Power, and then you throw together!', btn: 'Next' },
     { pose: 'point', pic: gymSrc('1'), kids: true, text: '<b>Gym Rush!</b> Team up and beat every Gym Leader, all the way to Boss Papa.', btn: 'Next' },
     { pose: 'won', pic: uiSrc('tt-highfive'), logo: true, text: '<b>Teamwork makes the dream work!</b> Find Times Two on your Home screen.', btn: 'Try Times Two', last: true },
