@@ -194,13 +194,16 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     // A legendary of Dividia can turn up, once a round at most (core/legends.js).
     const legend = !guide && !lingering && !S.legend && S.n > 0 ? legendVisit(p, { land, table: at, ask }) : null;
     if (legend) S.legend = legend.id;
-    let species = lingering || legend || pickEncounter(p, at);
+    // Never the same one twice in a row, and visitors from the other half of the fact family
+    // (core/game.js). The guided first game keeps its own few cards as they are.
+    const variety = guide ? undefined : { visitors: true, not: S.last };
+    let species = lingering || legend || pickEncounter(p, at, variety);
     // [wild] Every wild Kaimon shows its level. Rare and legendary ones (and any far
     // above your Buddy) battle first; at most WILD.perRound of those in one round.
     const buddyLv = partnerOf(p).level;
     let lvl = lingering ? S.lingerLv : arrivalLevel(p, species);
     if (!lingering && !legend && !guide && S.wildCount >= WILD.perRound) {
-      for (let i = 0; i < 8 && wantsBattle(species, lvl, buddyLv); i++) { species = pickEncounter(p, at); lvl = arrivalLevel(p, species); }
+      for (let i = 0; i < 8 && wantsBattle(species, lvl, buddyLv); i++) { species = pickEncounter(p, at, variety); lvl = arrivalLevel(p, species); }
     }
     // Very rarely the picture tears, and Glitcher is there instead (core/glitcher.js). A miss
     // doesn't scare him off: he is on the next card too.
@@ -210,19 +213,22 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     S.wildLv = lvl;
     S.wildBattle = !guide && !lingering && wantsBattle(species, lvl, buddyLv);
     S.species = species;
+    S.last = species.id;
     // Fair Share (Dividia): now and then a whole pack shows up (core/fairshare.js).
     S.pack = land === 'div' && !lingering && !S.wildBattle && wantsPack({ fact: id, species, n: S.n, had: S.packs });
     if (S.pack) S.packs = (S.packs || 0) + 1;
     const known = dexState(p, species.id) === 'caught';
     if (!lingering) seen(p, species.id);
     const region = regionByKey(at);
+    // A visitor's chip shows its own type and says so. Everyone else's shows the region's type.
+    const from = species.region !== at && !guide ? regionByKey(species.region) : null;
     const t = TYPES[region.type];
     root.style.setProperty('--rc', t.color);
     root.style.setProperty('--rl', t.light);
     root.style.setProperty('--ri', t.ink);
     root.style.setProperty('--scene', cssUrl(sceneSrc(bridge ? 'bridge' : sceneKey({ table: at }))));
     el.front.innerHTML = `
-      <div class="card-head"><span class="chip wild-chip" aria-live="polite">${lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `${S.pack ? 'A pack of' : 'Wild'} <strong>${esc(species.name)}</strong>${known ? '' : ' <span class="wild-new">New!</span>'}`}</span><span class="chip card-type" title="${esc(region.name)}">${typeIcon(region.type)}${t.name}</span></div>
+      <div class="card-head"><span class="chip wild-chip" aria-live="polite">${lingering ? `<strong>${esc(species.name)}</strong> is still here!` : `${S.pack ? 'A pack of' : 'Wild'} <strong>${esc(species.name)}</strong>${known ? '' : ' <span class="wild-new">New!</span>'}`}</span><span class="chip card-type" title="${esc(from ? `Visiting from ${from.name}` : region.name)}">${from ? `${typeIcon(species.type)}Visitor<span class="sr-only"> from ${esc(from.name)}</span>` : `${typeIcon(region.type)}${t.name}`}</span></div>
       <div class="qplate" style="${eqFit(S.card)}">${eqHTML(S.card)}<span class="power-strip" aria-hidden="true"><span class="power-fill"></span></span></div>
       ${S.pack ? packHTML(species, S.card) : `<div class="card-wild${lingering ? ' stay' : ''}${S.wildBattle ? ' strong' : ''}"><div class="wild-art">${creatureArt(species)}<span class="wild-lv" aria-label="Level ${S.wildLv}">Lv ${S.wildLv}</span></div>${S.wildBattle ? '<span class="wild-strong"><span>Strong one!</span> <span>Battle it first</span></span>' : ''}</div>
       ${beltHTML(species)}`}`;
