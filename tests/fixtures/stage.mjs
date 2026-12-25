@@ -168,7 +168,10 @@ export function setStage({ seed = 1, clock = makeClock() } = {}) {
   g.setTimeout = clock.setTimeout; g.clearTimeout = clock.clearTimeout; g.setInterval = clock.setInterval; g.clearInterval = clock.clearInterval;
   g.requestAnimationFrame = (fn) => clock.setTimeout(() => fn(clock.now()), 16); g.cancelAnimationFrame = clock.clearTimeout;
   Object.defineProperty(g, 'performance', { value: { now: clock.now }, configurable: true, writable: true });
-  Date.now = clock.date;
+  // new Date() must follow the test's clock too, or these games change with the real day.
+  const Real = globalThis.Date.Real || globalThis.Date;
+  globalThis.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(clock.date()); } static now() { return clock.date(); } };
+  globalThis.Date.Real = Real;
   Math.random = seeded(seed);
   page.newApp = () => { body.querySelector('#app')?.remove(); const a = new El('main', page); a.id = 'app'; body.appendChild(a); return a; };
   return (globalThis.kaimonStage = { page, body, clock, mem });

@@ -86,9 +86,14 @@ test('Home says it the whole time, cancels with a tap, and says once that it was
   await fresh(); assert.equal(UI.pinResetNotice(), null);
   R.startReset(Date.now());
   for (let i = 0; i < 3; i++) assert.match(UI.pinResetNotice().html, /A parent PIN reset was asked for\. <b>Tap to cancel\./);
-  let tap; UI.pinResetNotice().wire({ querySelector: () => ({ addEventListener: (t, fn) => { tap = fn; } }) });
-  tap({ currentTarget: { remove() {} } }); assert.equal(UI.pinResetNotice(), null);
-  mem[KEY] = JSON.stringify({ at: Date.now() - DAY - 1 }); assert.match(UI.pinResetNotice().html, /is ready/);
+  // One tap only asks. Keep waiting keeps the same clock, and asking for a reset again does too.
+  let tap, ask = 0, gone = 0; const was = mem[KEY];
+  UI.pinResetNotice().wire({ querySelector: () => ({ addEventListener: (t, fn) => { tap = fn; }, remove: () => gone++ }) }, (onGone) => { ask++; onGone(); });
+  tap(); assert.deepEqual([ask, gone], [1, 1]); assert.equal(mem[KEY], was, 'the notice itself cancels nothing');
+  R.startReset(Date.now() + 3600000); assert.equal(mem[KEY], was);
+  assert.match(UI.cancelHTML(false), /Cancel the PIN reset\?[^]*btn-primary" data-close>Keep waiting<[^]*data-pin-gone>Cancel the reset</);
+  mem[KEY] = JSON.stringify({ at: Date.now() - DAY - 1 }); 
+  assert.match(UI.pinResetNotice().html, /The parent PIN reset is ready\. <b>Open Grown-ups to choose a new PIN\.<\/b>[^]*data-pin-cancel>Cancel</); assert.doesNotMatch(UI.pinResetNotice().html, /Tap to cancel/);
   await St.setPin('5678'); R.finishReset(true);
   const n = UI.pinResetNotice(); assert.match(n.html, /The parent PIN was reset on \w+day, \w{3} \d+\./);
   n.wire(); assert.equal(UI.pinResetNotice(), null);
@@ -102,7 +107,7 @@ test('nothing about the wait is saved with a trainer, logged or sent', async () 
 test('an email starts Family Save with the calls Grown-ups makes, and the boxes come first', async () => {
   for (const news of [true, false]) {
     await fresh(); known = null; let done = 0;
-    const x = panelFor({ redraw: () => { done++; } });
+    const x = panelFor({ brief: true, redraw: () => { done++; } });
     for (const key of ['report', 'news']) assert.match(x.panel.html, new RegExp(`data-sv-want="${key}" checked`));
     assert.deepEqual(calls, []);
     if (!news) x.untick('news');
@@ -114,6 +119,14 @@ test('an email starts Family Save with the calls Grown-ups makes, and the boxes 
     if (!news) assert.deepEqual(calls[3].body, { want: false });
     assert.equal(done, 1); Sync.signOut();
   }
+});
+test('the PIN sheet: email, the same two boxes and the button first, the rest behind one tap', async () => {
+  await fresh(); const short = panelFor({ brief: true, redraw() {} }).panel.html, full = panelFor({ redraw() {} }).panel.html;
+  const boxes = (h) => h.match(/<label class="sv-box">[^]*?<\/label>/g);
+  assert.equal(boxes(short).length, 2); assert.deepEqual(boxes(short), boxes(full), 'word for word');
+  const at = ['data-email', 'data-sv-want="report"', 'data-sv-want="news"', 'data-send', 'What is Family Save?', 'Never lost', 'Sample report'].map((x) => short.indexOf(x));
+  assert.ok(at.every((n, i) => n >= 0 && (!i || n > at[i - 1])), String(at));
+  for (const words of full.replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter((x) => x.length > 25)) assert.ok(short.includes(words), words);
 });
 test('a device whose trainers are in Family Save only takes an email with a backup', async () => {
   known = null; await assert.rejects(Sync.verifyCode('kid@example.com', '1', { existingOnly: true }), /Nothing is backed up/);
