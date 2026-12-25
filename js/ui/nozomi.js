@@ -86,7 +86,7 @@ export function renderNozomi(root, go) {
   let busy = false;
 
   const lead = () => ({
-    new: 'Coach! Will you help me swim to the buoy?', lesson: ['I’m ready, Coach! Floaties on!', 'One floatie today. I’m getting brave!', 'No floaties, Coach. Today I ring that bell!'][q.n - 1],
+    new: 'Coach! Will you help me swim to the buoy?', lesson: ['I’m ready, Coach! Floaties on!', 'Watch my big arms, Coach! I’m getting brave!', 'No floaties, Coach. Today I ring that bell!'][q.n - 1],
     rest: 'Phew! My arms are noodles. Let’s swim again tomorrow!', finale: 'That grunt is in OUR cove! Tag in with me, Coach?', done: dayLine(),
   }[q.state]);
   const steps = () => LESSONS.map((l) => {

@@ -170,11 +170,15 @@ test('the prizes: the Harbor Bell and the goggles, always, and once ever', () =>
   p.battles.champs = {}; assert.equal(bells(), 1, 'it stays, whatever a surprise takes back');
 });
 
+test('the words match her picture: two floaties until lesson 3', () => {
+  const src = readFileSync(new URL('../js/ui/nozomi.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src + N.LESSONS.map((l) => l.about).join(' '), /one floatie/i);
+});
 test('no floaties from lesson 3 on', () => {
   const p = trainer(), art = (d) => N.swimArt(p, at(d));
   assert.equal(art(1), N.SWIM.art);
   clock(at(1), () => N.passLesson(p, 1)); assert.equal(art(2), N.SWIM.art);
-  clock(at(2), () => N.passLesson(p, 2)); assert.equal(art(2), N.SWIM.art, 'still today: one floatie');
+  clock(at(2), () => N.passLesson(p, 2)); assert.equal(art(2), N.SWIM.art, 'still today: floaties on');
   assert.equal(art(3), N.SWIM.art2, 'lesson 3 is up');
   clock(at(3), () => N.passLesson(p, 3)); assert.equal(art(3), N.SWIM.art2);
   assert.match(nozomiMarker(p, at(3)).face, /nozomi-swim2\/face/);

@@ -365,6 +365,12 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 #toast { position: fixed; top: calc(14px + var(--safe-t)); left: 50%; transform: translate(-50%, -140%); background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 20px; font-weight: 600; font-size: 18px; z-index: 60; transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); max-width: calc(100% - 32px); text-align: center; }
 #toast.show { transform: translate(-50%, 0); }
 .update-bar { position: fixed; left: 50%; bottom: calc(16px + var(--safe-b)); transform: translateX(-50%); background: var(--paper); border: 3px solid var(--ink); border-radius: 20px; padding: 10px 10px 10px 18px; display: flex; gap: 14px; align-items: center; box-shadow: var(--press); z-index: 55; font-weight: 600; width: max-content; max-width: calc(100% - 24px); }
+/* The bar waits out of sight while cards or a battle are on screen, so it never covers the
+   number pad. It shows on Home and the other screens. Only its looks are here: getting and
+   installing the update (js/core/update.js) know nothing about it. The :has() line covers a
+   pad in a sheet, like the ferry's fare. It stands alone: a browser without :has() skips it. */
+body:is([data-screen="play"], [data-screen="battle"], [data-screen="lightning"], [data-screen="coopCatch"], [data-screen="coopRush"], [data-screen="coopDuo"], [data-screen="isleRun"], [data-screen="nozomiSwim"], [data-screen="mossy"]) .update-bar { display: none; }
+body:has(.key) .update-bar { display: none; }
 
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
@@ -2359,7 +2365,10 @@ body:has(.res) #toast:not(.show) { visibility: hidden; }
 @keyframes oc-in { from { opacity: 0; transform: translateY(-6px) scale(.9); } to { opacity: 1; transform: none; } }
 .topbar .offline-chip { margin-left: auto; }
 .topbar .offline-chip + .menu-btn { margin-left: 0; }
-@media (min-width: 760px) { .topbar .offline-chip .oc-short { display: none; } .topbar .offline-chip .oc-long { display: inline; } }
+/* Narrow screens never squeeze it. Phones: just the icon, beside the Menu button. Its label still says it all. */
+@media (max-width: 899px) { .topbar .offline-chip { flex: none; } }
+@media (max-width: 480px) { .topbar .offline-chip { justify-content: center; width: 44px; height: 44px; padding: 0; } .topbar .offline-chip .oc-short { display: none; } }
+@media (min-width: 900px) { .topbar .offline-chip .oc-short { display: none; } .topbar .offline-chip .oc-long { display: inline; } }
 .gu-offline { display: none; }
 .is-offline .gu-offline { display: flex; justify-content: center; margin: 2px 0 16px; }
 .gu-offline .offline-chip { height: auto; min-height: 44px; padding: 6px 16px 6px 6px; white-space: normal; text-align: left; line-height: 1.25; max-width: 100%; }
