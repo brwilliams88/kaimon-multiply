@@ -177,6 +177,8 @@
   .tt-team-row b { display: none; }
   .dz-charge small { font-size: 11px; } .dz-charge i { width: 11px; height: 11px; }
   .tt-turn .dz-charge { padding: 3px 5px; } .tt-turn .dz-charge i { width: 8px; height: 8px; border-width: 1.5px; }
+  .tt-turn .dz-charge small { font-size: 0; } .tt-turn .dz-charge small::after { content: 'Strike'; font-size: 11px; }
+  .tt-turn .dz-charge > span { gap: 2px; } .coop-rush.duo .dz-band-text > b { font-size: 18px; }
 }
 /* The smallest phones: Gym Rush has no room for the row with both teams, so the bar holds
    the Tag Strike stars and says things in fewer words. */
@@ -211,6 +213,10 @@
   .dz-door-b { padding-block: 16px 18px; } .dz-door-b img { width: 78px; height: 78px; }
   .tt-who:not(.many) .tt-who-art { display: block; align-self: center; height: 17vh; margin: -6px 0 -4px; }
 }
+/* Short phones: the meeting fits without scrolling. */
+@media (max-height: 700px) and (orientation: portrait) { .tt-duo { --H: min(36vh, 70vw); } .dz-meet { gap: 10px; padding-bottom: 8px; } .dz-meet .tt-h { font-size: 29px; } }
+@media (max-width: 350px) { .dz .dz-waiting { padding-right: 14px; font-size: 16px; white-space: nowrap; } .dz .dz-waiting .dz-ico { width: 32px; height: 32px; } .dz .dz-say { font-size: 15.5px; } }
+@media (orientation: landscape) and (max-height: 520px) { .tt-duo { --H: 46vh; } .dz-meet { gap: 6px; padding-bottom: 0; } .dz-meet .tt-h { font-size: 24px; } }
 /* Tablets: everything grows, and sits in the middle of the page. */
 @media (min-width: 700px) and (min-height: 700px) {
   .screen.coop:not(.tt-check, .dz-page) { max-width: 860px; gap: 20px; }
@@ -266,3 +272,8 @@
   .tt-turn, .tt-turn-row, .dz-panel, .dz-band-text > small.pop { animation: none !important; }
   .play.v2:is(.coop-play, .coop-rush) .pad-wrap, .tt-turn, .tt-segs i, .tt-hud-p .tt-face, .tt-power-fill, .tt-team-row { transition: none; }
 }
+/* A note never sits on the keys. */
+body:has(.coop-play, .coop-rush) #toast { bottom: auto; top: calc(74px + var(--safe-t)); transform: translate(-50%, -260%); }
+body:has(.coop-play, .coop-rush) #toast.show { transform: translate(-50%, 0); }
+/* The VS shake never makes the page scroll sideways. */
+html:has(.tt-cut) { overflow-x: clip; }

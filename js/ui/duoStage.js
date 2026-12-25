@@ -35,7 +35,7 @@ export function duoStage(G, { root, sec, bar, go, meter, redraw, stop, rewind, c
   const chargeHTML = charge ? `<span class="dz-charge" role="img"><small>Tag Strike</small><span>${Array.from({ length: charge }, () => '<i></i>').join('')}</span></span>` : '';
   if (charge) { const at = $('.tt-turnc', sec); if (at) at.innerHTML = chargeHTML; }
   // A long trainer name, short enough that "’s turn" always shows beside it.
-  const cap = 10;
+  const cap = charge && innerWidth < 360 ? 7 : 10;
   const brief = (n) => { const w = String(n).split(' ')[0]; return w.length > cap ? `${w.slice(0, cap - 1)}…` : w; };
   const turnOf = (n) => `${brief(n)}’s turn`;
   const clap = `<button class="dz-cheer-btn" data-cheers aria-label="Cheer for ${esc(pal.n)}">${ico('icons/clap', 34)}</button>`;

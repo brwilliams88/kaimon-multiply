@@ -12,7 +12,7 @@ import { ABC, CODE_LEN, cleanCode, sayCode, findCode, joinLink, farId, hostRoom,
 import { sendTeam } from '../core/duoPlay.js';
 import { charLook } from './avatars.js';
 import { coopLogo } from './shareTwo.js';
-import { ringOf, duoHero, modesHTML } from './coop.js';
+import { faceOf, ringOf, duoHero, modesHTML } from './coop.js';
 import { withSigns } from './equation.js';
 import { $, on, esc, signText, sheet, toast, wait } from './dom.js';
 
@@ -61,7 +61,7 @@ export function renderDuo(root, go, { step = 'pick', code = '', back = '' } = {}
   const far = ((r) => (r && r.with.k === 'far' ? r : null))(savedRun(p, land));
   const pick = { game: far ? 'rush' : lastPick().game || 'catch', len: lastPick().len || 'normal' };
   let typed = cleanCode(code), why = null, other = !far, sent = '';
-  const face = (x, side) => ringOf(x.look, side + ' big');
+  const face = (x, side) => (side === 'r' ? ringOf : faceOf)(x.look, side + ' big');
   // The friend sees the host's game: Times Two or Share Two, once the host has said which.
   const frame = (html) => {
     root.innerHTML = `<section class="screen coop dz dz-step-${step}">
