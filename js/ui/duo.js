@@ -56,6 +56,7 @@ export function renderDuo(root, go, { step = 'pick', code = '', back = '' } = {}
   unlock();
   if (!duoOn()) { queueMicrotask(() => { toast('A grown-up turned off Two-device play'); go(p.stats?.answers ? 'coop' : 'home'); }); return; }
   leave();
+  for (const n of ['shield', 'star-burst', 'clap', 'thumbs-up', 'hourglass']) new Image().src = uiSrc(`icons/${n}`); // ready before the game needs them
   const land = currentLand(p), me = { n: p.name, look: p.look || null };
   const far = ((r) => (r && r.with.k === 'far' ? r : null))(savedRun(p, land));
   const pick = { game: far ? 'rush' : lastPick().game || 'catch', len: lastPick().len || 'normal' };

@@ -1,0 +1,206 @@
+/* Whose turn it is, in Times Two and Share Two (js/ui/turnBar.js). The number pad sits in a
+   tray in the color of whoever's turn it is, with a bar on top that says it in words. The
+   same on one device and on two. The keys never change shape: they are always real keys. */
+.coop-play, .coop-rush { --tint: color-mix(in srgb, var(--tc, #2D7FF9) 42%, #fff); }
+
+/* ---------- the tray ---------- */
+.play.v2:is(.coop-play, .coop-rush) .pad-wrap { grid-template-areas: 'band' 'ans' 'pad'; position: relative; overflow: hidden; background: var(--tint); border: 3px solid var(--ink); border-radius: 26px; box-shadow: 0 5px 0 var(--ink); transition: background-color .3s; }
+.play.v2:is(.coop-play, .coop-rush) .pad { padding: 10px 10px 13px; }
+.play.v2:is(.coop-play, .coop-rush).dz-dbl .pad-wrap { background: linear-gradient(105deg, color-mix(in srgb, var(--lc) 42%, #fff) 0 49.7%, color-mix(in srgb, var(--rc2) 42%, #fff) 50.3% 100%); }
+:is(.coop-play, .coop-rush) .key { background: #fff; }
+:is(.coop-play, .coop-rush) .key-del { background: #EEF2F8; }
+:is(.coop-play, .coop-rush) .key-go { background: var(--grass); }
+/* The slot for the answer is in the same color, so the eye goes from the bar to the card. */
+.coop-play .front .qplate .answer-val.empty, .coop-rush .q .answer-val.empty { background: color-mix(in srgb, var(--tc) 14%, #fff); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--tc) 55%, #fff); }
+
+/* ---------- the turn bar ---------- */
+.tt-turn { grid-area: band; position: relative; min-width: 0; background: var(--ts); color: var(--to); border-bottom: 3px solid var(--ink); transition: background-color .3s; }
+.tt-turn-row { display: flex; align-items: center; gap: 11px; min-height: 54px; padding: 6px 8px 5px 11px; }
+.tt-turn-row:empty { visibility: hidden; }
+.tt-turn .tt-face { width: 40px; height: 40px; border-width: 2.5px; box-shadow: 0 0 0 2.5px #fff; }
+.dz-band-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; line-height: 1; }
+.dz-band-text > b { font-size: 23px; font-weight: 700; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-band-text > small { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 24px; font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+.tt-turn.mine > .tt-turn-row { animation: tt-turn-in .42s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes tt-turn-in { from { translate: -14px 0; scale: .96; } }
+/* One mark per card of the turn, along the bottom of the bar. */
+.tt-segs { display: flex; gap: 4px; padding: 0 11px 7px; }
+.tt-segs:empty { display: none; }
+.tt-segs i { flex: 1; height: 8px; border: 2px solid var(--ink); border-radius: 99px; background: rgba(255, 255, 255, .5); box-sizing: border-box; transition: background-color .3s; }
+.tt-segs i.done { background: var(--ink); }
+.tt-segs i.now { background: var(--sun); }
+/* One device: the bar sits on the side of the player whose turn it is. */
+.tt-r .tt-turn.solo .tt-turn-row { flex-direction: row-reverse; padding: 6px 11px 5px 8px; text-align: right; }
+.tt-r .tt-turn.solo .dz-band-text > small { justify-content: flex-end; }
+
+/* Two devices, the partner's turn: a light bar, their face and name, and this player's own
+   part in it: a shield, the word Backup, and a star on the key that sends the answer. */
+.tt-turn.theirs { background: color-mix(in srgb, var(--tc) 20%, #fff); color: var(--ink); }
+.tt-turn.theirs .tt-turn-row > .tt-face { box-shadow: 0 0 0 3px var(--tc); }
+.dz-role { display: inline-flex; align-items: center; flex: none; max-width: 100%; height: 24px; padding: 0 9px 0 1px; background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 99px; font-size: 14px; line-height: 1; }
+.dz-role b { overflow: hidden; text-overflow: ellipsis; }
+.tt-turn .dz-role .tt-face { width: 20px; height: 20px; border: 0; box-shadow: none; }
+.dz-role .dz-ico { width: 20px; height: 20px; margin: 0 3px 0 -3px; }
+.tt-turn.theirs .dz-role { background: var(--sun); }
+.dz-st { display: none; }
+.dz-hint { overflow: hidden; text-overflow: ellipsis; }
+.dz-go-star { display: none; width: 44px; height: 44px; object-fit: contain; }
+.duo.dz-theirs .key-go { background: var(--sun); }
+.duo.dz-theirs .key-go svg { display: none; }
+.duo.dz-theirs .dz-go-star { display: block; }
+.dz-band-text > small.pop { align-self: flex-start; gap: 4px; height: 24px; padding: 0 10px 0 3px; border: 2px solid var(--ink); border-radius: 99px; background: var(--sun); color: var(--ink); animation: dz-pop .35s cubic-bezier(.2, 1.8, .4, 1); }
+
+/* Both answer: two faces, both colors, gold. */
+.tt-turn.dbl { background: repeating-linear-gradient(115deg, #FFD23F 0 18px, #FFDF6E 18px 36px); color: var(--ink); }
+.tt-turn.dbl > .tt-turn-row { animation: tt-turn-in .42s cubic-bezier(.2, 1.6, .4, 1); }
+.tt-turn.dbl .tt-segs i.now, .tt-turn.half .tt-segs i.now { background: #fff; }
+.tt-turn.half { background: #FFF3D6; color: var(--ink); }
+.dz-both { display: flex; flex: none; }
+.dz-both .tt-face + .tt-face { margin-left: -10px; }
+.tt-turn .dz-both .tt-face { box-shadow: 0 0 0 2.5px var(--ring); }
+
+/* What the tray holds while this player waits: no keys, a card with the news and a cheer. */
+.dz-panel { grid-area: pad; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; margin: 10px 10px 13px; padding: 10px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; animation: tt-rise .28s ease-out; }
+
+/* ---------- the top of Catch Party ---------- */
+.coop-play .tt-pips, .coop-play .tt-name-tag { display: none; } /* the turn bar says both */
+.coop-play .play-top.tt-hud { gap: 10px; align-items: center; }
+.tt-hud-p { position: relative; flex: none; display: grid; justify-items: center; width: 50px; }
+.tt-hud-p .tt-face { width: 46px; height: 46px; border-width: 2.5px; box-shadow: 0 0 0 2.5px var(--ring); transform: scale(.88); transition: transform .3s cubic-bezier(.2, 1.7, .4, 1); }
+.tt-hud-p.on .tt-face { transform: scale(1.06); box-shadow: 0 0 0 4px var(--ring), 0 0 0 6px #fff; }
+.tt-hud-n { position: relative; z-index: 1; margin-top: -9px; max-width: 62px; padding: 1px 7px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #fff; border: 2px solid var(--ink); border-radius: 99px; font-size: 12px; line-height: 1.15; }
+.tt-hud-p.on .tt-hud-n { background: var(--ts); color: var(--to); }
+.tt-power-bar { position: relative; height: 20px; border: 2.5px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; }
+.tt-power-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(180deg, #FFDF6E 0 40%, #FFBE1A 40%); transition: transform .35s cubic-bezier(.2, 1.1, .4, 1); }
+.tt-power-lab { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; line-height: 1; color: var(--ink); }
+
+/* ---------- the two teams in Gym Rush ---------- */
+.tt-teams { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tt-team-row { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 3px 11px 3px 4px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 99px; font-size: 15px; transition: background-color .3s; }
+.tt-team-row .tt-face.sm { width: 30px; height: 30px; }
+.tt-team-r { flex-direction: row-reverse; padding: 3px 4px 3px 11px; }
+.tt-team-row.on { background: var(--ts); color: var(--to); }
+.tt-team-row.on .tt-face { box-shadow: 0 0 0 2px #fff; }
+.tt-team-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9ch; }
+.tt-dots { display: flex; gap: 3px; }
+.tt-dots i { width: 12px; height: 12px; border-radius: 50%; background: #4CC25E; border: 2px solid var(--ink); box-sizing: border-box; }
+.tt-dots i.out { background: #C4CBD8; }
+.tt-turnc { flex: none; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.dz-charge { display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1; }
+.dz-charge small { font-size: 12.5px; font-weight: 700; }
+.dz-charge > span { display: flex; gap: 3px; }
+.dz-charge i { width: 13px; height: 13px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; box-sizing: border-box; transition: background-color .3s; }
+.dz-charge i.on { background: var(--sun); }
+.tt-turn .dz-charge { display: none; flex: none; padding: 4px 7px; background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; }
+
+/* ---------- room for the tray ---------- */
+/* Phones: the tray is the bottom of the screen, edge to edge. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .play.v2:is(.coop-play, .coop-rush) { padding-bottom: 0; }
+  .play.v2:is(.coop-play, .coop-rush) .play-body { gap: 16px; }
+  .play.v2:is(.coop-play, .coop-rush) .pad-wrap { width: auto; justify-self: stretch; margin-inline: calc(-18px - var(--safe-l)) calc(-18px - var(--safe-r)); border-width: 3px 0 0; border-radius: 26px 26px 0 0; box-shadow: none; }
+  .play.v2:is(.coop-play, .coop-rush) .pad { padding: 10px 14px calc(14px + var(--safe-b)); }
+  .play.v2:is(.coop-play, .coop-rush) .key { height: clamp(44px, 6.7vh, 62px); }
+  .dz-panel { margin: 10px 14px calc(14px + var(--safe-b)); }
+  .tt-turn-row { padding-inline: 14px 12px; }
+  .tt-r .tt-turn.solo .tt-turn-row { padding-inline: 12px 14px; }
+  .tt-segs { padding-inline: 14px; }
+}
+@media (max-width: 389px) { .duo .tt-team-row b { display: none; } }
+/* The cards under the top one peek out less, so they stay clear of the tray. */
+.coop-play .deck i:nth-child(1) { transform: translate(5px, 6px) rotate(.8deg); }
+.coop-play .deck i:nth-child(2) { transform: translate(-4px, 4px) rotate(-.7deg); }
+.coop-play .done-pile i:nth-child(1) { transform: translate(-5px, 6px) rotate(-.9deg); }
+.coop-play .done-pile i:nth-child(2) { transform: translate(-7px, 7px) rotate(-1.5deg); }
+.coop-play .done-pile i:nth-child(3) { transform: translate(-9px, 8px) rotate(-2.1deg); }
+@media (min-width: 600px) and (orientation: portrait) {
+  .play.v2:is(.coop-play, .coop-rush) .play-body { gap: 20px; }
+  .play.v2:is(.coop-play, .coop-rush) .pad-wrap, .coop-play.play.v2 .card3d, .coop-play.play.v2 .deck, .coop-play .done-pile { width: min(100%, 740px); }
+  .coop-play.play.v2 .card3d, .coop-play.play.v2 .deck, .coop-play .done-pile { max-height: 680px; }
+  .tt-turn-row { min-height: 66px; padding: 8px 12px 6px 14px; }
+  .tt-turn .tt-turn-row > .tt-face, .tt-turn .dz-both .tt-face { width: 50px; height: 50px; }
+  .dz-band-text > b { font-size: 28px; }
+  .dz-band-text > small { font-size: 17px; }
+}
+/* Side by side: the tray fills its column. */
+@media (orientation: landscape) and (min-width: 900px) {
+  .play.v2:is(.coop-play, .coop-rush) .play-body { gap: 26px; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
+  .play.v2:is(.coop-play, .coop-rush) .key { height: clamp(56px, 12.4vh, 104px); font-size: 36px; }
+  .play.v2:is(.coop-play, .coop-rush) .pad { gap: 10px; padding: 12px 12px 15px; }
+  .tt-turn-row { min-height: 66px; padding: 8px 12px 6px 14px; }
+  .tt-turn .tt-turn-row > .tt-face, .tt-turn .dz-both .tt-face { width: 50px; height: 50px; }
+  .dz-band-text > b { font-size: 27px; }
+  .dz-band-text > small { font-size: 16px; }
+}
+@media (min-width: 700px) {
+  .tt-hud-p { width: 66px; }
+  .tt-hud-p .tt-face { width: 56px; height: 56px; }
+  .tt-hud-n { font-size: 14px; max-width: 96px; }
+  .coop-play .tt-hud-p { width: 76px; }
+  .tt-power-top b { font-size: 24px; }
+  .tt-power-top small { font-size: 15px; }
+  .tt-power-bar { height: 26px; }
+  .tt-power-lab { font-size: 15px; }
+  .tt-team-row { font-size: 17px; }
+}
+/* Short phones: one line, and smaller keys. */
+@media (max-height: 700px) and (max-width: 500px) and (orientation: portrait) {
+  .play.v2:is(.coop-play, .coop-rush) .play-body { gap: 12px; }
+  .tt-turn-row { min-height: 46px; padding-block: 4px 3px; }
+  .tt-turn .tt-face { width: 34px; height: 34px; }
+  .dz-band-text { gap: 2px; }
+  .dz-band-text > b { font-size: 20px; }
+  .tt-segs { padding-bottom: 5px; }
+  .tt-segs i { height: 6px; border-width: 1.5px; }
+  .dz-panel { gap: 6px; padding: 6px 8px; }
+  .dz-cheer-h { display: none; }
+  .dz-wait .dz-ico { width: 44px; height: 44px; } .dz-wait .dz-think { width: 52px; height: 52px; }
+  .dz-wait b { font-size: 21px; } .dz-wait span { font-size: 15px; }
+  .dz-cheer { padding: 5px 2px; font-size: 13px; } .dz-cheer .dz-ico { width: 34px; height: 34px; }
+}
+@media (max-width: 350px) {
+  .play.v2:is(.coop-play, .coop-rush) .pad-wrap { margin-inline: -14px; }
+  .play.v2:is(.coop-play, .coop-rush) .pad { padding: 8px 12px calc(9px + var(--safe-b)); gap: 6px; }
+  .play.v2:is(.coop-play, .coop-rush) .key { height: 44px; }
+  .dz-panel { margin: 8px 12px calc(10px + var(--safe-b)); }
+  .tt-turn-row { gap: 8px; padding-inline: 10px 8px; }
+  .dz-band-text > small { gap: 5px; min-height: 21px; font-size: 13px; }
+  .dz-role { height: 21px; font-size: 12.5px; padding-right: 7px; }
+  .tt-turn .dz-role .tt-face, .dz-role .dz-ico { width: 17px; height: 17px; }
+  .coop-play .play-top.tt-hud { gap: 6px; }
+  .tt-hud-p { width: 40px; }
+  .tt-hud-p .tt-face { width: 38px; height: 38px; }
+  .tt-hud-n { max-width: 50px; }
+  .tt-power-lab { font-size: 11px; }
+  .tt-team-row { font-size: 13px; padding-right: 7px; gap: 5px; } .tt-team-r { padding: 3px 4px 3px 7px; }
+  .tt-dots i { width: 9px; height: 9px; border-width: 1.5px; }
+  .tt-team-row b { display: none; }
+  .dz-charge small { font-size: 11px; } .dz-charge i { width: 11px; height: 11px; }
+  .tt-turn .dz-charge { padding: 3px 5px; } .tt-turn .dz-charge i { width: 8px; height: 8px; border-width: 1.5px; }
+}
+/* The smallest phones: Gym Rush has no room for the row with both teams, so the bar holds
+   the Tag Strike stars and says things in fewer words. */
+@media (max-height: 620px) {
+  .coop-rush.duo .tt-teams { display: none; }
+  .coop-rush .tt-turn .dz-charge { display: flex; }
+  .coop-rush .theirs .dz-role b, .coop-rush .dz-lg { display: none; } .coop-rush .theirs .dz-role { padding-right: 1px; }
+  .coop-rush .dz-st { display: inline; }
+}
+/* Phones turned sideways. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tt-turn-row { min-height: 42px; padding-block: 3px 2px; }
+  .tt-turn .tt-face { width: 32px; height: 32px; }
+  .dz-band-text > b { font-size: 18px; } .dz-band-text > small { font-size: 13px; }
+  .tt-segs { padding-bottom: 4px; } .tt-segs i { height: 6px; border-width: 1.5px; }
+  .tt-turn .dz-charge { padding: 3px 5px; } .tt-turn .dz-charge small { font-size: 11px; } .tt-turn .dz-charge i { width: 9px; height: 9px; border-width: 1.5px; }
+  .tt-turn-row { gap: 7px; }
+  .play.v2:is(.coop-play, .coop-rush) .pad { padding: 6px 8px 9px; gap: 6px; }
+  .play.v2:is(.coop-play, .coop-rush) .key { height: clamp(44px, 11vh, 48px); }
+  .play.v2:is(.coop-play, .coop-rush) { gap: 6px; padding-block: calc(8px + var(--safe-t)) calc(10px + var(--safe-b)); }
+  .dz-panel { gap: 4px; margin: 7px 8px 9px; padding: 6px; } .dz-panel .dz-cheer-h { display: none; }
+  .dz-cheer { padding: 4px 2px; } .dz-wait .dz-ico { width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-turn, .tt-turn-row, .dz-panel, .dz-band-text > small.pop { animation: none !important; }
+  .play.v2:is(.coop-play, .coop-rush) .pad-wrap, .tt-turn, .tt-segs i, .tt-hud-p .tt-face, .tt-power-fill, .tt-team-row { transition: none; }
+}

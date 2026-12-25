@@ -107,41 +107,12 @@
 .dz-page { justify-content: center; }
 .dz-copy { width: 100%; }
 
-/* ---------- in a game: whose turn it is ---------- */
-.dz-band { --dc: #2D7FF9; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 6px 4px 8px; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink); background: #fff; }
-.dz-band:empty { visibility: hidden; }
-.dz-band .tt-face { width: 38px; height: 38px; border-width: 2.5px; }
-.dz-band-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
-.dz-band-text b { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-band-text small { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-band-text small.pop { align-self: flex-start; padding: 0 8px; border-radius: 99px; background: var(--sun); color: var(--ink); text-shadow: none; animation: dz-pop .35s cubic-bezier(.2, 1.8, .4, 1); }
-.dz-both { display: flex; flex: none; }
-.dz-both .tt-face + .tt-face { margin-left: -12px; }
-.dz-band.mine { background: var(--dc); color: #fff; animation: dz-bump .4s cubic-bezier(.2, 1.7, .4, 1); }
-.dz-band.mine .dz-band-text { text-shadow: 0 1.5px 0 rgba(20, 33, 61, .45); }
-.dz-band.theirs { background: #fff; border-style: dashed; box-shadow: none; }
-.dz-band.theirs .dz-band-text small { color: var(--ink-2); }
-.dz-band.half { background: #FFF3D6; }
-.dz-band.half .dz-band-text b { font-size: 18px; }
-.dz-band.half .dz-band-text small { white-space: normal; font-size: 12.5px; line-height: 1.02; }
-.dz-band.dbl { background: repeating-linear-gradient(115deg, #FFD23F 0 18px, #FFE27A 18px 36px); animation: dz-bump .4s cubic-bezier(.2, 1.7, .4, 1); }
-@keyframes dz-bump { from { scale: .94; } }
+/* ---------- in a game (the turn bar and the tray are in turn.css) ---------- */
 .dz-cheer-btn { flex: none; width: 48px; height: 42px; display: grid; place-items: center; padding: 0; border: 2.5px solid var(--ink); border-radius: 14px; background: #FFF3D6; box-shadow: 0 3px 0 var(--ink); }
 .dz-cheer-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.dz-charge { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 7px; background: #fff; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 12px; line-height: 1; }
-.dz-charge small { font-size: 11px; font-weight: 700; white-space: nowrap; }
-.dz-charge > span { display: flex; gap: 3px; }
-.dz-charge i { width: 11px; height: 11px; border: 2px solid var(--ink); border-radius: 50%; background: #E4EAF3; box-sizing: border-box; }
-.dz-charge i.on { background: var(--sun); }
 .dz-hit { animation: dz-hit .5s .55s cubic-bezier(.2, 1.8, .4, 1); }
 @keyframes dz-hit { 40% { scale: 1.12; box-shadow: 0 0 0 4px #FFD23F, 0 0 18px 6px rgba(255, 210, 63, .9); } }
 
-/* The partner's keypad looks like a helper's: smaller colors, a dashed frame. */
-.duo .pad-wrap { position: relative; }
-.duo.dz-theirs .pad .key { background: #F4F8FF; border-style: dashed; box-shadow: 0 3px 0 rgba(20, 33, 61, .55); }
-.duo.dz-theirs .pad .key-go { background: #7CC58A; }
-.duo.dz-theirs .answer { border-style: dashed; }
-.dz-panel { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; background: #fff; border: 3px solid var(--ink); border-radius: 24px; box-shadow: 0 4px 0 var(--ink); animation: dz-bump .25s ease-out; }
 .dz-paneled .pad, .dz-paneled .answer { visibility: hidden; }
 .dz-panel[hidden] { display: none; }
 .dz-wait { display: flex; align-items: center; gap: 12px; }
@@ -204,27 +175,6 @@
   .dz-step-join .tt-logo { height: 46px; } .dz-step-join .icon-btn { width: 44px; height: 44px; }
   .screen.dz-step-join { padding-block: 8px 6px; } .dz-type .dz-help { min-height: 0; font-size: 14.5px; }
   .dz-share .dz-send { font-size: 23px; gap: 8px; }
-}
-@media (max-width: 389px) { .coop-rush.duo .dz-both .tt-face:first-child { display: none; } .coop-rush.duo .dz-both .tt-face + .tt-face { margin-left: 0; } }
-/* Short phones: the band is one line. Its big words say whose turn it is. The row with both
-   teams goes: the band says who is up, and the dots are in the Kaimon's own box. */
-@media (max-height: 700px) and (max-width: 500px) and (orientation: portrait) {
-  .duo .dz-band { min-height: 44px; padding-block: 2px; }
-  .dz-panel { gap: 6px; padding: 8px 10px; }
-  .dz-cheer-h { display: none; }
-  .dz-wait .dz-ico { width: 48px; height: 48px; } .dz-wait .dz-think { width: 56px; height: 56px; }
-  .dz-wait b { font-size: 21px; } .dz-wait span { font-size: 15px; }
-  .dz-cheer { padding: 7px 2px 6px; font-size: 13px; } .dz-cheer .dz-ico { width: 38px; height: 38px; }
-  .coop-rush.duo .tt-teams { display: none; }
-}
-@media (max-width: 350px) {
-  .duo .dz-band { gap: 6px; padding-inline: 5px; }
-  .duo .dz-band .tt-face { width: 30px; height: 30px; }
-  .duo .dz-band-text b { font-size: 18px; }
-  .duo .dz-band-text small { font-size: 12px; }
-  .duo .dz-charge { padding: 2px 4px; } .duo .dz-charge small { font-size: 0; } .duo .dz-charge small::after { content: 'Strike'; font-size: 10.5px; }
-  .duo .dz-charge i { width: 8px; height: 8px; border-width: 1.5px; } .duo .dz-charge > span { gap: 2px; }
-  .duo .dz-cheer-btn { width: 44px; height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dz *, .dz-band, .dz-panel, .dz-panel *, .dz-away *, .dz-away, .dz-dots b, .dz-hit { animation: none !important; }

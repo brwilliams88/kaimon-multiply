@@ -5,7 +5,7 @@
 /* ---------- faces and the Team Patch ---------- */
 .tt-face { --ring: #2D7FF9; position: relative; flex: none; display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: #FFF3D6; border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--ring); }
 .tt-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tt-face.r { --ring: var(--tc, #F28C28); }
+.tt-face.r { --ring: var(--pr, #F28C28); }
 .tt-face.sm { width: 34px; height: 34px; border-width: 2.5px; box-shadow: 0 0 0 2px var(--ring); }
 .tt-face.big { width: 66px; height: 66px; }
 .tt-face-q, .tt-face-plus { font-weight: 700; font-size: 26px; color: var(--ink-2); background: var(--sky); }
@@ -136,7 +136,6 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-restart { align-self: center; min-width: 220px; background: #fff; }
 /* The level tag sits inside the card, never on its edge. */
 .coop-play .card-wild .wild-art .wild-lv { bottom: 12px; }
-.coop-play .tt-name-tag { bottom: 12px; }
 .tt-sheet .tt-seg { margin: 4px 0 10px; }
 .tt-recs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .tt-rec { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 18px; }
@@ -211,32 +210,15 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 
 /* ---------- Catch Party ---------- */
 .coop-play .play-top.tt-hud { gap: 8px; }
-.tt-hud-p { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; opacity: .5; transition: opacity .2s, transform .2s; }
-/* Turn dots under the face of whoever is playing: one per card. */
-.tt-pips { display: flex; gap: 2px; height: 7px; margin-top: 5px; }
-.tt-pips i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--ink); background: #fff; box-sizing: border-box; }
-.tt-pips i.done { background: var(--tc, #2D7FF9); }
-.tt-pips i.now { background: var(--sun); }
 .tt-streak-ball { width: 22px; height: 22px; object-fit: contain; animation: tt-pulse 1.2s ease-in-out infinite; }
 .tt-streak-ball[hidden] { display: none; }
 .tt-power-top .streak { margin-left: 4px; min-width: 0; font-size: 18px; }
 .tt-power-top .streak .streak-flame svg { width: 18px; height: 18px; }
-.tt-hud-p.on { opacity: 1; }
-.tt-hud-p.on .tt-face { transform: scale(1.1); box-shadow: 0 0 0 3px #fff, 0 0 12px 3px color-mix(in srgb, var(--tc, #2D7FF9) 70%, transparent); }
-.tt-hud-p .tt-face { width: 44px; height: 44px; transition: transform .2s; }
-.tt-hud-r .tt-face { --ring: var(--tc-r, #F28C28); }
 .tt-power { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .tt-power-top { display: flex; align-items: center; justify-content: center; gap: 5px; line-height: 1; min-height: 22px; }
 .tt-power-top b { font-size: 19px; }
 .tt-power-top small { font-size: 12px; font-weight: 600; color: var(--ink-2); }
-.tt-power-bar { position: relative; height: 16px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--paper); overflow: hidden; }
-.tt-power-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #FFC93C, #FF9F1C); transition: transform .35s cubic-bezier(.2, 1.1, .4, 1); }
 .tt-power-bar.full { box-shadow: 0 0 0 3px #FFD23F, 0 0 14px 4px rgba(255, 210, 63, .8); animation: tt-pulse 1s ease-in-out infinite; }
-.coop-play::before, .coop-rush::before { content: ''; position: fixed; top: 0; bottom: 0; width: 8px; background: var(--tc, #2D7FF9); z-index: 5; pointer-events: none; }
-.coop-play.tt-l::before, .coop-rush.tt-l::before { left: 0; }
-.coop-play.tt-r::before, .coop-rush.tt-r::before { right: 0; }
-.tt-name-tag { position: absolute; left: 10px; bottom: 10px; z-index: 4; padding: 2px 10px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--tc, #2D7FF9); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 2px 0 var(--ink); text-shadow: 0 1px 0 rgba(20, 33, 61, .4); }
-.tt-r .tt-name-tag { left: auto; right: 10px; }
 .tt-rare-tag { position: absolute; right: 10px; top: 46px; z-index: 3; padding: 2px 9px; border: 2px solid var(--ink); border-radius: 99px; background: var(--sun); font-size: 13px; font-weight: 700; }
 .tt-teamcard .wild-art { filter: drop-shadow(0 0 16px rgba(255, 210, 63, .9)); }
 .tt-rare-ring { position: absolute; inset: -10%; width: 120%; height: 120%; object-fit: contain; animation: tt-spin 5s linear infinite; pointer-events: none; }
@@ -306,15 +288,6 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-crate img, .tt-crate .ball-img { width: 34px; height: 34px; flex: none; }
 
 /* ---------- Gym Rush ---------- */
-.tt-teams { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -4px; }
-.tt-team-row { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 10px 3px 3px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--paper); opacity: .55; font-size: 14px; }
-.tt-team-row.on { opacity: 1; box-shadow: 0 0 0 3px var(--tc, #2D7FF9); }
-.tt-team-r { flex-direction: row-reverse; padding: 3px 3px 3px 10px; }
-.tt-team-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 8ch; }
-.tt-dots { display: flex; gap: 3px; }
-.tt-dots i { width: 11px; height: 11px; border-radius: 50%; background: #3FA34D; border: 2px solid var(--ink); }
-.tt-dots i.out { background: #C4CBD8; }
-.tt-turnc { font-size: 13px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
 .coop-rush .me-mon.tt-flip .kart { transform: scaleX(-1); }
 .coop-rush.tt-support .side.me { filter: saturate(.85); }
 .coop-rush .hp-me { box-shadow: 0 0 0 3px var(--tc, #2D7FF9), 0 4px 0 3px var(--ink); }
@@ -705,9 +678,6 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
   .coop-play.play.v2 .wrong .retype .answer-val { font-size: 28px; }
 }
 .coop-play.play.v2 .wrong .retype .retype-label { display: inline; }
-@media (max-width: 430px) {
-  .coop-play .tt-name-tag { max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
 @media (max-width: 350px) {
   .tt-power-top { gap: 4px; }
   .tt-power-top b { font-size: 16px; }

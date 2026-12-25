@@ -19,6 +19,7 @@ import {
 import { NAMES } from '../core/welcome2.js';
 import { coopLogo, shareHello } from './shareTwo.js';
 import { duoOn, wayBack } from '../core/duo.js';
+import { colorVars, sideVars } from './sides.js';
 
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L5 15.5 L15.5 5 a2.1 2.1 0 0 1 3 0 l.5 .5 a2.1 2.1 0 0 1 0 3 L8.5 19 Z M13.5 7 L17 10.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
@@ -27,7 +28,10 @@ const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M1
 export const LOGO = uiSrc('times-two');
 
 // A trainer's face in a round frame (any look: Kai, a drawn trainer or a made one).
+// The ring around it is the player's color: blue on the left (l), their jacket on the right (r).
+// In a game the screen says which jacket color that is (--pr, turnBar.js); elsewhere ringOf does.
 export const faceOf = (look, cls = '') => `<span class="tt-face ${cls}">${trainerImg(look || null, 'face')}</span>`;
+export const ringOf = (look, cls = '') => faceOf(look, cls).replace('>', ` style="--ring:${sideColor(look)}">`);
 
 // ---------- the Team Patch ----------
 // Every pair gets its own badge, drawn here: both faces, the team color (the
@@ -48,7 +52,7 @@ export function coopTileHTML(p) {
   const who = run ? whoNow(p, run.with) : last;
   const sub = run ? `Keep going with ${esc(who.n)}: ${gymLabel(rushOrder(land)[run.step])}` : 'Play with a friend';
   return `<button class="tile tile-coop${run ? ' ready' : ''}" data-coop aria-label="${coopName(land)}. ${sub}.">
-    <span class="tt-tile-faces" aria-hidden="true">${faceOf(p.look, 'l')}${who ? faceOf(who.look, 'r') : '<span class="tt-face r tt-face-q">?</span>'}</span>
+    <span class="tt-tile-faces" aria-hidden="true">${faceOf(p.look, 'l')}${who ? ringOf(who.look, 'r') : '<span class="tt-face r tt-face-q">?</span>'}</span>
     <span class="tile-text"><strong>${coopName(land)}</strong><small>${withSigns(sub)}</small></span>
     <span class="quick-go" aria-hidden="true">${ARROW}</span>
   </button>`;
@@ -227,7 +231,7 @@ export function renderCoop(root, go, params = {}) {
       const lvl = friendLevel(n);
       return `<div class="tt-partner-row">
         <button class="tt-partner" data-partner="${esc(x.k)}:${esc(x.id)}">
-          ${faceOf(x.look, 'r')}
+          ${ringOf(x.look, 'r')}
           <span class="tt-partner-text"><strong>${esc(x.n)}</strong><small>${x.k === 'pro' ? 'Family trainer' : lvl ? lvl : 'Friend'}${n ? ` · ${n} game${n === 1 ? '' : 's'} together` : ''}</small></span>
           <span class="quick-go" aria-hidden="true">${ARROW}</span>
         </button>
@@ -240,7 +244,7 @@ export function renderCoop(root, go, params = {}) {
         <span class="tt-me-text"><small>Playing now</small><strong>${esc(host.n)}</strong></span>
       </div>
       <h1 class="tt-h">Who's playing with you?</h1>
-      ${farRun ? `<button class="tt-partner dz-farrun" data-far-run>${faceOf(whoNow(p, farRun.with).look, 'r')}<span class="tt-partner-text"><strong>Keep going with ${esc(whoNow(p, farRun.with).n)}</strong><small>Gym Rush. Next up: ${signText(gymLabel(order[farRun.step]))}${duoOn() ? '' : '. You play both turns'}</small></span><span class="quick-go" aria-hidden="true">${ARROW}</span></button>` : ''}
+      ${farRun ? `<button class="tt-partner dz-farrun" data-far-run>${ringOf(whoNow(p, farRun.with).look, 'r')}<span class="tt-partner-text"><strong>Keep going with ${esc(whoNow(p, farRun.with).n)}</strong><small>Gym Rush. Next up: ${signText(gymLabel(order[farRun.step]))}${duoOn() ? '' : '. You play both turns'}</small></span><span class="quick-go" aria-hidden="true">${ARROW}</span></button>` : ''}
       ${duoOn() ? doorHTML() : ''}
       <div class="tt-partners">
         <button class="tt-partner tt-new" data-new><span class="tt-face r tt-face-plus" aria-hidden="true">+</span><span class="tt-partner-text"><strong>New friend</strong><small>Ready in a few seconds</small></span><span class="quick-go" aria-hidden="true">${ARROW}</span></button>
