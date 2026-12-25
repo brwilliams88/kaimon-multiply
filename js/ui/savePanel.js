@@ -56,21 +56,32 @@ const ticked = (p) => S.ticks[p.id] ?? (S.only ? p.id === S.only : realProgress(
 // The heading names exactly the trainers that are ticked.
 const saveTitle = (none) => { const l = picks().filter(ticked); return l.length ? `Back up ${esc(listNames(l.map((p) => p.name)))}’s progress` : none; };
 
-function emailHTML() {
+// brief: from "Forgot the parent PIN?". The same email box, the same two boxes and the same
+// button, with the rest of the panel tucked under them.
+function emailHTML(brief = false) {
   const list = toSave();
   const back = !list.length && allProfiles().some((p) => p.family);
-  return `${back ? top('kaizo-wave', '', 'Sign in to keep backing up', 'This device is signed out, so new play is saved on this device only. Use the same email as before.')
-    : top('kaizo-hint', '', saveTitle('Back up your family’s progress'), list.length ? 'It’s saved on this device only. If the browser is cleared, the app is removed or the device is lost, it’s gone.' : 'With a grown-up’s email. It’s free.')}
+  const head = back ? top('kaizo-wave', '', 'Sign in to keep backing up', 'This device is signed out, so new play is saved on this device only. Use the same email as before.')
+    : top('kaizo-hint', '', saveTitle('Back up your family’s progress'), list.length ? 'It’s saved on this device only. If the browser is cleared, the app is removed or the device is lost, it’s gone.' : 'With a grown-up’s email. It’s free.');
+  const email = `<label class="sv-label" for="sv-email">A grown-up’s email</label>
+        <input class="field" id="sv-email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com" data-email>`;
+  const use = '<p class="sv-fine">We use it to sign you in, back up your family’s progress and send the weekly report. We never share or sell it. Turn emails off any time in Grown-ups. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>';
+  const news = () => box('news', S.news, 'Email me Kaimon news and updates');
+  const go = `<button class="btn-chunky btn-primary btn-xl sv-go" data-send>${SAVE_BTN}</button>
+        <p class="sv-fine sv-center">We’ll email you a 6-digit code. No password. Backed up before? Use the same email.</p>`;
+  if (brief) return `<div class="sv-body sv-brief">
+      <form class="sv-form" data-sv-form novalidate>${email}${back ? '' : reportBox() + news()}${go}${use}</form>
+      <details class="sv-more"><summary>What is ${SAVE_NAME}?</summary>${head}${back ? '' : reasonsHTML() + sampleHTML()}</details>
+    </div>`;
+  return `${head}
     <div class="sv-body">
       ${back ? '' : reasonsHTML()}
       <form class="sv-form" data-sv-form novalidate>
         ${steps(1)}
-        <label class="sv-label" for="sv-email">A grown-up’s email</label>
-        <input class="field" id="sv-email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com" data-email>
-        <p class="sv-fine">We use it to sign you in, back up your family’s progress and send the weekly report. We never share or sell it. Turn emails off any time in Grown-ups. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
-        ${back ? '' : reportBox() + sampleHTML() + box('news', S.news, 'Email me Kaimon news and updates')}
-        <button class="btn-chunky btn-primary btn-xl sv-go" data-send>${SAVE_BTN}</button>
-        <p class="sv-fine sv-center">We’ll email you a 6-digit code. No password. Backed up before? Use the same email.</p>
+        ${email}
+        ${use}
+        ${back ? '' : reportBox() + sampleHTML() + news()}
+        ${go}
       </form>
       ${list.some((p) => realProgress(p) && !askedOff(p)) ? '<button class="link-btn sv-quiet" data-sv-never>Don’t ask again</button>' : ''}
     </div>`;
@@ -130,17 +141,17 @@ function savedHTML() {
       </details>
     </div>`;
 }
-const html = () => {
+const html = (brief) => {
   const st = status();
-  if (!st.signedIn) return S.email ? codeHTML() : emailHTML();
+  if (!st.signedIn) return S.email ? codeHTML() : emailHTML(brief);
   return picks().length && (S.pick || (!S.result && toSave().some(realProgress))) ? pickHTML() : savedHTML();
 };
 
 // On a private test copy: the real panel to look at, with its real words. None of the code
 // that signs in, sends or saves is wired up here; a tap on a button only says so.
 export const TEST_NOTE = 'Test copy: nothing is sent or saved from here.';
-export function showSavePanel(panel) {
-  panel.innerHTML = `<p class="sv-test" role="note">${TEST_NOTE}</p>${html()}`;
+export function showSavePanel(panel, { brief = false } = {}) {
+  panel.innerHTML = `<p class="sv-test" role="note">${TEST_NOTE}</p>${html(brief)}`;
   panel.addEventListener('submit', (e) => { e.preventDefault(); toast(TEST_NOTE); });
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -149,11 +160,11 @@ export function showSavePanel(panel) {
 }
 
 // panel: the element to fill. redraw: draws all of Grown-ups again (tags and lists changed).
-export function bindSavePanel(panel, { redraw }) {
+export function bindSavePanel(panel, { redraw, brief = false }) {
   const draw = () => {
     // Keep what was typed and what was open when the panel redraws (saving, going online).
     const old = { e: panel.querySelector('[data-email]')?.value, c: panel.querySelector('[data-code]')?.value, more: panel.querySelector('.sv-more')?.open };
-    panel.innerHTML = html();
+    panel.innerHTML = html(brief);
     const em = panel.querySelector('[data-email]'), cd = panel.querySelector('[data-code]'), more = panel.querySelector('.sv-more');
     if (em && old.e) em.value = old.e;
     if (cd && old.c) cd.value = old.c;

@@ -61,9 +61,10 @@ export function renderDuo(root, go, { step = 'pick', code = '', back = '' } = {}
   const pick = { game: far ? 'rush' : lastPick().game || 'catch', len: lastPick().len || 'normal' };
   let typed = cleanCode(code), why = null, other = !far, sent = '';
   const face = (x, side) => faceOf(x.look, side + ' big');
+  // The friend sees the host's game: Times Two or Share Two, once the host has said which.
   const frame = (html) => {
     root.innerHTML = `<section class="screen coop dz dz-step-${step}">
-      <header class="tt-top"><button class="icon-btn back" data-back aria-label="Back">${BACK}</button>${coopLogo(land)}<span class="dz-top-pic" aria-hidden="true">${ico('icons/two-phones', 48)}</span></header>
+      <header class="tt-top"><button class="icon-btn back" data-back aria-label="Back">${BACK}</button>${coopLogo(room?.pick?.land || land)}<span class="dz-top-pic" aria-hidden="true">${ico('icons/two-phones', 48)}</span></header>
       ${html}</section>`;
   };
   const tooLate = () => {
