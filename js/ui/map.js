@@ -260,8 +260,9 @@ export function placeState(p, key) {
     line: !st.open ? 'To open it, beat Boss Papa and catch the Kaimon that comes after.' : `${st.caught} of ${st.floors.length} legendaries caught.` };
 }
 
-// The two things in the sea between the lands. The S.S. Equals is how a trainer travels:
-// one tap and it sails to the other land. The Missing Number Bridge is a place to play.
+// The two ways across the sea between the lands. The S.S. Equals is the quick way: one
+// card for the captain, once a day each way. The Missing Number Bridge is the long way, on
+// foot: one finished round of missing-number cards and the trainer is on the far side.
 // how: how today's fare for this crossing was used (fareHow), so the label can say so.
 export function ferryWords(land, how = null) {
   const to = LANDS.find((l) => l.id !== land) || LANDS[1];
@@ -270,10 +271,21 @@ export function ferryWords(land, how = null) {
 }
 export const BRIDGE = {
   name: 'Missing Number Bridge', what: 'Find the hidden number.',
-  line: 'A place to play, not a way across. One number hides in each of your times facts.',
-  ferry: 'To cross the sea, sail on the S.S. Equals.', btn: 'Play',
-  label: 'Missing Number Bridge. A place to play: find the hidden number.',
+  line: 'One number hides in each of your times facts.',
+  ferry: 'In a hurry? Sail on the S.S. Equals.', btn: 'Play',
+  label: 'Missing Number Bridge. Find the hidden numbers to walk across.',
 };
+// Where a finished round walks the trainer to, or null. bridge: it was a bridge round (not a
+// table's own missing-number round, and not the guided first game). cross: the land Home asked
+// for. here: the land the trainer is in now. Only play.js calls this, when a round is finished.
+export const bridgeWalk = ({ bridge, cross, here }) => (bridge && (cross === 'mul' || cross === 'div') && cross !== here ? cross : null);
+// The bridge is the long way across, on foot. to: the land a round walks to (the other one),
+// or null when this round goes nowhere (the guided first game): then it is just a place to play.
+export function bridgeWords(to = null) {
+  const land = to && LANDS.find((l) => l.id === to)?.name;
+  if (!land) return { ...BRIDGE, walk: '', arrived: '' };
+  return { ...BRIDGE, btn: `Walk to ${land}`, walk: `This is the long way across, on foot. Play one round and you walk to ${land}.`, arrived: `You walked across to ${land}!` };
+}
 
 // The far island in the fog. Until a trainer has won at Papa's Gym in both lands it is a
 // secret: one line, and nowhere to go.
@@ -359,10 +371,10 @@ export const ROW = { ms: 9000, still: 1500, go: 'No ticket? Grab an oar!', done:
 // (js/ui/mossy.js), the story that waits for the ship (app.js) and the music's slow change
 // (FERRY_FADE in js/core/music.js) all go by it. Rowing must stay clearly slower (ROW.ms).
 export const SAIL_MS = 4800;
-// The S.S. Equals is the only way to the other land. Looking is free (the compass, a
-// pinch); a sideways swipe only looks, and says so. And once today's fare for a crossing
+// There are two ways to the other land: the S.S. Equals, and a round on the Missing Number
+// Bridge. Looking is free (the compass, a pinch); a sideways swipe only looks, and says so. And once today's fare for a crossing
 // is used, the ship says why it asks nothing.
-export const CROSS = { line: 'Take the S.S. Equals to cross.', paid: 'Fare paid today. All aboard!', row: 'No fare again today. All aboard!' };
+export const CROSS = { line: 'Sail or walk the bridge to cross.', paid: 'Fare paid today. All aboard!', row: 'No fare again today. All aboard!' };
 export const rowPlan = (reduced) => (reduced ? { ms: ROW.still, still: true } : { ms: ROW.ms, still: false });
 // How a trainer crosses after tapping the ferry. No card was shown (not the first crossing
 // that way today, and so on): the ferry. The card was answered, right or wrong: the ferry.
@@ -738,13 +750,15 @@ export function openSpot(p, key, act, { quests = [] } = {}) {
 
 // The Missing Number Bridge's sheet: what it is, and one button to play. play() starts it.
 // ride: given once the Isle of X is open. It adds "Ride Bridgeon", the way to the island.
-export function openBridge(play, { ride = null } = {}) {
+// to: the land one round walks to (bridgeWords), so the sheet and its button can say so.
+export function openBridge(play, { ride = null, to = null } = {}) {
+  const w = bridgeWords(to);
   const src = sceneSrc('bridge', true);
   const sh = sheet(`<div class="wms wms-bridge${ride ? ' has-ride' : ''}" style="${colors('legend')}"><div class="wms-top"><img class="wms-art" src="${src}" alt="" draggable="false"><span class="wm-sign wms-sign" aria-hidden="true">6 × <i>?</i> = 42</span></div>
-    <h2>${BRIDGE.name}</h2><p class="wms-what">${BRIDGE.what}</p><p>${BRIDGE.line}</p>
-    <button class="btn-chunky btn-primary wms-go" data-do="play">${BRIDGE.btn}</button>
+    <h2>${w.name}</h2><p class="wms-what">${w.what}</p>${w.walk ? `<p class="wms-walk">${w.walk}</p>` : ''}<p>${w.line}</p>
+    <button class="btn-chunky btn-primary wms-go" data-do="play">${w.btn}</button>
     ${ride ? `<div class="wms-ride"><span class="wms-ride-pic" aria-hidden="true"><img src="${fxSrc('bridgeon-ride')}" alt="" draggable="false">${xStone('wms-xstone')}</span><div><strong>${isleNameHTML()}</strong><p>${ISLE.rideLine}</p></div><button class="btn-chunky" data-do="ride">${ISLE.ride}</button></div>` : ''}
-    <p class="wms-note">${art('ferry', 'wms-ferry')}<span>${BRIDGE.ferry}</span></p></div>`, { cls: 'wms-sheet', x: true, onClose: () => spin.destroy() });
+    <p class="wms-note">${art('ferry', 'wms-ferry')}<span>${w.ferry}</span></p></div>`, { cls: 'wms-sheet', x: true, onClose: () => spin.destroy() });
   const spin = bindSpin(sh.el.querySelector('.wms-xstone .sp3'), { hello: true, tap: false }); // the x stone turns once to say hello
   on(sh.el, 'click', '[data-do]', (e, b) => { sh.close(); if (b.dataset.do === 'ride') ride(); else play(); });
 }
@@ -831,7 +845,8 @@ const COVERS = '.sheet-wrap, .overlay, .sup-scene, .story, .w2, .tt-intro, dialo
 //   lift     the fog is lifting off the Isle of X (mapHTML's lift): open on the world view
 //            too, and stay a little longer so it can be watched
 // Returns { slideTo(land), sail(land), row(land, done), rowing(), ride(done), refresh(html),
-// world(), mode(), setFare(fare), sailing(), say(text, ms), destroy() }.
+// world(), mode(), setFare(fare), sailing(), arrive() (the pin drops in: the trainer just got here),
+// say(text, ms), destroy() }.
 export function bindMap(el, L, { land, onSwipe = null, onMode = () => {}, intro = false, onIntro = () => {}, lift = false, fare = {} } = {}) {
   intro = intro || lift; // the fog lifting is watched from the world view, like the opening look
   const stage = el.querySelector('.wm-stage'), layer = { world: stage.querySelector('.wm-world'), sea: stage.querySelector('.wm-sea'), sky: stage.querySelector('.wm-sky') };
@@ -1080,5 +1095,5 @@ export function bindMap(el, L, { land, onSwipe = null, onMode = () => {}, intro 
   const setFare = (f = {}) => { fare = f; ferrySign(); };
   // The ship is out, or it landed this instant: the tap that skips a trip must not also start one.
   const sailing = () => stage.classList.contains('trip') || performance.now() - tripEnded < 350;
-  return { slideTo: (id) => { if (!rowing) show('land', id); }, sail, row, rowing: () => rowing, ride, refresh, world: () => { if (!rowing) show('world'); }, mode: () => mode, setFare, sailing, say: (text, ms = 2600) => { if (!rowing) caption(text, ms); }, destroy };
+  return { slideTo: (id) => { if (!rowing) show('land', id); }, sail, row, rowing: () => rowing, ride, refresh, world: () => { if (!rowing) show('world'); }, mode: () => mode, setFare, sailing, arrive: landed, say: (text, ms = 2600) => { if (!rowing) caption(text, ms); }, destroy };
 }

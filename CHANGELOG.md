@@ -8,7 +8,7 @@ All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` 
 - New land: Dividia! Ten islands of dividing, with ten new gyms and ten new badges. Starkeeper Solo waits at the first one.
 - 50 new Kaimon to find, in both lands. Now there are 110! Kai, Maxwell and Sebby drew some of them. Flip their cards to see the real drawings.
 - More of a mix in practice: the same Kaimon never comes twice in a row, and Kaimon from the 6s visit the ÷6s, and the other way round. It works for every number. Now and then, a common Kaimon from somewhere else wanders in too.
-- The world map is your new Home. Sail between the lands on the S.S. Equals. Answer one card for the captain to win fair winds and bonus XP, or skip the fare and row. Rowing is slow!
+- The world map is your new Home, and there are two ways across the sea. Sail on the S.S. Equals: answer one card for the captain to win fair winds and bonus XP, or skip the fare and row. Rowing is slow! Or take the long way and walk the Missing Number Bridge by playing one round.
 - Play on two devices! In Times Two, tap Two devices, then Send to a friend. They tap the link and join, in the same room or far away. In Dividia it is called Share Two.
 - A secret for champions: beat Boss Papa in both lands, and a far-off island comes out of the fog. On the Isle of X, Captain Al shows you how to solve for x. That is real algebra! Something fiery waits at the bottom of the cave.
 - Something big is following the S.S. Equals. Keep paying the fare to find out what. And if the picture flickers while you practice, look twice. Somebody very rare may be there.

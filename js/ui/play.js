@@ -1,4 +1,4 @@
-import { active, save } from '../core/store.js';
+import { active, save, setLand } from '../core/store.js';
 import { TYPES, byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
 import { factsForTables, pickNext, onAnswer, cardFor, askWords, tellWords, factText, MISS, levelRank, LEVEL_LABEL, tableTier } from '../core/facts.js';
@@ -17,6 +17,7 @@ import { limitReached, roundsToday, GOAL_ROUNDS } from '../core/playtime.js';
 import { partnerOf } from '../core/game.js';
 import { DUP_XP, arrivalLevel } from '../core/levels.js';
 import { bridgePool, bridgeCount, legendVisit, legendFlyby, BRIDGE_NEED } from '../core/legends.js';
+import { bridgeWords, bridgeWalk } from './map.js'; // walking across the bridge: where to, and the words
 import { FAIR, wantsPack, shareWords } from '../core/fairshare.js';
 import { heroHTML, holdSpin, warmSpin } from './heroSpin.js';
 import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
@@ -53,7 +54,10 @@ function bridgeCard(p) {
 // table: one region's save key (7 or 'd7'), or nothing for a mixed round in the
 // trainer's land. ask: MISS plays the round as missing-number cards (6 × ? = 42); with no
 // table that is the Missing Number Bridge, over the multiply facts this trainer knows.
-export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
+// cross: the land a bridge round walks to ('mul' or 'div', from Home). Only a FINISHED
+// round crosses, right answers or wrong; leaving early stays put. It is carried here in
+// memory only: nothing about it is saved.
+export function renderPlay(root, go, { table, focus, guide, ask = null, cross = null } = {}) {
   const p = active();
   // A trainer who has never answered a card (say the app closed during Teacher K's
   // hello) gets the guided first game from any Play button, once.
@@ -665,6 +669,10 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
       const now = tableTier(p, t);
       if (now && levelRank(now) > levelRank(tierBefore[t] || 'learning')) { newBadges.push({ t, tier: now }); giveBall(p, 'legend', 1); }
     }
+    // The Missing Number Bridge is the long way across: the round is done, so the trainer is
+    // on the far side. The land is set the way the ferry sets it; no fare is used or paid.
+    const walked = bridgeWalk({ bridge: bridge && !table, cross, here: currentLand(p) });
+    if (walked) setLand(p, walked);
     save();
     syncNow();
     document.getElementById('toast')?.classList.remove('show');
@@ -703,6 +711,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
               <div class="res-mascot" aria-hidden="true">${party ? `<img class="res-burst" src="${fxSrc('badge-burst')}" alt="" draggable="false">` : ''}${uiImg(pose, 'res-kaizo')}</div>
               <div class="res-hero-text">
                 <h1 class="screen-title res-title">${title}, ${esc(p.name)}!</h1>
+                ${walked ? `<p class="res-walk" role="status">${esc(bridgeWords(walked).arrived)}</p>` : ''}
                 <p class="res-sub">${sub}</p>
                 ${goalBefore < GOAL_ROUNDS && roundsToday(p) >= GOAL_ROUNDS ? `<span class="res-goal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Today's goal done!</span>` : ''}
               </div>
@@ -766,7 +775,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     if (newBadges.length || wear.length) setTimeout(() => sfx.levelUp(), 250);
     else if (party) setTimeout(() => sfx.win(), 250);
     on(root, 'click', '[data-again]', () => go(limitReached(p) ? 'home' : 'play', { table, focus, ask }));
-    on(root, 'click', '[data-home]', () => go('home', guide ? { guide: 'next' } : {}));
+    on(root, 'click', '[data-home]', () => go('home', guide ? { guide: 'next' } : walked ? { walked: true } : {}));
     if (G) G.results();
     if (wear.length) wireUnlockCard(root.querySelector('.res-wd'), p, wear, { onOpen: () => go('trainer', { wardrobe: true }) });
     on(root, 'click', '[data-invite]', () => go('battle', { kind: invite.kind, table: invite.table }));

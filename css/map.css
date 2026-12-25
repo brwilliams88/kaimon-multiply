@@ -356,6 +356,9 @@ span.wms-art { display: grid; place-items: center; }
 .wms-quest strong { flex: 1; min-width: 0; font-size: 19px; line-height: 1.15; }
 .wms-quest > svg { flex: none; width: 24px; height: 24px; }
 @media (max-width: 350px) { .wms-quest { gap: 9px; padding: 6px 8px 6px 6px; } .wms-quest strong { font-size: 16.5px; } .wms-quest > svg { width: 20px; height: 20px; } }
+/* The bridge's sheet says where one round walks to; the round's results say where the trainer arrived. */
+.wms p.wms-walk { padding: 8px 12px; border: 2.5px solid var(--ink); border-radius: 14px; background: #FFF4C9; font-size: 17px; font-weight: 600; }
+.res-walk { align-self: flex-start; width: fit-content; margin: 2px 0 4px; padding: 4px 14px 5px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--sun); box-shadow: 0 3px 0 var(--ink); color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1.2; }
 .wms-join { padding: 8px 12px; border: 2.5px solid var(--ink); border-radius: 14px; background: #FFF4C9; font-size: 17px; font-weight: 600; }
 .wms-bridge .wms-sign { position: absolute; left: 12px; bottom: 12px; font-size: 22px; padding: 4px 12px; border-width: 3px; border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
 .wms-bridge > p { font-size: 17px; }

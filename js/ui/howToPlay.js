@@ -30,7 +30,7 @@ function cards(p) {
     },
     {
       key: 'lands', title: 'Two lands to explore',
-      text: 'Multara is for times tables. Dividia is for dividing. Tap a land on the map to go there!',
+      text: 'Multara is for times tables. Dividia is for dividing. To cross the sea, sail on the S.S. Equals or walk the Missing Number Bridge!',
       art: `<div class="hd-art hd-sky">
         ${LANDS.map((l, i) => `<span class="hd-isle i${i}" ${scene(i ? '6' : '1')}><b>${signHTML(l.sym)}</b><small>${l.name}</small></span>`).join('')}
         <span class="hd-k hd-k-lands">${trainerBody('teacher-k', 'point')}</span>
