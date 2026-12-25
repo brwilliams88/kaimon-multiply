@@ -40,10 +40,10 @@ export function forgotPinSheet({ byCode, onReset, onWait }) {
     sh.el.innerHTML = `<h2 class="sheet-title">Use your email</h2><p class="pr-lead">${known ? 'Use the email your trainers are backed up with.' : `${SAVE_BTN} and set a new PIN. We send a code to that inbox. Nothing is lost.`}</p>`;
     if (bar) sh.el.prepend(bar);
     sh.el.append(panel); sh.el.scrollTop = 0;
-    if (IS_PREVIEW) return showSavePanel(panel);
+    if (IS_PREVIEW) return showSavePanel(panel, { brief: true });
     // The code was right and this email is signed in: exactly how Family Save starts. Who to
     // back up is asked next, in Grown-ups, once the new PIN is set.
-    bindSavePanel(panel, { redraw: () => { if (!status().signedIn) return; clearPin(); cancelReset(); sh.close(); toast('Now choose a new PIN.'); onReset(); } });
+    bindSavePanel(panel, { brief: true, redraw: () => { if (!status().signedIn) return; clearPin(); cancelReset(); sh.close(); toast('Now choose a new PIN.'); onReset(); } });
   });
   return sh;
 }
@@ -55,6 +55,17 @@ export function waitingHTML() {
   return w ? `<div class="pr-wait" role="status">${iconImg('hourglass', 40)}<p>A PIN reset was asked for. It will be ready ${esc(readyWords(w.readyAt))}.</p><button class="btn-chunky btn-sm" data-pin-cancel>Cancel the reset</button></div>` : '';
 }
 
+// A stray tap must not cost a grown-up another day, so cancelling always asks first. Keep
+// waiting, or closing the sheet, changes nothing. onGone() runs once it is cancelled.
+export const cancelHTML = (ready) => `<h2>Cancel the PIN reset?</h2>
+    <p>${ready ? 'It is ready now. A new one would take 24 hours again.' : 'A new one would start the 24 hours again.'} The parent PIN stays the same.</p>
+    <div class="sheet-actions"><button class="btn-chunky btn-primary" data-close>${ready ? 'Keep it' : 'Keep waiting'}</button><button class="btn-chunky" data-pin-gone>Cancel the reset</button></div>`;
+export function askCancel(onGone) {
+  if (!resetWaiting()) return onGone?.();
+  const sh = sheet(cancelHTML(resetWaiting().ready));
+  sh.el.querySelector('[data-pin-gone]').addEventListener('click', () => { cancelReset(); sh.close(); toast('The PIN reset is cancelled.'); onGone?.(); });
+}
+
 // Home's small notice: null, or { html, wire(root) }. The whole time a reset waits, and once
 // after a new PIN was chosen that way.
 export function pinResetNotice() {
@@ -62,9 +73,10 @@ export function pinResetNotice() {
   if (!w && !done) return null;
   if (done) return { html: `<p class="pr-note" role="status">${iconImg('key', 32)}<span>The parent PIN was reset on ${esc(say(done))}.</span></p>`, wire: doneTold };
   return {
-    html: `<button class="pr-note" data-pin-cancel>${iconImg('hourglass', 32)}<span>${w.ready ? 'A parent PIN reset is ready.' : 'A parent PIN reset was asked for.'} <b>Tap to cancel.</b></span></button>`,
-    wire(root) {
-      root.querySelector('.pr-note[data-pin-cancel]')?.addEventListener('click', (e) => { sfx.tap(); cancelReset(); e.currentTarget.remove(); toast('The PIN reset is cancelled.'); });
+    html: w.ready ? `<div class="pr-note" role="status">${iconImg('key', 32)}<span>The parent PIN reset is ready. <b>Open Grown-ups to choose a new PIN.</b></span><button class="link-btn" data-pin-cancel>Cancel</button></div>`
+      : `<button class="pr-note" data-pin-cancel>${iconImg('hourglass', 32)}<span>A parent PIN reset was asked for. <b>Tap to cancel.</b></span></button>`,
+    wire(root, ask = askCancel) {
+      root.querySelector('.home [data-pin-cancel]')?.addEventListener('click', () => { sfx.tap(); ask(() => root.querySelector('.pr-note')?.remove()); });
     },
   };
 }

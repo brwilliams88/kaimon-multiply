@@ -4,7 +4,7 @@ import { touch, setSetting, setLand, switchProfile, hideProfile, hiddenProfiles 
 import { renameSheet } from './renameSheet.js';
 import { IS_PREVIEW } from '../core/env.js';
 import { previewPanel } from './previewPanel.js';
-import { forgotPinSheet, waitingHTML } from './pinReset.js';
+import { askCancel, forgotPinSheet, waitingHTML } from './pinReset.js';
 import { cancelReset, finishReset, resetWaiting } from '../core/pinReset.js';
 import { bindSavePanel, showSavePanel, saveLeads, freshSaveVisit } from './savePanel.js';
 import { noteCopied } from '../core/familySave.js';
@@ -100,7 +100,7 @@ export function renderGrownups(root, go, params = {}) {
       else { toast('That PIN isn\u2019t right.'); }
     }, `${waitingHTML()}<button class="link-btn" data-forgot>Forgot the PIN?</button>`, backTo);
     const again = () => renderGrownups(root, go, { ...params, tab: guTab });
-    on(root.firstElementChild, 'click', '[data-pin-cancel]', () => { cancelReset(); toast('The PIN reset is cancelled.'); again(); });
+    on(root.firstElementChild, 'click', '[data-pin-cancel]', () => askCancel(again));
     on(root.firstElementChild, 'click', '[data-forgot]', () => forgotPinSheet({ byCode: () => forgotPin(root, go, params), onReset: () => renderGrownups(document.getElementById('app'), go, { ...params, tab: 'family', save: true }), onWait: again }));
     return;
   }

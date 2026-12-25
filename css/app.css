@@ -3857,3 +3857,7 @@ button.buddy-art:active { transform: translateY(2px); }
 .nt-form > .btn-xl { position: sticky; bottom: calc(12px + var(--safe-b)); z-index: 3; }
 @media (max-width: 360px) { .nt-look .tc-tab { padding: 7px 6px; font-size: 13px; } }
 .meet > .icon-btn.back { align-self: flex-start; }
+/* The wild Kaimon's name takes two lines when it is long, so "New!" is always whole. */
+.play.v2 .card-head > .wild-chip { display: block; max-width: none; white-space: normal; overflow: visible; line-height: 1.12; border-radius: 16px; }
+.wild-chip .wild-new { white-space: nowrap; line-height: 1.2; }
+.play.v2 .card-head > .card-type { flex: none; }
