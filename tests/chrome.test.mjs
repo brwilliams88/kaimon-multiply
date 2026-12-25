@@ -1,5 +1,5 @@
 // The bits around the game: the update bar waits for the round to end, and Home's Offline
-// chip fits on a phone. Run: node --test tests/
+// chip fits on a phone. Reward lines and the help pages, too. Run: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,4 +20,11 @@ test('on a phone the Offline chip is a whole icon that still has its label', () 
   assert.match(css, /@media \(max-width: 480px\) \{ \.topbar \.offline-chip \{[^}]*width: 44px;[^}]*\} \.topbar \.offline-chip \.oc-short \{ display: none; \} \}/);
   assert.match(css, /@media \(max-width: 899px\) \{ \.topbar \.offline-chip \{ flex: none; \} \}/);
   assert.match(read('js/ui/offline.js'), /data-offline-chip aria-label="\$\{offlineLine\(p\)\}"/);
+});
+
+test('a reward line keeps its drawn ÷ in the sentence, and nothing says beta any more', () => {
+  const css = read('css/systems.css');
+  assert.match(css, /\.rw-pop li > span \{ display: flex; flex-direction: column;/);
+  assert.doesNotMatch(css, /\.rw-pop li span \{/, 'it would stack the sign on its own line');
+  for (const f of ['classroom.html', 'privacy.html', 'install.html', 'my-kaimon.html', 'unsubscribe.html', 'reports.html']) assert.doesNotMatch(read(f).replace(/classBeta/g, ''), /\bbeta\b/i, f);
 });

@@ -69,7 +69,7 @@
 .rw-pop ul { position: relative; list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rw-pop li { display: flex; align-items: center; gap: 10px; }
 .rw-pop-ic { width: 38px; height: 38px; object-fit: contain; flex-shrink: 0; }
-.rw-pop li span { display: flex; flex-direction: column; line-height: 1.2; }
+.rw-pop li > span { display: flex; flex-direction: column; line-height: 1.2; }
 .rw-pop li b { font-size: 17px; }
 .rw-pop li small { font-size: 14px; color: var(--ink-2); }
 .rw-more { position: relative; display: block; margin-top: 4px; font-size: 14px; color: var(--ink-2); }
