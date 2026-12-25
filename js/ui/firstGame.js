@@ -94,7 +94,8 @@ const pickLand = () => {
     if (!document.querySelector('.home')) return;
     window.scrollTo(0, 0);
     // The map's own Dividia button does the rest: the trip, the cards on Home and the story.
-    openLandPick((land) => { if (land === 'div') document.querySelector('.home [data-land="div"]')?.click(); });
+    // This first trip is the trainer's pick of where to start, so the captain asks no fare (data-free, read once by Home).
+    openLandPick((land) => { const b = land === 'div' && document.querySelector('.home [data-land="div"]'); if (b) { b.dataset.free = '1'; b.click(); } });
   }).catch(() => { /* the map's buttons are still there */ });
 };
 export function homeTour() {

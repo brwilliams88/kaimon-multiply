@@ -62,10 +62,11 @@ const PHONE = {
   // land's view, so the window's edge never cuts it. mystery: the far island in the fog, which
   // only the world view shows. isle: how wide it is once the fog has lifted (the Isle of X), how
   // wide Bridgeon is on the ride there, and side: its name stands beside it, not under it. ferry: where the S.S. Equals ties up at each land
-  // and how wide it is. dock: Multara's ferry dock (Dividia's is painted on Lonestar Dunes).
+  // and how wide it is. dock: Multara's ferry dock (Dividia's is painted on Lonestar Dunes): its
+  // land end stands on the sand of the shore, so it never looks adrift.
   // bridgeon: where Bridgeon's back comes up, under the bridge. clock: the face of Countdown
   // Castle's clock on the Dividia plate, and its radius. dress: far things for the world view.
-  ferry: { mul: [350, 420], div: [392, 434], w: 34, hit: 56 }, dock: [285, 386, 48], bridgeon: [378, 392, 26], signDx: { mul: -5, div: 12 },
+  ferry: { mul: [322, 430], div: [392, 434], w: 34, hit: 56 }, dock: [239, 391, 62], bridgeon: [378, 392, 26], signDx: { mul: -5, div: 12 },
   mystery: [512, -72, 64], isle: { w: 78, ride: 240, side: true },
   logo: { mul: [358, 181, 8.5], div: [215, 306, 9] }, // the round emblem on each Papa's Gym: the game draws its P
   clock: { at: [583, 230], r: 10 }, peeks: 3,
@@ -86,7 +87,7 @@ const WIDE = {
       ['fall', 1278, 560, 10, 0.2], ['fall', 1296, 566, 10, 0.9], ['shine', 690, 816, 10, 0.6], ['shine', 640, 482, 10, 3.4]],
     div: [['puff', 1340, 366, 16, 0], ['puff', 1340, 366, 16, 2.6], ['fall', 664, 500, 11, 0], ['fall', 690, 506, 11, 0.5], ['fall', 716, 500, 11, 1], ['mist', 690, 574, 32, 0], ['drone', 1045, 62, 14, 0], ['drone', 1045, 62, 11, -5.5], ['bee', 1040, 322, 5.4, 0], ['bee', 1040, 322, 5.4, -2.2], ['cloudlet', 140, 96, 30, 0], ['lamp', 656, 738, 18, 0], ['glow', 256, 766, 36, 0], ['spark', 260, 746, 9, 1], ['boat', 860, 936, 17, 0], ['shine', 520, 870, 9, 1.6]],
   },
-  ferry: { mul: [648, 400], div: [732, 436], w: 46, hit: 70 }, dock: [558, 352, 66], bridgeon: [702, 372, 38], signDx: { mul: 0, div: 0 },
+  ferry: { mul: [628, 422], div: [732, 436], w: 46, hit: 70 }, dock: [513, 364, 86], bridgeon: [702, 372, 38], signDx: { mul: 0, div: 0 },
   mystery: [1238, -100, 84], isle: { w: 100, ride: 300 },
   logo: { mul: [890, 146, 9.5], div: [1061, 86, 10] },
   clock: { at: [522, 127], r: 12.5 }, peeks: 4,
@@ -132,6 +133,20 @@ const TWO = 103 / 60; // how much wider than tall Dividia's two-part coin is
 // Where a quest's bubble sits: up beside its region's landmark, on the side that covers
 // no other spot's marker. avoid: boxes to keep off too (the trainer's pin, when it is on
 // this same region): [{ x, y, size }].
+// The trainer's pin: big enough to find at a glance (PIN marker radii across, half as big
+// again as it was). Where the markers are packed too tight for that it is a size smaller,
+// so it never sits on another place's coin. A sliver of a neighbour's sign is fine: the
+// pin is drawn over the signs.
+export const PIN = 2.7;
+const PIN_SIZES = [PIN, 2.3, 1.8], PIN_SLIVER = 0.02;
+export function pinFor(L, land, key, lift = 0) {
+  let best = null;
+  for (const k of PIN_SIZES) {
+    best = perch(L, land, key, { size: L.r * k, lift });
+    if (best.clash <= best.size * best.size * PIN_SLIVER) break;
+  }
+  return best;
+}
 export function questSpot(L, land, key, avoid = []) {
   const spots = spotsOf(L, land), s = spots.find((q) => q.key === key), me = labelBox(L, s), m = markOf(L, land), pan = panFor(L, land), size = L.r * 1.8;
   const up = me.y0 - size * (m.row ? 0.6 : 0.53), dx = m.row ? m.w * 0.36 : L.r * TWO + size * 0.22; // level with the foot of the landmark
@@ -247,9 +262,11 @@ export function placeState(p, key) {
 
 // The two things in the sea between the lands. The S.S. Equals is how a trainer travels:
 // one tap and it sails to the other land. The Missing Number Bridge is a place to play.
-export function ferryWords(land) {
+// how: how today's fare for this crossing was used (fareHow), so the label can say so.
+export function ferryWords(land, how = null) {
   const to = LANDS.find((l) => l.id !== land) || LANDS[1];
-  return { to: to.id, name: 'S.S. Equals', go: `Sail to ${to.name}`, label: `S.S. Equals, the ferry. Sail to ${to.name}.` };
+  const used = how === 'row' ? ' No fare again today.' : how ? ' Fare paid today.' : '';
+  return { to: to.id, name: 'S.S. Equals', go: `Sail to ${to.name}`, label: `S.S. Equals, the ferry. Sail to ${to.name}.${used}` };
 }
 export const BRIDGE = {
   name: 'Missing Number Bridge', what: 'Find the hidden number.',
@@ -328,7 +345,16 @@ export const fareBonus = (ok) => (ok ? FARE.xp : 0);
 // the S.S. Equals sails past. A tap does not hurry it (that is the point), and the trainer
 // is in the new land only when the boat lands. With reduced motion it is a short still
 // with the same words.
-export const ROW = { ms: 4000, still: 1500, go: 'No ticket? Grab an oar!', done: 'Phew. That was a long row.' };
+export const ROW = { ms: 9000, still: 1500, go: 'No ticket? Grab an oar!', done: 'Phew. That was a long row.' };
+// A trip on the S.S. Equals takes this long. It is the one number for the trip: the map's
+// CSS reads it (--trip on the stage), and Home's second-tap guard, Mossyshark's crossing
+// (js/ui/mossy.js), the story that waits for the ship (app.js) and the music's slow change
+// (FERRY_FADE in js/core/music.js) all go by it. Rowing must stay clearly slower (ROW.ms).
+export const SAIL_MS = 4800;
+// The S.S. Equals is the only way to the other land. Looking is free (the compass, a
+// pinch); a sideways swipe only looks, and says so. And once today's fare for a crossing
+// is used, the ship says why it asks nothing.
+export const CROSS = { line: 'Take the S.S. Equals to cross.', paid: 'Fare paid today. All aboard!', row: 'No fare again today. All aboard!' };
 export const rowPlan = (reduced) => (reduced ? { ms: ROW.still, still: true } : { ms: ROW.ms, still: false });
 // How a trainer crosses after tapping the ferry. No card was shown (not the first crossing
 // that way today, and so on): the ferry. The card was answered, right or wrong: the ferry.
@@ -337,7 +363,12 @@ export const tripFor = ({ card, paid }) => (card && !paid ? 'row' : 'ferry');
 // The captain asks once a day each way: the first crossing to a land each day. After that
 // the ship just sails. log is what this device remembers for one trainer: { day, mul, div }.
 export const fareDue = (log, to, day) => !(log && log.day === day && log[to]);
-export const fareUsed = (log, to, day) => ({ ...(log && log.day === day ? log : {}), day, [to]: 1 });
+// how: 'paid' (the card was answered, right or wrong) or 'row' (it was skipped and rowed).
+export const fareUsed = (log, to, day, how = 'paid') => ({ ...(log && log.day === day ? log : {}), day, [to]: how });
+// How today's fare to a land was used: 'paid', 'row', or null when the captain will still ask.
+export const fareHow = (log, to, day) => (fareDue(log, to, day) ? null : log[to] === 'row' ? 'row' : 'paid');
+// For the map: how today's fare to each land was used ({ mul, div }).
+export const fareState = (log, day) => ({ mul: fareHow(log, 'mul', day), div: fareHow(log, 'div', day) });
 // One fare card at a time: a second tap while one is open does nothing.
 let fareBusy = false;
 export const fareBegin = () => (fareBusy ? false : (fareBusy = true));
@@ -438,9 +469,11 @@ function seaLife(L) {
 // moves it by --dx, --dy). Its picture is in the moving layer; its button is below.
 const FERRY_DRAWN = `<svg class="wm-bob" viewBox="-40 -32 80 52"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M8-15V-27H17V-15" fill="#FF6B4A"/><rect x="-26" y="-16" width="52" height="12" rx="6" fill="#fff"/><path d="M-13-4V3M13-4V3" fill="none"/><rect x="-30" y="2" width="60" height="14" rx="7" fill="#FFD23F"/></g></svg>`;
 const ferryBox = (L, w) => { const f = L.ferry; return `${box(f.mul[0] - w / 2, f.mul[1] - f.w * 0.9, w)};--dx:${f1(f.div[0] - f.mul[0])};--dy:${f1(f.div[1] - f.mul[1])}`; };
-function ferryHTML(L, land) {
-  const f = L.ferry, w = ferryWords(land);
-  return `<button class="wm-ferry" data-ferry style="${ferryBox(L, f.hit)};--fh:${f1(f.w * 0.88)}" aria-label="${w.label}"><span class="wm-sail"><b>${w.name}</b><span class="wm-go"><span data-sail>${w.go}</span>${GO_ARROW}</span></span></button>`;
+// fare: how today's fare to each land was used (fareState). A used one shows the stamped
+// ticket on the button for that crossing.
+function ferryHTML(L, land, fare = {}) {
+  const f = L.ferry, how = fare[ferryWords(land).to] || null, w = ferryWords(land, how);
+  return `<button class="wm-ferry${how ? ' paid' : ''}" data-ferry style="${ferryBox(L, f.hit)};--fh:${f1(f.w * 0.88)}" aria-label="${w.label}"><span class="wm-sail"><b>${w.name}</b><span class="wm-go"><span data-sail>${w.go}</span>${GO_ARROW}${iconImg('ticket-stamped', 28, 'wm-paid')}</span></span></button>`;
 }
 const GO_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H18M13 6.5 18.5 12 13 17.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // Boss Papa's P on the round emblem of each of his gyms (the paintings leave it blank).
@@ -579,7 +612,7 @@ function landHTML(p, L, id, { face = '', glow = false, markers = [] } = {}) {
   const land = currentLand(p), here = hereOf(nextUp({ ...p, land: id }));
   const list = spotsOf(L, id), q = list.find((s) => s.key === here);
   const peek = peekers(p, id, here, L.peeks).map((k) => { const at = perch(L, id, k.key, { size: L.r * 2, order: 'BA' }); return at.clash ? '' : `<img class="wm-peek" src="${kaimonSrc(k.species)}" alt="" draggable="false" decoding="async" style="${xy(at)};--s:${at.size}">`; }).join('');
-  const pin = q && perch(L, id, q.key, { lift: flagged(p, q.key) ? L.r * 1.5 : 0 });
+  const pin = q && pinFor(L, id, q.key, flagged(p, q.key) ? L.r * 1.5 : 0);
   const m = markOf(L, id);
   // A quest's bubble comes right after its region's button, so that is the keyboard order too.
   const quest = (key) => markers.filter((k) => regionKey(k.region) === key).map((k) => {
@@ -593,10 +626,20 @@ function landHTML(p, L, id, { face = '', glow = false, markers = [] } = {}) {
 }
 // The trainer's face in the world view, standing on the place Next up is about in each
 // land (the one for the land they are in shows). No place, no face.
+// It is big there (HERE px across, whatever the zoom), so by the bridge it steps aside
+// far enough to leave the bridge's name clear.
+export const HERE = { phone: 50, wide: 60 };
+export function hereAt(L, s) {
+  const z = L.view / worldW(L), half = HERE[L.id] / 2 / z, [bx, by] = bridgeLine(L).mid, y = f1(s.y - L.r * 1.4);
+  const foot = y - 8 / z, top = foot - HERE[L.id] / z; // the face's own box, in world units
+  const nameHalf = L.r * 5.2, nameTop = by - L.r * 5.4, nameFoot = by - L.r * 2.2; // the bridge's name in the world view (measured)
+  const beside = top < nameFoot && foot > nameTop && Math.abs(s.x - bx) < half + nameHalf + 4;
+  return { x: !beside ? s.x : f1(s.x < bx ? bx - nameHalf - half - 4 : bx + nameHalf + half + 4), y };
+}
 export function hereHTML(p, L, face = '') {
   return `<div class="wm-heres" aria-hidden="true">${['mul', 'div'].map((id) => {
-    const s = spotsOf(L, id).find((q) => q.key === hereOf(nextUp({ ...p, land: id })));
-    return s ? `<span class="wm-here" data-here="${id}" style="--x:${s.x};--y:${f1(s.y - L.r * 1.4)}"><span class="wm-tear"><span>${face}</span></span></span>` : '';
+    const s = spotsOf(L, id).find((q) => q.key === hereOf(nextUp({ ...p, land: id }))), at = s && hereAt(L, s);
+    return s ? `<span class="wm-here" data-here="${id}" style="--x:${at.x};--y:${at.y}"><span class="wm-tear"><span>${face}</span></span></span>` : '';
   }).join('')}</div>`;
 }
 // Everything on the map that changes when an answer is saved (rings, medals, the pin, the
@@ -614,7 +657,8 @@ export const landsHTML = (p, L, opts = {}) => landHTML(p, L, 'mul', opts) + land
 //   onTap   () what a tap does (Home calls it: for the bubble, and for the sheet's row)
 //   quiet   true: nothing to do there right now, so the face shows without the "!" bubble
 // Each is a little bubble with the face on that region's landmark, in its land's view.
-export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle = false, lift = false, markers = [] } = {}) {
+// fare: how today's fare to each land was used (fareState), for the ferry button.
+export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle = false, lift = false, markers = [], fare = {} } = {}) {
   const land = currentLand(p), b = bridgeLine(L), css = cameraCSS(L, camera(L, 'land', land));
   const spots = (id) => landHTML(p, L, id, { face, glow, markers });
   return `<div class="wm-stage wm-${L.id}${isle && lift ? ' lift' : ''}" data-at="${land}" style="--view:${L.view};--h:${L.H};--r:${L.r};--fs:${L.mark.div.fs};--zw:${+(L.view / worldW(L)).toFixed(4)}">
@@ -625,7 +669,7 @@ export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle 
       ${spots('mul')}
       <button class="wm-bridge" data-bridge style="--x:${b.mid[0]};--y:${b.mid[1]};--sm:${L.signDx.mul};--sd:${L.signDx.div}" aria-label="${BRIDGE.label}"><span class="wm-name">Missing<br class="wm-br"> Number<br>Bridge</span><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span></button>
       <button class="wm-info" data-bridge-info style="--x:${b.mid[0]};--y:${b.mid[1]};--sm:${L.signDx.mul};--sd:${L.signDx.div}" aria-label="About the Missing Number Bridge"><span aria-hidden="true">i</span></button>
-      ${ferryHTML(L, land)}
+      ${ferryHTML(L, land, fare)}
       ${spots('div')}
       ${globeHTML(p, L, 'mul')}${globeHTML(p, L, 'div')}
       ${hereHTML(p, L, face)}
@@ -640,11 +684,14 @@ export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle 
 // The buttons over the map, laid out like the world: Multara, the whole world, Dividia.
 // Each land has its crest. world: false leaves the middle button out (the welcome deck's
 // picture of the map).
+// What a land's button over the map says: the other land's is the way to the ship.
+export const tabLabel = (says, here) => `${says}${here ? ' You are here.' : ' Take the S.S. Equals there.'}`;
 export function tabsHTML(p, { world = false } = {}) {
   const land = currentLand(p);
   const tab = (l) => {
     const c = landCount(p, l.id);
-    return `<button class="wm-tab wm-tab-${l.id}" data-land="${l.id}" aria-pressed="${l.id === land}" aria-label="${l.name}. ${c.won} of ${c.total} badges.">${crest(l)}<span class="wm-tab-text"><strong>${l.name}</strong><small>${SHIELD}${c.won}/${c.total}</small></span></button>`;
+    const says = `${l.name}. ${c.won} of ${c.total} badges.`;
+    return `<button class="wm-tab wm-tab-${l.id}" data-land="${l.id}" data-says="${says}" aria-pressed="${l.id === land}" aria-label="${tabLabel(says, l.id === land)}">${crest(l)}<span class="wm-tab-text"><strong>${l.name}</strong><small>${SHIELD}${c.won}/${c.total}</small></span></button>`;
   };
   const compass = art('compass', 'wm-out-pic') || '<svg class="wm-out-pic" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="#6CCBF4" stroke="currentColor" stroke-width="2.6"/><path d="M14 4 17 14 14 24 11 14Z" fill="#fff" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   return `<div class="wm-tabs${world ? ' has-world' : ''}" role="group" aria-label="Pick a land">${tab(LANDS[0])}${world ? `<button class="wm-out" data-world aria-pressed="false" aria-label="The whole world. Zoom out.">${compass}</button>` : ''}${tab(LANDS[1])}</div>`;
@@ -766,7 +813,9 @@ const COVERS = '.sheet-wrap, .overlay, .sup-scene, .story, .w2, .tt-intro, dialo
 // The camera glides with a CSS transition. Script only runs when a finger moves or a
 // button is pressed: there is no loop.
 //   land     the land to open on
-//   onSwipe  (land) a sideways swipe asked for the other land
+//   onSwipe  (land) a sideways swipe asked for the other land. Home gives none: there a
+//            swipe only looks. The map drags a little, springs back, and says to take the ship.
+//   fare     how today's fare to each land was used (fareState), for the ferry button
 //   onMode   (mode, land) the view changed ('land' or 'world')
 //   intro    open on the world view for a moment, then glide into the land. It waits
 //            while the map can't be seen, and any touch ends it.
@@ -774,13 +823,15 @@ const COVERS = '.sheet-wrap, .overlay, .sup-scene, .story, .w2, .tt-intro, dialo
 //   lift     the fog is lifting off the Isle of X (mapHTML's lift): open on the world view
 //            too, and stay a little longer so it can be watched
 // Returns { slideTo(land), sail(land), row(land, done), rowing(), ride(done), refresh(html),
-// world(), mode(), destroy() }.
-export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, intro = false, onIntro = () => {}, lift = false } = {}) {
+// world(), mode(), setFare(fare), sailing(), say(text, ms), destroy() }.
+export function bindMap(el, L, { land, onSwipe = null, onMode = () => {}, intro = false, onIntro = () => {}, lift = false, fare = {} } = {}) {
   intro = intro || lift; // the fog lifting is watched from the world view, like the opening look
   const stage = el.querySelector('.wm-stage'), layer = { world: stage.querySelector('.wm-world'), sea: stage.querySelector('.wm-sea'), sky: stage.querySelector('.wm-sky') };
   const max = panFor(L, 'div');
   let mode = 'land', at = land, cur = camera(L, 'land', land), press = null, pinch = null, dragged = false, dead = false, timer = 0;
   const touches = new Map();
+  stage.style.setProperty('--trip', SAIL_MS + 'ms');
+  stage.style.setProperty('--row', ROW.ms + 'ms');
 
   const paint = (cam) => { cur = cam; const css = cameraCSS(L, cam); for (const k in layer) layer[k].style.transform = css[k]; };
   // Go to a view. cut: no glide. Asking again for the view it is already gliding to finishes at once.
@@ -808,19 +859,30 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
     stage.classList.toggle('glide', moving);
     stage.classList.toggle('sail', moving && id !== was); // a crossing takes a moment longer: the ferry sails it
     stage.classList.remove('drag');
-    const ferry = stage.querySelector('[data-ferry]'), words = ferryWords(id);
-    if (ferry) { ferry.setAttribute('aria-label', words.label); ferry.querySelector('[data-sail]').textContent = words.go; }
+    ferrySign(id);
     paint(camera(L, m, id));
     if (m === 'world' || id === 'div') setClock();
     onMode(m, id);
   };
+  // The ferry's button says where it sails, and whether today's fare for that crossing is used.
+  function ferrySign(id = at) {
+    const ferry = stage.querySelector('[data-ferry]'), how = fare[ferryWords(id).to] || null, words = ferryWords(id, how);
+    if (!ferry) return;
+    ferry.setAttribute('aria-label', words.label);
+    ferry.querySelector('[data-sail]').textContent = words.go;
+    ferry.classList.toggle('paid', !!how);
+  }
   layer.world.addEventListener('transitionend', (e) => { if (e.target === layer.world) stage.classList.remove('glide', 'sail'); });
 
-  // A trip on the S.S. Equals. The camera goes in close on the ship, follows it over the
-  // water from one dock to the other, then pulls back to the land it reached. It is one CSS
-  // animation (wmTrip in map.css) through four camera places; the ship's own crossing and
-  // its wake are CSS too. Any touch ends it at once, on the new land.
-  const endTrip = () => { if (!rowing) stage.classList.remove('trip', 'to-mul', 'to-div'); }; // a row is not ended by a touch
+  // A trip on the S.S. Equals (SAIL_MS). The camera goes in close on the ship, follows it
+  // over the water from one dock to the other, then pulls back to the land it reached. It
+  // is one CSS animation (wmTrip in map.css) through four camera places; the ship's own
+  // crossing and its wake are CSS too. Any touch ends it at once, on the new land. The
+  // trainer's pin is out of sight with the signs while the boat is out, and drops onto the
+  // new land when it lands (landed, for a moment).
+  let landTimer = 0, tripEnded = -1e9;
+  const landed = () => { tripEnded = performance.now(); clearTimeout(landTimer); stage.classList.add('landed'); landTimer = setTimeout(() => stage.classList.remove('landed'), 800); };
+  const endTrip = () => { if (rowing || !stage.classList.contains('trip')) return; stage.classList.remove('trip', 'to-mul', 'to-div'); landed(); }; // a row is not ended by a touch
   const sail = (id) => {
     if (dead || rowing) return;
     if (mode !== 'land' || id === at || reducedMotion()) return show('land', id);
@@ -856,6 +918,7 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
       stage.classList.remove('trip', 'row', 'still', 'to-mul', 'to-div');
       stage.querySelector('.wm-rowboat')?.remove();
       if (!el.isConnected) return;
+      landed();
       caption(ROW.done, 2600, `${ROW.done} ${LANDS.find((l) => l.id === id).name}.`); // a screen reader hears where the boat landed too
       if (document.activeElement === document.body) stage.querySelector('[data-ferry]')?.focus({ preventScroll: true }); // the map took no keys while the boat was out
       done();
@@ -922,7 +985,13 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
       stage.classList.remove('glide'); stage.classList.add('drag');
       try { stage.setPointerCapture(e.pointerId); } catch { /* the finger already left */ }
     }
-    const base = panFor(L, at), want = base - dx * press.scale, over = want < 0 ? want : want > max ? want - max : 0;
+    const base = panFor(L, at);
+    if (!onSwipe) { // only a look: the map gives a little, like a rubber band, and goes no further
+      const pull = -dx * press.scale, give = L.view * 0.16;
+      paint({ x: base + Math.sign(pull) * give * (1 - Math.exp(-Math.abs(pull) / (give * 1.6))), y: 0, z: 1 });
+      return;
+    }
+    const want = base - dx * press.scale, over = want < 0 ? want : want > max ? want - max : 0;
     paint({ x: want - over * 0.8, y: 0, z: 1 }); // past the edge it pulls back
   };
   const up = (e) => {
@@ -936,7 +1005,16 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
     const next = dx < 0 ? 'div' : 'mul';
     const go = e.type === 'pointerup' && Math.abs(dx) > (quick ? 24 : L.view * 0.2) && next !== at;
     show('land', at); // glide back, unless the swipe picks the other land
-    if (go) onSwipe(next);
+    if (go && onSwipe) onSwipe(next); else if (go) nudge(); // on Home a swipe never crosses: the ship does
+  };
+  // A swipe toward the other land on Home: the ferry's button gives one short wiggle (CSS,
+  // none with reduced motion) and the map says how to cross. Once for each swipe.
+  let nudgeTimer = 0;
+  const nudge = () => {
+    const ferry = stage.querySelector('[data-ferry]');
+    clearTimeout(nudgeTimer);
+    if (ferry) { ferry.classList.remove('nudge'); void ferry.offsetWidth; ferry.classList.add('nudge'); nudgeTimer = setTimeout(() => ferry.classList.remove('nudge'), 900); }
+    caption(CROSS.line, 2600);
   };
   // A tap on the painting itself: the nearest landmark, or the land under the finger in the world view.
   const click = (e) => {
@@ -975,6 +1053,9 @@ export function bindMap(el, L, { land, onSwipe = () => {}, onMode = () => {}, in
   show(intro ? 'world' : 'land', land, { cut: true, opening: true });
   calm();
 
-  function destroy() { dead = true; clearTimeout(timer); clearTimeout(rideTimer); rideAir?.end(); clearTimeout(rowTimer); clearTimeout(sayTimer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
-  return { slideTo: (id) => { if (!rowing) show('land', id); }, sail, row, rowing: () => rowing, ride, refresh, world: () => { if (!rowing) show('world'); }, mode: () => mode, destroy };
+  function destroy() { dead = true; clearTimeout(timer); clearTimeout(landTimer); clearTimeout(nudgeTimer); clearTimeout(rideTimer); rideAir?.end(); clearTimeout(rowTimer); clearTimeout(sayTimer); io?.disconnect(); mo?.disconnect(); document.removeEventListener('visibilitychange', calm); }
+  const setFare = (f = {}) => { fare = f; ferrySign(); };
+  // The ship is out, or it landed this instant: the tap that skips a trip must not also start one.
+  const sailing = () => stage.classList.contains('trip') || performance.now() - tripEnded < 350;
+  return { slideTo: (id) => { if (!rowing) show('land', id); }, sail, row, rowing: () => rowing, ride, refresh, world: () => { if (!rowing) show('world'); }, mode: () => mode, setFare, sailing, say: (text, ms = 2600) => { if (!rowing) caption(text, ms); }, destroy };
 }

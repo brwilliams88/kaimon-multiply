@@ -28,7 +28,7 @@ import { shareGame, shareIcon } from './share.js';
 import { openPlayElsewhere, deviceIcon } from './playElsewhere.js';
 import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
-import { LAYOUTS, mapHTML, landsHTML, tabsHTML, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareDue, fareUsed, openFare, tripFor, MYSTERY, ISLE } from './map.js'; // the world map
+import { LAYOUTS, mapHTML, landsHTML, tabsHTML, tabLabel, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareUsed, fareHow, fareState, openFare, tripFor, SAIL_MS, CROSS, MYSTERY, ISLE } from './map.js'; // the world map
 import { isleOpen } from '../core/isle.js';
 import { nozomiMarker } from './nozomi.js'; // Nozomi's Swim Lessons, at Halfmoon Harbor
 import { payFare } from '../core/mossy.js'; import { teaseFare, mossyCrossing } from './mossy.js'; // Mossyshark follows the ferry
@@ -314,22 +314,25 @@ export function renderHome(root, go, params = {}) {
   const isle = isleOpen(p);
   // The buttons over the map say where the camera is: on a land, or on the whole world.
   const markTabs = (mode, id) => {
-    root.querySelectorAll('.wm-tabs [data-land]').forEach((b) => b.setAttribute('aria-pressed', mode === 'land' && b.dataset.land === id));
+    root.querySelectorAll('.wm-tabs [data-land]').forEach((b) => { b.setAttribute('aria-pressed', mode === 'land' && b.dataset.land === id); b.setAttribute('aria-label', tabLabel(b.dataset.says, b.dataset.land === id)); });
     root.querySelector('.wm-tabs [data-world]')?.setAttribute('aria-pressed', mode === 'world');
   };
   // Quests that stand on a place on the map (see questMarkers above).
   const markers = questMarkers(p, go), mapOpts = () => ({ face: avatarSVG(trainerLook(p)), glow: !!params.glow, markers });
+  // How today's fare to each land was used, for the ferry's button (the stamped ticket).
+  const fares = () => fareState(FARE_LOG.get(p), today());
   const drawMap = () => {
     map?.destroy();
     L = layoutFor();
     // The first time this device shows the painted map, it opens on the whole world for a moment.
     // It does the same the first time the fog has lifted off the Isle of X, to show it lifting.
     const intro = !params.guide && !map && firstLook(), lift = isle && !params.guide && !map && !ISLE_SEEN.get(p);
-    box.innerHTML = mapHTML(p, L, { ...mapOpts(), isle, lift });
-    map = bindMap(box, L, { land: currentLand(p), onSwipe: pickLand, onMode: markTabs, intro, lift, onIntro: () => { lookDone(); if (lift) ISLE_SEEN.set(p, 1); } });
+    box.innerHTML = mapHTML(p, L, { ...mapOpts(), isle, lift, fare: fares() });
+    map = bindMap(box, L, { land: currentLand(p), onMode: markTabs, intro, lift, fare: fares(), onIntro: () => { lookDone(); if (lift) ISLE_SEEN.set(p, 1); } });
   };
-  // Going to a land: the map glides there, and the cards around it change to match.
-  // sail: the ferry was tapped, so the crossing is a boat trip instead of a quick slide.
+  // Going to a land. The S.S. Equals is the only way there (takeFerry below): a swipe, the
+  // other land's button and a tap on it in the world view never move the trainer by
+  // themselves. The map sails there, and the cards around it change to match.
   const put = (slot, html) => { const el = root.querySelector(`[data-slot="${slot}"]`); if (el) el.innerHTML = html; };
   const cards = () => { put('next', nextCard(p, nextUp(p))); put('actions', actionsHTML(p)); put('quests', questsCard(p)); };
   const landTo = (id, { quiet = false } = {}) => {
@@ -338,10 +341,23 @@ export function renderHome(root, go, params = {}) {
     cards();
     if (!quiet) say(landById(id).name);
   };
-  const pickLand = (id, { sail = false } = {}) => {
+  const sailTo = (id) => {
     if (map.rowing()) return; // someone is rowing over: the map waits for the boat
-    if (sail) map.sail(id); else map.slideTo(id);
+    map.sail(id);
     landTo(id);
+  };
+  // A land's button over the map, or a tap on a land in the world view. The trainer's own
+  // land: the camera goes there (looking is free). The other land: the same as a tap on
+  // the ferry, after the camera is back on the trainer's land so the trip can be seen.
+  let crossTimer = 0;
+  const lookOrCross = (id, free = false) => {
+    if (map.rowing()) return;
+    const here = currentLand(p), far = map.mode() === 'world';
+    if (id === here) return map.slideTo(here);
+    clearTimeout(crossTimer);
+    if (!far) return takeFerry(free);
+    map.slideTo(here);
+    crossTimer = setTimeout(() => { if (root.isConnected && currentLand(p) === here) takeFerry(free); }, reducedMotion() ? 0 : 560); // the glide back takes half a second
   };
   drawMap();
   // Turning the device or resizing the window can change the layout.
@@ -349,8 +365,9 @@ export function renderHome(root, go, params = {}) {
     const ro = new ResizeObserver(() => { if (!root.isConnected) ro.disconnect(); else if (layoutFor() !== L) drawMap(); });
     ro.observe(box);
   }
-  on(root, 'click', '[data-land]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.land); });
-  on(root, 'click', '[data-zoom]', (e, el) => { unlock(); sfx.tap(); pickLand(el.dataset.zoom); });
+  // data-free: the pick of a first land after the first game (firstGame.js) is a trip with no fare. It is read once.
+  on(root, 'click', '[data-land]', (e, el) => { unlock(); if (el.dataset.land === currentLand(p)) sfx.tap(); const free = el.dataset.free === '1'; delete el.dataset.free; lookOrCross(el.dataset.land, free); });
+  on(root, 'click', '[data-zoom]', (e, el) => { unlock(); if (el.dataset.zoom === currentLand(p)) sfx.tap(); lookOrCross(el.dataset.zoom); });
   // The world button zooms out. Pressed again, it goes back to the trainer's land.
   on(root, 'click', '[data-world]', () => { unlock(); if (map.rowing()) return; sfx.tap(); if (map.mode() === 'world') map.slideTo(currentLand(p)); else { map.world(); say('The whole world'); } });
   const leave = (name, prm) => { if (timesUp()) return; keepPlace(); go(name, prm); };
@@ -376,15 +393,18 @@ export function renderHome(root, go, params = {}) {
   // no ticket: the trainer rows over (map.js row). Nothing is lost and nothing is saved; it
   // is just slow. The land, its cards and its music change when the rowboat lands, and no
   // 'kaimon:ferry' is sent, so no ship's bell rings for a rowboat.
+  // Once today's fare for a crossing is used (paid or rowed) the captain asks nothing more
+  // that day: the ferry's button shows the stamped ticket, and the ship says why as it sails.
   let sailedAt = -1e9;
-  on(root, 'click', '[data-ferry]', () => {
-    unlock();
-    if (map.rowing() || performance.now() - sailedAt < 1600) return; // a second tap while the ship is out skips the trip (map.js); it does not sail back
+  on(root, 'click', '[data-ferry]', () => { unlock(); takeFerry(); });
+  function takeFerry(free = false) {
+    if (map.rowing() || map.sailing() || performance.now() - sailedAt < 400) return; // a tap while the ship is out skips the trip (map.js); it does not sail back
     const to = ferryWords(currentLand(p)).to;
     // paid: this crossing's fare was answered. Mossyshark follows the ferry (never a rowboat): a far-off island now and then, and after ten paid fares it comes up.
-    const sailNow = (paid = false) => { sailedAt = performance.now(); window.dispatchEvent(new Event('kaimon:ferry')); pickLand(to, { sail: true }); mossyCrossing(p, root.querySelector('.wm-stage'), { paid, up: () => { keepPlace(); go('mossy'); } }); }; // app.js hears the event: the ship's bell and the slow change of music
-    const used = () => FARE_LOG.set(p, fareUsed(FARE_LOG.get(p), to, today()));
-    if (limitReached(p) || wantsFirstGame(p) || !fareDue(FARE_LOG.get(p), to, today())) return sailNow();
+    const sailNow = (paid = false) => { sailedAt = performance.now(); window.dispatchEvent(new Event('kaimon:ferry')); sailTo(to); mossyCrossing(p, root.querySelector('.wm-stage'), { paid, ms: SAIL_MS, up: () => { keepPlace(); go('mossy'); } }); }; // app.js hears the event: the ship's bell and the slow change of music
+    const used = (how = 'paid') => { FARE_LOG.set(p, fareUsed(FARE_LOG.get(p), to, today(), how)); map.setFare(fares()); };
+    const how = fareHow(FARE_LOG.get(p), to, today());
+    if (free || limitReached(p) || wantsFirstGame(p) || how) { sailNow(); if (how) map.say(CROSS[how]); return; }
     sfx.tap();
     const card = openFare(fareFor(p, to), {
       // An answered fare, right or wrong, is a paid fare (payFare; a skipped one never is).
@@ -393,10 +413,10 @@ export function renderHome(root, go, params = {}) {
       record: (factId, ok, ms, xp) => { used(); payFare(p, to); recordAnswer(p, factId, ok, ms, 'pad', null, { xp }); save(); syncNow(); map.refresh(landsHTML(p, L, mapOpts())); cards(); },
       // The fare is only asked once a day each way, rowed or sailed. A row counts when the
       // boat lands: leave Home part way over and the captain asks again. The map says where it landed.
-      sail: (paid) => { if (tripFor({ card: true, paid }) === 'row') map.row(to, () => { used(); landTo(to, { quiet: true }); }); else { used(); sailNow(true); } },
+      sail: (paid) => { if (tripFor({ card: true, paid }) === 'row') map.row(to, () => { used('row'); landTo(to, { quiet: true }); }); else { used(); sailNow(true); } },
     });
     teaseFare(p, card?.el); // "Something big is following the ship...", once the far-off island has been seen
-  });
+  }
   // The far island. In the fog: one line, and nowhere to go yet. Once it is the Isle of X,
   // Bridgeon swims there from the bridge (a short ride), and the island's own screen opens.
   // If this build has no such screen yet, Home comes back and says so.

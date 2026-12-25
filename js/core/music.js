@@ -430,7 +430,7 @@ export function musicFor(screen, allowed = true, { land = 'mul', kind = '' } = {
 // The trainer moved to another land without leaving the screen. A tab or a swipe is a
 // quick change; on the ferry the tunes cross over during the trip. Screens that don't
 // play a land's tune (Grown-ups, the welcome) take no notice.
-const LAND_FADE = 0.6, FERRY_FADE = 1.4;
+const LAND_FADE = 0.6, FERRY_FADE = 4.2; // the ferry's trip takes 4.8 seconds (SAIL_MS in js/ui/map.js)
 export function landMusic(land, { ferry = false } = {}) {
   if (inLand) play(landTune(land), ferry ? FERRY_FADE : LAND_FADE);
 }
