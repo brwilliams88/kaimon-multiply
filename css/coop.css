@@ -13,10 +13,10 @@
 
 .tt-patch { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
 .tt-patch-ring { position: relative; display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: 50%; background: var(--paper); border: 4px solid var(--ink); box-shadow: 0 0 0 5px var(--tc), 0 5px 0 5px var(--ink); overflow: hidden; }
-.tt-patch-ring .tt-face { width: 54%; height: 54%; box-shadow: none; border-width: 2.5px; }
-.tt-patch-ring .tt-face.l { margin-right: -10%; z-index: 1; }
+.tt-patch-ring .tt-face { width: 60%; height: 60%; box-shadow: none; border-width: 2.5px; }
+.tt-patch-ring .tt-face.l { margin-right: -12%; z-index: 1; }
 .tt-patch-ring .tt-face.r { margin-left: -2%; }
-.tt-patch-tag { display: inline-block; padding: 2px 10px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--tc); color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .02em; white-space: nowrap; text-shadow: 0 1px 0 rgba(20, 33, 61, .35); box-shadow: 0 2px 0 var(--ink); margin-top: 4px; }
+.tt-patch-tag { display: inline-block; padding: 2px 10px; border: 2.5px solid var(--ink); border-radius: 99px; background: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; box-shadow: 0 2px 0 var(--ink); position: relative; margin-top: -8px; }
 .tt-patch-sm .tt-patch-ring { width: 46px; height: 46px; border-width: 2.5px; box-shadow: 0 0 0 3px var(--tc); }
 .tt-patch-lg .tt-patch-ring { width: 112px; height: 112px; }
 
@@ -44,16 +44,17 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 @media (prefers-reduced-motion: reduce) { .tt-logo { animation: none; } }
 .tt-rec-btn { height: 48px; padding: 0 14px 0 10px; font-size: 16px; }
 .tt-rec-btn svg { width: 24px; height: 24px; }
-.tt-sub { align-self: center; margin: -8px 0 0; padding: 3px 16px; border: 2.5px solid var(--ink); border-radius: 99px; background: #fff; box-shadow: 0 3px 0 var(--ink); text-align: center; font-weight: 700; color: var(--coral-ink); font-size: 16px; }
+.tt-sub { align-self: center; margin: 0; padding: 4px 16px; border: 2.5px solid var(--ink); border-radius: 99px; background: #fff; text-align: center; font-weight: 700; font-size: 16px; }
 .tt-h { margin: 6px 0 2px; font-size: 26px; font-weight: 700; text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff; }
-.tt-who { display: flex; flex-direction: column; gap: 10px; }
+.tt-who, .tt-who-top, .tt-who-list { display: flex; flex-direction: column; gap: 10px; }
+.tt-who-art { display: none; }
 .tt-me { display: flex; align-items: center; gap: 14px; align-self: flex-start; padding: 8px 20px 8px 8px; background: var(--paper); border: 3px solid var(--ink); border-radius: 99px; box-shadow: 0 4px 0 var(--ink); }
 .tt-me-pair { display: flex; align-items: center; gap: 2px; }
 .tt-me-pair .tt-face { width: 56px; height: 56px; }
 .tt-me-pair .tt-face-q { border-style: dashed; animation: tt-q 1.6s ease-in-out infinite; }
 @keyframes tt-q { 50% { scale: 1.08; } }
 @media (prefers-reduced-motion: reduce) { .tt-me-pair .tt-face-q { animation: none; } }
-.tt-me-x { font-weight: 700; font-size: 26px; color: var(--coral); -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill; }
+.tt-me-x { position: relative; z-index: 1; margin: 0 6px; font-weight: 700; font-size: 26px; color: var(--coral); -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill; }
 .tt-me-text { display: flex; flex-direction: column; line-height: 1.1; }
 .tt-me small { font-size: 13px; color: var(--ink-2); font-weight: 600; }
 .tt-me strong { font-size: 20px; }
@@ -128,7 +129,7 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-lens .field-label { margin: 0 0 6px; }
 .tt-seg { display: flex; gap: 4px; padding: 4px; background: #EEF2F8; border: 2.5px solid var(--ink); border-radius: 18px; }
 .tt-seg-b { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 7px 6px; border: 0; background: none; border-radius: 13px; color: var(--ink-2); }
-.tt-seg-b b { font-size: 17px; }
+.tt-seg-b { white-space: nowrap; } .tt-seg-b b { font-size: 17px; }
 .tt-seg-b small { font-size: 12.5px; font-weight: 600; }
 .tt-seg-b.on { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 2.5px var(--ink); }
 .tt-start { display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -156,7 +157,7 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 /* Two layers: the color split (sweeps from the last player's color to the next
    one's) and the light rays, a huge square that spins around the TAG! burst, big
    enough that its corners never show. */
-.tt-tag-wash::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, var(--fc) 0 46%, var(--tc) 54% 100%); background-size: 260% 100%; background-position: 0 0; opacity: .9; }
+.tt-tag-wash::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, var(--fc) 0 46%, var(--tc) 54% 100%); background-size: 260% 100%; background-position: 0 0; }
 .tt-tag:not(.calm) .tt-tag-wash::before { animation: tt-wash .9s .2s cubic-bezier(.3, .8, .3, 1) both; }
 @keyframes tt-wash { from { background-position: 0 0; } to { background-position: 100% 0; } }
 .tt-tag.calm .tt-tag-wash::before { background-position: 100% 0; }
@@ -199,14 +200,18 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-tag.hi5 .tt-tag-say { opacity: 1; translate: 0 0; transition: opacity .2s calc(.12s + var(--d) * .32s), translate .3s calc(.12s + var(--d) * .32s) cubic-bezier(.2, 1.5, .4, 1); }
 .tt-tag-foot { position: absolute; left: 0; right: 0; bottom: calc(18px + var(--safe-b)); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; }
 .tt-tag-sub { margin: 0; max-width: 460px; padding: 6px 12px; background: rgba(255, 255, 255, .94); border: 2.5px solid var(--ink); border-radius: 14px; font-weight: 600; font-size: 15px; text-align: center; }
-.tt-ho-go { width: min(100%, 440px); min-height: 66px; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--tc); color: #fff; font-size: 24px; text-shadow: 0 1px 0 rgba(20, 33, 61, .4); }
-.tt-ho-go .tt-face { width: 44px; height: 44px; box-shadow: none; border-color: #fff; }
-.tt-ho-go:disabled { opacity: .55; filter: saturate(.6); }
-.tt-ho-go.awake { animation: tt-pulse 1.4s ease-in-out infinite; }
+/* The button fills up with the player's color while it wakes, so a wait looks like a wait. */
+.tt-ho-go { width: min(100%, 440px); min-height: 66px; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(var(--ts), var(--ts)) no-repeat 0 0 / 100% 100% color-mix(in srgb, var(--ts) 55%, #fff); color: var(--to); font-size: 24px; }
+.tt-ho-go .tt-face { width: 44px; height: 44px; box-shadow: 0 0 0 2.5px #fff; }
+.tt-ho-go:disabled { opacity: 1; filter: none; }
+.tt-tag:not(.calm) .tt-ho-go { animation: tt-fill 1.05s linear both; }
+@keyframes tt-fill { from { background-size: 0 100%; } }
+.tt-tag:not(.calm) .tt-ho-go.awake { animation: tt-pulse 1.4s ease-in-out infinite; }
 .tt-tag:not(.calm) .tt-tag-foot { animation: tt-rise .35s .5s cubic-bezier(.2, 1.3, .4, 1) both; }
 @keyframes tt-rise { from { translate: 0 40px; opacity: 0; } }
-@media (min-aspect-ratio: 1/1) { .tt-tag { --H: min(46vh, 40vw); --hit: clamp(130px, 30vh, 240px); } }
-@media (prefers-reduced-motion: reduce) { .tt-ho-go.awake { animation: none; } }
+.tt-tag.with-sub { --H: min(44cqh, 76cqw); --base: calc(170px + var(--safe-b)); } /* the words never cover their feet */
+@media (min-aspect-ratio: 1/1) { .tt-tag { --H: min(46vh, 40vw); --hit: clamp(130px, 30vh, 240px); } .tt-tag.with-sub { --H: min(39vh, 40vw); --hit: clamp(130px, 27vh, 220px); } }
+@media (prefers-reduced-motion: reduce) { .tt-tag .tt-ho-go, .tt-tag .tt-ho-go.awake { animation: none; } }
 
 /* ---------- Catch Party ---------- */
 .coop-play .play-top.tt-hud { gap: 8px; }
@@ -244,43 +249,66 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 @media (prefers-reduced-motion: reduce) { .tt-buddy, .tt-power-fill { transition: none; } .tt-rare-ring, .tt-power-bar.full { animation: none; } }
 
 /* ---------- Catch Party results ---------- */
-.coop-res { max-width: 1000px; gap: 14px; }
-.tt-res-top { display: flex; align-items: center; gap: 18px; justify-content: center; text-align: center; }
-/* The results hero: both trainers cheering in front of a spinning burst. */
-.tt-res-hero { position: relative; width: min(100%, 340px); height: 190px; flex: none; }
-.tt-res-burst { position: absolute; left: 50%; top: 0; width: 190px; height: 190px; margin-left: -95px; object-fit: contain; animation: tt-spin 9s linear infinite; }
-.tt-res-kid { position: absolute; bottom: 0; width: 170px; height: 170px; }
-.tt-res-kid img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 5px 0 rgba(20, 33, 61, .3)); }
-.tt-res-kid.l { left: 50%; translate: -88% 0; }
-.tt-res-kid.r { left: 50%; translate: -12% 0; }
+.coop-res { max-width: 1040px; gap: 16px; }
+/* The banner: both trainers cheer on their own color, with the burst, the words and the
+   stars between them. */
+.tt-res-top { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding: 14px 14px 16px; text-align: center; border: 4px solid var(--ink); border-radius: 30px; box-shadow: 0 6px 0 var(--ink); background: linear-gradient(105deg, #2D7FF9 0 49.4%, #fff 49.6% 50.4%, var(--pr, #F28C28) 50.6% 100%); }
+.tt-res-top::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 40%; width: 220vmax; height: 220vmax; translate: -50% -50%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, .2) 0 8deg, transparent 8deg 20deg); animation: tt-spin 40s linear infinite; }
+.tt-res-hero { position: relative; width: min(100%, 360px); height: 212px; flex: none; }
+.tt-res-burst { position: absolute; left: 50%; top: 0; width: 196px; height: 196px; margin-left: -98px; object-fit: contain; animation: tt-spin 9s linear infinite; }
+.tt-res-kid { position: absolute; bottom: -6px; width: 204px; height: 204px; }
+.tt-res-kid img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 5px 0 rgba(20, 33, 61, .35)); }
+.tt-res-kid.l { left: 50%; translate: -90% 0; }
+.tt-res-kid.r { left: 50%; translate: -10% 0; }
 .tt-res-kid.r img { transform: scaleX(-1); }
-.tt-res-hero .tt-patch { position: absolute; left: 50%; bottom: -12px; translate: -50% 0; z-index: 2; }
 .screen.coop-res .tt-res-kid.l { animation: tt-res-l .5s .1s cubic-bezier(.2, 1.15, .4, 1) both; }
 .screen.coop-res .tt-res-kid.r { animation: tt-res-r .5s .1s cubic-bezier(.2, 1.15, .4, 1) both; }
-@keyframes tt-res-l { from { transform: translateX(-40%); opacity: 0; } }
-@keyframes tt-res-r { from { transform: translateX(40%); opacity: 0; } }
-.tt-res-hero { overflow: hidden; }
-@media (prefers-reduced-motion: reduce) { .tt-res-burst, .tt-res-kid { animation: none !important; } }
-.tt-res-top > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-@media (max-width: 520px) { .tt-res-top { flex-direction: column; gap: 8px; } }
-.tt-stars { display: flex; gap: 4px; font-size: 40px; line-height: 1; color: #D8DEE8; -webkit-text-stroke: 2px var(--ink); }
-.tt-stars span.on { color: #FFC93C; animation: tt-star .4s calc(.2s + var(--i) * .18s) both cubic-bezier(.2, 1.6, .4, 1); }
-@keyframes tt-star { from { transform: scale(0) rotate(-40deg); } }
-@media (prefers-reduced-motion: reduce) { .tt-stars span.on { animation: none; } }
-.tt-res-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-@media (min-width: 760px) { .tt-res-grid { grid-template-columns: 1fr 1fr; } }
-.tt-res-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@keyframes tt-res-l { from { transform: translateX(-60%); opacity: 0; } }
+@keyframes tt-res-r { from { transform: translateX(60%); opacity: 0; } }
+.tt-res-top > div:last-child { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tt-res-top .screen-title { font-size: 34px; line-height: 1.05; }
+.tt-stars { display: flex; align-items: flex-end; gap: 6px; font-size: 58px; line-height: .92; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; filter: drop-shadow(0 4px 0 var(--ink)); }
+.tt-stars span { display: block; }
+.tt-stars span:nth-child(2) { font-size: 1.24em; }
+.tt-stars span:not(.on) { color: #C9D4E6; }
+.tt-stars span.on { color: #FFC93C; animation: tt-star .45s calc(.5s + var(--i) * .22s) both cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes tt-star { from { transform: scale(0) rotate(-50deg); } }
+@media (min-width: 700px) {
+  .tt-res-top { justify-content: center; min-height: 300px; padding: 20px; }
+  .tt-res-hero { position: absolute; inset: 0; width: auto; height: auto; }
+  .tt-res-burst { width: 330px; height: 330px; top: 50%; margin: -165px 0 0 -165px; opacity: .9; }
+  .tt-res-kid { width: 276px; height: 276px; bottom: -10px; }
+  .tt-res-kid.l { left: 1%; translate: none; }
+  .tt-res-kid.r { left: auto; right: 1%; translate: none; }
+  .tt-res-top > div:last-child { gap: 10px; }
+  .tt-res-top .screen-title { font-size: 46px; }
+  .tt-stars { font-size: 84px; -webkit-text-stroke-width: 9px; }
+}
+@media (max-width: 350px) { .tt-res-hero { height: 176px; } .tt-res-kid { width: 170px; height: 170px; } .tt-res-top .screen-title { font-size: 29px; } }
+@media (prefers-reduced-motion: reduce) { .tt-res-burst, .tt-res-kid, .tt-res-top::before, .tt-stars span.on { animation: none !important; } }
+.tt-res-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+/* Tablets: two columns that even themselves out. */
+@media (min-width: 700px) {
+  .tt-res-grid { display: block; columns: 2; column-gap: 18px; }
+  .tt-res-grid > .tt-res-col { display: contents; }
+  .tt-res-grid > .tt-res-col > * { break-inside: avoid; margin: 0 0 16px; }
+}
+.res-catches { padding-top: 2px; }
+.tt-many { position: absolute; right: -6px; bottom: -6px; padding: 1px 8px 2px; background: var(--ink); color: #fff; border-radius: 99px; font-size: 14px; }
+/* The buttons float over the page, with no slab of another color behind them. */
+.coop-res .res-actions { width: auto; max-width: none; margin: auto calc(50% - 50vw) 0; padding: 26px max(18px, 50vw - 330px) calc(18px + var(--safe-b)); background: linear-gradient(180deg, rgba(249, 222, 236, 0), rgba(249, 222, 236, .96) 46%); }
+.tt-res-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .tt-res-pts { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #FFF6D6; }
 .tt-res-pts span { display: flex; flex-direction: column; line-height: 1.05; }
-.tt-res-pts b { font-size: 34px; }
+.tt-res-pts b { font-size: 44px; line-height: .95; }
 .tt-res-pts small { font-size: 14px; color: var(--ink-2); font-weight: 600; }
 .tt-newrec { font-style: normal; padding: 4px 12px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--coral); color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; box-shadow: 0 2px 0 var(--ink); }
 .tt-rec-was { font-size: 14px; color: var(--ink-2); font-weight: 600; }
-.tt-goals { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 16px; }
+.tt-goals { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 17px; }
 .tt-goals li { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
-.tt-goals li span { font-size: 22px; color: #C4CBD8; }
+.tt-goals li span { font-size: 27px; line-height: 1; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 .tt-goals li.ok { color: var(--ink); font-weight: 600; }
-.tt-goals li.ok span { color: #FFB800; }
+.tt-goals li.ok span { color: #FFC93C; }
 .tt-highs p, .tt-res-more p { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; line-height: 1.3; }
 .tt-highs { display: flex; flex-direction: column; gap: 8px; }
 .tt-res-more { display: flex; flex-direction: column; gap: 8px; }
@@ -335,9 +363,9 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-check-art .tt-vs-kid { height: 104%; bottom: -24%; left: 50%; right: auto; }
 .tt-check-art .tt-vs-kid.l { transform: translateX(calc(-75% - 8px)); }
 .tt-check-art .tt-vs-kid.r { transform: translateX(calc(-24% + 8px)); }
-.tt-win .tt-check-art .tt-vs-kid { height: 86%; bottom: -12%; }
-.tt-win .tt-check-art .tt-vs-kid.l { transform: translateX(-118%); }
-.tt-win .tt-check-art .tt-vs-kid.r { transform: translateX(18%); }
+.tt-win .tt-check-art .tt-vs-kid { height: 76%; bottom: -8%; }
+.tt-win .tt-check-art .tt-vs-kid.l { transform: translateX(-112%); }
+.tt-win .tt-check-art .tt-vs-kid.r { transform: translateX(12%); }
 .tt-check-burst { position: absolute; left: 50%; top: 0; width: 60%; margin-left: -30%; opacity: .8; animation: tt-spin 8s linear infinite; }
 .tt-vs-papa { position: absolute; left: 50%; bottom: -12%; height: 94%; aspect-ratio: 1; transform: translateX(-50%); }
 .tt-vs-papa img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
@@ -347,6 +375,8 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-check-snack { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; }
 .tt-check-snack img { width: 32px; height: 32px; }
 .tt-check-rest { margin: 0; padding: 6px 14px; border-radius: 99px; background: #FFF6D6; border: 2.5px solid var(--ink); font-weight: 600; }
+.tt-check .tt-strip.big { max-width: 252px; }
+@media (min-width: 700px) { .tt-check .tt-strip.big { max-width: none; gap: 7px; } }
 .tt-check-actions { display: flex; flex-direction: column; gap: 10px; width: min(100%, 420px); }
 @media (prefers-reduced-motion: reduce) { .tt-check-burst { animation: none; } .tt-vs { transition: none; } }
 
@@ -470,7 +500,7 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 /* The dialogue box: a fixed height so the stage never moves. The last line swaps
    "Tap to keep going" for the Battle! button in the same spot. */
 .tt-cut-box { position: absolute; left: 12px; right: 12px; bottom: calc(14px + var(--safe-b)); z-index: 5; height: var(--boxh); box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 20px 16px 10px; background: var(--paper); border: 4px solid var(--ink); border-radius: 24px; box-shadow: 0 6px 0 var(--ink); max-width: 720px; margin: 0 auto; cursor: pointer; }
-.tt-cut-who { position: absolute; left: 16px; top: -17px; padding: 3px 14px; border: 3px solid var(--ink); border-radius: 99px; background: var(--tc, #2D7FF9); color: #fff; font-weight: 700; font-size: 16px; text-shadow: 0 1px 0 rgba(20, 33, 61, .4); }
+.tt-cut-who { position: absolute; left: 16px; top: -17px; padding: 3px 14px; border: 3px solid var(--ink); border-radius: 99px; background: var(--ts, #2D7FF9); color: var(--to, #fff); font-weight: 700; font-size: 16px; }
 .tt-cut-text { flex: 1; margin: 0; font-size: clamp(17px, 4.7cqw, 21px); line-height: 1.3; font-weight: 600; overflow: hidden; }
 .tt-cut-text.pop { animation: tt-line .3s ease-out both; }
 @keyframes tt-line { from { opacity: 0; transform: translateY(6px); } }
@@ -555,7 +585,7 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 @keyframes tt-vx-tag-l { from { margin-left: -60cqw; opacity: 0; } }
 @keyframes tt-vx-tag-r { from { margin-left: 60cqw; opacity: 0; } }
 /* VS: a spinning burst, the letters slam in, a shockwave ring, a white flash, a shake. */
-.tt-vx-badge { position: absolute; left: 50%; top: 51%; z-index: 2; width: clamp(160px, 44cqmin, 290px); aspect-ratio: 1; translate: -50% -50%; display: grid; place-items: center; opacity: 0; }
+.tt-vx-badge { position: absolute; left: 50%; top: 51%; z-index: 2; width: clamp(140px, 38cqmin, 290px); aspect-ratio: 1; translate: -50% -50%; display: grid; place-items: center; opacity: 0; }
 @container (min-aspect-ratio: 1/1) { .tt-vx-badge { top: 46%; } }
 .tt-vx-badge img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .tt-vx-badge b { position: relative; font-size: clamp(60px, 18cqmin, 112px); font-weight: 700; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); letter-spacing: -2px; }
@@ -587,6 +617,7 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
   .tt-cut-foot { height: 40px; }
   .tt-cut-go { height: 40px; font-size: 19px; }
   .tt-tag { --H: 54vh; --base: calc(84px + var(--safe-b)); --hit: 28vh; --hitb: calc(var(--base) + var(--H) * .5); }
+  .tt-tag.with-sub { --H: 44vh; --base: calc(124px + var(--safe-b)); }
   .tt-tag-k.l { translate: -92% 0; }
   .tt-tag-k.r { translate: -8% 0; }
   .tt-tag-say { font-size: 15px; padding: 5px 10px; }
@@ -609,7 +640,7 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .st-logo-in b { color: #FF6B5B; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
 .st-logo-in .two { display: inline-flex; align-items: center; gap: .16em; margin-top: -2px; color: #FFC421; }
 .st-logo-in .op-div { --op-ink: var(--ink); --op-sw: 24; width: .74em; height: .74em; }
-.tt-me-x .op-div { --op-ink: var(--ink); --op-sw: 14; display: block; width: 24px; height: 24px; margin: 0 5px; -webkit-text-stroke: 0; }
+.tt-me-x .op-div { --op-ink: var(--ink); --op-sw: 14; display: block; width: 24px; height: 24px; margin: 0; -webkit-text-stroke: 0; }
 .st-hello { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #F1ECFF; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 4px 0 var(--ink); }
 .st-hello img { flex: none; width: 54px; height: 54px; object-fit: contain; border: 2.5px solid var(--ink); border-radius: 50%; background: #FFF3D6; }
 .st-hello p { margin: 0; font-size: 17px; line-height: 1.3; }

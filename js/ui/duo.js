@@ -12,7 +12,7 @@ import { ABC, CODE_LEN, cleanCode, sayCode, findCode, joinLink, farId, hostRoom,
 import { sendTeam } from '../core/duoPlay.js';
 import { charLook } from './avatars.js';
 import { coopLogo } from './shareTwo.js';
-import { faceOf, modesHTML } from './coop.js';
+import { ringOf, duoHero, modesHTML } from './coop.js';
 import { withSigns } from './equation.js';
 import { $, on, esc, signText, sheet, toast, wait } from './dom.js';
 
@@ -61,7 +61,7 @@ export function renderDuo(root, go, { step = 'pick', code = '', back = '' } = {}
   const far = ((r) => (r && r.with.k === 'far' ? r : null))(savedRun(p, land));
   const pick = { game: far ? 'rush' : lastPick().game || 'catch', len: lastPick().len || 'normal' };
   let typed = cleanCode(code), why = null, other = !far, sent = '';
-  const face = (x, side) => faceOf(x.look, side + ' big');
+  const face = (x, side) => ringOf(x.look, side + ' big');
   // The friend sees the host's game: Times Two or Share Two, once the host has said which.
   const frame = (html) => {
     root.innerHTML = `<section class="screen coop dz dz-step-${step}">
@@ -117,7 +117,7 @@ export function renderDuo(root, go, { step = 'pick', code = '', back = '' } = {}
     const what = R.pick.g === 'rush' ? 'Gym Rush' : 'Catch Party';
     if (R.friend) {
       const F = R.friend, run = savedRun(p, land), on2 = R.pick.g === 'rush' && run && run.with.id === F.who;
-      frame(`<div class="dz-meet${pop ? ' pop' : ''}"><div class="dz-pair">${face(me, 'l')}<span class="dz-star">${ico('icons/star-burst', 56)}</span>${face(F, 'r')}</div>
+      frame(`<div class="dz-meet${pop ? ' pop' : ''}">${duoHero(me, F)}
         <h1 class="tt-h">${esc(F.n)} is here!</h1>
         <p class="dz-say">${what}${on2 ? `. Keep going: next up ${signText(gymLabel(rushOrder(land)[run.step]))}!` : ''}</p>
         ${R.peer === 'away' ? `<p class="dz-waiting">${ico('icons/hourglass', 40)}<span>Waiting for ${esc(F.n)}${DOTS}</span></p>` : ''}
@@ -219,13 +219,15 @@ export function renderDuo(root, go, { step = 'pick', code = '', back = '' } = {}
     step = 'in'; drawIn();
     return undefined;
   }
+  let met = false;
   function drawIn() {
-    const R = room;
+    const R = room, pop = !met && !!R?.host; // they jump in once
+    met = met || pop;
     if (!R || step === 'game') return;
     step = 'in';
     if (!R.host) return frame(`<div class="dz-card dz-look">${ico('icons/key', 88, 'dz-turnkey')}<h1 class="tt-h">Finding your friend${DOTS}</h1><div class="dz-slots">${boxes(R.code, 'big')}</div></div>`);
     const L = R.pick?.g === 'rush' ? RUSH_LENGTHS[R.pick.len] : CATCH_LENGTHS[R.pick?.len];
-    frame(`<div class="dz-meet pop"><div class="dz-pair">${face(R.host, 'l')}<span class="dz-star">${ico('icons/star-burst', 56)}</span>${face(me, 'r')}</div>
+    frame(`<div class="dz-meet${pop ? ' pop' : ''}">${duoHero(R.host, me)}
       <h1 class="tt-h">You’re in!</h1>
       <p class="dz-say">${withSigns(`${esc(R.host.n)} picked ${R.pick?.g === 'rush' ? 'Gym Rush' : 'Catch Party'}${R.pick?.land === 'div' ? ' in Dividia' : ''}`)}${L && R.pick.g !== 'rush' ? `, about ${L.mins} minutes` : ''}.</p>
       <p class="dz-waiting">${ico('icons/hourglass', 40)}<span>${R.peer === 'away' || R.line !== 'on' ? 'Waiting for' : 'Starting soon with'} ${esc(R.host.n)}${DOTS}</span></p></div>`);

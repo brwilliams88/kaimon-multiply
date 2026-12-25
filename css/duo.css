@@ -91,18 +91,26 @@
 .dz-look { padding: 34px 16px; }
 .dz-turnkey { animation: dz-key 1.6s infinite ease-in-out; }
 @keyframes dz-key { 0%, 100% { rotate: -12deg; } 50% { rotate: 14deg; } }
-.dz-meet { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 0; text-align: center; }
-.dz-meet .btn-xl { width: 100%; }
+.dz-meet { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 0 26px; text-align: center; }
+.dz-meet .btn-xl { width: min(100%, 520px); }
+/* Both trainers, whole, in front of the burst. Their names are in their colors. */
+.tt-duo { --H: min(44vh, 74vw, 400px); position: relative; width: 100%; height: calc(var(--H) + 14px); overflow: visible; }
+.tt-duo-burst { position: absolute; left: 50%; top: 0; width: calc(var(--H) * .96); aspect-ratio: 1; margin-left: calc(var(--H) * -.48); object-fit: contain; }
+.tt-duo-kid { position: absolute; bottom: 14px; left: 50%; width: var(--H); aspect-ratio: 1; }
+.tt-duo-kid.l { translate: -84% 0; } .tt-duo-kid.r { translate: -16% 0; }
+.tt-duo-kid img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; display: block; filter: drop-shadow(0 6px 0 rgba(20, 33, 61, .3)); }
+.tt-duo-kid.r img { transform: scaleX(-1); }
+.tt-duo-kid b { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; max-width: 90%; padding: 3px 16px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--ts); color: var(--to); border: 3px solid var(--ink); border-radius: 99px; box-shadow: 0 3px 0 var(--ink); font-size: 19px; line-height: 1.15; }
 .dz-pair { display: flex; align-items: center; justify-content: center; }
 .dz-pair .tt-face { width: 118px; height: 118px; border-width: 4px; }
 .dz-pair .dz-star { margin: 0 -14px; z-index: 2; }
-.dz-meet.pop .tt-face.l { animation: dz-in-l .5s cubic-bezier(.2, 1.4, .4, 1) both; }
-.dz-meet.pop .tt-face.r { animation: dz-in-r .5s cubic-bezier(.2, 1.4, .4, 1) both; }
-.dz-meet.pop .dz-star { animation: dz-pop .45s .3s cubic-bezier(.2, 1.8, .4, 1) both; }
+.dz-meet.pop .tt-duo-kid.l { animation: dz-in-l .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+.dz-meet.pop .tt-duo-kid.r { animation: dz-in-r .5s .08s cubic-bezier(.2, 1.3, .4, 1) both; }
+.dz-meet.pop .tt-duo-burst { animation: dz-pop .5s .34s cubic-bezier(.2, 1.7, .4, 1) both; }
 @keyframes dz-in-l { from { translate: -60vw 0; } }
 @keyframes dz-in-r { from { translate: 60vw 0; } }
 @keyframes dz-pop { from { scale: 0; } }
-.dz-meet .tt-h { font-size: 32px; margin: 0; }
+.dz-meet .tt-h { font-size: 36px; margin: 0; }
 .dz-say { margin: 0; padding: 6px 16px; background: #fff; border: 2.5px solid var(--ink); border-radius: 16px; font-weight: 600; font-size: 17px; }
 .dz-page { justify-content: center; }
 .dz-copy { width: 100%; }
@@ -142,7 +150,7 @@
 @keyframes dz-burst { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
 
 /* The tag scene on the device that watches */
-.dz-watch { display: flex; align-items: center; gap: 10px; margin: 0; min-height: 60px; padding: 6px 22px 6px 8px; background: #fff; border: 3px dashed var(--ink); border-radius: 99px; font-weight: 700; font-size: 19px; }
+.dz-watch { display: flex; align-items: center; gap: 10px; margin: 0; min-height: 60px; padding: 6px 22px 6px 8px; background: #fff; border: 3px solid var(--ink); border-radius: 99px; box-shadow: 0 4px 0 var(--ink); font-weight: 700; font-size: 19px; }
 .dz-watch .tt-face { width: 44px; height: 44px; }
 
 /* A friend dropped out */
@@ -153,7 +161,8 @@
 .dz-away-card p { margin: 0; font-size: 17px; }
 .dz-away-pic { display: flex; align-items: center; gap: 12px; }
 .dz-away-pic .tt-face { width: 84px; height: 84px; }
-.dz-far .tt-face { filter: grayscale(.9); opacity: .55; }
+.dz-far .tt-face { --ring: #9AA8C0 !important; }
+.dz-far .tt-face img { filter: grayscale(1) brightness(1.1); }
 .dz-away-acts { align-self: stretch; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 
 @media (min-width: 700px) {

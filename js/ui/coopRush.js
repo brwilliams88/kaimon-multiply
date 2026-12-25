@@ -35,6 +35,7 @@ import { duoStage } from './duoStage.js';
 import { prizeHTML } from './shareTwo.js';
 import { handoff, tagLines, teamPatchHTML, faceOf } from './coop.js';
 import { turnBar } from './turnBar.js';
+import { colorOf, shades } from './sides.js';
 import { GYM_SCENES } from '../data/gymScenes.js';
 import { DIV_GYMS } from '../data/dividia.js';
 import { currentLand, numberOf, regionTag } from '../core/lands.js';
@@ -62,6 +63,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
   setSound(host.settings.sound);
   unlock();
   const players = [A, B];
+  root.style.setProperty('--pr', colorOf(B)); // the ring around the right player's face
   const V = { due: 0, fi: 0, act: [0, 0] }; // what this screen is doing right now, and which Kaimon it shows
   let leave = () => go('coop');
   let el, bar = null, duo = null, S = null, run = null, wired = false;
@@ -185,7 +187,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       if (on) { void x.offsetWidth; x.classList.add('hop'); }
     });
     const box = cut.querySelector('.tt-cut-box');
-    box.style.setProperty('--tc', who.c);
+    for (const [k, v] of Object.entries(shades(who.c))) box.style.setProperty(`--${k}`, v);
     box.querySelector('.tt-cut-who').textContent = who.n;
     const text = box.querySelector('.tt-cut-text');
     const words = ln.t.replace(/\{A\}/g, A.n).replace(/\{B\}/g, B.n);
