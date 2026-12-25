@@ -3,6 +3,7 @@ import { setSound, sfx, unlock } from './core/sound.js';
 import { stop as stopVoice } from './core/voice.js';
 import { renderWelcome, renderNewTrainer, renderMeetPartner } from './ui/onboarding.js';
 import { renderHome } from './ui/home.js';
+import { SAIL_MS } from './ui/map.js'; // how long the ferry's trip takes
 import { renderPlay } from './ui/play.js';
 import { renderKaidex } from './ui/kaidex.js';
 import { renderGrownups } from './ui/grownups.js';
@@ -61,7 +62,7 @@ const NEEDS_PROFILE = new Set(['home', 'play', 'kaidex', 'grownups', 'meetPartne
 // The story of Dividia waits for the map to arrive, or for Home to settle.
 let storyTimer = 0;
 const storySoon = (ms) => { clearTimeout(storyTimer); storyTimer = setTimeout(tellStory, ms); };
-landWatch.push(() => storySoon(1650)); // after the S.S. Equals has crossed on the map (a trip takes about a second and a half)
+landWatch.push(() => storySoon(ferryTap > 0 && performance.now() - ferryTap < 500 && !reducedMotion() ? SAIL_MS + 250 : 1650)); // after the S.S. Equals has crossed on the map (SAIL_MS), or a moment after a rowboat lands
 // The music goes to the new land too: a quick change for a tab or a swipe, a slow one
 // (and a toot from the ship) for a trip on the ferry. The tap is seen here first,
 // before Home moves the trainer.

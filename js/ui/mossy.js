@@ -26,15 +26,27 @@ export function teaseFare(p, el) {
 }
 
 // ---------- the crossing ----------
+// Runs fn when the ship lands: after ms, or sooner when a tap skips the trip (the map takes
+// 'trip' off its stage then).
+function atLanding(stage, ms, fn) {
+  let done = false, mo = null;
+  const end = () => { if (done) return; done = true; clearTimeout(t); mo?.disconnect(); fn(); };
+  const t = setTimeout(end, ms);
+  if (globalThis.MutationObserver && stage.classList?.contains?.('trip')) {
+    mo = new MutationObserver(() => { if (!stage.classList.contains('trip')) end(); });
+    mo.observe(stage, { attributes: true, attributeFilter: ['class'] });
+  }
+}
 // Call it when the ship leaves. stage: the map's box (.wm-stage). paid: this crossing's fare
-// was answered. up(): opens the moment it comes up (go('mossy')); called once the ship has
-// crossed, if nothing else opened over the map by then.
-export function mossyCrossing(p, stage, { paid = false, up = () => {}, r = Math.random } = {}) {
+// was answered. ms: how long the trip takes (SAIL_MS in map.js; the pictures here run on the
+// stage's --trip, the same number). up(): opens the moment it comes up (go('mossy')); called
+// once the ship has crossed, if nothing else opened over the map by then.
+export function mossyCrossing(p, stage, { paid = false, up = () => {}, r = Math.random, ms = 1450 } = {}) {
   if (!stage || !p) return null;
   const calm = reducedMotion();
   if (paid && mossyNear(p) && !limitReached(p)) {
     stage.classList.add('ms-rumble');
-    setTimeout(() => { stage.classList.remove('ms-rumble'); if (stage.isConnected && !document.querySelector(COVERS)) up(); }, calm ? 500 : 1650);
+    atLanding(stage, calm ? 500 : ms + 200, () => { stage.classList.remove('ms-rumble'); if (stage.isConnected && !document.querySelector(COVERS)) up(); });
     return 'up';
   }
   if (!farIsland(p, r)) return null;
@@ -46,8 +58,8 @@ export function mossyCrossing(p, stage, { paid = false, up = () => {}, r = Math.
   stage.appendChild(far);
   seen(p, MOSSY);
   save();
-  setTimeout(() => far.remove(), calm ? 2200 : 1500);
-  if (first) setTimeout(() => { if (stage.isConnected) toast('Was that an island? It had a fin!', 3600); }, calm ? 600 : 1500);
+  if (calm) { setTimeout(() => far.remove(), 2200); if (first) setTimeout(() => { if (stage.isConnected) toast('Was that an island? It had a fin!', 3600); }, 600); }
+  else atLanding(stage, ms, () => { far.remove(); if (first && stage.isConnected) toast('Was that an island? It had a fin!', 3600); });
   return 'far';
 }
 

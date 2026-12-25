@@ -120,6 +120,16 @@
 .wm-pin.to-A .wm-tear { rotate: -45deg; } .wm-pin.to-A .wm-tear > span { rotate: 45deg; }
 .wm-pin.to-B .wm-tear { rotate: 135deg; } .wm-pin.to-B .wm-tear > span { rotate: -135deg; }
 .wm-pin svg, .wm-pin img { width: 100%; height: 100%; display: block; }
+/* Where the trainer is: a big pin over every sign, with a soft ring that breathes under it.
+   While a boat is out it is out of sight with the signs, and it drops onto the new land
+   when the boat lands (.landed, set by map.js for a moment). */
+.wm-pin { z-index: 4; pointer-events: none; }
+.wm-pin::before { content: ""; position: absolute; inset: -26%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, .9) 60%, rgba(255, 210, 63, .7) 74%, rgba(255, 210, 63, 0) 100%); animation: wmPinRing 2.8s ease-out infinite; }
+.wm-pin .wm-tear { position: relative; box-shadow: 0 0 0 max(1.5px, calc(1.5 * var(--u))) #fff; }
+.wm-stage.row .wm-pin { opacity: 0; }
+.wm-stage.landed .wm-land:not([inert]) .wm-pin { animation: wmPinDrop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes wmPinRing { 0% { transform: scale(.72); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
+@keyframes wmPinDrop { 0% { transform: translateY(calc(-34 * var(--u))) scale(.6); opacity: 0; } 55% { opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
 /* A quest on a place: someone's face in a little coin with a gold bubble over it. The button
    is at least 44 px however small the coin is. */
 .wm-quest { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); z-index: 3; width: max(44px, calc(var(--s) * var(--u))); height: max(44px, calc(var(--s) * var(--u))); translate: -50% -50%; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); pointer-events: auto; }
@@ -157,11 +167,13 @@
 .wm-ferry, .wm-ferry-art { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; transition: transform .78s cubic-bezier(.45, .05, .3, 1); }
 .wm-stage[data-at="div"] :is(.wm-ferry, .wm-ferry-art) { transform: translate3d(calc(var(--dx) * var(--u)), calc(var(--dy) * var(--u)), 0); }
 .wm-stage:not(.glide) :is(.wm-ferry, .wm-ferry-art) { transition: none; }
-/* A trip (the ferry was tapped): the camera goes in close on the ship, follows it across and
-   pulls back (wmTrip, four camera places set by map.js). The ship leaves its dock, swings out
-   over the water and comes in to the other dock, with a wake behind it. */
-.wm-stage.trip :is(.wm-sea, .wm-world, .wm-sky) { animation: wmTrip 1.45s both; }
-.wm-stage.trip :is(.wm-ferry, .wm-ferry-art) { animation: wmCross .86s cubic-bezier(.5, 0, .4, 1) .3s both; }
+/* A trip (the ferry sails): the camera goes in close on the ship, follows it all the way
+   across and pulls back (wmTrip, four camera places set by map.js). --trip is how long it
+   takes (SAIL_MS in map.js, 4.8 s): one smooth sail. The ship leaves a little before the
+   camera does and rocks on the swell, with a wake behind it. --row is the rowboat's time. */
+
+.wm-stage.trip :is(.wm-sea, .wm-world, .wm-sky) { animation: wmTrip var(--trip, 4.8s) both; }
+.wm-stage.trip :is(.wm-ferry, .wm-ferry-art) { animation: wmCross calc(var(--trip, 4.8s) * .72) cubic-bezier(.42, 0, .5, 1) calc(var(--trip, 4.8s) * .1) both; }
 .wm-stage.trip.to-div :is(.wm-ferry, .wm-ferry-art) { --f0x: 0; --f0y: 0; --f1x: var(--dx); --f1y: var(--dy); }
 .wm-stage.trip.to-mul :is(.wm-ferry, .wm-ferry-art) { --f0x: var(--dx); --f0y: var(--dy); --f1x: 0; --f1y: 0; }
 .wm-stage.trip.to-div .wm-ferry-art > * { --flip: 1; } .wm-stage.trip.to-mul .wm-ferry-art > * { --flip: -1; } /* the bow leads; it turns round once it has docked */
@@ -169,18 +181,18 @@
 .wm-wake { position: absolute; inset: 0; transform: scaleX(var(--flip, 1)); opacity: 0; pointer-events: none; }
 .wm-wake::before, .wm-wake::after { content: ""; position: absolute; right: 74%; bottom: 13%; width: 96%; height: 15%; border-radius: 99px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .96) 72%); transform-origin: 100% 50%; rotate: -11deg; }
 .wm-wake::after { bottom: 0; rotate: 10deg; width: 78%; height: 12%; }
-.wm-stage.trip .wm-wake { animation: wmWake 1.45s both; }
+.wm-stage.trip .wm-wake { animation: wmWake var(--trip, 4.8s) both; }
 /* No ticket: the rowboat. The same trip, slowly (map.js ROW.ms is 4 seconds), with the
    S.S. Equals sailing past on the way. The boat is on the map only while someone rows. */
 .wm-rowboat { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; transform: translate3d(calc(var(--f1x) * var(--u)), calc(var(--f1y) * var(--u)), 0); }
 .wm-rb { position: relative; display: block; transform: scaleX(var(--flip, 1)); transform-origin: 50% 80%; }
 .wm-rb > img { display: block; width: 100%; }
 .wm-rowboat.plain .wm-oar { position: absolute; left: 50%; top: 42%; width: 62%; }
-.wm-stage.row.trip :is(.wm-sea, .wm-world, .wm-sky) { animation-duration: 4s; }
-.wm-stage.row.trip .wm-rowboat { animation: wmRow 2.75s cubic-bezier(.4, 0, .6, 1) .3s both; } /* it lands before the camera pulls back */
-.wm-stage.row.trip .wm-rb { animation: wmStroke .55s ease-in-out .3s 5; }
-.wm-stage.row.trip :is(.wm-ferry, .wm-ferry-art) { animation: wmPass 1.2s cubic-bezier(.5, 0, .4, 1) 1.1s both; } /* straight over: the rowboat has the near lane */
-.wm-stage.row.trip .wm-wake { animation: wmWake 2s .75s both; }
+.wm-stage.row.trip :is(.wm-sea, .wm-world, .wm-sky) { animation-duration: var(--row, 9s); }
+.wm-stage.row.trip .wm-rowboat { animation: wmRow calc(var(--row, 9s) * .76) cubic-bezier(.4, 0, .6, 1) calc(var(--row, 9s) * .08) both; } /* it lands before the camera pulls back */
+.wm-stage.row.trip .wm-rb { animation: wmStroke calc(var(--row, 9s) * .076) ease-in-out calc(var(--row, 9s) * .08) 10; }
+.wm-stage.row.trip :is(.wm-ferry, .wm-ferry-art) { animation: wmPass calc(var(--row, 9s) * .3) cubic-bezier(.5, 0, .4, 1) calc(var(--row, 9s) * .3) both; } /* straight over, and much faster: the rowboat has the near lane */
+.wm-stage.row.trip .wm-wake { animation: wmWake calc(var(--row, 9s) * .46) calc(var(--row, 9s) * .22) both; }
 .wm-stage.row.still .wm-rb { scale: 1.5; } /* reduced motion: one still, from further off, so the boat is drawn bigger */
 .wm-stage.row .wm-ferry { opacity: 0; transition: none; } /* its sign would sit under the rowboat */
 @keyframes wmRow { from { transform: translate3d(calc(var(--f0x) * var(--u)), calc(var(--f0y) * var(--u)), 0); } to { transform: translate3d(calc(var(--f1x) * var(--u)), calc(var(--f1y) * var(--u)), 0); } }
@@ -191,9 +203,16 @@
 .wm-say.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
 @container (max-width: 350px) { .wm-say { font-size: 16px; padding: 5px 11px 6px; } }
 @container (min-width: 600px) { .wm-say { top: 84px; font-size: 22px; padding: 8px 18px 9px; } }
-@keyframes wmTrip { 0% { transform: var(--c0); animation-timing-function: cubic-bezier(.3, 0, .3, 1); } 22% { transform: var(--c1); animation-timing-function: cubic-bezier(.45, 0, .45, 1); } 78% { transform: var(--c2); animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 100% { transform: var(--c3); } }
-@keyframes wmCross { 0% { transform: translate3d(calc(var(--f0x) * var(--u)), calc(var(--f0y) * var(--u)), 0); } 50% { transform: translate3d(calc((var(--f0x) + var(--f1x)) / 2 * var(--u)), calc(((var(--f0y) + var(--f1y)) / 2 + var(--r) * .9) * var(--u)), 0) rotate(calc(var(--flip, 1) * 4deg)); } 100% { transform: translate3d(calc(var(--f1x) * var(--u)), calc(var(--f1y) * var(--u)), 0); } }
-@keyframes wmWake { 0%, 20% { opacity: 0; } 34%, 68% { opacity: .95; } 84%, 100% { opacity: 0; } }
+@keyframes wmTrip { 0% { transform: var(--c0); animation-timing-function: cubic-bezier(.4, 0, .3, 1); } 14% { transform: var(--c1); animation-timing-function: cubic-bezier(.45, 0, .5, 1); } 86% { transform: var(--c2); animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 100% { transform: var(--c3); } }
+/* The crossing, with a slow roll on the swell: three gentle rocks on the way over. */
+@keyframes wmCross { 0% { transform: translate3d(calc(var(--f0x) * var(--u)), calc(var(--f0y) * var(--u)), 0); }
+  17% { transform: translate3d(calc((var(--f0x) * 5 + var(--f1x)) / 6 * var(--u)), calc(((var(--f0y) * 5 + var(--f1y)) / 6 + var(--r) * .5) * var(--u)), 0) rotate(calc(var(--flip, 1) * 4deg)); }
+  34% { transform: translate3d(calc((var(--f0x) * 2 + var(--f1x)) / 3 * var(--u)), calc(((var(--f0y) * 2 + var(--f1y)) / 3 + var(--r) * .8) * var(--u)), 0) rotate(calc(var(--flip, 1) * -3deg)); }
+  50% { transform: translate3d(calc((var(--f0x) + var(--f1x)) / 2 * var(--u)), calc(((var(--f0y) + var(--f1y)) / 2 + var(--r) * .9) * var(--u)), 0) rotate(calc(var(--flip, 1) * 4deg)); }
+  67% { transform: translate3d(calc((var(--f0x) + var(--f1x) * 2) / 3 * var(--u)), calc(((var(--f0y) + var(--f1y) * 2) / 3 + var(--r) * .8) * var(--u)), 0) rotate(calc(var(--flip, 1) * -3deg)); }
+  84% { transform: translate3d(calc((var(--f0x) + var(--f1x) * 5) / 6 * var(--u)), calc(((var(--f0y) + var(--f1y) * 5) / 6 + var(--r) * .45) * var(--u)), 0) rotate(calc(var(--flip, 1) * 3deg)); }
+  100% { transform: translate3d(calc(var(--f1x) * var(--u)), calc(var(--f1y) * var(--u)), 0); } }
+@keyframes wmWake { 0%, 14% { opacity: 0; } 24%, 72% { opacity: .95; } 84%, 100% { opacity: 0; } }
 .wm-ferry-art > * { display: block; width: 100%; transform-origin: 50% 0; transition: scale .5s; }
 .wm-stage[data-at="div"] .wm-ferry-art > * { --flip: -1; }
 .wm-ferry { min-height: 44px; padding: calc(var(--fh) * var(--u)) 0 0; border: 0; background: none; color: var(--ink); pointer-events: auto; display: flex; flex-direction: column; align-items: center; }
@@ -208,6 +227,15 @@
 .wm-stage[data-at="div"] .wm-ferry .wm-go { flex-direction: row-reverse; padding-left: calc(5 * var(--u)); padding-right: calc(6 * var(--u)); }
 .wm-stage[data-at="div"] .wm-ferry .wm-go svg { transform: scaleX(-1); }
 .wm-phone.wm-stage[data-at="div"] .wm-ferry .wm-go, .wm-phone .wm-stage[data-at="div"] .wm-ferry .wm-go { padding-left: calc(5 * var(--u)); padding-right: calc(7 * var(--u)); }
+.wm-go { position: relative; }
+/* Today's fare for this crossing is used: the stamped ticket sits on the button's corner,
+   on the side away from the arrow. */
+.wm-paid { display: none; position: absolute; left: calc(var(--fs) * -1.5 * var(--u)); top: calc(var(--fs) * -1.15 * var(--u)); width: calc(var(--fs) * 1.9 * var(--u)); height: calc(var(--fs) * 1.9 * var(--u)); object-fit: contain; rotate: -14deg; filter: drop-shadow(0 calc(1 * var(--u)) 0 rgba(20, 33, 61, .45)); }
+.wm-ferry.paid .wm-paid { display: block; }
+.wm-stage[data-at="div"] .wm-ferry .wm-paid { left: auto; right: calc(var(--fs) * -1.5 * var(--u)); rotate: 14deg; transform: none; }
+/* A swipe does not cross the sea: the button that does gives one short wiggle. */
+.wm-ferry.nudge .wm-sail { animation: wmNudge .7s ease-in-out; }
+@keyframes wmNudge { 0%, 100% { transform: rotate(0deg) scale(1); } 18% { transform: rotate(-7deg) scale(1.12); } 40% { transform: rotate(6deg) scale(1.12); } 62% { transform: rotate(-4deg) scale(1.06); } 82% { transform: rotate(2deg) scale(1); } }
 .wm-ferry:active .wm-go { transform: translateY(calc(2 * var(--u))); box-shadow: 0 calc(.5 * var(--u)) 0 var(--ink); }
 
 /* The world view: the camera pulls back and the spots step aside. Each land is one big
@@ -215,11 +243,13 @@
    does not say it again). The trainer's face stands on the place Next up is about. */
 .wm-globe { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); padding: 0; border: 0; background: none; color: var(--ink); opacity: 0; pointer-events: none; }
 .wm-heres { position: absolute; inset: 0; pointer-events: none; }
-.wm-here { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: 34px; height: 34px; translate: -50% calc(-100% - 8px); scale: calc(1 / var(--zw)); transform-origin: 50% calc(100% + 8px); opacity: 0; transition: opacity .3s; }
-.wm-here .wm-tear { border-width: 2.5px; padding: 1.5px; }
+.wm-here { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: 50px; height: 50px; translate: -50% calc(-100% - 8px); scale: calc(1 / var(--zw)); transform-origin: 50% calc(100% + 8px); opacity: 0; transition: opacity .3s; }
+.wm-here .wm-tear { position: relative; border-width: 3px; padding: 2px; box-shadow: 0 0 0 2px #fff; }
+.wm-here::before { content: ""; position: absolute; inset: -26%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, .9) 60%, rgba(255, 210, 63, .7) 74%, rgba(255, 210, 63, 0) 100%); animation: wmPinRing 2.8s ease-out infinite; }
+.wm-stage:not(.world) .wm-here::before, .wm-stage.calm .wm-here::before { animation-play-state: paused; }
 .wm-here svg, .wm-here img { width: 100%; height: 100%; display: block; }
 .wm-stage.world[data-at="mul"] .wm-here[data-here="mul"], .wm-stage.world[data-at="div"] .wm-here[data-here="div"] { opacity: 1; }
-@container (min-width: 600px) { .wm-here { width: 42px; height: 42px; } }
+@container (min-width: 600px) { .wm-here { width: 60px; height: 60px; } }
 .wm-stage.world .wm-globe { opacity: 1; pointer-events: auto; }
 .wm-stage.world .wm-land { opacity: 0; }
 .wm-stage.world .wm-info { opacity: 0; pointer-events: none; }
@@ -546,7 +576,7 @@ i.wa { height: calc(var(--s) * var(--u)); }
 @keyframes wmSwim { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); } 50% { transform: translate3d(calc(3 * var(--u)), calc(-2 * var(--u)), 0) rotate(2deg); } }
 @keyframes wmCloud { from { transform: translate3d(calc(-10 * var(--u)), 0, 0); } to { transform: translate3d(calc(16 * var(--u)), calc(3 * var(--u)), 0); } }
 @keyframes wmBird { 0% { transform: translate3d(calc(-60 * var(--u)), 0, 0); opacity: 1; } 16% { transform: translate3d(calc(var(--view) * .5 * var(--u)), calc(-12 * var(--u)), 0); } 32% { transform: translate3d(calc((var(--view) + 40) * var(--u)), calc(4 * var(--u)), 0); opacity: 1; } 32.01%, 100% { transform: translate3d(calc((var(--view) + 40) * var(--u)), 0, 0); opacity: 0; } }
-@keyframes wmPinBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(-3 * var(--u))); } }
+@keyframes wmPinBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(-4 * var(--u))); } }
 @keyframes wmPeek { 0%, 62%, 100% { transform: translateY(0) rotate(0deg); } 70% { transform: translateY(calc(-5 * var(--u))) rotate(-6deg); } 78% { transform: translateY(0) rotate(0deg); } 86% { transform: translateY(calc(-3 * var(--u))) rotate(5deg); } 94% { transform: translateY(0) rotate(0deg); } }
 
 /* Rest: nothing moves while the map can't be seen, the land off to the side waits, and
@@ -559,11 +589,13 @@ i.wa { height: calc(var(--s) * var(--u)); }
 .wm-stage:not(.world)[data-at="mul"] [data-amb="div"] :is(.wa, .wm-hand),
 .wm-stage:not(.world)[data-at="div"] [data-amb="mul"] .wa,
 .wm-land[inert] :is(.wm-pin, .wm-peek, .wm-quest-ic) { animation-play-state: paused; }
+.wm-stage:is(.calm, .glide, .trip, .ride) .wm-pin::before, .wm-land[inert] .wm-pin::before { animation-play-state: paused; }
 
 /* Home is still around the map: these play once, not forever. */
 .home2 .nu-who > *, .home2 .nu-go::after { animation-iteration-count: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .wm-stage :is(.wa, .wm-bob, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek, .wm-quest-ic, .wm-rowboat, .wm-rb) { animation: none; }
+  .wm-stage :is(.wa, .wm-bob, .wm-rise, .wm-cloud, .wm-low, .wm-swim, .wm-bird, .wm-pin, .wm-peek, .wm-quest-ic, .wm-rowboat, .wm-rb, .wm-sail), .wm-stage.landed .wm-land .wm-pin, .wm-stage .wm-ferry.nudge .wm-sail { animation: none; }
+  .wm-stage :is(.wm-pin, .wm-here)::before { animation: none; opacity: .9; }
   .wm-stage :is(.wa-comet, .wa-bolt, .wa-puff, .wa-fall, .wa-glint, .wa-shine, .wm-bird, .wm-bridgeon) { display: none; }
   .wm-stage .wm-hand { animation: none; transform: rotate(var(--a)); } /* the clock still shows the time the map was drawn */
   .wm-stage.glide :is(.wm-sea, .wm-world, .wm-sky), .wm-land, .wm-bridge, .wm-info, .wm-globe, .wm-mystery, .wm-isle, .wm-hint, .wm-ferry, .wm-ferry-art, .wm-tab, .wm-out, .wm-here, .wm-say { transition: none; }

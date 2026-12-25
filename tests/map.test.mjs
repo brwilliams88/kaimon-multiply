@@ -72,12 +72,15 @@ test('the trainer\'s pin sits by its own marker and never on another region\'s',
       const spots = M.spotsOf(L, land);
       for (const s of spots) {
         for (const lift of [0, L.r * 1.5]) {
-          const pin = M.perch(L, land, s.key, { lift }), half = pin.size / 2;
-          assert.equal(pin.clash, 0, `${L.id} ${s.key}`);
+          // It is big (half as big again as it was), and only a size smaller where places are packed tight.
+          const pin = M.pinFor(L, land, s.key, lift), half = pin.size / 2, area = pin.size * pin.size;
+          assert.ok(pin.size >= L.r * 2.3 - 0.1 && pin.size <= L.r * M.PIN + 0.1, `${L.id} ${s.key} ${pin.size}`);
+          // At most a sliver of another place's sign is under it, never a real part (a coin is far more).
+          assert.ok(pin.clash <= area * 0.02, `${L.id} ${s.key} ${pin.clash}`);
           for (const o of spots) {
             if (o.key === s.key) continue;
-            const b = M.labelBox(L, o);
-            assert.ok(pin.x + half <= b.x0 || pin.x - half >= b.x1 || pin.y + half <= b.y0 || pin.y - half >= b.y1, `${L.id}: the pin for ${s.key} is on ${o.key}`);
+            const b = M.labelBox(L, o), over = Math.max(0, Math.min(pin.x + half, b.x1) - Math.max(pin.x - half, b.x0)) * Math.max(0, Math.min(pin.y + half, b.y1) - Math.max(pin.y - half, b.y0));
+            assert.ok(over <= area * 0.02, `${L.id}: the pin for ${s.key} is on ${o.key}`);
           }
           // It touches its own marker: straight above it, or against one side.
           const me = M.labelBox(L, s);
@@ -90,7 +93,7 @@ test('the trainer\'s pin sits by its own marker and never on another region\'s',
   const p = fresh(); p.land = 'div'; learn(p, 'd7', 2);
   const L = M.LAYOUTS.phone, here = M.hereOf(nextUp(p));
   assert.ok(here && here.startsWith('d'));
-  const flag = M.regionState(p, here).gym === 'ready', at = M.perch(L, 'div', here, { lift: flag ? L.r * 1.5 : 0 });
+  const flag = M.regionState(p, here).gym === 'ready', at = M.pinFor(L, 'div', here, flag ? L.r * 1.5 : 0);
   assert.ok(M.mapHTML(p, L).includes(`class="wm-pin to-${at.side}" style="--x:${at.x};--y:${at.y};`));
 });
 
@@ -288,7 +291,12 @@ test('the ferry is how a trainer travels, and the bridge is a place to play', ()
     assert.match(html, /data-bridge[^>]*aria-label="Missing Number Bridge\. A place to play: find the hidden number\."/);
     assert.match(html, /data-bridge-info[^>]*aria-label="About the Missing Number Bridge"/);
     // Multara's dock is where its ferry stop is.
-    assert.ok(L.dock[0] < L.ferry.mul[0] && L.dock[0] + L.dock[2] > L.ferry.mul[0] - L.ferry.w && Math.abs(L.dock[1] - L.ferry.mul[1]) < 50);
+    const dockEnd = L.dock[0] + L.dock[2], dockFoot = L.dock[1] + L.dock[2] * 203 / 320; // the picture is 320 by 203
+    assert.ok(L.dock[0] < L.ferry.mul[0] && dockEnd > L.ferry.mul[0] - L.ferry.w && Math.abs(dockFoot - L.ferry.mul[1]) < 12, L.id);
+    // Its land end stands on the shore, not out in the water. The sand ends here at the
+    // pier's height (measured on each painting), and the pier starts a little inland of it.
+    const SAND = { phone: 247, wide: 520 };
+    assert.ok(L.dock[0] <= SAND[L.id] - 5 && L.dock[0] > SAND[L.id] - 20, `${L.id}: the dock floats`);
     assert.match(M.mapHTML({ ...p, land: 'div' }, L), /data-ferry[^>]*Sail to Multara/);
     // The ferry ties up in the sea between the plates, and its button is big enough to tap.
     const f = L.ferry, narrow = (L.id === 'phone' ? 320 : 600) / L.view;
@@ -397,15 +405,15 @@ test('the fare is asked once a day each way', () => {
   const day = '2026-12-24';
   assert.equal(M.fareDue(null, 'div', day), true);
   let log = M.fareUsed(null, 'div', day);
-  assert.deepEqual(log, { day, div: 1 });
+  assert.deepEqual(log, { day, div: 'paid' });
   assert.equal(M.fareDue(log, 'div', day), false); // later crossings to Dividia today just sail
   assert.equal(M.fareDue(log, 'mul', day), true); // the way back is its own first crossing
-  log = M.fareUsed(log, 'mul', day);
-  assert.deepEqual(log, { day, div: 1, mul: 1 });
+  log = M.fareUsed(log, 'mul', day, 'row');
+  assert.deepEqual(log, { day, div: 'paid', mul: 'row' });
   assert.equal(M.fareDue(log, 'mul', day), false);
   // A new day: both ways again, and yesterday is forgotten.
   assert.equal(M.fareDue(log, 'div', '2026-12-25'), true);
-  assert.deepEqual(M.fareUsed(log, 'div', '2026-12-25'), { day: '2026-12-25', div: 1 });
+  assert.deepEqual(M.fareUsed(log, 'div', '2026-12-25'), { day: '2026-12-25', div: 'paid' });
 });
 
 test('one fare card at a time: a second fast tap opens nothing', () => {
@@ -427,10 +435,10 @@ test('no ticket means you row: slow, a little funny, and nothing won or lost', a
   assert.equal(M.tripFor({ card: true, paid: false }), 'row');
   assert.equal(M.tripFor({ card: true, paid: true }), 'ferry');
   assert.equal(M.tripFor({ card: false, paid: false }), 'ferry');
-  // About 4 seconds, against the ferry's 1.45. With reduced motion: a 1.5 second still.
-  assert.deepEqual(M.rowPlan(false), { ms: 4000, still: false });
+  // About 9 seconds, against the ferry's 4.8: clearly the slow way. With reduced motion: a 1.5 second still.
+  assert.deepEqual(M.rowPlan(false), { ms: 9000, still: false });
   assert.deepEqual(M.rowPlan(true), { ms: 1500, still: true });
-  assert.ok(M.ROW.ms >= 3500 && M.ROW.ms <= 4500);
+  assert.ok(M.ROW.ms >= 8500 && M.ROW.ms <= 9500 && M.ROW.ms >= M.SAIL_MS * 1.8);
   assert.equal(M.ROW.go, 'No ticket? Grab an oar!');
   assert.equal(M.ROW.done, 'Phew. That was a long row.');
   // Rowing earns nothing and records nothing: a skipped fare gives no bonus, and the row
@@ -459,10 +467,10 @@ test('no ticket means you row: slow, a little funny, and nothing won or lost', a
   // no answer, and only changes the land when the boat lands.
   const home = (await import('node:fs')).readFileSync(new URL('../js/ui/home.js', import.meta.url), 'utf8');
   const sail = home.match(/\n\s*sail: \(paid\) => \{[^\n]*\n/)[0];
-  assert.match(sail, /tripFor\(\{ card: true, paid \}\) === 'row'\) map\.row\(to, \(\) => \{ used\(\); landTo\(to, \{ quiet: true \}\); \}\); else \{ used\(\); sailNow\([^)]*\); \}/); // only the ferry rings the bell
+  assert.match(sail, /tripFor\(\{ card: true, paid \}\) === 'row'\) map\.row\(to, \(\) => \{ used\('row'\); landTo\(to, \{ quiet: true \}\); \}\); else \{ used\(\); sailNow\([^)]*\); \}/); // only the ferry rings the bell
   assert.doesNotMatch(sail, /recordAnswer|kaimon:ferry|syncNow|save\(/);
   const css = (await import('node:fs')).readFileSync(new URL('../css/map.css', import.meta.url), 'utf8');
-  assert.match(css, /\.wm-stage\.row\.trip :is\(\.wm-sea, \.wm-world, \.wm-sky\) \{ animation-duration: 4s; \}/); // the same camera trip, at ROW.ms
+  assert.match(css, /\.wm-stage\.row\.trip :is\(\.wm-sea, \.wm-world, \.wm-sky\) \{ animation-duration: var\(--row, 9s\); \}/); // the same camera trip, at ROW.ms (map.js sets --row)
 });
 
 test('Mossyshark follows the ferry: only an answered fare is a paid fare, and a row never counts', async () => {
@@ -476,8 +484,8 @@ test('Mossyshark follows the ferry: only an answered fare is a paid fare, and a 
   assert.match(row, /=== 'row'\) map\.row\(/);
   assert.doesNotMatch(row, /payFare|sailNow|mossy/i);
   assert.match(sail, /else \{ used\(\); sailNow\(true\); \}/); // an answered fare sails as a paid crossing
-  assert.match(home, /const sailNow = \(paid = false\) => \{[^\n]*pickLand\(to, \{ sail: true \}\); mossyCrossing\(p, root\.querySelector\('\.wm-stage'\), \{ paid, up: \(\) => \{ keepPlace\(\); go\('mossy'\); \} \}\);/);
-  assert.match(home, /return sailNow\(\);/); // a later crossing the same day (no card) is not a paid one
+  assert.match(home, /const sailNow = \(paid = false\) => \{[^\n]*sailTo\(to\); mossyCrossing\(p, root\.querySelector\('\.wm-stage'\), \{ paid, ms: SAIL_MS, up: \(\) => \{ keepPlace\(\); go\('mossy'\); \} \}\);/);
+  assert.match(home, /\{ sailNow\(\); if \(how\) map\.say\(CROSS\[how\]\); return; \}/); // a later crossing the same day (no card) is not a paid one
   assert.match(home, /teaseFare\(p, card\?\.el\);/);
   // One paid fare a day each way, however often it is asked.
   const p = fresh();
@@ -561,6 +569,14 @@ test('the world view: no land signs, and the trainer\'s face stands where Next u
       assert.ok(Math.abs(x - s.x) < 0.1 && y < s.y && s.y - y < L.r * 2, `${L.id} ${land}`);
     }
     assert.match(html, /class="wm-heres" aria-hidden="true"/); // a picture: the land buttons say "You are here"
+    // It is big, so beside the bridge it steps aside and leaves the bridge's name clear; anywhere else it stands on its place.
+    const z = L.view / M.worldW(L), half = M.HERE[L.id] / 2 / z, [bx] = M.bridgeLine(L).mid;
+    assert.ok(M.HERE[L.id] >= 50);
+    for (const land of ['mul', 'div']) for (const sp of M.spotsOf(L, land)) {
+      const a = M.hereAt(L, sp);
+      assert.ok(a.x === sp.x || Math.abs(a.x - bx) >= half + L.r * 5.2, `${L.id} ${sp.key}`);
+      assert.ok(Math.abs(a.x - sp.x) < L.r * 1.5, `${L.id} ${sp.key} stays by its place`);
+    }
     assert.match(html, /data-zoom="mul"[^>]*aria-label="Multara\. 0 of 10 badges\. You are here\. Zoom in\."/);
   }
 });
@@ -595,6 +611,92 @@ test('Papa\'s Gym flies the Gym flag in each land from the day it opens until he
   // Home's Next up card opens the second gym's battle, not the first one's.
   const home = (await import('node:fs')).readFileSync(new URL('../js/ui/home.js', import.meta.url), 'utf8');
   assert.match(home, /case 'boss':[^\n]*'dboss'/);
+});
+
+test('the S.S. Equals is the only way across: a swipe, the other land\'s button and a tap on it only lead to the ship', async () => {
+  const fs = await import('node:fs'), read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  const home = read('../js/ui/home.js'), map = read('../js/ui/map.js'), css = read('../css/map.css');
+  assert.equal(M.CROSS.line, 'Take the S.S. Equals to cross.');
+  // Home moves the trainer in one place only (landTo), reached by the ferry's sail and by a rowboat landing.
+  assert.equal((home.match(/setLand\(/g) || []).length, 1);
+  assert.match(home, /const landTo = \(id, \{ quiet = false \} = \{\}\) => \{\n    if \(id === currentLand\(p\)\) return;\n    setLand\(p, id\);/);
+  assert.deepEqual(home.match(/landTo\([^)]*\)/g).filter((x) => !x.startsWith('landTo(id, {')).sort(), ['landTo(id)', 'landTo(to, { quiet: true })']);
+  assert.match(home, /const sailTo = \(id\) => \{\n    if \(map\.rowing\(\)\) return;[^\n]*\n    map\.sail\(id\);\n    landTo\(id\);/);
+  assert.equal((home.match(/sailTo\(to\)/g) || []).length, 1, 'only the ferry sails');
+  // A swipe: Home gives the map no onSwipe, so a swipe never reaches Home at all.
+  assert.doesNotMatch(home, /onSwipe/);
+  assert.match(map, /if \(go && onSwipe\) onSwipe\(next\); else if \(go\) nudge\(\);/);
+  assert.match(map, /const nudge = \(\) => \{[\s\S]{0,420}caption\(CROSS\.line, 2600\);/); // the words, once for each swipe
+  assert.match(map, /if \(!onSwipe\) \{[^\n]*\n[^\n]*give = L\.view \* 0\.16;/); // and the map only gives a little
+  assert.match(css, /\.wm-ferry\.nudge \.wm-sail \{ animation: wmNudge \.7s/); // the button's wiggle
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\n  \.wm-stage :is\([^)]*\.wm-sail\)/); // none with reduced motion
+  // The other land's button over the map, and a tap on it in the world view: the same road as the ferry's button.
+  assert.match(home, /on\(root, 'click', '\[data-ferry\]', \(\) => \{ unlock\(\); takeFerry\(\); \}\);/);
+  assert.match(home, /on\(root, 'click', '\[data-land\]', \(e, el\) => \{[^\n]*lookOrCross\(el\.dataset\.land, free\); \}\);/);
+  assert.match(home, /on\(root, 'click', '\[data-zoom\]', \(e, el\) => \{[^\n]*lookOrCross\(el\.dataset\.zoom\); \}\);/);
+  const look = home.slice(home.indexOf('const lookOrCross = (id, free = false) => {'), home.indexOf('on(root, \'click\', \'[data-land]\''));
+  assert.match(look, /if \(id === here\) return map\.slideTo\(here\);/); // the trainer's own land: only the camera moves
+  assert.match(look, /if \(!far\) return takeFerry\(free\);/);
+  assert.match(look, /map\.slideTo\(here\);\n    crossTimer = setTimeout\(\(\) => \{ if \(root\.isConnected && currentLand\(p\) === here\) takeFerry\(free\); \}/); // from the world view: back to the trainer's land first
+  assert.doesNotMatch(look, /setLand|landTo|sailTo|slideTo\(id\)/);
+  // The fare never blocks: no card once play time is used up or before the guided first game.
+  assert.match(home, /if \(free \|\| limitReached\(p\) \|\| wantsFirstGame\(p\) \|\| how\) \{ sailNow\(\);/);
+  // The pick of a first land after the first game is a trip on the ship with no fare (firstGame.js marks the button once).
+  assert.match(read('../js/ui/firstGame.js'), /b\.dataset\.free = '1'; b\.click\(\);/);
+  assert.match(home, /const free = el\.dataset\.free === '1'; delete el\.dataset\.free;/);
+  // The buttons say so: the other land's is the way to the ship.
+  assert.equal(M.tabLabel('Dividia. 0 of 10 badges.', false), 'Dividia. 0 of 10 badges. Take the S.S. Equals there.');
+  assert.equal(M.tabLabel('Multara. 4 of 10 badges.', true), 'Multara. 4 of 10 badges. You are here.');
+  const tabs = M.tabsHTML(fresh(), { world: true });
+  assert.match(tabs, /data-land="mul"[^>]*aria-label="Multara\. 0 of 10 badges\. You are here\."/);
+  assert.match(tabs, /data-land="div"[^>]*aria-label="Dividia\. 0 of 10 badges\. Take the S\.S\. Equals there\."/);
+  assert.match(tabs, /data-world/); // the compass still looks at the whole world
+});
+
+test('a sail is one long smooth trip, and everything timed to it goes by one number', async () => {
+  const fs = await import('node:fs'), read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  assert.ok(M.SAIL_MS >= 4500 && M.SAIL_MS <= 5000);
+  const css = read('../css/map.css'), map = read('../js/ui/map.js'), home = read('../js/ui/home.js');
+  assert.match(map, /stage\.style\.setProperty\('--trip', SAIL_MS \+ 'ms'\);\n  stage\.style\.setProperty\('--row', ROW\.ms \+ 'ms'\);/);
+  assert.match(css, /\.wm-stage\.trip :is\(\.wm-sea, \.wm-world, \.wm-sky\) \{ animation: wmTrip var\(--trip, 4\.8s\) both; \}/);
+  assert.match(css, /\.wm-stage\.trip :is\(\.wm-ferry, \.wm-ferry-art\) \{ animation: wmCross calc\(var\(--trip, 4\.8s\) \* \.72\)/); // the ship is under way for most of it
+  assert.match(css, /@keyframes wmTrip \{ 0% \{[^}]*\} 14% \{[^}]*\} 86% \{[^}]*\} 100%/); // in close early, with the ship all the way over, then back out
+  assert.match(home, /if \(map\.rowing\(\) \|\| map\.sailing\(\) \|\| performance\.now\(\) - sailedAt < 400\) return;/); // a tap while the ship is out skips the trip, it does not sail back
+  assert.match(map, /const sailing = \(\) => stage\.classList\.contains\('trip'\) \|\| performance\.now\(\) - tripEnded < 350;/);
+  assert.match(read('../js/app.js'), /\? SAIL_MS \+ 250 : 1650\)\);/); // the story waits for the ship
+  assert.match(read('../js/ui/mossy.js'), /atLanding\(stage, calm \? 500 : ms \+ 200,/); // Mossyshark comes up as the ship lands
+  assert.match(read('../css/kai.css'), /animation: msFar var\(--trip, 1\.45s\)/); // and the far-off island is seen for the length of the trip
+  const fade = +read('../js/core/music.js').match(/FERRY_FADE = ([\d.]+)/)[1];
+  assert.ok(fade * 1000 <= M.SAIL_MS && fade * 1000 >= M.SAIL_MS * 0.7); // the tunes cross over during the trip
+});
+
+test('once today\'s fare is used the ferry says so: a stamped ticket, the label, and why no card comes', () => {
+  const day = '2026-12-24';
+  assert.equal(M.fareHow(null, 'div', day), null);
+  assert.equal(M.fareHow(M.fareUsed(null, 'div', day), 'div', day), 'paid');
+  assert.equal(M.fareHow(M.fareUsed(null, 'div', day, 'row'), 'div', day), 'row');
+  assert.equal(M.fareHow({ day, div: 1 }, 'div', day), 'paid'); // a note written before this build
+  assert.equal(M.fareHow(M.fareUsed(null, 'div', day), 'div', '2026-12-25'), null); // tomorrow the captain asks again
+  assert.deepEqual(M.fareState(M.fareUsed(M.fareUsed(null, 'div', day), 'mul', day, 'row'), day), { mul: 'row', div: 'paid' });
+  assert.deepEqual(M.fareState(null, day), { mul: null, div: null });
+  // The rule itself has not moved: once a day each way.
+  assert.equal(M.fareDue(M.fareUsed(null, 'div', day, 'row'), 'div', day), false);
+  assert.equal(M.fareDue(M.fareUsed(null, 'div', day, 'row'), 'mul', day), true);
+  assert.equal(M.CROSS.paid, 'Fare paid today. All aboard!');
+  assert.equal(M.CROSS.row, 'No fare again today. All aboard!');
+  assert.equal(M.ferryWords('mul').label, 'S.S. Equals, the ferry. Sail to Dividia.');
+  assert.equal(M.ferryWords('mul', 'paid').label, 'S.S. Equals, the ferry. Sail to Dividia. Fare paid today.');
+  assert.equal(M.ferryWords('div', 'row').label, 'S.S. Equals, the ferry. Sail to Multara. No fare again today.');
+  const p = fresh();
+  for (const L of Object.values(M.LAYOUTS)) {
+    // In Multara the button sails to Dividia, so it goes by today's fare to Dividia.
+    const plain = M.mapHTML(p, L), paid = M.mapHTML(p, L, { fare: { mul: null, div: 'paid' } }), other = M.mapHTML(p, L, { fare: { mul: 'paid', div: null } });
+    assert.match(plain, /<button class="wm-ferry" data-ferry[^>]*aria-label="S\.S\. Equals, the ferry\. Sail to Dividia\."/);
+    assert.match(paid, /<button class="wm-ferry paid" data-ferry[^>]*aria-label="S\.S\. Equals, the ferry\. Sail to Dividia\. Fare paid today\."/);
+    assert.match(other, /<button class="wm-ferry" data-ferry[^>]*Sail to Dividia\."/); // the fare to Multara is another crossing
+    assert.match(M.mapHTML({ ...p, land: 'div' }, L, { fare: { mul: 'row', div: null } }), /<button class="wm-ferry paid" data-ferry[^>]*Sail to Multara\. No fare again today\."/);
+    assert.match(paid, /<img[^>]*class="[^"]*wm-paid[^"]*"[^>]*src="assets\/ui\/icons\/ticket-stamped\.webp"|<img[^>]*src="assets\/ui\/icons\/ticket-stamped\.webp"[^>]*class="[^"]*wm-paid/); // the painted stamped ticket
+  }
 });
 
 test('a far island in the fog shows in the world view, and goes nowhere', () => {
