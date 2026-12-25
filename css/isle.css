@@ -228,6 +228,10 @@ h1 .xl, h2 .xl, strong .xl, button .xl { margin-inline: .04em; }
 .battle-isle .q .times { color: #5B4FE0; }
 .ladder-inline span span { padding: 0; border: 0; border-radius: 0; background: none; font: inherit; }
 .ladder-inline .xl { position: relative; }
+/* Each step of an x card stays on one line; the second goes under the first when both don't fit. */
+.battle-isle .ladder-inline { flex-wrap: wrap; }
+.battle-isle .ladder-inline > span { white-space: nowrap; }
+.battle.battle-isle .ladder-inline span span { padding: 0; border: 0; font-size: inherit; }
 .battle-isle .foe-mon .kart { filter: drop-shadow(0 0 16px rgba(255, 214, 110, .8)); }
 
 @media (orientation: landscape) and (min-width: 900px) { .isle-end { flex-direction: row; gap: 24px; } .ie-card { margin-top: 0; } }

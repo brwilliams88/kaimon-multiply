@@ -104,3 +104,20 @@ test('the letter stays drawn while it turns, and the new sounds are short', () =
     const s = renderSamples(n); assert.ok(s.length > 1000 && s.every(Number.isFinite), n);
   }
 });
+
+test('no effect can make the page wider than the screen', () => {
+  const css = read('css/isleFx.css') + read('css/isle.css');
+  // Every rule of its own that names the selector exactly, joined.
+  const rule = (sel) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((s) => s.trim() === sel)).map((m) => m[2]).join(';');
+  // Each effect lives in a box that cuts off what sticks out: the light, the thrown lock, the
+  // key and the stamp of a door in .isle-end; the rest in layers of their own.
+  for (const box of ['.isle-end', '.lx', '.fsw', '.vy', '.rfx', '.cv', '.il-hero']) {
+    const last = rule(box).match(/overflow(-x)?:\s*(\w+)/g)?.pop();
+    assert.match(last || '', /^overflow: (hidden|clip)$/, `${box} must clip`);
+  }
+  assert.match(rule('.isle-end'), /max-width: none/, 'as wide as the window, so the light is not cut short of its edge');
+  assert.match(read('css/tower.css'), /\.overlay\.tw-catch \{[^}]*overflow: hidden/, 'the catch');
+  // The door's pieces are drawn inside that box, and the full-screen ones make their own.
+  assert.match(read('js/ui/isleRun.js'), /isle-end[\s\S]*ie-scene[\s\S]*dm-rays[\s\S]*dm-beam[\s\S]*dm-stamp/);
+  assert.match(css, /\.battle-isle \.ladder-inline > span \{ white-space: nowrap/, 'an equation in the lesson stays on one line');
+});

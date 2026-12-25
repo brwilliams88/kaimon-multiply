@@ -116,7 +116,10 @@
 /* After the daily round: the treasure in the light. */
 .ie-x > .xst { width: 66%; }
 .unlock .ie-x > .xst { animation: ifFloat 1.9s ease-in-out infinite alternate; }
-.isle-end { position: relative; }
+/* The light, the key, the stamp and the thrown lock are far bigger than a phone. This screen is
+   as wide as the window and cuts them off at its edge, so the page can never get wider or
+   slide. The card sits well inside it and is never cut (the screen grows with it). */
+.isle-end { position: relative; width: 100%; max-width: none; overflow: hidden; overflow: clip; }
 .isle-end > .ie-card { z-index: 4; }
 
 /* ---------- XYbuddy comes out of its nest ---------- */
