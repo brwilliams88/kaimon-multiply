@@ -21,7 +21,7 @@ import { divBadges, myTeam, attack } from './battle.js';
 import { claimed, grant } from './items.js';
 import { trainerBody, trainerFace, iconImg } from './assets.js';
 
-export const SWIM = { name: 'Nozomi’s Swim Lessons', place: 'Halfmoon Harbor', region: 'd2', who: 'Nozomi', art: 'nozomi-swim' };
+export const SWIM = { name: 'Nozomi’s Swim Lessons', place: 'Halfmoon Harbor', region: 'd2', who: 'Nozomi', art: 'nozomi-swim', art2: 'nozomi-swim2' };
 export const NEED_BADGES = 2; // Dividia badges before she sails over
 export const ROUND = 8;       // cards in a lesson
 export const PASS = 6;        // right answers that get her across
@@ -65,6 +65,11 @@ export function nozomiQuest(p, now = Date.now()) {
   const lap = state === 'done' && !claimed(p, lapKey(day));
   return { state, show, n: state === 'lesson' || state === 'rest' || state === 'new' ? n : null, passed, days, day, lap, todo: ['new', 'lesson', 'finale'].includes(state) || lap };
 }
+// Her pictures: floaties on until lesson 3 is up, and never again after that.
+export function swimArt(p, now = Date.now()) {
+  const q = nozomiQuest(p, now);
+  return q.passed >= LESSONS.length || (q.state === 'lesson' && q.n === LESSONS.length) ? SWIM.art2 : SWIM.art;
+}
 // Is this lesson up right now?
 export const canSwim = (p, n, now) => { const q = nozomiQuest(p, now); return ['new', 'lesson'].includes(q.state) && q.n === +n; };
 
@@ -103,7 +108,17 @@ export const GRUNT_JOKES = [
   'Halt! This cove is closed for aqua squats. They are like squats, but soggy.',
   'What do you call a grunt in a floatie? Buoy-ant! Get it? BUOY-ant?',
 ];
+// What the lost-battle card says, by how it went. Kind, and true.
+export function loseLine(right = 0, answered = 0) {
+  const part = answered ? right / answered : 0;
+  if (!right) return 'That was a tough one! Every card you tried is practice. Nozomi is ready when you are.';
+  if (part >= 0.7) return 'So close! Tag in again?';
+  if (part >= 0.4) return `You got ${right} right! A few more, and the cove is ours. Tag in again?`;
+  return `You got ${right} right, and that is a start. Nozomi needed lots of practice too. Tag in again?`;
+}
 export function tagOpponent(p) {
+  let score = null; // the battle's own state, seen whenever it asks for a card (deal). It picks its cards itself
+  const art = swimArt(p);
   const me = myTeam(p)[0], first = { species: byId(FOES[0][0]) };
   const sum = (n, power, run) => Array.from({ length: n }, (_, i) => attack(me, power, (i % run) + 1, first).dmg).reduce((a, b) => a + b, 0);
   const dmg = Math.round(Math.max(18, attack(me, 0.6, 1).dmg * 0.7));
@@ -114,12 +129,12 @@ export function tagOpponent(p) {
   return {
     kind: 'nozomi', table: null, name: 'Grunt Squat Sam', title: 'Team Papa', rematch: false,
     team: FOES.map(([id, part]) => { const h = Math.round(hp * part); return { species: byId(id), lv, hp: h, max: h }; }),
-    tables: [...tablesFor(p, 'mul'), ...tablesFor(p, 'div')], facts: swimPool(p),
+    tables: [...tablesFor(p, 'mul'), ...tablesFor(p, 'div')], facts: swimPool(p), deal: (S) => { score = S; return null; },
     log: { kind: 'grunt', extra: {}, xp: 80 },
     art: (pose) => (pose === 'face' ? trainerFace(GRUNT) : trainerBody(GRUNT, pose)),
     tag: {
       every: TAG_EVERY, dmg, who: SWIM.who, move: 'Splash Strike', type: 'water', species: byId('fernbuck'),
-      face: () => trainerFace(SWIM.art), body: (pose) => trainerBody(SWIM.art, pose),
+      face: () => trainerFace(art), body: (pose) => trainerBody(art, pose),
     },
     ui: {
       type: 'water', chip: 'Tag team',
@@ -127,7 +142,7 @@ export function tagOpponent(p) {
       appear: 'Grunt Squat Sam sends out Clampion! Nozomi is with you, Coach!',
       stake: `${iconImg('bell', 40, 'vsi-ball')}<span><small>You and Nozomi</small><strong>Save the cove!</strong></span>`,
       win: 'Fine, the cove is yours. My squats were getting too deep anyway!',
-      lose: 'So close! Tag in again?',
+      get lose() { return loseLine(score?.correct, score?.answered); },
       homeLabel: (won) => (won ? 'High five, Nozomi!' : 'Back to the harbor'),
       go: (go) => (name, params) => (name === 'home' ? go('nozomi', {}) : go(name, params)), // every way out goes back to her
     },

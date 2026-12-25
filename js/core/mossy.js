@@ -60,6 +60,9 @@ export function familyDealer(p) {
     return cardFor(id);
   };
 }
+// When it can be met again. The captain asks for a fare once a day each way, so it may not
+// be today.
+export const MOSSY_AGAIN = 'It comes up again at your next ferry fare. That may be tomorrow!';
 // What battle.js needs for it (wild.big there).
 export function mossyBattle(p) {
   const species = byId(MOSSY), lv = arrivalLevel(p, species);
@@ -69,8 +72,8 @@ export function mossyBattle(p) {
       ...evenHits(p, species, [7, 10]), deal: familyDealer(p), type: 'water', scene: 'ferry', alone: true, music: true,
       hello: 'Mossyshark came up beside the ship!', call: 'Mossyshark!', sub: 'Fact families: × and ÷ together',
       worn: 'Mossyshark likes you. Throw a ball!',
-      gone: 'Mossyshark dove back down', goneLine: 'It is still following the ship. Pay the next fare, and it comes back up.',
-      leave: 'It dives back down, and comes up again the next time you pay the fare. Your answers still count.',
+      gone: 'Mossyshark dove back down', goneLine: `It is still down there. ${MOSSY_AGAIN}`,
+      leave: `It dives back down. ${MOSSY_AGAIN} Your answers still count.`,
     },
   };
 }
