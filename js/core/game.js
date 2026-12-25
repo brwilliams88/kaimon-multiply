@@ -71,16 +71,31 @@ export function visitorsAt(table) {
   const locals = regionSpecies(table), look = (s) => s.variantOf || s.id, looks = new Set(locals.map(look));
   return regionSpecies(twin.table).filter((s) => s.stage === 1 && !s.minBuddy && !looks.has(look(s)));
 }
+// Now and then a common one from anywhere else, in either land, wanders in: only the first of
+// a line, never a shy one, and never a near-twin of someone who is here already.
+export function wanderersAt(table) {
+  if (!regionByKey(table)) return [];
+  const look = (s) => s.variantOf || s.id, looks = new Set([...regionSpecies(table), ...visitorsAt(table)].map(look));
+  return SPECIES.filter((s) => s.rarity === 'common' && s.stage === 1 && !s.minBuddy && wanders(s, table) && !looks.has(look(s)));
+}
+// From another number's place, so not a local, not fact family, and not a starter or a legend.
+const wanders = (s, table) => !!regionByKey(s.region) && numberOf(s.region) !== numberOf(table);
+// For arrivalLevel (levels.js): a wanderer comes at the level a local would, so one from the
+// 9s is not far above a new trainer's Buddy in the 1s. Everyone else is passed as they are.
+export const asLocal = (s, table) => (wanders(s, table) ? { ...s, region: table } : s);
 // The locals, a little more even than before, with the same Bronze and Silver gates. Visitors
 // get a quarter of the locals' weight, which is about 1 encounter in 4, or more where one
 // Kaimon would be alone: no local is ever more than half of a draw. That is at most about
-// 40% of what comes, because nobody comes twice in a row.
-const VARIED = { first: 30, single: 25, rare: 8, visit: 0.25, most: 0.5 };
+// 40% of what comes, because nobody comes twice in a row. Wanderers share 8% of the draw,
+// which comes out at about 1 encounter in 10 for the same reason.
+const VARIED = { first: 30, single: 25, rare: 8, visit: 0.25, most: 0.5, wander: 0.08 };
 function variedWeights(profile, table) {
   const locals = homeWeights(profile, table).map(([s, w]) => [s, s.stages > 1 ? (s.stage === 1 ? luckWeight(profile, s, VARIED.first) : w) : luckWeight(profile, s, s.rarity === 'rare' ? VARIED.rare : VARIED.single)]);
   const guests = visitorsAt(table), sum = locals.reduce((t, [, w]) => t + w, 0), top = Math.max(...locals.map(([, w]) => w));
   const share = Math.max(sum * VARIED.visit, top / VARIED.most - sum) / (guests.length || 1);
-  return [...locals, ...guests.map((s) => [s, luckWeight(profile, s, share)])];
+  const near = [...locals, ...guests.map((s) => [s, luckWeight(profile, s, share)])], far = wanderersAt(table);
+  const each = near.reduce((t, [, w]) => t + w, 0) * VARIED.wander / (1 - VARIED.wander) / (far.length || 1);
+  return [...near, ...far.map((s) => [s, each])];
 }
 
 export function ballForStreak(profile, streak) {
