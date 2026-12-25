@@ -28,3 +28,11 @@ test('a reward line keeps its drawn ÷ in the sentence, and nothing says beta an
   assert.doesNotMatch(css, /\.rw-pop li span \{/, 'it would stack the sign on its own line');
   for (const f of ['classroom.html', 'privacy.html', 'install.html', 'my-kaimon.html', 'unsubscribe.html', 'reports.html']) assert.doesNotMatch(read(f).replace(/classBeta/g, ''), /\bbeta\b/i, f);
 });
+
+test('the class page is true about two-device play, and a class link says Welcome, not Beta', () => {
+  const page = read('classroom.html');
+  assert.doesNotMatch(page, /contact each other|send anything to each other/);
+  assert.equal(page.match(/only with a code one of them shares/g).length, 3); // the short version, privacy, the letter
+  assert.match(read('js/ui/onboarding.js'), /class="beta-note" role="note"><span class="beta-tag">Welcome<[^`]*data-betafb>Send feedback</);
+  assert.doesNotMatch(read('js/ui/onboarding.js'), /first to try|>Beta</);
+});
