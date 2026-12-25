@@ -1,7 +1,16 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.0.0';
+export const VERSION = '2.0.1';
 
 export const CHANGELOG = [
+  {
+    version: '2.0.1',
+    date: '2026-12-25',
+    title: "Kaimon Math on your Home Screen",
+    quiet: true,
+    items: [
+      "When you add the game to your Home Screen, the name under the icon now says Kaimon Math. Icons you already have keep their old name.",
+    ],
+  },
   {
     version: '2.0.0',
     date: '2026-12-25',

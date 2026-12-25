@@ -1,6 +1,6 @@
 # Kaimon Math: project brief
 
-Times tables and division flashcard game for Kai (8, Blair's son), shared with his friends. 2.0 has two lands and a secret island with a first taste of algebra. Called Kaimon Multiply until 2.0; the Home Screen label is Kaimon. Installed as a PWA on iPad, iPhones and a Chromebook. Hosted on GitHub Pages from this public repo (brwilliams88/kaimon-multiply). The repo and web address keep the old name on purpose: renaming them would break installed apps and links.
+Times tables and division flashcard game for Kai (8, Blair's son), shared with his friends. 2.0 has two lands and a secret island with a first taste of algebra. Called Kaimon Multiply until 2.0; the Home Screen label is Kaimon Math (since 2.0.1; icons added earlier say Kaimon). Installed as a PWA on iPad, iPhones and a Chromebook. Hosted on GitHub Pages from this public repo (brwilliams88/kaimon-multiply). The repo and web address keep the old name on purpose: renaming them would break installed apps and links.
 
 ## Product rules
 - The point is multiplication and division practice. About 90% of time should be answering cards. Every reward comes from answering. Battles exist only as flashcard battles (every move is an answer). No trading or leaderboards. (The old "no maps" rule was lifted in 2.0, see Two lands.) Something finished is never taken away: the Hundred Tower and the Isle of X stay open once found, even after a grown-up's surprise takes badges back.
