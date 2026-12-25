@@ -1,4 +1,4 @@
--- NOT APPLIED YET (written Dec 24, 2026). Apply on launch day, before sendNewsInvites runs with
+-- APPLIED to the live project on Dec 25, 2026 (2.0 launch day), before sendNewsInvites ran with
 -- the Script Property NEWS_INVITES_JOIN = yes (tools/apps-script/News.gs).
 --
 -- What it does: adds one function, news_add(key, address). It puts an address that Blair
