@@ -204,6 +204,10 @@
 /* On a phone the sea between the lands is narrow: the words take two lines. */
 .wm-phone .wm-go { white-space: normal; width: min-content; text-align: left; border-radius: calc(11 * var(--u)); line-height: 1.02; padding: calc(3 * var(--u)) calc(5 * var(--u)) calc(3 * var(--u)) calc(7 * var(--u)); }
 .wm-phone .wm-go [data-sail] { width: min-content; min-width: 4.3em; }
+/* Multara is to the left of Dividia, so from Dividia the arrow points left and leads the words. */
+.wm-stage[data-at="div"] .wm-ferry .wm-go { flex-direction: row-reverse; padding-left: calc(5 * var(--u)); padding-right: calc(6 * var(--u)); }
+.wm-stage[data-at="div"] .wm-ferry .wm-go svg { transform: scaleX(-1); }
+.wm-phone.wm-stage[data-at="div"] .wm-ferry .wm-go, .wm-phone .wm-stage[data-at="div"] .wm-ferry .wm-go { padding-left: calc(5 * var(--u)); padding-right: calc(7 * var(--u)); }
 .wm-ferry:active .wm-go { transform: translateY(calc(2 * var(--u))); box-shadow: 0 calc(.5 * var(--u)) 0 var(--ink); }
 
 /* The world view: the camera pulls back and the spots step aside. Each land is one big
