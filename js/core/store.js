@@ -262,7 +262,8 @@ export function keptText(id) {
   let raw = null;
   try { raw = a ? JSON.stringify(a.p) : localStorage.getItem('kaimon.save.' + id); } catch { /* storage closed */ }
   return raw == null ? null : raw
-    .replace(/"sync":\{[^}]*(\}|$)/g, '"sync":{}')
+    .replace(/"sync":\{(?:"(?:[^"\\]|\\.)*"|\{(?:"(?:[^"\\]|\\.)*"|[^{}"])*\}|[^{}"])*\}/g, '"sync":{}') // whole: it can hold a small object of its own
+    .replace(/"sync":\{(?!\})[^}]*(\}|$)/g, '"sync":{}') // damaged: cut to the next brace
     .replace(/"(access|refresh|pinHash)":"[^"]*("|$)/g, '"$1":""')
     .replace(/eyJ[\w-]{8,}(\.[\w-]*)+|\b[0-9a-f]{40,}\b/gi, ''); // anything still shaped like a sign-in or a PIN
 }

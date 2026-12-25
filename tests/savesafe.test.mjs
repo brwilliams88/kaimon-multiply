@@ -179,6 +179,13 @@ test('the copy a grown-up takes has no sign-in and no PIN in it', async () => {
   }
 });
 
+test('the copy still opens as a save when the sign-in holds a note of its own', async () => {
+  const G = await played(3); G.signIn(); await G.S.setPin('1234'); G.S.setSyncState({ ...G.S.syncState(), catchWait: { pKai: 5, pNoz: 6 }, error: 'odd {thing' });
+  const s = G.saved(); s.profiles = [s.profiles]; const raw = JSON.stringify(s); // not a save any more, but it still parses
+  const H = await open(disk({ [KEY]: raw })), text = H.S.keptText('k1'), out = JSON.parse(text);
+  assert.deepEqual(out.sync, {}); assert.equal(out.pinHash, ''); assert.deepEqual(out.profiles, s.profiles); assert.doesNotMatch(text, /secret|mom@/);
+});
+
 // ---------- one trainer that can't be read ----------
 const BROKEN = { nothing: null, 'a number': 7, 'no facts': { id: 'pBad', name: 'Max', dex: {} }, 'odd dex': { id: 'pBad', name: 'Max', facts: {}, dex: [1] }, 'breaks migrate': { id: 'pBad', name: 'Max', starter: 'kaizo', facts: {}, dex: { kaimo: 5, kaizo: { seen: 1 } }, stats: { answers: 9 } } };
 for (const [what, bad] of Object.entries(BROKEN)) test(`one broken trainer (${what}): the others load as always, and it is set aside as it was`, async () => {
