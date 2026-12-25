@@ -504,9 +504,10 @@ function newsStory_(version) {
     subject: 'Kaimon Multiply grew up. Meet Kaimon Math',
     preheader: 'Kaimon can divide now: a new land and 50 new Kaimon.',
     eyebrow: 'The biggest update yet',
-    title: 'Kaimon Multiply grew up',
+    title: 'Kaimon Multiply is now Kaimon Math!',
     hero: { img: 'hero.jpg', alt: 'Kaimon Math. Kai and three Kaimon stand on a hill above the sea, with two lands behind them.' },
-    lead: ['It is now **Kaimon Math**, and everything your kid earned is still there: every trainer, every Kaimon, every badge.'],
+    lead: ['A whole new land for dividing. 50 new Kaimon. A rival. Play together on two devices. And a secret island.',
+      'Everything your kid earned is **still there**: every trainer, every Kaimon, every badge.'],
     button: 'Play Kaimon Math',
     why: { title: 'Why I made it', text: [
       'Kids who finish their times tables need division next. It comes easiest when it is tied to the facts they already know. If you know 6 times 7 is 42, you are most of the way to 42 divided by 6.',
@@ -532,7 +533,7 @@ function newsStory_(version) {
           'I won\u2019t say what is at the bottom of the cave.'] },
     ],
     tryIt: { title: 'Three fun things to try first', list: [
-      'Find the hiding number on the Missing Number Bridge.',
+      'Walk across the Missing Number Bridge by finding the hiding numbers.',
       'Open a card in your Kaidex. Tilt it, then flip it over.',
       'Tap **Drawn by kids** in the Kaidex to see the real drawings.'] },
     grownups: { title: 'For grown-ups', rows: [
