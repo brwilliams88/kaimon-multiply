@@ -228,11 +228,12 @@
 .wm-stage[data-at="div"] .wm-ferry .wm-go svg { transform: scaleX(-1); }
 .wm-phone.wm-stage[data-at="div"] .wm-ferry .wm-go, .wm-phone .wm-stage[data-at="div"] .wm-ferry .wm-go { padding-left: calc(5 * var(--u)); padding-right: calc(7 * var(--u)); }
 .wm-go { position: relative; }
-/* Today's fare for this crossing is used: the stamped ticket sits on the button's corner,
-   on the side away from the arrow. */
+/* Today's fare for this crossing is used: the stamped ticket sits on the button's top left
+   corner, in both lands. */
 .wm-paid { display: none; position: absolute; left: calc(var(--fs) * -1.5 * var(--u)); top: calc(var(--fs) * -1.15 * var(--u)); width: calc(var(--fs) * 1.9 * var(--u)); height: calc(var(--fs) * 1.9 * var(--u)); object-fit: contain; rotate: -14deg; filter: drop-shadow(0 calc(1 * var(--u)) 0 rgba(20, 33, 61, .45)); }
 .wm-ferry.paid .wm-paid { display: block; }
-.wm-stage[data-at="div"] .wm-ferry .wm-paid { left: auto; right: calc(var(--fs) * -1.5 * var(--u)); rotate: 14deg; transform: none; }
+/* In Dividia it stays on that same left corner, out over the open sea: Lonestar Dunes' sign is at the button's right. */
+.wm-stage[data-at="div"] .wm-ferry .wm-paid { transform: none; }
 /* A swipe does not cross the sea: the button that does gives one short wiggle. */
 .wm-ferry.nudge .wm-sail { animation: wmNudge .7s ease-in-out; }
 @keyframes wmNudge { 0%, 100% { transform: rotate(0deg) scale(1); } 18% { transform: rotate(-7deg) scale(1.12); } 40% { transform: rotate(6deg) scale(1.12); } 62% { transform: rotate(-4deg) scale(1.06); } 82% { transform: rotate(2deg) scale(1); } }
