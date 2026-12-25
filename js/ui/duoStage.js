@@ -129,7 +129,7 @@ export function duoStage(G, { root, sec, bar, go, meter, redraw, stop, rewind, c
     document.querySelector('.dz-burst')?.remove();
     const b = document.createElement('div');
     b.className = 'dz-burst' + (reducedMotion() ? ' calm' : '');
-    b.style.setProperty('--dc', colorOf(pal));
+    b.style.setProperty('--pr', colorOf(G.players[1]));
     b.setAttribute('role', 'status');
     // Low on the picture, never over the numbers.
     const at = $('.arena, .stage', sec)?.getBoundingClientRect();
@@ -149,6 +149,7 @@ export function duoStage(G, { root, sec, bar, go, meter, redraw, stop, rewind, c
     if (!away) {
       away = document.createElement('div');
       away.className = 'dz-away';
+      away.style.setProperty('--pr', colorOf(G.players[1]));
       document.body.appendChild(away);
       away.addEventListener('click', (e) => {
         if (e.target.closest('[data-alone]')) { sfx.tap(); hide(); quiet(); sec.querySelectorAll('.dz-charge').forEach((x) => x.remove()); go2?.setAttribute('aria-label', goSays); sec.classList.remove('duo', 'dz-mine', 'dz-theirs', 'dz-dbl'); G.alone(); }
