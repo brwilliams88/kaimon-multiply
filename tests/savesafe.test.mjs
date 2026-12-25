@@ -258,11 +258,12 @@ test('play that was saved here before it filled up is not taken twice', async ()
 
 test('another device\u2019s play from a backup code keeps that device\u2019s name, even with no room here', async () => {
   const A = await family(); const a = A.S.deviceId(); db.fail = () => true; play(A, 10); await A.sync(); db.fail = null;
-  const code = A.on().S.exportBackup(A.kai());
-  const B = await open(disk()); B.signIn(); await B.sync(); B.on().S.importBackup(code); B.D.room = B.D.used() - 1; play(B, 3); assert.equal(B.S.saveTrouble(), 'full');
+  A.on().S.switchProfile('pKai'); const code = A.S.exportBackup();
+  const B = await open(disk()); B.signIn(); await B.sync(); B.D.room = B.D.used() - 1; await B.on().Y.restoreBackup(code); play(B, 3); assert.equal(B.S.saveTrouble(), 'full');
   await B.sync();
   const names = db.events.filter((e) => e.k === 'a').map((e) => e.device); const me = B.S.deviceId();
   assert.ok(!names.includes('x' + a.slice(1)), 'never renamed'); assert.equal(names.filter((d) => d === 'x' + me.slice(1)).length, 3, 'this device\u2019s own play is');
+  assert.equal(names.filter((d) => d === a).length, 15); assert.equal(B.kai().stats.answers, 58);
 });
 
 test('room runs out while a send is on its way: what was played then is not lost when the game closes', async () => {
