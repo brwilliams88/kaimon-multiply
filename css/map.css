@@ -380,7 +380,37 @@ span.wms-art { display: grid; place-items: center; }
 .wf-skip { align-self: center; min-height: 44px; margin: -4px 0 -8px; padding: 0 18px; border: 0; background: none; color: var(--ink-2); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .wf-skip:focus-visible { outline: 3px solid var(--coral); outline-offset: -6px; border-radius: 12px; }
 /* A short screen: the picture steps aside so the whole card shows without scrolling. */
-@media (max-height: 640px) { .wf { gap: 6px; } .wf-top { display: none; } .wf-pad .key { height: 36px; font-size: 22px; } .wf p.wf-eq { font-size: 32px; } .wf p.wf-know { font-size: 20px; } .wf-tk { padding: 5px 6px 5px 8px; } .wf-tk strong { font-size: 16px; } .wf-tk small { font-size: 13.5px; } .wf-prize { padding: 4px 8px 4px 6px; } .wf-sail { width: 34px; height: 34px; } .wf-tk-pic { width: 42px; height: 42px; margin-left: 6px; } .wf-prize strong { font-size: 14px; } .wf-prize small { font-size: 15.5px; } .wf-skip { min-height: 44px; margin: -8px 0 -10px; } }
+/* Short screens (a phone 667 tall, or 568): the whole card shows at once with no scrolling,
+   the pad, the green check and the skip link included, with or without Mossyshark's line
+   (.ms-tease, put under the ticket by js/ui/mossy.js). The card may use nearly the whole
+   height, the ship is small, that line is two lines at most (one on the smallest screens),
+   and a key is never under 40 px tall. tests/map.test.mjs adds these numbers up for
+   375x667 and 320x568. */
+@media (max-height: 700px) {
+  .sheet.wf-sheet { max-height: calc(100dvh - 32px - var(--safe-b, 0px)); padding: 16px 20px; }
+  .wf { gap: 6px; }
+  .wf-top { height: 50px; border-radius: 16px; } .wf-ship { width: 44px; bottom: 2px; } .wf-hat { width: 18px; top: -3px; }
+  .sheet .wf h2 { margin: 0; font-size: 23px; line-height: 1.1; }
+  .wf-ticket { border-radius: 14px; box-shadow: 0 3px 0 var(--ink); }
+  .wf-tk { padding: 5px 6px 5px 8px; } .wf-tk strong { font-size: 16px; } .wf-tk small { font-size: 13.5px; }
+  .wf-tk-pic { width: 42px; height: 42px; margin-left: 6px; }
+  .wf-prize { padding: 4px 8px 4px 6px; } .wf-sail { width: 34px; height: 34px; } .wf-prize strong { font-size: 14px; } .wf-prize small { font-size: 15.5px; }
+  .wf .ms-tease { margin: 0; padding: 2px 10px 2px 6px; gap: 8px; font-size: 14px; } .wf .ms-tease img { width: 34px; }
+  .wf .ms-tease span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .wf-q { gap: 5px; margin-top: 0; } .wf p.wf-know { font-size: 20px; } .wf p.wf-eq { font-size: 34px; border-radius: 16px; box-shadow: 0 4px 0 var(--ink); }
+  .wf p.wf-say { margin: 0; font-size: 18px; }
+  .wf-pad { gap: 6px; margin-top: 3px; } .wf-pad .key { height: 42px; font-size: 23px; }
+  .wf-go { min-height: 52px; }
+  .wf-skip { min-height: 44px; margin: -7px 0 -12px; }
+}
+@media (max-height: 620px), (max-height: 700px) and (max-width: 350px) {
+  .wf .ms-tease span { display: block; white-space: nowrap; text-overflow: ellipsis; }
+}
+@media (max-height: 620px) {
+  .sheet.wf-sheet { padding: 14px 18px; }
+  .wf-top { display: none; }
+  .wf p.wf-eq { font-size: 30px; } .wf-pad .key { height: 40px; font-size: 22px; }
+}
 @media (max-width: 350px) { .wf-tk-pic { width: 34px; height: 34px; margin-left: 5px; } .wf-tk { padding: 5px 5px 5px 7px; } .wf-tk strong { font-size: 15px; } .wf-tk small { font-size: 12.5px; } .wf-prize { gap: 4px; padding: 4px 7px 4px 5px; } .wf-sail { width: 30px; height: 30px; } .wf-prize strong { font-size: 13px; } .wf-prize small { font-size: 14.5px; } }
 @media (prefers-reduced-motion: reduce) { .wf.right :is(.wf-sail img, .wf-gust) { animation: none; } .wf.right :is(.wf-tk-paid, .wf-tk-plain) { transition: none; } }
 

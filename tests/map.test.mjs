@@ -347,6 +347,33 @@ test('the fare card: a ticket, the drawn sign, a pad and a quiet way to skip', (
   assert.doesNotMatch(html + Object.values(w).join(' '), /\u2014|undefined|NaN/);
 });
 
+test('the fare card fits a small phone with no scrolling: the pad, the check and the skip link', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../css/map.css', import.meta.url), 'utf8');
+  const block = (head) => { const a = css.indexOf(head); assert.ok(a >= 0, head); return css.slice(a, css.indexOf('\n}', a)); };
+  const short = block('@media (max-height: 700px) {'), tiny = block('@media (max-height: 620px) {');
+  // A key is never under 40 px tall, anywhere.
+  const keys = [...css.matchAll(/\.wf-pad \.key \{ height: (\d+)px/g)].map((m) => +m[1]);
+  assert.ok(keys.length >= 3 && Math.min(...keys) >= 40, String(keys));
+  // On a short screen the card may use the whole height (16 px of room above and below).
+  assert.match(short, /\.sheet\.wf-sheet \{ max-height: calc\(100dvh - 32px - var\(--safe-b, 0px\)\);/);
+  // The ship gets small, then goes; Mossyshark's line is two lines at most, then one.
+  assert.match(short, /\.wf-top \{ height: 50px;/);
+  assert.match(tiny, /\.wf-top \{ display: none; \}/);
+  assert.match(short, /\.wf \.ms-tease span \{[^}]*-webkit-line-clamp: 2;/);
+  assert.match(css, /@media \(max-height: 620px\), \(max-height: 700px\) and \(max-width: 350px\) \{\n  \.wf \.ms-tease span \{ display: block; white-space: nowrap; text-overflow: ellipsis; \}/);
+  // The sum. Everything but the pad was measured in a browser with Mossyshark's line showing
+  // (the tallest card): 376 px at 375x667 and 290 px at 320x568, the card's own padding
+  // included. The pad is four rows of keys. The card has 32 px around it and 6 px of border.
+  const px = (text, re) => +text.match(re)[1];
+  const gap = px(short, /\.wf-pad \{ gap: (\d+)px/), pad = (key) => 4 * key + 3 * gap;
+  const se = 376 + pad(px(short, /\.wf-pad \.key \{ height: (\d+)px/)), small = 290 + pad(px(tiny, /\.wf-pad \.key \{ height: (\d+)px/));
+  assert.ok(se <= 667 - 32 - 6, `375x667 needs ${se}`);
+  assert.ok(small <= 568 - 32 - 6, `320x568 needs ${small}`);
+  // 390x844 and bigger keep the roomy card: these rules only apply to short screens.
+  assert.match(css, /\n\.wf-top \{ height: 84px;/);
+  assert.match(css, /\n\.wf-pad \.key \{ height: 46px;/);
+});
+
 test('fair winds: bonus XP for a right fare, none for a wrong one, none for skipping', () => {
   assert.equal(M.fareBonus(true), M.FARE.xp);
   assert.equal(M.fareBonus(false), 0);
