@@ -1,6 +1,7 @@
 // Keeping the installed app up to date. The service worker holds a full offline
 // copy; this module notices new versions and swaps them in safely.
 import { VERSION } from '../data/changelog.js';
+import { onSaveTrouble, save, saveTrouble } from './store.js';
 
 let reg = null;
 let busyScreen = () => false;   // true while a round is being played
@@ -14,6 +15,13 @@ export async function latestVersion() {
   return (await r.json()).version;
 }
 
+// Loading the page again drops play that could not be saved (a full device). So a new version
+// waits until a save works, or until the game is closed anyway.
+export const unsaved = () => !!saveTrouble() && !save();
+const later = new Set();
+onSaveTrouble((t) => { if (!t) { const list = [...later]; later.clear(); list.forEach((fn) => fn()); } });
+const whenSaved = (fn) => { if (unsaved()) later.add(fn); else fn(); };
+
 function apply() {
   if (reg?.waiting) reg.waiting.postMessage('skipWaiting');
 }
@@ -21,9 +29,10 @@ function apply() {
 // A waiting update installs right away unless a round is in progress.
 function handleWaiting() {
   if (!reg?.waiting || !navigator.serviceWorker.controller) return;
-  if (busyScreen()) onReady(apply);
-  else apply();
+  whenSaved(handleReady);
 }
+
+function handleReady() { if (busyScreen()) onReady(apply); else apply(); }
 
 export function startUpdates({ isBusy, showBar }) {
   busyScreen = isBusy; onReady = showBar;
@@ -47,8 +56,10 @@ export function startUpdates({ isBusy, showBar }) {
   // A new version took over: reload into it. On the very first visit the service
   // worker only starts looking after the page, so there is nothing to reload.
   let reloaded = !navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } else reloaded = false; });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; whenSaved(reload); } else reloaded = false; });
 }
+
+const reload = () => location.reload();
 
 // Grown-ups "Check for updates". Returns a short message for the screen.
 export async function checkNow(onStatus = () => {}) {
@@ -56,6 +67,7 @@ export async function checkNow(onStatus = () => {}) {
   if (navigator.onLine === false) return { msg: 'No internet right now. Kaimon still plays offline. Check again when online.' };
   try { latest = await latestVersion(); } catch { return { msg: 'Couldn’t check right now. Make sure the device is online.' }; }
   if (!newer(latest, VERSION)) return { msg: `You have the newest version, v${VERSION}.` };
+  if (unsaved()) return { msg: 'A new version is ready, but new progress can’t be saved right now. Fix that first, so nothing is lost.' };
   onStatus(`Getting v${latest}...`);
   try {
     if (reg) {

@@ -6,6 +6,7 @@ import { IS_PREVIEW } from '../core/env.js';
 import { previewPanel } from './previewPanel.js';
 import { askCancel, forgotPinSheet, waitingHTML } from './pinReset.js';
 import { cancelReset, finishReset, resetWaiting } from '../core/pinReset.js';
+import { keptPanelHTML, bindKeptPanel } from './keptPanel.js';
 import { bindSavePanel, showSavePanel, saveLeads, freshSaveVisit } from './savePanel.js';
 import { noteCopied } from '../core/familySave.js';
 import { SAVE_NAME } from '../core/names.js';
@@ -24,7 +25,7 @@ import { openSendKaimon, sendKaimonPanel } from './sendKaimon.js';
 import { COLLECTED, isOn as analyticsOn, setOn as setAnalytics, startAnalytics } from '../core/analytics.js';
 import { lastDays, partsOfDay, usedToday } from '../core/playtime.js';
 import { bonusTime } from '../core/actions.js';
-import { active, save, exportBackup, deleteProfile, allProfiles, hasPin, setPin, checkPin, clearPin } from '../core/store.js';
+import { active, save, exportBackup, deleteProfile, allProfiles, hasPin, setPin, checkPin, clearPin, toldKept } from '../core/store.js';
 import { restoreBackup, status as syncStatus, requestCode, verifyCode, syncNow, amAdmin, amAdminCached, makerSummary, makerPass } from '../core/sync.js';
 import { goodWorkStamp } from '../core/actions.js';
 import { factId, divId, factText, parseFactId, LEVEL_LABEL, trickFor } from '../core/facts.js';
@@ -500,6 +501,7 @@ function drawMain(root, go) {
         <div class="panel off-panel" data-offpanel>${offlinePanelHTML()}</div>
       </div>
       <div class="gu-pane gu-grid gu-pane-family" role="tabpanel" id="gu-pane-family" aria-labelledby="gu-tab-family" data-gu-pane="family"${guTab === 'family' ? '' : ' hidden'}>
+        ${keptPanelHTML()}
         <div class="panel trainers-panel">
           <h2>Trainers on this device</h2>
           <p class="note">Each kid gets their own trainer, with their own Kaimon and progress. Tap a trainer to see how they're doing.</p>
@@ -588,12 +590,14 @@ function drawMain(root, go) {
     </section>`;
 
   let placeSave = null;
+  bindKeptPanel(root.querySelector('[data-kept]'), () => renderMain(document.getElementById('app'), go), () => guTab === 'family');
   on(root, 'click', '[data-back]', () => go('home'));
   const showTab = (id, focus) => {
     guTab = id;
     root.querySelectorAll('[data-gu-tab]').forEach((t) => { const sel = t.dataset.guTab === id; t.setAttribute('aria-selected', sel); t.tabIndex = sel ? 0 : -1; if (sel && focus) t.focus(); });
     root.querySelectorAll('[data-gu-pane]').forEach((pane) => { pane.hidden = pane.dataset.guPane !== id; });
     placeSave?.();
+    if (id === 'family') toldKept();
     const bar = root.querySelector('.gu-tabs');
     if (bar && bar.getBoundingClientRect().top < 0) window.scrollTo(0, window.scrollY + bar.getBoundingClientRect().top - 8);
   };

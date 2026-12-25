@@ -177,3 +177,38 @@
 .sv-brief .sv-more { margin-top: 4px; }
 .sv-brief .sv-more[open] { display: grid; gap: 14px; }
 .sv-brief .sv-top { border: 3px solid var(--ink); border-radius: 20px; }
+
+/* ---------- new progress can't be saved, or a save couldn't be read (js/ui/saveNotice.js) ---------- */
+.save-note { position: fixed; z-index: 45; box-sizing: border-box; color: var(--ink); }
+.save-note img { display: block; object-fit: contain; }
+.save-note p { margin: 0; font-size: 16px; line-height: 1.22; font-weight: 500; }
+.save-note p b { display: block; font-size: 18px; font-weight: 700; }
+.save-note p span { display: block; }
+.save-note i { font-style: normal; white-space: nowrap; }
+.save-note .btn-chunky { white-space: nowrap; }
+/* Home and the other quiet screens: the words. */
+.save-note.strip { left: 50%; bottom: calc(12px + var(--safe-b)); translate: -50% 0; width: min(560px, calc(100% - 20px)); display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 9px 12px 11px; background: #FFF3C4; border: 3px solid var(--ink); border-radius: 20px; box-shadow: var(--press); cursor: pointer; }
+.save-note.strip img { width: 44px; height: 44px; }
+body:has(.save-note.strip):not([data-screen="welcome"]) #app { padding-bottom: 130px; } /* the end of the page scrolls out from under it */
+body:has(.update-bar) .save-note.strip, body:has(.update-bar) .save-note.small { margin-bottom: 84px; }
+/* On a phone the button is only its words, so the strip stays low. All of it can be tapped. */
+@media (max-width: 480px) { .save-note.strip { row-gap: 0; padding: 7px 12px 8px 10px; } .save-note.strip img { grid-row: 1 / 3; } .save-note.strip .btn-chunky { grid-column: 2; justify-self: start; min-height: 0; padding: 3px 0 0; border: 0; background: none; box-shadow: none; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } }
+/* Read, and still not saving: a chip that stays. */
+.save-note.small { left: calc(10px + var(--safe-l)); bottom: calc(12px + var(--safe-b)); display: flex; align-items: center; gap: 6px; padding: 5px 13px 6px 7px; background: #FFF3C4; border: 2.5px solid var(--ink); border-radius: 99px; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+.save-note.small img { width: 30px; height: 30px; }
+.save-note.small p b { font-size: 16px; }
+.save-note.small :is(p span, button) { display: none; }
+/* The title screen has Play at the bottom. */
+body[data-screen="welcome"] .save-note { top: calc(10px + var(--safe-t)); bottom: auto; }
+/* Everywhere else, like a round or a battle: a small picture in the corner. It takes no taps. */
+.save-note.mark { left: calc(3px + var(--safe-l)); top: calc(3px + var(--safe-t)); pointer-events: none; }
+.save-note.mark img { width: 28px; height: 28px; }
+.save-note.mark > :not(img) { display: none; }
+.save-tell-h { display: flex; align-items: center; gap: 12px; font-size: 19px; line-height: 1.25; }
+.save-steps { list-style: none; counter-reset: s; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.save-steps li { counter-increment: s; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 17px; line-height: 1.32; text-align: left; }
+.save-steps li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border: 2.5px solid var(--ink); border-radius: 50%; background: #FFD23F; font-weight: 700; font-size: 16px; }
+/* Grown-ups: what was kept. */
+.kept-item { display: grid; gap: 8px; padding: 12px; border: 2.5px solid var(--ink); border-radius: 16px; background: #FFF9E3; margin: 10px 0; }
+.kept-item p { margin: 0; }
+.kept-item .btn-row { margin: 2px 0 0; }

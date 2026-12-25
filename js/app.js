@@ -29,7 +29,7 @@ import { openTime } from './core/actions.js';
 import { stopMusic, startMusic, musicFor, landMusic } from './core/music.js';
 import { save, touch, setSetting, landWatch } from './core/store.js';
 import { tellStory, divLesson, storyOpen } from './ui/story.js'; import { papaSoon } from './ui/papaJoin.js'; import { needsDivLesson } from './core/legends.js'; import { currentLand, landOfKey, regionByKey } from './core/lands.js'; // Dividia's story
-import { startUpdates, justUpdated } from './core/update.js';
+import { startUpdates, justUpdated, unsaved } from './core/update.js';
 import './ui/install.js'; // listens for Chrome's install prompt from the start
 import { welcomeDue, welcomeOpen, openWelcome2, freshDue, openFresh, newsWaiting } from './ui/welcome2.js'; // the 2.0 welcome, once; must load before justUpdated() runs
 import { startAnalytics } from './core/analytics.js'; // anonymous usage counts (off switch in Grown-ups)
@@ -37,6 +37,7 @@ import { maybeAskRating } from './ui/feedback.js';
 import { noteClassVisit } from './core/classBeta.js';
 import { NAMES } from './core/welcome2.js';
 import { SAVE_NAME } from './core/names.js';
+import { startSaveNotice, drawSaveNotice } from './ui/saveNotice.js'; // new progress can't be saved, or a save couldn't be read
 
 const SCREENS = {
   welcome: renderWelcome,
@@ -140,6 +141,7 @@ function go(name, params = {}) {
   if (name === 'home' && !params.guide) { storySoon(700); papaSoon(); }
   if (name === 'home') maybeAskRating(); // gentle one-time Rate the game, after a happy moment
   maybeFlicker(name); // Glitcher, at the edge of the screen, now and then
+  drawSaveNotice();
   afterScreen(name, root); // offline chip, storage protection, a waiting "Back online" note
   // The title screen is one fixed screen: no rubber-band scrolling on iPhone.
   document.documentElement.classList.toggle('lock-screen', name === 'welcome');
@@ -194,6 +196,8 @@ try { startAnalytics(); } catch { /* usage counts never block the game */ } // a
 startOffline();
 startOfflineUI();
 
+startSaveNotice(go);
+
 // Several trainers on one device: start on "Who's playing?". One trainer: straight in.
 const firstUp = () => go(!active() || allProfiles().length > 1 ? 'welcome' : (active().starter ? 'home' : 'meetPartner'));
 if (joinCode && duoOn() && !allProfiles().length) joinPage(document.getElementById('app'), joinCode, () => go('newTrainer')); // no trainers in this browser
@@ -246,7 +250,7 @@ startUpdates({
     const bar = document.createElement('div');
     bar.className = 'update-bar';
     bar.innerHTML = '<span>A new version of Kaimon is ready.</span><button class="btn-chunky btn-primary">Update</button>';
-    bar.querySelector('button').addEventListener('click', apply);
+    bar.querySelector('button').addEventListener('click', () => { if (unsaved()) toast('New progress can’t be saved right now, so the update waits.', 3600); else apply(); });
     document.body.appendChild(bar);
   },
 });

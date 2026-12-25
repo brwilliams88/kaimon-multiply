@@ -245,3 +245,33 @@ test('switched on while full: the whole trainer goes up, and another device gets
   const B = await open(disk()); B.signIn(); await B.sync(); assert.deepEqual(total(B), total(G)); assert.equal(total(B)[0], 45);
   assert.equal((await open(G.D)).kai().stats.answers, 40, 'on this device, the last good save is untouched');
 });
+
+// ---------- what is on screen ----------
+test('the notice: no taps and no words over cards, plain words elsewhere, and Grown-ups shows what was kept', () => {
+  const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const css = read('css/save.css'), notice = read('js/ui/saveNotice.js'), panel = read('js/ui/keptPanel.js'), app = read('js/app.js'), gu = read('js/ui/grownups.js');
+  assert.match(css, /\.save-note\.mark \{[^}]*pointer-events: none; \}/); assert.match(css, /\.save-note\.mark > :not\(img\) \{ display: none; \}/);
+  const quiet = notice.match(/QUIET = new Set\(\[([^\]]*)\]/)[1].match(/\w+/g), busy = app.match(/isBusy: \(\) => inRoom\(\) \|\| \[([^\]]*)\]/)[1].match(/\w+/g);
+  assert.ok(busy.length > 5 && !busy.some((s) => quiet.includes(s)));
+  for (const t of [notice, panel]) { assert.doesNotMatch(t, /\u2014|Pok[e\u00e9]mon|not saved/i); assert.doesNotMatch(t, /\bfetch\(|sendMail|supabase/i); }
+  assert.match(app, /\n {2}drawSaveNotice\(\);\n/); assert.ok(app.indexOf('startSaveNotice(go);') < app.indexOf('const firstUp'));
+  assert.match(gu, /\$\{keptPanelHTML\(\)\}/); assert.match(gu, /bindKeptPanel\(/);
+  assert.match(read('js/core/update.js'), /try \{ prev = localStorage\.getItem\(KEY\)/, 'a full or shut storage never stops the game from starting');
+});
+
+test('a new version never reloads the page while play is only in memory, and comes as soon as a save works', async () => {
+  const G = await played(), calls = []; let changed;
+  const wait = { postMessage: (m) => calls.push(m) }, reg = { waiting: wait, addEventListener() {}, update: async () => {} };
+  Object.defineProperty(navigator, 'serviceWorker', { value: { controller: {}, register: async () => reg, addEventListener: (k, fn) => { changed = fn; } }, configurable: true });
+  Object.assign(globalThis.location, { protocol: 'https:', reload: () => calls.push('reload') });
+  globalThis.document = { addEventListener() {}, visibilityState: 'visible' }; globalThis.window = { addEventListener() {} };
+  const timer = globalThis.setInterval; globalThis.setInterval = () => 0;
+  try {
+    const U = await import(pathToFileURL(join(root, 'd' + made, 'core/update.js')));
+    G.D.room = G.D.used() - 1; play(G, 3); assert.equal(G.S.saveTrouble(), 'full');
+    U.startUpdates({ isBusy: () => false, showBar() {} }); await new Promise((r) => setTimeout(r, 5));
+    assert.deepEqual(calls, []); changed(); assert.deepEqual(calls, []); assert.equal(U.unsaved(), true);
+    G.D.room = Infinity; play(G, 1);
+    assert.deepEqual(calls.sort(), ['reload', 'skipWaiting']); assert.equal(G.saved().profiles.pKai.stats.answers, 44); assert.equal(U.unsaved(), false);
+  } finally { globalThis.setInterval = timer; delete globalThis.document; delete globalThis.window; delete navigator.serviceWorker; }
+});
