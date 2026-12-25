@@ -40,7 +40,8 @@ It was made for Kai, an 8 year old learning his times tables and division, and s
 - **A guided first game.** Teacher K walks new trainers through four easy cards, a first catch and a quick look around Home.
 - **Two lands.** Multara is for times tables and Dividia is for dividing, each with ten regions, ten gyms and ten badges.
 - **Over 100 original Kaimon.** Every Kaimon you own has its own level. Pick one as your **Buddy**, and watch it grow and evolve.
-- **Gyms and Boss Papa.** Each table has a Gym Leader with a badge to win. Faster answers hit harder. Beat them all to face Boss Papa and his dad jokes at Papa's Gym.
+- **Gyms and Boss Papa.** Each table has a Gym Leader with a badge to win. Faster answers hit harder. Beat them all to face Boss Papa and his dad jokes at Papa's Gym. His second gym, in Dividia, is a two-half finale with whole fact families and one Final rep.
+- **Side trips.** Coach Little Leader Nozomi at her swim lessons to win the Harbor Bell. Pay the ferry's fare and see what is following the ship. Watch for a very rare Kaimon that glitches in.
 - **The Hundred Tower and Megas.** Climb floors of legendary Kaimon. Each new floor gives a Mega Crystal for a stronger Mega form.
 - **Lightning Round.** 60 seconds with facts you already know. Beat your own best. Always optional, and Calm mode in Grown-ups hides it.
 - **Items and daily quests.** Three small quests a day, all done by answering. Earn Hint Scrolls, Power Snacks, Evolve Crystals and more.

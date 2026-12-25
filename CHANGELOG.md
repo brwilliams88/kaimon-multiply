@@ -11,11 +11,11 @@ All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` 
 - Play on two devices! In Times Two, tap Two devices, then Send to a friend. They tap the link and join, in the same room or far away. In Dividia it is called Share Two.
 - A secret for champions: beat Boss Papa in both lands, and a far-off island comes out of the fog. On the Isle of X, Captain Al shows you how to solve for x. That is real algebra! Something fiery waits at the bottom of the cave.
 - Something big is following the S.S. Equals. Keep paying the fare to find out what. And if the picture flickers while you practice, look twice. Somebody very rare may be there.
-- Nozomi's Swim Lessons: Little Leader Nozomi is back, at Halfmoon Harbor. Be her swim coach for three lessons on three days, then tag team with her in a battle.
+- Nozomi's Swim Lessons: Little Leader Nozomi is back, at Halfmoon Harbor. Be her swim coach for three lessons on three days, then tag team with her in a battle to win the Harbor Bell.
 - Meet your rival, Maxbetter! He gets better every time you meet. His little brother Seb-Bee runs the Honey Gym.
-- Boss Papa opened a second gym, and he brought Halfzilla. Beat him 3 times at each gym, and his own Kaimon may want to join you.
+- Boss Papa opened a second gym, and it is a real finale: two halves, whole fact families, and one Final rep to win it all! He brought Halfzilla, too. Beat him 3 times at each gym, and his own Kaimon may want to join you.
 - New ways to play: find the hiding number on the Missing Number Bridge, charge a Split Strike in battle, and share berries to catch a whole pack.
-- Kaidex cards tilt and flip, balls, badges and crystals turn in 3D, and each place has its own music. Your first win at a Dividia gym can earn a Mega Crystal, too.
+- Kaidex cards tilt and flip. Balls, badges, crystals and a few very special Kaimon turn in 3D. Each place has its own music. Your first win at a Dividia gym can earn a Mega Crystal, too.
 - Send your Kaimon! A grown-up can send in a Kaimon your kid drew. Look in Grown-ups, or under Drawn by kids in the Kaidex.
 - For grown-ups: Family Save, a cloud backup of your kid's progress with your email. Restore it and play on any device. It comes with a better weekly report for both lands, which you can turn off.
 - For grown-ups: forgot the parent PIN? Use your email, or wait a day. Nothing is lost.
