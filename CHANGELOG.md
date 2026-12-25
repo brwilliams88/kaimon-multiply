@@ -2,6 +2,14 @@
 
 All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` is any shipped change a player or parent can notice, and `1.0.0` is the public launch. See "Versioning" in CLAUDE.md. The in-app version history (Grown-ups > What's new) reads from `js/data/changelog.js`; keep both in sync. Each release is tagged in git as `vX.Y.Z`.
 
+## v2.1.1 (2026-12-25) Your progress is safer
+
+A quiet release: no "Updated" message in the app.
+
+- If a device runs out of room, the game now says so and tells a grown-up what to do. New play is never dropped quietly.
+- If a saved game can't be opened, it is kept safe instead of being written over, and the other trainers still work.
+- Family Save now brings back when you first met and caught each Kaimon, and how many got away.
+
 ## v2.1.0 (2026-12-25) Music everywhere, and a fresh look for two players
 
 - Quiet music now plays while you practice, and every place has its own sound. Rainbow Falls sounds icy!

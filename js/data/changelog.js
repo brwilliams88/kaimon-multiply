@@ -1,7 +1,18 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.1.0';
+export const VERSION = '2.1.1';
 
 export const CHANGELOG = [
+  {
+    version: '2.1.1',
+    date: '2026-12-25',
+    title: "Your progress is safer",
+    quiet: true,
+    items: [
+      "If a device runs out of room, the game now says so and tells a grown-up what to do. New play is never dropped quietly.",
+      "If a saved game can't be opened, it is kept safe instead of being written over, and the other trainers still work.",
+      "Family Save now brings back when you first met and caught each Kaimon, and how many got away.",
+    ],
+  },
   {
     version: '2.1.0',
     date: '2026-12-25',
