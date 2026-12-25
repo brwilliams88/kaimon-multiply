@@ -64,7 +64,7 @@ function tell(k) {
       '<b>Keep the game open.</b> New play is still here while it’s open. The last save is safe too.',
       '<b>Make room.</b> Delete photos, videos or apps you don’t need, then come back. It saves by itself.',
       on ? `<b>Stay online.</b> ${esc(listNames(fam))} ${fam.length > 1 ? 'are' : 'is'} in ${SAVE_NAME}, so new play still goes there.` : `<b>Keep a copy.</b> In Grown-ups, under Family, turn on ${SAVE_NAME} or copy a backup code.`,
-      '<b>Still no room?</b> The game’s own space may be full. In Grown-ups, under Family, back up a trainer nobody uses, then delete it.',
+      '<b>Still no room?</b> The game’s own space may be full. In Grown-ups, under Family, back up a trainer nobody uses, then delete it.' + (keptList().length ? ' You can also copy and remove what was kept there.' : ''),
     ],
     blocked: [
       '<b>Keep the game open.</b> New play is still here while it’s open.',

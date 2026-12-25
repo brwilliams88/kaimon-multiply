@@ -77,6 +77,9 @@ const KEPT = 'kaimon.save.k', SLOTS = 9;
 // hold: nothing may be written yet. 'unread': storage would not even open at the start.
 // 'unkept': there is an unreadable save and no way yet to keep it.
 let hold = null;
+// An unreadable save that storage took away and would not take back. It lives only here, so it is
+// written down before anything else is.
+let lost = null;
 
 let state = load();
 
@@ -172,7 +175,10 @@ function keepText(raw) {
       try { localStorage.setItem(k, raw); return true; } catch { /* no room for it twice */ }
       // Move it instead. The new name is as long as the old one, so it takes the same room,
       // and both steps happen at once, before the browser writes anything down.
-      try { localStorage.removeItem(KEY); localStorage.setItem(k, raw); return true; } catch { localStorage.setItem(KEY, raw); return false; }
+      try { localStorage.removeItem(KEY); localStorage.setItem(k, raw); return true; } catch {
+        try { localStorage.setItem(KEY, raw); } catch { lost = raw; }
+        return false;
+      }
     }
   } catch { /* storage closed on us: nothing is written */ }
   return false;
@@ -187,11 +193,27 @@ function keptNow() {
 function letGo() {
   let raw;
   try { raw = localStorage.getItem(KEY); } catch { setTrouble('blocked'); return false; }
+  if (lost != null && !putBack()) { setTrouble('full'); return false; }
   if (raw && hold === 'unread') { setTrouble('reopen'); return false; }
   if (raw && !keepText(raw)) { setTrouble('full'); return false; }
   if (raw) state.kept = { ...keptNow(), ...state.kept };
   hold = null;
   return true;
+}
+
+// Under a kept name if one is free. True once it is stored.
+function putBack() {
+  try {
+    for (let n = 1; n <= SLOTS; n++) {
+      const was = localStorage.getItem(KEPT + n);
+      if (was != null && was !== lost) continue;
+      if (was == null) localStorage.setItem(KEPT + n, lost);
+      lost = null;
+      state.kept = { ...keptNow(), ...state.kept };
+      return true;
+    }
+  } catch { /* still no room: ask again at the next save */ }
+  return false;
 }
 
 // Returns true when everything is on this device.
@@ -233,12 +255,16 @@ export const keptList = () => [
   ...Object.entries(state.kept || {}).map(([id, x]) => ({ id, at: x.at, told: !!x.told, name: null, family: false })),
   ...Object.entries(state.aside || {}).map(([id, x]) => ({ id, at: x.at, told: !!x.told, name: typeof x.p?.name === 'string' && x.p.name ? x.p.name : 'A trainer', family: !!x.p?.family })),
 ];
-// The words to copy. The family sign-in and the PIN are left out: whoever gets this text can't use them.
+// The words to copy. The family sign-in (all of it, the email too) and the PIN are left out, even
+// when the text is damaged: whoever gets it can't use them.
 export function keptText(id) {
   const a = state.aside?.[id];
   let raw = null;
   try { raw = a ? JSON.stringify(a.p) : localStorage.getItem('kaimon.save.' + id); } catch { /* storage closed */ }
-  return raw == null ? null : raw.replace(/"(access|refresh|pinHash)":"[^"]*("|$)/g, '"$1":""');
+  return raw == null ? null : raw
+    .replace(/"sync":\{[^}]*(\}|$)/g, '"sync":{}')
+    .replace(/"(access|refresh|pinHash)":"[^"]*("|$)/g, '"$1":""')
+    .replace(/eyJ[\w-]{8,}(\.[\w-]*)+|\b[0-9a-f]{40,}\b/gi, ''); // anything still shaped like a sign-in or a PIN
 }
 export function dropKept(id) {
   if (state.aside?.[id]) delete state.aside[id];

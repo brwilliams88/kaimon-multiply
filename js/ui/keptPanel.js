@@ -21,7 +21,7 @@ export function keptPanelHTML() {
     <h2 class="h-ic">${iconImg('shield', 40)}Kept safe for you</h2>
     ${list.map((x) => { const [head, line] = words(x); return `<div class="kept-item"><p class="step-title">${head}</p><p class="note">${line}</p>
       <div class="btn-row"><button class="btn-chunky btn-sm" data-kept-copy="${esc(x.id)}">Copy it</button><button class="btn-chunky btn-sm btn-danger-soft" data-kept-drop="${esc(x.id)}">Remove</button></div></div>`; }).join('')}
-    <p class="note">Need help? Copy it and paste it somewhere safe, then tap Send feedback under Help and leave your email. Nothing is sent by itself. A copy can hold trainer names, report emails and stamp photos, so only share it with someone you trust. Your PIN and sign-in are left out.</p>
+    <p class="note">Need help? Copy it and paste it somewhere safe, then tap Send feedback under Help and leave your email. Nothing is sent by itself. A copy can hold trainer names, report emails and stamp photos, so only share it with someone you trust. Your PIN and your ${SAVE_NAME} sign-in are left out.</p>
   </div>`;
 }
 export function bindKeptPanel(panel, redraw, showing) {

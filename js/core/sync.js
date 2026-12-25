@@ -190,9 +190,10 @@ export async function addBackFromFamily(id, call = api) {
   const p = profileFromRow(r);
   let after = 0;
   const inLog = new Set();
+  let begun = false; // the log has this trainer's first snapshot
   for (;;) {
     const evs = await call(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&profile_id=eq.${encodeURIComponent(id)}&seq=gt.${after}&order=seq.asc&limit=1000`, { token: t });
-    for (const ev of evs) { after = ev.seq; inLog.add(ev.id); tryRemote(p, ev); }
+    for (const ev of evs) { after = ev.seq; inLog.add(ev.id); begun ||= ev.k === 'snap'; tryRemote(p, ev); }
     if (evs.length < 1000) break;
   }
   p.readTo = after;
@@ -200,7 +201,7 @@ export async function addBackFromFamily(id, call = api) {
   // go up is only in the copy set aside. What the log doesn't have is used once, and goes up.
   const wait = setAside(id)?.outbox;
   for (const ev of Array.isArray(wait) ? wait : []) {
-    if (typeof ev?.id !== 'string' || typeof ev.k !== 'string' || !(ev.t > 0) || ev.k === 'snap' || inLog.has(ev.id)) continue;
+    if (typeof ev?.id !== 'string' || typeof ev.k !== 'string' || !(ev.t > 0) || (ev.k === 'snap' && begun) || inLog.has(ev.id)) continue;
     inLog.add(ev.id); tryRemote(p, ev); p.outbox.push(ev);
   }
   putProfile(p);
@@ -423,11 +424,13 @@ export function syncNow() {
 
       // 2. Push this device's new events.
       for (const p of allProfiles().filter((x) => x.family && x.outbox.length && !x.firstSnap)) {
-        // With no room here, this play is only in memory. It goes up under another name, so if the
-        // game closes, this device takes it back from the log like anyone else's (p.back below
-        // keeps it from counting twice until then).
-        const from = save() ? (ev) => ev.dev || me : (ev) => (ev.dev || me).replace(/^d/, 'x');
         while (p.outbox.length) {
+          // With no room here, this play is only in memory. This device's own goes up under another
+          // name, so if the game closes, it is taken back from the log like anyone else's (p.back
+          // below keeps it from counting twice until then). Another device's play, from a backup
+          // code, always keeps its name: that device must know it. Asked for every batch, because
+          // room can run out half way.
+          const safe = save(), from = (ev) => { const d = ev.dev || me; return safe || d !== me ? d : d.replace(/^d/, 'x'); };
           const batch = p.outbox.slice(0, 500);
           await api('/rest/v1/events', {
             method: 'POST', token: t,

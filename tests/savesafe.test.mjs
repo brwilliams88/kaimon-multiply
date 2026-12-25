@@ -157,12 +157,25 @@ test('it cannot be kept at all: it stays where it is and is never written over',
   assert.deepEqual(G.S.keptList().map((x) => x.id), ['k1']);
 });
 
+test('storage takes the old text away and gives it no room again: it is held, and written down before anything else', async () => {
+  const D = disk({ [KEY]: 'broken text' }); let shut = false;
+  const { setItem, removeItem } = D.api;
+  D.api.setItem = (k, v) => { if (shut || k.startsWith('kaimon.save.k')) throw err('QuotaExceededError', 22); setItem(k, v); };
+  D.api.removeItem = (k) => { removeItem(k); shut = true; };
+  const G = await open(D); assert.equal(D.data[KEY], undefined, 'the disk has nothing now');
+  trainer(G, 'Kai', 'pKai'); assert.equal(play(G, 4), false); assert.equal(G.S.saveTrouble(), 'full'); assert.deepEqual(D.data, {}, 'no new save in its place');
+  const order = []; D.api.setItem = (k, v) => { order.push(k); setItem(k, v); };
+  assert.equal(play(G, 1), true); assert.deepEqual(order, ['kaimon.save.k1', KEY]);
+  assert.equal(D.data['kaimon.save.k1'], 'broken text'); assert.equal(G.saved().profiles.pKai.stats.answers, 5); assert.deepEqual(G.S.keptList().map((x) => x.id), ['k1']);
+});
+
 test('the copy a grown-up takes has no sign-in and no PIN in it', async () => {
   const G = await played(3); G.signIn(); await G.S.setPin('1234');
   const good = G.D.data[KEY]; assert.match(good, /secret/);
-  for (const raw of [good.slice(0, -1), good.slice(0, good.indexOf('RRRsecret') + 5)]) {
+  const odd = good.replace('"sync":', '"sy#c":').replace('AAA.secret', 'eyJhbGciOiJ9.eyJzdWIiOiJ.secretsig').replace('"access"', '"acc#ss"').replace('"pinHash"', '"pin#ash"').replace('mom@example.com', '');
+  for (const raw of [good.slice(0, -1), good.slice(0, good.indexOf('RRRsecret') + 5), good.replace('"lastSeq":', '"lastSeq"'), odd.slice(0, -1)]) {
     const H = await open(disk({ [KEY]: raw })), text = H.S.keptText('k1');
-    assert.equal(H.D.data['kaimon.save.k1'], raw); assert.doesNotMatch(text, /secret|RRRs|[0-9a-f]{64}/); assert.match(text, /"pKai"/);
+    assert.equal(H.D.data['kaimon.save.k1'], raw); assert.doesNotMatch(text, /secret|RRRs|mom@|[0-9a-f]{40}/); assert.match(text, /"pKai"/);
   }
 });
 
@@ -198,6 +211,17 @@ test('a family trainer that broke comes back whole from Family Save, with what w
   assert.equal(G.on().S.keptList().length, 1, 'still kept, until a grown-up lets it go');
 });
 
+test('a trainer whose first snapshot never went up comes back whole from the copy set aside', async () => {
+  db.profiles = []; db.events = [];
+  const A = await played(20); A.signIn(); A.Y.joinFamily(A.kai());
+  db.fail = (u, m) => m === 'POST' && u.pathname.endsWith('/events'); await A.sync(); db.fail = null; // its row went up, its log did not
+  assert.equal(db.profiles.length, 1); assert.equal(db.events.length, 0);
+  const s = A.saved(); assert.ok(s.profiles.pKai.outbox.some((e) => e.k === 'snap')); s.profiles.pKai.dex = null;
+  const G = await open(disk({ [KEY]: JSON.stringify(s) })); assert.equal(await G.sync(), true); assert.equal(G.kai().stats.answers, 20);
+  await G.sync(); assert.equal(G.kai().stats.answers, 20); assert.equal(db.events.filter((e) => e.k === 'snap').length, 1);
+  const B = await open(disk()); B.signIn(); await B.sync(); assert.equal(B.kai().stats.answers, 20); assert.equal(B.kai().facts['1x1'].a, A.kai().facts['1x1'].a);
+});
+
 // ---------- storage that will not open ----------
 test('storage that will not open: the game plays, says so, and never writes over what may be there', async () => {
   const A = await played(), good = A.D.data[KEY]; A.D.shut = 'all';
@@ -230,6 +254,23 @@ test('play that was saved here before it filled up is not taken twice', async ()
   let G = await family(); db.fail = () => true; play(G, 6); await G.sync(); db.fail = null; // saved here, waiting to go
   G.D.room = G.D.used() - 1; play(G, 2); assert.equal(G.S.saveTrouble(), 'full'); await G.sync(); const want = total(G); assert.equal(want[0], 53);
   G = await open(G.D); await G.sync(); assert.deepEqual(total(G), want); await G.sync(); assert.deepEqual(total(G), want);
+});
+
+test('another device\u2019s play from a backup code keeps that device\u2019s name, even with no room here', async () => {
+  const A = await family(); const a = A.S.deviceId(); db.fail = () => true; play(A, 10); await A.sync(); db.fail = null;
+  const code = A.on().S.exportBackup(A.kai());
+  const B = await open(disk()); B.signIn(); await B.sync(); B.on().S.importBackup(code); B.D.room = B.D.used() - 1; play(B, 3); assert.equal(B.S.saveTrouble(), 'full');
+  await B.sync();
+  const names = db.events.filter((e) => e.k === 'a').map((e) => e.device); const me = B.S.deviceId();
+  assert.ok(!names.includes('x' + a.slice(1)), 'never renamed'); assert.equal(names.filter((d) => d === 'x' + me.slice(1)).length, 3, 'this device\u2019s own play is');
+});
+
+test('room runs out while a send is on its way: what was played then is not lost when the game closes', async () => {
+  let G = await family(); play(G, 4);
+  const was = globalThis.fetch; let once = false;
+  globalThis.fetch = async (...x) => { const r = await was(...x); if (!once && x[1]?.method === 'POST' && x[0].includes('/events')) { once = true; G.D.room = 10; play(G, 5); } return r; };
+  await G.sync(); globalThis.fetch = was; await G.sync(); const want = total(G); assert.equal(want[0], 54);
+  G.D.room = Infinity; G = await open(G.D); await G.sync(); assert.deepEqual(total(G), want); await G.sync(); assert.deepEqual(total(G), want);
 });
 
 test('room comes back while playing: everything is saved, and nothing counts twice', async () => {
