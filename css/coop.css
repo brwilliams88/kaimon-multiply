@@ -287,11 +287,14 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 @media (max-width: 350px) { .tt-res-hero { height: 176px; } .tt-res-kid { width: 170px; height: 170px; } .tt-res-top .screen-title { font-size: 29px; } }
 @media (prefers-reduced-motion: reduce) { .tt-res-burst, .tt-res-kid, .tt-res-top::before, .tt-stars span.on { animation: none !important; } }
 .tt-res-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+/* Two devices, on a phone: first what this trainer caught, then the friend's. */
+@media (max-width: 699px) { .tt-res-grid:has(.dz-caught) > .tt-res-col { display: contents; } .dz-caught.mine { order: 1; } .dz-caught:not(.mine) { order: 2; } .dz-caught.mine ~ * { order: 3; } }
 /* Tablets: two columns that even themselves out. */
 @media (min-width: 700px) {
   .tt-res-grid { display: block; columns: 2; column-gap: 18px; }
   .tt-res-grid > .tt-res-col { display: contents; }
   .tt-res-grid > .tt-res-col > * { break-inside: avoid; margin: 0 0 16px; }
+  .tt-res-grid .dz-caught.mine { break-before: column; }
 }
 .res-catches { padding-top: 2px; }
 .tt-many { position: absolute; left: -7px; top: -9px; padding: 1px 8px 2px; background: var(--ink); color: #fff; border-radius: 99px; font-size: 14px; }
