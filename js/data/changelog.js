@@ -4,7 +4,7 @@ export const VERSION = '2.0.0';
 export const CHANGELOG = [
   {
     version: '2.0.0',
-    date: '2026-12-23',
+    date: '2026-12-25',
     title: "Kaimon Math: a whole new land",
     big: true, // the news email leads with its story (newsStory_ in tools/apps-script/News.gs)
     items: [
