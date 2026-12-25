@@ -23,6 +23,7 @@ export const TEST_TRAINERS = [
   { key: 'half', label: 'Halfway through Multara', name: 'Test: Halfway' },
   { key: 'mul', label: 'Multara done, Dividia just opened', name: 'Test: Multara' },
   { key: 'div', label: 'Deep in Dividia', name: 'Test: Dividia' },
+  { key: 'papa2', label: 'Papa’s second gym: ready', name: 'Test: Papa 2' },
   { key: 'done', label: 'Both lands done', name: 'Test: Both done' },
   { key: 'cave3', label: 'Cave, door 3 ready', name: 'Test: Cave 3' },
   { key: 'cave5', label: 'Cave, XYbuddy waiting', name: 'Test: XY battle' },
@@ -126,6 +127,8 @@ const BUILD = {
   },
   mul(T) { T.tips(27, 'first'); multaraDone(T); T.buddyTo(24, 15); T.balls(15); },
   div(T, p) { T.tips(27, 'first'); multaraDone(T); dividia(T, p, DIV.slice(0, 6), [3]); T.buddyTo(34, 9); T.balls(9); },
+  // All ten Dividia badges, and Boss Papa there is still to come.
+  papa2(T, p) { T.tips(27, 'first'); multaraDone(T); dividia(T, p, DIV, [3, 6, 9]); T.buddyTo(38, 9); T.balls(9); },
   done(T, p) { T.tips(27, 'first'); bothDone(T, p); T.balls(8); },
   cave3(T, p, now) { T.tips(27, 'first'); cave(T, p, now, 2); T.balls(8); },
   cave5(T, p, now) { T.tips(27, 'first'); cave(T, p, now, 4); T.balls(8); },

@@ -29,6 +29,7 @@ const EXPECT = {
   half: { badges: [5, 0], papa: false, papa2: false, cave: [0, 1], dex: 11 },
   mul: { badges: [10, 0], papa: true, papa2: false, cave: [0, 1], dex: 14 },
   div: { badges: [10, 6], papa: true, papa2: false, cave: [0, 1], dex: 21 },
+  papa2: { badges: [10, 10], papa: true, papa2: false, cave: [0, 1], dex: 25 },
   done: { badges: [10, 10], papa: true, papa2: true, cave: [0, 1], dex: 28 },
   cave3: { badges: [10, 10], papa: true, papa2: true, cave: [2, 3], dex: 28 },
   cave5: { badges: [10, 10], papa: true, papa2: true, cave: [4, 5], dex: 28 },

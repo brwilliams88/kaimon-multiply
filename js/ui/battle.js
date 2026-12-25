@@ -36,6 +36,7 @@ import { limitReached } from '../core/playtime.js';
 import { startMusic, stopMusic, setPinch } from '../core/music.js';
 import { $, on, esc, signText, xText, sheet, reducedMotion, soundButton, setFlame, fitHpName, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
+import { secondWindNow, isFinalRep, finaleHit, finaleCards, lossLine, WIND_LINES, WIND_BACK } from '../core/finale.js'; import { setLift } from '../core/music.js'; // the finale at Papa's second gym
 import { tear, breakUp } from './glitch.js'; // Glitcher's effects
 import { vsHint, matchType, matchTypes } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
 import { pendingPrize } from '../core/surprise.js'; import { byId as wearItem } from '../core/wardrobe.js'; import { hatPic } from './wardrobe.js'; import { trainerLook as lookFor, charLook } from './avatars.js'; // a surprise's Boss Papa prize
@@ -110,6 +111,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   const calm = isWild && calmMode(p); // Calm mode: no speed meter, every hit the same
   const opp = isWild ? wildOpponent(wild.species, wild.lv, wild.table) : opponent(p, kind, table, grunt);
   if (big) { opp.team[0].hp = opp.team[0].max = big.hp; opp.ui = { type: big.type }; opp.deal = big.deal; }
+  const fin = !!opp.finale; // Papa's second gym: two halves and a Final rep (js/core/finale.js). false in every other battle
   if (opp.ui?.go) go = opp.ui.go(go); // Hundred Tower hook: every way out goes back to the Tower
   let crew = myTeam(p);
   let mine = isWild ? crew.slice(0, 1) : crew;
@@ -143,7 +145,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     // Papa's Gym is a CrossFit gym, so its sign is a chalkboard with today's workout.
     const papaMark = '<span class="pg-mark" aria-hidden="true">P</span>';
     if (kind === 'rival') return `${ballIcon('mega')}<span><small>${opp.rematch ? 'Rematch' : 'Win a Mega Ball'}</small><strong>Rival battle</strong></span>`;
-    if (kind === 'dboss') return `${papaMark}<span><small>${opp.says.stake}</small><strong>Papa’s Gym</strong><em>Today’s workout: every ${DIV_SIGN}, fair and square</em></span>`;
+    if (kind === 'dboss') return `${papaMark}<span><small>${opp.says.stake}</small><strong>Papa’s Gym</strong><em>Today’s workout: every ${DIV_SIGN}, two halves, one Final rep</em></span>`;
     if (kind === 'boss') return `${papaMark}<span><small>The final gym</small><strong>Papa’s Gym</strong><em>Today’s workout: 3 Kaimon, every table</em></span>`;
     if (kind === 'quiz') return `${ballIcon('mega')}<span><small>Win a Mega Ball</small><strong>Pop Quiz</strong></span>`;
     return `${papaMark}<span><small>Ambush!</small><strong>Team Papa</strong><em>Today’s workout: beat 1 Kaimon</em></span>`;
@@ -160,7 +162,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   }
 
   root.innerHTML = `
-    <section class="screen play battle v2 battle-${isPapa ? 'boss' : kind}${isWild ? (calm ? ' calm-mode' : '') : ' intro-on'}${big ? ` big-wild bw-${wild.species.id}` : ''}">
+    <section class="screen play battle v2 battle-${isPapa ? 'boss' : kind}${isWild ? (calm ? ' calm-mode' : '') : ' intro-on'}${fin ? ' battle-finale' : ''}${big ? ` big-wild bw-${wild.species.id}` : ''}">
       <header class="play-top">
         <button class="icon-btn" data-exit aria-label="Leave battle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
         ${isWild ? `<div class="vs-chip wild-chip-top"><span class="vs-av wild-av">${creatureArt(opp.team[0].species)}</span><span><strong>Wild ${esc(opp.name)}</strong><small class="wild-turns" aria-live="polite"></small></span></div>`
@@ -309,7 +311,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   }
   const busy = () => S.phase === 'result' || S.phase === 'start' || S.phase === 'throw';
   function skip() {
-    if (!busy() || S.skip) return;
+    if (!busy() || S.skip || S.hold) return;
     S.skip = true;
     [...wakers].forEach((w) => w());
     if (S.phase !== 'throw') el.fx.querySelectorAll('.so-ball, .so-trainer, .so-flash').forEach((n) => n.remove());
@@ -428,9 +430,9 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   }
 
   // Small copies fan out from your Kaimon and hit together: about half a second.
-  async function splitFx(n) {
+  async function splitFx(n, slow = 0) {
     if (reducedMotion() || S.skip) return;
-    const from = spot(el.meMon), to = spot(el.foeMon), size = from.w * (n > 5 ? 0.34 : 0.42), dur = quick(p) ? 340 : 460;
+    const from = spot(el.meMon), to = spot(el.foeMon), size = from.w * (n > 5 ? 0.34 : 0.42), dur = slow || (quick(p) ? 340 : 460);
     const art = creatureArt(mine[S.me].species);
     const minis = Array.from({ length: n }, (_, i) => {
       const m = document.createElement('span'), a = n === 1 ? 0 : (i / (n - 1) - 0.5) * 2; // -1 to 1 across the fan
@@ -549,6 +551,8 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     say(askWords(S.card));
     el.qcard.className = 'q-card';
     el.msg.textContent = S.n === 0 ? 'Answer to attack!' : '';
+    if (fin && S.wind && !S.told) { S.told = true; el.msg.innerHTML = withSigns('Whole families now: × and ÷ together!'); }
+    if (fin && isFinalRep(opp, S.foe)) finalRep();
     setInput('');
     el.hint.textContent = '';
     el.val.dataset.ph = '?';
@@ -562,6 +566,96 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     startPower();
     S.mic?.ready();
     flushKeys();
+  }
+
+  // ---------- the finale [finale] ----------
+  // A pause that Reduce Motion doesn't shorten, for words that need reading. A tap ends it.
+  const hold = (ms) => (S.skip ? Promise.resolve() : new Promise((res) => {
+    const w = () => { clearTimeout(t); wakers.delete(w); res(); }, t = setTimeout(w, ms);
+    wakers.add(w);
+  }));
+  // Halfzilla is down to half and gets up again: Papa calls it, the lights change, the music
+  // goes up, and from here on the cards are whole fact families. Under two seconds; a tap
+  // skips it after the first half second.
+  async function secondWind() {
+    S.wind = true;
+    opp.deal = finaleCards(p);
+    const line = pickOf(WIND_LINES), cut = document.createElement('div');
+    cut.className = 'wind-cut';
+    cut.innerHTML = `<i class="wc-band"></i><span class="wc-papa">${trainerFull(opp, 'talking')}</span><span class="wc-txt"><b>Second half!</b><span>${signText(line)}</span></span>`;
+    S.skip = false; S.hold = true;
+    el.fx.querySelectorAll('.callout, .eff-pop').forEach((n) => n.remove());
+    root.querySelector('.b-joke')?.remove(); // he is talking now
+    el.msg.textContent = '';
+    el.qcard.classList.add('pre');
+    el.arena.classList.add('wind-in', 'half2');
+    el.foeMon.classList.add('winding');
+    el.arena.appendChild(cut);
+    setLift(true);
+    sfx.vs();
+    say(`Second half! ${line}`);
+    await hold(500);
+    S.hold = false;
+    if (!S.skip) { sfx.crit(); if (!reducedMotion()) anim(el.arena, 'stomp', 380); }
+    await hold(1300);
+    cut.classList.add('out');
+    setTimeout(() => cut.remove(), 200);
+    el.arena.classList.remove('wind-in');
+    el.foeMon.classList.remove('winding');
+    el.foeMon.classList.add('winded'); // the glow stays, on the small ones too
+  }
+  // The card that ends it. A miss teaches as always, and the next card is another Final rep.
+  function finalRep() {
+    el.qcard.classList.add('final-rep');
+    el.arena.classList.add('last-rep');
+    el.msg.textContent = 'Get this one right to win!';
+    callout('Final rep!', { type: 'papa', big: true, sub: S.reps ? 'You have got this!' : 'One right answer wins it!' });
+    if (!S.reps) sfx.special();
+    S.reps = (S.reps || 0) + 1;
+  }
+  // The biggest hit in the game. The Buddy charges up, then its best move: a Mega form's own
+  // move, or a Split Strike. A slow beat as it lands, and the four small ones fly off.
+  async function finalBlow(dmg) {
+    const me = mine[S.me], foe = opp.team[S.foe], mega = !!me.species.megaForm, calmly = reducedMotion(), type = me.species.type;
+    el.arena.classList.remove('last-rep');
+    el.arena.classList.add('blow');
+    el.qcard.classList.add('blow-off');
+    const name = mega ? moveName(me.species) : 'Split Strike';
+    el.msg.textContent = `${me.species.name} gives it everything!`;
+    say(`${name}!`);
+    sfx.special();
+    callout(`${name}!`, { type, big: true, sub: 'Final rep!' });
+    el.meMon.classList.add('charge');
+    await nap(620);
+    if (!calmly && !S.skip) {
+      if (mega) await Promise.all([0, 90, 180].map((ms) => nap(ms).then(() => shootFx(el.fx, el.arena, el.meMon, el.foeMon, type))));
+      else await splitFx(8, 640);
+    }
+    el.meMon.classList.remove('charge');
+    el.arena.classList.add('impact');
+    sfx.crit(); sfx.hit();
+    const at = spot(el.foeMon);
+    if (!calmly) { // behind them, so they are seen flying off
+      el.foeMon.insertAdjacentHTML('afterbegin', `<img class="blow-star" src="${fxSrc('badge-burst')}" alt="">`);
+      hitFx(el.arena, type, true);
+    }
+    hitFx(el.foeMon, type, true);
+    foe.hp = 0;
+    popNumber(el.foeMon, '-' + dmg, 'crit blow-num');
+    drawHp(el.foeHp, opp.team, S.foe, true);
+    await nap(420); // the slow beat: everything hangs in the air
+    anim(el.arena, 'stomp', 380);
+    sfx.faint();
+    if (calmly) el.foeMon.classList.add('faint');
+    else el.foeMon.querySelectorAll('.kart').forEach((k, i) => {
+      const x = [-1.5, 0.9, -1.1, 1.2][i % 4] * at.w, y = [-1.3, -1.6, 0.9, 1.1][i % 4] * at.w; // out over the edges, one each way
+      k.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(${i % 2 ? 540 : -540}deg) scale(.45)`, opacity: 0.9 }], { duration: 1050, delay: i * 80, easing: 'cubic-bezier(.3, .2, .5, 1)', fill: 'both' });
+    });
+    el.msg.textContent = 'All of them are out! You did it!';
+    await nap(1200);
+    el.foeMon.classList.add('wild-gone');
+    el.arena.classList.remove('blow', 'impact');
+    return finish(true);
   }
 
   async function useUnknown() {
@@ -641,22 +735,29 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       if (lair) solved(el.q);
       const me = mine[S.me], foe = opp.team[S.foe];
       let hit = attack(me, pw, S.streak, foe); // [types] x1.5 strong, x0.75 weak
+      // As many copies as the answer. On a × card (Papa's second half) the first number, so 6 × 7 is 6 copies.
+      const copies = land === 'div' && S.card.op === 'mul' ? S.card.a : ans;
       if (land === 'div' && !calm) { // Split Strike
-        const st = splitStep(S.split, ans);
+        const st = splitStep(S.split, copies);
         S.split = st.meter;
         if (st.strike) hit = splitHit(hit);
         else drawSplit();
       }
+      if (fin) {
+        hit.dmg = finaleHit(opp, S.foe, hit.dmg, { wind: S.wind, row: S.row, total: S.missed?.length, strike: hit.split });
+        S.row = 0;
+        if (isFinalRep(opp, S.foe)) return finalBlow(hit.dmg);
+      }
       if (big) hit.dmg = big.soften(hit.dmg); // always about as many right answers, whatever the Buddy
       const move = moveName(me.species), effType = matchType(me.species);
-      el.msg.textContent = hit.split ? `Split Strike! ${me.species.name} splits into ${ans}!` : hit.special ? `${powerLabel(pw)}! ${me.species.name} used ${move}!` : `${powerLabel(pw)}! ${me.species.name} attacks!`;
+      el.msg.textContent = hit.split ? `Split Strike! ${me.species.name} splits into ${copies}!` : hit.special ? `${powerLabel(pw)}! ${me.species.name} used ${move}!` : `${powerLabel(pw)}! ${me.species.name} attacks!`;
       if (hit.special || hit.split) sfx.special();
       if (hit.split) callout('Split Strike!', { type: me.species.type, big: true, sub: S.card.ask ? `${ans} hits at once!` : withSigns(`${factText(S.card.id)} = ${ans} hits at once!`), raw: true, eff: hit.eff, effType });
       if (hit.special) callout(`${move}!`, { type: me.species.type, crit: hit.crit, sub: hit.crit ? 'Critical!' : '', eff: hit.eff, effType });
       else if (hit.crit && !hit.split) callout('Critical!', { crit: true, eff: hit.eff, effType });
       const lunge = anim(el.meMon, 'lunge', q ? 200 : 260);
       await nap(q ? 40 : 60);
-      if (hit.split) await splitFx(ans); else await shootFx(el.fx, el.arena, el.meMon, el.foeMon, me.species.type, { quick: q });
+      if (hit.split) await splitFx(copies); else await shootFx(el.fx, el.arena, el.meMon, el.foeMon, me.species.type, { quick: q });
       if (hit.split) drawSplit();
       hitFx(el.foeMon, me.species.type, hit.special || hit.crit || hit.split);
       lair?.hit(el.foeMon);
@@ -687,7 +788,8 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         S.foe++;
         await foeNext();
         if (opp.tag && S.tag >= opp.tag.every) await tagStrike();
-      }
+        if (fin && isFinalRep(opp, S.foe)) await nap(450); // "Split into 4!" first, then the Final rep
+      } else if (fin && secondWindNow(S.foe, foe, S.wind)) await secondWind();
       S.n++;
       next();
     } else {
@@ -699,6 +801,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       say(`Not quite. ${tellWords(S.card)}.`);
       el.q.innerHTML = eqHTML(S.card, { done: true });
       if (lair) solved(el.q, { wrong: true });
+      if (fin) { S.row = (S.row || 0) + 1; (S.missed ||= []).push(S.fact); }
       if (big) { S.misses = (S.misses || 0) + 1; drawTurns(); }
       const fm = big?.attack || FOE_MOVES[foe.species.type];
       el.msg.textContent = fm ? `${foe.species.name} used ${fm}!` : `${foe.species.name} hits back!`;
@@ -711,7 +814,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       hitFx(el.meMon, foe.species.type, foe.species.type === 'papa');
       await back;
       sfx.ouch();
-      const hurt = isWild ? wildHitBack(HIT_BACK, foe.lv, me.lv) : HIT_BACK; // [wild] a much stronger wild one hits a bit harder
+      const hurt = isWild ? wildHitBack(HIT_BACK, foe.lv, me.lv) : fin && S.wind ? WIND_BACK : HIT_BACK; // [wild] a much stronger wild one hits a bit harder
       me.hp -= hurt;
       popNumber(el.meMon, '-' + hurt, 'mine');
       anim(el.meMon, 'shake', 420);
@@ -1076,7 +1179,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     won ? sfx.win() : sfx.lose();
     if (firstBadge) await ceremony();
 
-    const line = opp.ui ? (won ? opp.ui.win : opp.ui.lose) : kind === 'champ'
+    const line = fin ? (won ? dadJoke('bossLoses', land) : lossLine(S.missed)) : opp.ui ? (won ? opp.ui.win : opp.ui.lose) : kind === 'champ'
       ? (won ? (opp.rematch ? `You won the rematch! ${region.badge} polished.` : `You did it! You earned the ${region.badge}!`) : `Great battle! Practice your ${regionTag(opp.table)} and come back.`)
       : kind === 'quiz' ? (won ? 'A+! Those tricky facts didn’t stand a chance. See you at next week’s quiz!' : 'Good try! Every miss is a fact you’re about to learn. You can take the quiz again anytime this week.')
       : kind === 'rival' ? (won ? opp.says.win : opp.says.lose)
@@ -1093,13 +1196,13 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     ov.innerHTML = `
       <div class="br-bg" aria-hidden="true"><span class="${won ? 'br-rays' : 'br-glow'}"></span>${confetti}</div>
       <div class="intro-card br-card">
-        <div class="br-ribbon">${bossWin ? fxImg('levelup-wings', 'br-wings') : ''}<span>${bossWin ? 'Champion!' : won ? 'Victory!' : 'Good battle!'}</span></div>
+        <div class="br-ribbon">${bossWin ? fxImg('levelup-wings', 'br-wings') : ''}<span>${fin && won ? 'Final rep: done!' : bossWin ? 'Champion!' : won ? 'Victory!' : 'Good battle!'}</span></div>
         <div class="duel">
           <figure class="duel-me${won ? ' win' : ''}"><span class="duel-pic">${bossWin ? fxImg('badge-burst', 'duel-burst') : ''}${playerArt(p, won ? 'won' : 'lost')}${tagPal(won ? 'won' : 'base')}</span><figcaption>${esc(p.name)}${won ? '<span class="duel-tag">Winner!</span>' : ''}</figcaption></figure>
           <span class="duel-vs" aria-hidden="true">VS</span>
           <figure class="duel-them${won ? '' : ' win'}"><span class="duel-pic">${duelThem(opp, kind, won)}</span><figcaption>${esc(opp.name)}${won ? '' : '<span class="duel-tag">Winner</span>'}</figcaption></figure>
         </div>
-        <h2>${won ? `${esc(p.name)} beat ${esc(opp.name)}!` : `${esc(opp.name)} won this time`}</h2>
+        <h2>${fin && won ? `${esc(p.name)} finished Papa’s last workout!` : won ? `${esc(p.name)} beat ${esc(opp.name)}!` : `${esc(opp.name)} won this time`}</h2>
         <p class="speech intro-speech">${spoken(kind, line)}</p>
         <div class="br-stats result-stats">
           <span class="br-stat"><strong>${S.correct}/${S.answered}</strong><small>right</small></span>

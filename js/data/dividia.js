@@ -85,6 +85,6 @@ export const RIVAL = {
 };
 
 export const PAPA2 = {
-  stake: 'The second location',
-  hello: 'Share? Team Papa does not share. Not even the snacks.',
+  stake: 'The big finale',
+  hello: 'Welcome to the last workout! Two halves, one Final rep. And I do NOT share snacks.',
 };
