@@ -28,7 +28,7 @@ export const PASS = 6;        // right answers that get her across
 // reach: how far across the cove she swims (1: the buoy).
 export const LESSONS = [
   { n: 1, name: 'Kick, kick, kick', about: 'Two floaties on. Kick those feet!', reach: 0.7 },
-  { n: 2, name: 'Big arms', about: 'One floatie now. Reach and pull!', reach: 0.85 },
+  { n: 2, name: 'Big arms', about: 'Floaties on. Reach and pull!', reach: 0.85 },
   { n: 3, name: 'All the way to the buoy', about: 'No floaties. Go ring that bell!', reach: 1 },
 ];
 export const lessonOf = (n) => LESSONS.find((l) => l.n === +n) || null;
