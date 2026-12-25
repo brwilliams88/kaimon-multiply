@@ -115,6 +115,7 @@
 .coop-play .done-pile i:nth-child(3) { transform: translate(-9px, 8px) rotate(-2.1deg); }
 @media (min-width: 600px) and (orientation: portrait) {
   .play.v2:is(.coop-play, .coop-rush) .play-body { gap: 20px; }
+  .play.v2:is(.coop-play, .coop-rush) .key { height: clamp(56px, 6.4vh, 84px); }
   .play.v2:is(.coop-play, .coop-rush) .pad-wrap, .coop-play.play.v2 .card3d, .coop-play.play.v2 .deck, .coop-play .done-pile { width: min(100%, 740px); }
   .coop-play.play.v2 .card3d, .coop-play.play.v2 .deck, .coop-play .done-pile { max-height: 680px; }
   .tt-turn-row { min-height: 66px; padding: 8px 12px 6px 14px; }
@@ -131,6 +132,17 @@
   .tt-turn .tt-turn-row > .tt-face, .tt-turn .dz-both .tt-face { width: 50px; height: 50px; }
   .dz-band-text > b { font-size: 27px; }
   .dz-band-text > small { font-size: 16px; }
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  .dz-panel { gap: 18px; }
+  .dz-wait .dz-ico { width: 92px; height: 92px; } .dz-wait .dz-think { width: 112px; height: 112px; }
+  .dz-wait { gap: 16px; } .dz-wait b { font-size: 30px; } .dz-wait span { font-size: 19px; }
+  .dz-cheer-h { font-size: 19px; }
+  .dz-cheer { padding: 14px 4px 13px; font-size: 16px; } .dz-cheer .dz-ico { width: 60px; height: 60px; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 700px) {
+  .dz-wait { flex-direction: column; } .dz-wait p { align-items: center; text-align: center; }
+  .dz-wait .dz-ico { width: 116px; height: 116px; }
 }
 @media (min-width: 700px) {
   .tt-hud-p { width: 66px; }
@@ -183,7 +195,7 @@
 /* The smallest phones: Gym Rush has no room for the row with both teams, so the bar holds
    the Tag Strike stars and says things in fewer words. */
 @media (max-height: 620px) {
-  .coop-rush.duo .tt-teams { display: none; }
+  .coop-rush .tt-teams { display: none; }
   .coop-rush .tt-turn .dz-charge { display: flex; }
   .coop-rush .theirs .dz-role b, .coop-rush .dz-lg { display: none; } .coop-rush .theirs .dz-role { padding-right: 1px; }
   .coop-rush .dz-st { display: inline; }
@@ -211,7 +223,18 @@
   .tt-team + .tt-modes .tt-mode-art { width: 120px; height: 100px; }
   .tt-seg-b { padding-block: 9px; } .tt-seg-b b { font-size: 18px; } .tt-seg-b small { font-size: 13.5px; }
   .dz-door-b { padding-block: 16px 18px; } .dz-door-b img { width: 78px; height: 78px; }
-  .tt-who:not(.many) .tt-who-art { display: block; align-self: center; height: 17vh; margin: -6px 0 -4px; }
+  .tt-who:not(.many) .tt-who-art { display: block; height: 17vh; margin: -6px 0 -4px; }
+  .tt-who:not(.many) .tt-who-top { align-items: center; text-align: center; } .tt-who:not(.many) .tt-me { align-self: center; }
+}
+/* The ÷ sign in a tab stays on the line. */
+.tt-sheet .tt-seg-b { flex-direction: row; justify-content: center; gap: 5px; }
+/* A run to keep going with has one more button, and it has to fit too. */
+.tt-game:has(.tt-restart) { gap: 14px; } .tt-game:has(.tt-restart) .tt-restart { min-height: 46px; }
+@media (max-width: 599px) { .tt-game:has(.tt-restart) .tt-mode-art { width: 104px; height: 82px; } }
+@media (max-width: 599px) { .tt-sheet .tt-seg-b { padding-inline: 4px; font-size: 14.5px; } }
+@media (max-width: 350px) {
+  .tt-rec-btn { width: 48px; padding: 0; justify-content: center; } .tt-rec-btn span { display: none; }
+  .tt-sheet .tt-seg { gap: 1px; } .tt-sheet .tt-seg-b { padding-inline: 2px; gap: 3px; font-size: 12.5px; }
 }
 /* Short phones: the meeting fits without scrolling. */
 @media (max-height: 700px) and (orientation: portrait) { .tt-duo { --H: min(36vh, 70vw); } .dz-meet { gap: 10px; padding-bottom: 8px; } .dz-meet .tt-h { font-size: 29px; } }
@@ -238,7 +261,8 @@
   .tt-seg-b { padding-block: 11px; } .tt-seg-b b { font-size: 21px; } .tt-seg-b small { font-size: 15px; }
   .coop .btn-xl { min-height: 76px; font-size: 28px; }
 }
-@media (orientation: portrait) and (min-width: 700px) and (min-height: 1000px) { .tt-who:not(.many) .tt-who-art { display: block; align-self: center; height: 24vh; } }
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 1000px) { .tt-who:not(.many) .tt-who-art { display: block; height: 24vh; } .tt-who:not(.many) .tt-who-top { align-items: center; text-align: center; } .tt-who:not(.many) .tt-me { align-self: center; } }
+.tt-partners > .tt-partner:only-child { grid-column: 1 / -1; }
 /* A friend picks a team: one wide row for each, with big pictures. */
 @media (min-width: 700px) and (min-height: 700px) {
   .tt-packs .tt-pack-who { font-size: 28px; } .tt-packs .tt-pack-who .tt-face { width: 64px; height: 64px; }
@@ -267,6 +291,7 @@
   .tt-game:has(.tt-team) { gap: 16px; }
   .tt-game .tt-team { padding: 10px 16px 12px; } .tt-game .tt-patch-lg .tt-patch-ring { width: 84px; height: 84px; }
   .tt-team + .tt-modes .tt-mode-art { height: min(18vh, 170px); }
+  .tt-game:has(.tt-restart) .tt-mode-art { height: 11.5vh; } .tt-game:has(.tt-restart) .tt-art-catch img { width: 46%; left: 27%; bottom: -14%; } .tt-game:has(.tt-restart) { gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tt-turn, .tt-turn-row, .dz-panel, .dz-band-text > small.pop { animation: none !important; }
