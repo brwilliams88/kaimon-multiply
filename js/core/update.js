@@ -78,7 +78,7 @@ export async function forceRefresh() {
 // After an update, say so once.
 export function justUpdated() {
   const KEY = 'kaimon.ver';
-  const prev = localStorage.getItem(KEY);
-  localStorage.setItem(KEY, VERSION);
+  let prev = null;
+  try { prev = localStorage.getItem(KEY); localStorage.setItem(KEY, VERSION); } catch { /* full or blocked: the game still starts */ }
   return prev && prev !== VERSION ? prev : null;
 }

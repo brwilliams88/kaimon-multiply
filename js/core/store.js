@@ -50,6 +50,34 @@ function blank() {
   return { v: 2, activeId: null, profiles: {}, device: null, pinHash: null, sync: null, hidden: {} };
 }
 
+// ---------- when saving or reading goes wrong ----------
+// Why new play is not being saved right now (null: it is). It is all still in memory, and
+// the next save that works writes everything. ui/saveNotice.js says so on screen.
+//   'full'     no room left    'blocked'  the browser doesn't let the game save
+//   'reopen'   the save could not be read at the start, and now it can: it is never written over
+let trouble = null;
+const troubleWatch = [];
+export const saveTrouble = () => trouble;
+export const onSaveTrouble = (fn) => troubleWatch.push(fn);
+function setTrouble(t) {
+  if (t === trouble) return;
+  trouble = t;
+  troubleWatch.forEach((fn) => { try { fn(t); } catch { /* the notice never stops the game */ } });
+}
+
+// What may go to make room for progress: usage counts not sent yet (nobody's progress), and
+// the filler a drawing form leaves behind if the app closes while it measures the room.
+// Never anything a player made, earned, wrote or was promised.
+const SPARE = ['kaimon.room', 'kaimon.analyticsQueue'];
+
+// A save that can't be read is kept word for word under one of these names (k1 to k9) before
+// anything is written in its place. An older kept one is never replaced. The names are as
+// long as KEY on purpose: see keepText.
+const KEPT = 'kaimon.save.k', SLOTS = 9;
+// hold: nothing may be written yet. 'unread': storage would not even open at the start.
+// 'unkept': there is an unreadable save and no way yet to keep it.
+let hold = null;
+
 let state = load();
 
 function migrate(p) {
@@ -93,26 +121,138 @@ function migrate(p) {
   return p;
 }
 
+function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); } // (load runs before any const below it exists)
+
 function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return blank();
-    const s = { ...blank(), ...JSON.parse(raw) };
-    for (const p of Object.values(s.profiles || {})) migrate(p);
-    return s;
-  } catch (e) {
-    console.warn('Save could not be read, starting fresh', e);
+  let raw, s;
+  try { raw = localStorage.getItem(KEY); } catch (e) {
+    console.warn('Storage could not be opened', e);
+    hold = 'unread'; trouble = 'blocked';
     return blank();
   }
+  if (!raw) { s = blank(); const kept = keptNow(); if (Object.keys(kept).length) s.kept = kept; return s; }
+  try {
+    s = { ...blank(), ...readSave(raw) };
+  } catch (e) {
+    console.warn('Save could not be read. It is kept, and the game starts fresh', e);
+    s = blank();
+    if (!keepText(raw)) { hold = 'unkept'; trouble = 'full'; }
+    s.kept = keptNow();
+    return s;
+  }
+  s.profiles = s.profiles || {};
+  for (const [id, p] of Object.entries(s.profiles)) {
+    try {
+      if (!isObj(p) || !p.id || !isObj(p.facts) || !isObj(p.dex)) throw new Error('Not a trainer');
+      migrate(p);
+    } catch (e) {
+      // Only this trainer is set aside, just as it was saved (migrate may have changed half of it).
+      console.warn('A trainer could not be read and was set aside', id, e);
+      delete s.profiles[id];
+      let k = id;
+      for (let n = 2; s.aside && k in s.aside; n++) k = id + '~' + n;
+      s.aside = { ...s.aside, [k]: { at: Date.now(), p: JSON.parse(raw).profiles[id] } };
+    }
+  }
+  return s;
+}
+function readSave(raw) {
+  const s = JSON.parse(raw);
+  if (!isObj(s) || (s.profiles && !isObj(s.profiles))) throw new Error('Not a save');
+  return s;
 }
 
-export function save() {
+// True once the text is safe under a name of its own.
+function keepText(raw) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch (e) {
-    console.warn('Save failed', e);
-  }
+    for (let n = 1; n <= SLOTS; n++) {
+      const k = KEPT + n, was = localStorage.getItem(k);
+      if (was === raw) return true; // kept the last time the game opened
+      if (was != null) continue;
+      try { localStorage.setItem(k, raw); return true; } catch { /* no room for it twice */ }
+      // Move it instead. The new name is as long as the old one, so it takes the same room,
+      // and both steps happen at once, before the browser writes anything down.
+      try { localStorage.removeItem(KEY); localStorage.setItem(k, raw); return true; } catch { localStorage.setItem(KEY, raw); return false; }
+    }
+  } catch { /* storage closed on us: nothing is written */ }
+  return false;
 }
+function keptNow() {
+  const out = {};
+  try { for (let n = 1; n <= SLOTS; n++) if (localStorage.getItem(KEPT + n) != null) out['k' + n] = { at: Date.now() }; } catch { /* none to show */ }
+  return out;
+}
+
+// Before the first write after a bad start: is it safe to write now?
+function letGo() {
+  let raw;
+  try { raw = localStorage.getItem(KEY); } catch { setTrouble('blocked'); return false; }
+  if (raw && hold === 'unread') { setTrouble('reopen'); return false; }
+  if (raw && !keepText(raw)) { setTrouble('full'); return false; }
+  if (raw) state.kept = { ...keptNow(), ...state.kept };
+  hold = null;
+  return true;
+}
+
+// Returns true when everything is on this device.
+export function save() {
+  if (hold && !letGo()) return false;
+  let text;
+  try {
+    text = JSON.stringify(state);
+    localStorage.setItem(KEY, text);
+  } catch (e) {
+    return saveFailed(e, text);
+  }
+  if (trouble) setTrouble(null);
+  return true;
+}
+
+function saveFailed(e, text) {
+  // Make a little room and try once more. The last good save is still there, whole.
+  if (text) for (const k of SPARE) {
+    try {
+      if (localStorage.getItem(k) == null) continue;
+      localStorage.removeItem(k);
+      localStorage.setItem(KEY, text);
+      setTrouble(null);
+      return true;
+    } catch { /* still no room */ }
+  }
+  console.warn('Save failed', e);
+  let full = false; // with nothing stored at all, "full" really means "not allowed" (some private windows)
+  try { full = (/quota/i.test(e?.name) || e?.code === 22 || e?.code === 1014) && localStorage.length !== 0; } catch { /* blocked */ }
+  setTrouble(full ? 'full' : 'blocked');
+  return false;
+}
+
+// ---------- saves and trainers that could not be read ----------
+// state.kept: { k1: { at, told } }, one for each kept text. state.aside: { trainer id: { at, told, p } }.
+// Both stay on this device: never synced, never in a backup code, and sent nowhere.
+export const keptList = () => [
+  ...Object.entries(state.kept || {}).map(([id, x]) => ({ id, at: x.at, told: !!x.told, name: null, family: false })),
+  ...Object.entries(state.aside || {}).map(([id, x]) => ({ id, at: x.at, told: !!x.told, name: typeof x.p?.name === 'string' && x.p.name ? x.p.name : 'A trainer', family: !!x.p?.family })),
+];
+// The words to copy. The family sign-in and the PIN are left out: whoever gets this text can't use them.
+export function keptText(id) {
+  const a = state.aside?.[id];
+  let raw = null;
+  try { raw = a ? JSON.stringify(a.p) : localStorage.getItem('kaimon.save.' + id); } catch { /* storage closed */ }
+  return raw == null ? null : raw.replace(/"(access|refresh|pinHash)":"[^"]*("|$)/g, '"$1":""');
+}
+export function dropKept(id) {
+  if (state.aside?.[id]) delete state.aside[id];
+  else if (state.kept?.[id]) { try { localStorage.removeItem('kaimon.save.' + id); } catch { return; } delete state.kept[id]; }
+  save();
+}
+// A grown-up has seen the message in Grown-ups: the game itself stops mentioning it.
+export function toldKept() {
+  const all = [...Object.values(state.kept || {}), ...Object.values(state.aside || {})].filter((x) => !x.told);
+  if (!all.length) return;
+  for (const x of all) x.told = 1;
+  save();
+}
+export const setAside = (id) => state.aside?.[id]?.p || null;
 
 export function deviceId() {
   if (!state.device) { state.device = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); }

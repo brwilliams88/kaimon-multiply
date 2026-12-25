@@ -1,7 +1,7 @@
 // Family sync with Supabase, using plain fetch (no library, works offline-first).
 // Any grown-up's email can start a family. Each family only sees its own rows; guests stay on the device.
 import { coopSnap, mergeCoopSnap } from './coop.js'; // Times Two
-import { allProfiles, profileById, putProfile, importBackup, newProfile, save, deviceId, syncState, setSyncState, deleteProfile, hiddenProfiles, unhideProfile } from './store.js';
+import { allProfiles, profileById, putProfile, importBackup, newProfile, save, deviceId, syncState, setSyncState, deleteProfile, hiddenProfiles, unhideProfile, setAside } from './store.js';
 import { apply, emit, evolveReady, mergeDates } from './actions.js';
 import { mergeMonsSnap, monsSnap } from './levels.js';
 import { catchUp, needsCatchUp, stamp } from './catchup.js'; // after an update: what an older version read past
@@ -181,20 +181,28 @@ export async function deleteEverywhere(p) {
 }
 
 // Put a family trainer back on this device: its full history comes down from the family log.
-export async function addBackFromFamily(id) {
+export async function addBackFromFamily(id, call = api) {
   const t = await token();
-  const rows = await api(`/rest/v1/profiles?select=*&id=eq.${encodeURIComponent(id)}`, { token: t });
+  const rows = await call(`/rest/v1/profiles?select=*&id=eq.${encodeURIComponent(id)}`, { token: t });
   const r = rows && rows[0];
   unhideProfile(id);
   if (!r || r.deleted) throw new Error('That trainer was deleted from the family.');
   const p = profileFromRow(r);
   let after = 0;
+  const inLog = new Set();
   for (;;) {
-    const evs = await api(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&profile_id=eq.${encodeURIComponent(id)}&seq=gt.${after}&order=seq.asc&limit=1000`, { token: t });
-    for (const ev of evs) { after = ev.seq; tryRemote(p, ev); }
+    const evs = await call(`/rest/v1/events?select=id,seq,profile_id,device,t,k,d&profile_id=eq.${encodeURIComponent(id)}&seq=gt.${after}&order=seq.asc&limit=1000`, { token: t });
+    for (const ev of evs) { after = ev.seq; inLog.add(ev.id); tryRemote(p, ev); }
     if (evs.length < 1000) break;
   }
   p.readTo = after;
+  // This trainer could not be read on this device (store.js): play that was still waiting to
+  // go up is only in the copy set aside. What the log doesn't have is used once, and goes up.
+  const wait = setAside(id)?.outbox;
+  for (const ev of Array.isArray(wait) ? wait : []) {
+    if (typeof ev?.id !== 'string' || typeof ev.k !== 'string' || !(ev.t > 0) || ev.k === 'snap' || inLog.has(ev.id)) continue;
+    inLog.add(ev.id); tryRemote(p, ev); p.outbox.push(ev);
+  }
   putProfile(p);
   return p;
 }
@@ -402,7 +410,9 @@ export function syncNow() {
       for (const r of remote) {
         if (r.deleted || hiddenProfiles()[r.id]) continue;
         let p = profileById(r.id);
-        if (!p) {
+        if (!p && setAside(r.id)) {
+          await addBackFromFamily(r.id, call); // its whole log, with what this device sent
+        } else if (!p) {
           putProfile(profileFromRow(r));
         } else if (p.family && r.updated_at > p.updatedAt) {
           p.name = r.name; p.avatar = r.avatar; p.updatedAt = r.updated_at;
@@ -413,12 +423,16 @@ export function syncNow() {
 
       // 2. Push this device's new events.
       for (const p of allProfiles().filter((x) => x.family && x.outbox.length && !x.firstSnap)) {
+        // With no room here, this play is only in memory. It goes up under another name, so if the
+        // game closes, this device takes it back from the log like anyone else's (p.back below
+        // keeps it from counting twice until then).
+        const from = save() ? (ev) => ev.dev || me : (ev) => (ev.dev || me).replace(/^d/, 'x');
         while (p.outbox.length) {
           const batch = p.outbox.slice(0, 500);
           await api('/rest/v1/events', {
             method: 'POST', token: t,
             headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-            body: batch.map((ev) => ({ id: ev.id, profile_id: p.id, device: ev.dev || me, t: ev.t, k: ev.k, d: ev.d })),
+            body: batch.map((ev) => ({ id: ev.id, profile_id: p.id, device: from(ev), t: ev.t, k: ev.k, d: ev.d })),
           });
           (p.back ||= []).push(...batch.map((ev) => ev.id)); // for a backup code made before they are read back
           p.outbox.splice(0, batch.length);
