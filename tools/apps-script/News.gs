@@ -524,7 +524,7 @@ function newsStory_(version) {
         caption: 'Slip-o-croc by Maxwell, Mega Octobuddy by Sebby and Mossyshark by Kai.' },
       { img: 'battle.jpg', alt: 'Maxbetter gives a thumbs up, Seb-Bee cheers in his bee hoodie, and a Kaimon splits into three copies.', title: 'A rival, a Honey Gym and Split Strike',
         text: ['Maxbetter gets better every time you meet him. His little brother Seb-Bee runs the Honey Gym.',
-          'Get 3 right in a Dividia battle to charge a Split Strike. Your Kaimon splits into copies that attack together.'] },
+          'Get 3 right in Dividia and your Kaimon splits into copies that attack together. A real final battle waits at Boss Papa\u2019s second gym.'] },
       { img: 'devices.jpg', alt: 'Two tablets side by side, each with its own trainer and Kaimon.', title: 'Play together on two devices',
         text: ['Open Times Two (Share Two in Dividia), tap Two devices, get a code and tap **Send to a friend**. They tap the link and join, from the same room or far away. No chat, and no way to meet strangers.'] },
       { img: 'island.jpg', alt: 'A sunset beach with a big X in the sand, a glowing cave, and Captain Al Gebra, an old treasure hunter with a white mustache.', title: 'And a secret island',
@@ -550,7 +550,7 @@ function newsStory_(version) {
       { title: 'Where is Grown-ups?', text: 'Tap Menu on the map, then Grown-ups. Forgot the PIN? Use your email or wait a day to set a new one. Nothing is lost.' },
     ], care: { title: 'Please don\u2019t remove the old app first', text: ['Taking Kaimon off a Home Screen erases everything saved only on that device. Back up with ' + SAVE_NAME + ' **before** you remove it.',
       'Want the new icon on an iPhone or iPad? In the app, go to Grown-ups, Help, **New icon help**. It checks that every trainer is safe, then shows the steps. Add the new one first and remove the old one last.'] } },
-    thanks: { title: 'Thank you', text: ['To Kai, Maxwell and Sebby, who drew some of these Kaimon. And to you, for letting your kid play a game that a dad makes for his son.',
+    thanks: { title: 'Thank you', text: ['To Kai, Maxwell and Sebby, who drew some of these Kaimon. And to you, for letting your kid play a game a dad makes for his son.',
       'If something is broken, confusing or great, just reply to this email.'], sign: 'Blair (Kai\u2019s dad)' },
   };
   return null;
