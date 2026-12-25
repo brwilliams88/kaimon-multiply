@@ -11,6 +11,7 @@ export const CHANGELOG = [
       "Kaimon Multiply is now Kaimon Math! There is a new title picture and a new icon, and all your trainers, Kaimon and progress are still here.",
       "New land: Dividia! Ten islands of dividing, with ten new gyms and ten new badges. Starkeeper Solo waits at the first one.",
       "50 new Kaimon to find, in both lands. Now there are 110! Kai, Maxwell and Sebby drew some of them. Flip their cards to see the real drawings.",
+      "More of a mix in practice: the same Kaimon never comes twice in a row, and Kaimon from the 6s visit the ÷6s, and the other way round. It works for every number.",
       "The world map is your new Home. Sail between the lands on the S.S. Equals. Answer one card for the captain to win fair winds and bonus XP, or skip the fare and row. Rowing is slow!",
       "Play on two devices! In Times Two, tap Two devices, then Send to a friend. They tap the link and join, in the same room or far away. In Dividia it is called Share Two.",
       "A secret for champions: beat Boss Papa in both lands, and a far-off island comes out of the fog. On the Isle of X, Captain Al shows you how to solve for x. That is real algebra! Something fiery waits at the bottom of the cave.",

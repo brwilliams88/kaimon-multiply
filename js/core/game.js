@@ -3,6 +3,7 @@ import { buddyOf, roster, everOwned } from './levels.js';
 import { SPECIES, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { tableTier, levelRank, countAtLeast } from './facts.js';
 import { luckWeight } from './items.js'; // [systems] Lucky Lantern
+import { regionByKey, regionsOf, landOfKey, numberOf } from './lands.js';
 
 export const BALLS = {
   capture: { name: 'Capture Ball', power: 1 },
@@ -26,7 +27,18 @@ export function shyPeek(profile, table) {
 
 // Which wild Kaimon shows up for a fact. Higher stages appear once the
 // region's table reaches Bronze (stage 2) and Silver (stage 3).
-export function pickEncounter(profile, table) {
+// opts.visitors: practice alone (play.js) asks for more variety, see variedWeights below.
+//   Times Two and two-device play never do, and get exactly what they always got.
+// opts.not: the id of the one just before. It never comes twice in a row if another can.
+export function pickEncounter(profile, table, { visitors = false, not = null } = {}) {
+  if (visitors || not) {
+    const all = visitors ? variedWeights(profile, table) : homeWeights(profile, table);
+    const others = all.filter(([s]) => s.id !== not);
+    return drawFrom(others.length ? others : all);
+  }
+  return drawFrom(homeWeights(profile, table));
+}
+function homeWeights(profile, table) {
   const tier = levelRank(tableTier(profile, table) || 'learning');
   const pool = regionSpecies(table).filter((s) => canCatch(profile, s));
   const weighted = [];
@@ -39,10 +51,36 @@ export function pickEncounter(profile, table) {
     else if (s.stage === 3 && tier >= 3) w = 6;
     if (w) weighted.push([s, luckWeight(profile, s, w)]); // [systems] Lucky Lantern
   }
+  return weighted;
+}
+function drawFrom(weighted) {
   const total = weighted.reduce((t, [, w]) => t + w, 0);
   let r = Math.random() * total;
   for (const [s, w] of weighted) { r -= w; if (r <= 0) return s; }
   return weighted[0][0];
+}
+
+// ---------- variety, for practice alone ----------
+// × and ÷ by the same number are one fact family, so their Kaimon visit each other: the ones
+// from the 6s turn up in the ÷6s, and the other way round. Only small ones (stage 1, or a
+// Kaimon with one stage), never a shy one. A near-twin stays home: Puddlepup never visits
+// the harbor where Harbor Puddlepup lives (variantOf in creatures.js), nor the other way.
+export function visitorsAt(table) {
+  const twin = regionsOf(landOfKey(table) === 'div' ? 'mul' : 'div').find((r) => r.n === numberOf(table));
+  if (!regionByKey(table) || !twin) return [];
+  const locals = regionSpecies(table), look = (s) => s.variantOf || s.id, looks = new Set(locals.map(look));
+  return regionSpecies(twin.table).filter((s) => s.stage === 1 && !s.minBuddy && !looks.has(look(s)));
+}
+// The locals, a little more even than before, with the same Bronze and Silver gates. Visitors
+// get a quarter of the locals' weight, which is about 1 encounter in 4, or more where one
+// Kaimon would be alone: no local is ever more than half of a draw. That is at most about
+// 40% of what comes, because nobody comes twice in a row.
+const VARIED = { first: 30, single: 25, rare: 8, visit: 0.25, most: 0.5 };
+function variedWeights(profile, table) {
+  const locals = homeWeights(profile, table).map(([s, w]) => [s, s.stages > 1 ? (s.stage === 1 ? luckWeight(profile, s, VARIED.first) : w) : luckWeight(profile, s, s.rarity === 'rare' ? VARIED.rare : VARIED.single)]);
+  const guests = visitorsAt(table), sum = locals.reduce((t, [, w]) => t + w, 0), top = Math.max(...locals.map(([, w]) => w));
+  const share = Math.max(sum * VARIED.visit, top / VARIED.most - sum) / (guests.length || 1);
+  return [...locals, ...guests.map((s) => [s, luckWeight(profile, s, share)])];
 }
 
 export function ballForStreak(profile, streak) {
