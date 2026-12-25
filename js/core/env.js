@@ -12,7 +12,8 @@
 // A grown-up can copy the family's progress into the test copy once (copyFamilyHere
 // in sync.js). From then on the copy is its own: nothing goes back.
 export const LIVE_HOST = 'brwilliams88.github.io';
-export const isPreviewHost = (host) => String(host || '').toLowerCase() !== LIVE_HOST;
+// A host may be written with one final dot (brwilliams88.github.io.): still the live game.
+export const isPreviewHost = (host) => String(host || '').toLowerCase().replace(/\.$/, '') !== LIVE_HOST;
 export const IS_PREVIEW = isPreviewHost(globalThis.location?.hostname);
 
 // The only family server calls a test copy may make: signing in and reading.

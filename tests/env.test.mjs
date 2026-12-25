@@ -40,6 +40,8 @@ const writes = () => calls.filter((c) => !E.readOnlyCall(c.path, c.method) || !/
 
 test('only the real address is the real game', () => {
   assert.equal(E.isPreviewHost('brwilliams88.github.io'), false);
+  for (const h of ['brwilliams88.github.io.', 'BrWilliams88.GitHub.io', 'BRWILLIAMS88.GITHUB.IO.']) assert.equal(E.isPreviewHost(h), false, h);
+  for (const h of ['brwilliams88.github.io..', '.brwilliams88.github.io', 'brwilliams88.github.io.evil.com']) assert.equal(E.isPreviewHost(h), true, h);
   for (const h of ['localhost', '127.0.0.1', '', undefined, 'evil-brwilliams88.github.io', 'brwilliams88.github.io.example', 'playkaimon.com']) assert.equal(E.isPreviewHost(h), true, String(h));
   assert.equal(E.IS_PREVIEW, true);
   assert.match(E.previewBanner(), /Private test copy/);
