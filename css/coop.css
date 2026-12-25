@@ -254,9 +254,9 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
    stars between them. */
 .tt-res-top { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding: 14px 14px 16px; text-align: center; border: 4px solid var(--ink); border-radius: 30px; box-shadow: 0 6px 0 var(--ink); background: linear-gradient(105deg, #2D7FF9 0 49.4%, #fff 49.6% 50.4%, var(--pr, #F28C28) 50.6% 100%); }
 .tt-res-top::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 40%; width: 220vmax; height: 220vmax; translate: -50% -50%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, .2) 0 8deg, transparent 8deg 20deg); animation: tt-spin 40s linear infinite; }
-.tt-res-hero { position: relative; width: min(100%, 360px); height: 212px; flex: none; }
-.tt-res-burst { position: absolute; left: 50%; top: 0; width: 196px; height: 196px; margin-left: -98px; object-fit: contain; animation: tt-spin 9s linear infinite; }
-.tt-res-kid { position: absolute; bottom: -6px; width: 204px; height: 204px; }
+.tt-res-hero { position: relative; width: min(100%, 330px); height: 176px; flex: none; }
+.tt-res-burst { position: absolute; left: 50%; top: 0; width: 170px; height: 170px; margin-left: -85px; object-fit: contain; animation: tt-spin 9s linear infinite; }
+.tt-res-kid { position: absolute; bottom: 4px; width: 172px; height: 172px; }
 .tt-res-kid img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 5px 0 rgba(20, 33, 61, .35)); }
 .tt-res-kid.l { left: 50%; translate: -90% 0; }
 .tt-res-kid.r { left: 50%; translate: -10% 0; }
@@ -267,7 +267,8 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 @keyframes tt-res-r { from { transform: translateX(60%); opacity: 0; } }
 .tt-res-top > div:last-child { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .tt-res-top .screen-title { font-size: 34px; line-height: 1.05; }
-.tt-stars { display: flex; align-items: flex-end; gap: 6px; font-size: 58px; line-height: .92; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; filter: drop-shadow(0 4px 0 var(--ink)); }
+.tt-stars { display: flex; align-items: flex-end; gap: 2px; font-size: 62px; line-height: 0; color: #fff; filter: drop-shadow(0 4px 0 var(--ink)); }
+.tt-stars svg, .tt-goals svg { display: block; width: 1em; height: 1em; overflow: visible; fill: currentColor; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; paint-order: stroke fill; }
 .tt-stars span { display: block; }
 .tt-stars span:nth-child(2) { font-size: 1.24em; }
 .tt-stars span:not(.on) { color: #C9D4E6; }
@@ -282,9 +283,9 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
   .tt-res-kid.r { left: auto; right: 1%; translate: none; }
   .tt-res-top > div:last-child { gap: 10px; }
   .tt-res-top .screen-title { font-size: 46px; }
-  .tt-stars { font-size: 84px; -webkit-text-stroke-width: 9px; }
+  .tt-stars { font-size: 90px; }
 }
-@media (max-width: 350px) { .tt-res-hero { height: 176px; } .tt-res-kid { width: 170px; height: 170px; } .tt-res-top .screen-title { font-size: 29px; } }
+@media (max-width: 350px) { .tt-res-hero { height: 152px; } .tt-res-kid { width: 150px; height: 150px; } .tt-res-top .screen-title { font-size: 29px; } }
 @media (prefers-reduced-motion: reduce) { .tt-res-burst, .tt-res-kid, .tt-res-top::before, .tt-stars span.on { animation: none !important; } }
 .tt-res-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
 /* Two devices, on a phone: first what this trainer caught, then the friend's. */
@@ -309,7 +310,7 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-rec-was { font-size: 14px; color: var(--ink-2); font-weight: 600; }
 .tt-goals { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 17px; }
 .tt-goals li { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
-.tt-goals li span { font-size: 27px; line-height: 1; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+.tt-goals li span { flex: none; font-size: 27px; line-height: 0; color: #E4EAF3; }
 .tt-goals li.ok { color: var(--ink); font-weight: 600; }
 .tt-goals li.ok span { color: #FFC93C; }
 .tt-highs p, .tt-res-more p { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; line-height: 1.3; }

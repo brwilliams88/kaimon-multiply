@@ -554,9 +554,8 @@ const again = (w, fade) => play(w.track, fade, w); // what a screen asked for, o
 
 let battleKind = ''; // 'dboss' is Boss Papa at his second gym
 let arena = { track: 'battle', type: null }; // the battle theme, and the place it is in
-// A battle says where it is (js/ui/battle.js). type: the kind of place, null for a battle that
-// isn't anybody's home (the rival, Team Papa, the Pop Quiz). Two-device play and Gym Rush
-// don't call it, and get the plain theme.
+// A battle says where it is (js/ui/battle.js, js/ui/coopRush.js). type: the kind of place, null
+// for a battle that isn't anybody's home (the rival, Team Papa, the Pop Quiz).
 export function battlePlace({ land = 'mul', type = null } = {}) { arena = { track: land === 'div' ? 'battle2' : 'battle', type }; }
 const battleTrack = () => (!document.querySelector('.battle-boss') ? arena.track : battleKind === 'dboss' ? 'boss2' : 'boss');
 

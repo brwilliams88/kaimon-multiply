@@ -17,7 +17,7 @@ import { syncNow } from '../core/sync.js';
 import { powerFor, powerLabel, moveName } from '../core/battle.js';
 import { matchType } from '../data/types.js';
 import { sfx, setSound, unlock } from '../core/sound.js';
-import { startMusic, stopMusic, setPinch } from '../core/music.js';
+import { startMusic, stopMusic, setPinch, battlePlace } from '../core/music.js';
 import { trainerImg } from './avatars.js';
 import { gymSrc, gymInsideSrc, cssUrl, fxSrc, trainerFace, trainerBody, itemImg, trainerKey, uiSrc } from '../core/assets.js';
 import { ballIcon } from './home.js';
@@ -38,7 +38,7 @@ import { turnBar } from './turnBar.js';
 import { colorOf, shades } from './sides.js';
 import { GYM_SCENES } from '../data/gymScenes.js';
 import { DIV_GYMS } from '../data/dividia.js';
-import { currentLand, numberOf, regionTag } from '../core/lands.js';
+import { currentLand, numberOf, regionTag, regionByKey } from '../core/lands.js';
 
 const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DEL = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
@@ -216,6 +216,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     const calm = reducedMotion();
     cut?.classList.add('vsx');
     setTimeout(() => sfx.vs?.(), calm ? 0 : 420);
+    battlePlace({ land, type: isPapaGym(S.gym) ? null : regionByKey(S.gym)?.type }); // each gym's own touch, like a battle alone
     if (host.settings.music !== false) startMusic(isPapaGym(S.gym) && land === 'div' ? 'boss2' : undefined); // Papa's second gym has its own march
     V.vsReady = false;
     drawAll();

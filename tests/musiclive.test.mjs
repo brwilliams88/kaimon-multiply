@@ -84,10 +84,12 @@ test('the Sound switch and the Music switch stop it, and Sound brings back the s
   M.musicFor('play', false, { land: 'div', type: 'frost' }); run(1); assert.deepEqual([st().playing, st().wanted], [[], null]);
 });
 
-test('Gym Rush and any screen that says nothing get the plain battle theme', () => {
+test('Gym Rush: plain until a gym says where it is, then that gym\'s own battle music', () => {
   M.battlePlace({ land: 'div', type: 'fire' });
   M.musicFor('coopRush', true, { land: 'div' }); run(1); assert.deepEqual(st().playing, ['duet']);
   M.startMusic(undefined); run(2); assert.deepEqual([st().playing, st().types], [['battle'], [null]]);
+  M.startMusic('duet'); run(2); M.battlePlace({ land: 'div', type: 'frost' });
+  M.startMusic(undefined); run(2); assert.deepEqual([st().playing, st().types], [['battle2'], ['frost']]);
   M.startMusic('boss2'); run(2); assert.deepEqual(st().playing, ['boss2']);
 });
 
