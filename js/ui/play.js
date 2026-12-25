@@ -7,7 +7,7 @@ import { holoCardHTML, bindHolo, typeChips, kidMark, kidLine } from './holo.js';
 import { eqHTML, eqFit, withSigns } from './equation.js';
 import { answer, seen, caught as catchIt, escaped, ball as giveBall, sighting, session } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
-import { pickEncounter, shyPeek, ballForStreak, rollCatch, mythicCameo, BALLS, dexState } from '../core/game.js';
+import { pickEncounter, asLocal, shyPeek, ballForStreak, rollCatch, mythicCameo, BALLS, dexState } from '../core/game.js';
 import { powerFor, powerLabel, GRUNTS, rivalReady, papa2Open, papa2Won } from '../core/battle.js';
 import { RIVAL_NAME } from '../data/dividia.js';
 import { dadJoke } from '../data/dadjokes.js';
@@ -194,16 +194,16 @@ export function renderPlay(root, go, { table, focus, guide, ask = null } = {}) {
     // A legendary of Dividia can turn up, once a round at most (core/legends.js).
     const legend = !guide && !lingering && !S.legend && S.n > 0 ? legendVisit(p, { land, table: at, ask }) : null;
     if (legend) S.legend = legend.id;
-    // Never the same one twice in a row, and visitors from the other half of the fact family
-    // (core/game.js). The guided first game keeps its own few cards as they are.
+    // Never the same one twice in a row, visitors from the other half of the fact family, and
+    // now and then a common one from anywhere, at a local's level (core/game.js). The guided first game keeps its own few cards as they are.
     const variety = guide ? undefined : { visitors: true, not: S.last };
     let species = lingering || legend || pickEncounter(p, at, variety);
     // [wild] Every wild Kaimon shows its level. Rare and legendary ones (and any far
     // above your Buddy) battle first; at most WILD.perRound of those in one round.
     const buddyLv = partnerOf(p).level;
-    let lvl = lingering ? S.lingerLv : arrivalLevel(p, species);
+    let lvl = lingering ? S.lingerLv : arrivalLevel(p, asLocal(species, at));
     if (!lingering && !legend && !guide && S.wildCount >= WILD.perRound) {
-      for (let i = 0; i < 8 && wantsBattle(species, lvl, buddyLv); i++) { species = pickEncounter(p, at, variety); lvl = arrivalLevel(p, species); }
+      for (let i = 0; i < 8 && wantsBattle(species, lvl, buddyLv); i++) { species = pickEncounter(p, at, variety); lvl = arrivalLevel(p, asLocal(species, at)); }
     }
     // Very rarely the picture tears, and Glitcher is there instead (core/glitcher.js). A miss
     // doesn't scare him off: he is on the next card too.
