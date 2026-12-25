@@ -19,6 +19,7 @@ import { stage, ask } from './story.js';
 import { eqHTML, eqFit } from './equation.js';
 import { lessonHTML } from './trickArt.js';
 import { afterRound } from './quests.js';
+import { spinHTML } from './spin.js'; import { turnOnce } from './heroSpin.js';
 import { unlockCardHTML, wireUnlockCard } from './moments.js';
 import { $, on, esc, sheet, toast, say, wait, soundButton, reducedMotion, wirePad, guideKeys } from './dom.js';
 
@@ -125,9 +126,10 @@ export function renderNozomi(root, go) {
     const card = (inside, label) => ask(s.el, `<div class="story-card nz-prize">${inside}${foot(label)}</div>`, 'go');
     const first = card(`<div class="nz-pic">${cove(`<img class="story-burst" src="${fxSrc('badge-burst')}" alt="" aria-hidden="true">${stand('won')}`)}</div>
       <div class="story-say"><small>${SWIM.who}</small><p>${line}</p></div>
-      <p class="nz-bell">${iconImg(HARBOR_BELL.icon, 50)}<span><strong>${HARBOR_BELL.name}</strong><small>It’s in your trophy case now.</small></span></p>${two ? '' : hat}`, two ? 'What else?' : 'Thank you, Nozomi!');
+      <p class="nz-bell">${spinHTML(HARBOR_BELL.id, { cls: 'nz-bell3' })}<span><strong>${HARBOR_BELL.name}</strong><small>It’s in your trophy case now.</small></span></p>${two ? '' : hat}`, two ? 'What else?' : 'Thank you, Nozomi!');
     const wire = () => wireUnlockCard(s.el.querySelector('.nz-goggles'), p, [goggles]);
     if (news && !two) wire();
+    turnOnce(s.el.querySelector('.nz-bell .sp3'), { wait: 650, swing: 3, swings: 3, ms: 2200 }); // it swings, like a bell
     sfx.newCatch();
     await first;
     if (two) { const second = card(hat, 'Thank you, Nozomi!'); wire(); sfx.newCatch(); await second; }

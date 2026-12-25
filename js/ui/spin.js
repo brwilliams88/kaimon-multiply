@@ -8,7 +8,8 @@
 //   await spin.play({ turns: 1, ms: 900 }); spin.stop(); spin.destroy();
 //
 // Names: 'capture', 'super', 'mega', 'legend', 'split' (the balls), 'badge-<table>' ('badge-7',
-// 'badge-d3'), 'crystal-evolve', 'crystal-mega', and on the Isle of X 'xybuddy', 'x-stone' and 'cave-key'. A name with no strip yet gives back the
+// 'badge-d3'), 'crystal-evolve', 'crystal-mega', and on the Isle of X 'xybuddy', 'x-stone' and 'cave-key',
+// and 'mossyshark', 'glitcher' and 'harbor-bell' (kaiSpin.js). A name with no strip yet gives back the
 // flat picture, and bindSpin(null) is fine, so callers never need to check.
 //
 // ---------------------------------------------------------------------------------------
@@ -52,7 +53,7 @@
 //      use:     spin.play({ turns: 3, ms: 1500 }) with the 1500 ms wait while the Kaimon
 //               glows, then stop() as the 'flash' class goes on.
 // ---------------------------------------------------------------------------------------
-import { ballImg, badgeImg, itemImg, spinSizes, spinSrc } from '../core/assets.js';
+import { ballImg, badgeImg, itemImg, iconImg, spinSizes, spinSrc } from '../core/assets.js';
 import { kaimonSrc } from '../core/art.js';
 import { byId } from '../data/creatures.js';
 
@@ -63,7 +64,11 @@ const PEEK = 3;      // the three-quarter view, for reduced motion
 const LATE = 400;    // ms: a turn that could not start by then is skipped
 
 const BALLS = new Set(['capture', 'super', 'mega', 'legend', 'split']);
-export const kindOf = (name) => (name.startsWith('badge-') ? 'rock' : 'turn');
+// 'lean': only the front of it is good, so it never turns further than REACH frames to a side.
+export const REACH = { glitcher: 3 };
+export const kindOf = (name) => (name.startsWith('badge-') ? 'rock' : REACH[name] ? 'lean' : 'turn');
+// Their 3D pose is not quite the flat picture, so the two always melt into each other.
+const SOFT = new Set(['mossyshark', 'glitcher', 'harbor-bell']);
 // Each strip, nudged so frame 0 lies exactly on its flat picture: [x %, y %, scale].
 const FIT = {
   capture: [-0.5, 0, 0.98], super: [-0.5, 0, 0.98], mega: [-0.5, 0, 0.98], legend: [-0.5, 0.5, 0.98], split: [-0.5, 0, 0.98],
@@ -72,7 +77,8 @@ const FIT = {
   'badge-d1': [-0.5, -1, 0.99], 'badge-d2': [-3.6, 0.5, 0.96], 'badge-d3': [-0.5, 1, 0.99], 'badge-d4': [0, -0.5, 0.99], 'badge-d5': [-0.5, 0.5, 0.98],
   'badge-d6': [-0.5, 1.5, 1], 'badge-d7': [-0.5, 0.5, 1.01], 'badge-d8': [-0.5, 2.6, 1.02], 'badge-d9': [-1, 0.5, 1.01], 'badge-d10': [-0.5, 1, 0.97],
   'crystal-evolve': [-0.5, 1, 1.1], 'crystal-mega': [-0.5, 1, 1.1],
-  xybuddy: [0, 1, 1.15], 'x-stone': [0, 0, 1], 'cave-key': [0, 0, 1], // the two flat ones ARE frame 0
+  xybuddy: [0, 1, 1.15], 'x-stone': [0, 0, 1], 'cave-key': [0, 0, 1],
+  mossyshark: [0, -4.2, 1.09], glitcher: [-1, 0, 1.11], 'harbor-bell': [0, 0.5, 1.1], // the two flat ones ARE frame 0
 };
 
 // ---------- rules (tested in tests/spin.test.mjs) ----------
@@ -83,14 +89,18 @@ export const frameAt = (pos) => ((Math.round(pos) % FRAMES) + FRAMES) % FRAMES;
 // Where a drag of dx pixels takes an object that started at `from` on a picture `size` wide.
 // Balls and crystals: about two widths is a full turn. Badges lean with the finger, up to
 // 70 degrees each way, and stop there.
-export function dragTo(kind, from, dx, size) {
+export function dragTo(kind, from, dx, size, reach = 3) {
+  if (kind === 'lean') return clamp(from + (dx / Math.max(50, size * 0.6)) * reach, -reach, reach);
   if (kind === 'turn') return from + (dx / Math.max(150, size * 2)) * FRAMES;
   const lean = Math.sin((from / FRAMES) * 2 * Math.PI) + dx / Math.max(50, size * 0.8);
   return (Math.asin(clamp(lean, -1, 1)) / (2 * Math.PI)) * FRAMES || 0;
 }
 // Where it comes to rest after letting go: always a front view. A quick flick (speed is
 // frames per ms) carries a ball or crystal on, one extra turn at most.
-export const restAt = (kind, pos, speed = 0) => (kind === 'rock' ? 0 : Math.round((pos + clamp(speed * 220, -FRAMES, FRAMES)) / FRAMES) * FRAMES || 0);
+export const restAt = (kind, pos, speed = 0) => (kind !== 'turn' ? 0 : Math.round((pos + clamp(speed * 220, -FRAMES, FRAMES)) / FRAMES) * FRAMES || 0);
+// A swing to both sides and back to the front, like a bell: how far it is out at k (0 to 1).
+// times: how often it goes back and forth, each time a little less.
+export const swingAt = (k, reach, times = 1) => reach * Math.sin(k * times * 2 * Math.PI) * (1 - k * (1 - 1 / times)) || 0;
 // The strip to load for a picture `css` pixels wide: the small one until it would look soft.
 export function pickSize(sizes, css, dpr = 1) {
   if (!sizes.length) return 0;
@@ -105,7 +115,8 @@ function flat(name, cls = '') {
   if (BALLS.has(name)) return ballImg(name, cls);
   if (name.startsWith('badge-')) return badgeImg(name.slice(6), cls);
   if (name === 'x-stone' || name === 'cave-key') return itemImg(name, cls);
-  if (name === 'xybuddy') return `<img class="${cls}" src="${kaimonSrc(byId(name))}" alt="" draggable="false" decoding="async">`;
+  if (name === 'harbor-bell') return iconImg('bell', 128, cls);
+  if (name === 'xybuddy' || name === 'mossyshark' || name === 'glitcher') return `<img class="${cls} ld" src="${kaimonSrc(byId(name))}" alt="" draggable="false" decoding="async">`;
   return itemImg(name === 'crystal-mega' ? 'mega-crystal' : 'evolution-crystal', cls);
 }
 export const canSpin = (name) => spinSizes(name).length > 0;
@@ -118,7 +129,7 @@ export function spinHTML(name, { size = 0, label = '', cls = '' } = {}) {
   if (!canSpin(name)) return flat(name, cls).replace('alt=""', `alt="${esc(label)}"${box}`);
   const [x, y, k] = FIT[name] || [0, 0, 1];
   const inside = `${flat(name, 'sp3-flat')}<span class="sp3-win" style="--sx:${x}%;--sy:${y}%;--sk:${k}"></span>`;
-  const attrs = `class="sp3 ${cls}" data-spin="${esc(name)}"${box}`;
+  const attrs = `class="sp3 ${cls}${SOFT.has(name) ? ' soft' : ''}" data-spin="${esc(name)}"${box}`;
   return label ? `<button type="button" ${attrs} aria-label="${esc(label)}. Tap to spin.">${inside}</button>` : `<span ${attrs} aria-hidden="true">${inside}</span>`;
 }
 
@@ -136,7 +147,7 @@ const greeted = new Set(); // hello keys used since the app opened
 export function bindSpin(el, { surface = el, tap = true, touch = true, hello = false } = {}) {
   const name = el?.dataset?.spin;
   if (!name || !canSpin(name)) return NOOP;
-  const kind = kindOf(name), win = el.querySelector('.sp3-win');
+  const kind = kindOf(name), reach = REACH[name] || QUARTER, win = el.querySelector('.sp3-win');
   let pos = 0, shown = 0, raf = 0, dead = false, film = null, loading = null, press = null, dragged = false;
   let job = 0;       // goes up with every new thing to do, so an older one that was waiting gives up
   let done = null;   // finishes the promise of the play() that is running
@@ -200,17 +211,24 @@ export function bindSpin(el, { surface = el, tap = true, touch = true, hello = f
   }
   function home(speed = 0) {
     if (calm()) { rest(); return; }
-    if (kind === 'rock') pos = dragTo(kind, pos, 0, 1); // the shortest way back
+    if (kind !== 'turn') pos = dragTo(kind, pos, 0, 1, reach); // the shortest way back
     const to = restAt(kind, pos, speed);
     glide(to, 240 + Math.abs(to - pos) * 28, (k) => 1 - (1 - k) ** 3);
   }
 
   // One full turn, or one rock to each side and back. Negative turns go the other way.
   // Resolves true at the end, false if it was stopped, came too late or motion is reduced.
-  async function play({ turns = 1, ms = kind === 'rock' ? 1500 : 1200, late = LATE } = {}) {
+  // swing: instead of turning, rock this many frames to each side and back (swings: how often).
+  async function play({ turns = 1, swing = kind === 'lean' ? reach : 0, swings = 1, ms = kind === 'rock' ? 1500 : 1200, late = LATE } = {}) {
     if (dead || calm()) return false;
     const my = ++job, asked = performance.now();
     if (!await ready() || my !== job || press?.drag || performance.now() - asked > late) return false;
+    if (swing) {
+      const far = Math.min(swing, reach);
+      pos = 0;
+      glide(1, ms, (k) => swingAt(k, far, swings)); // a swing ends where it began, at the front
+      return new Promise((r) => { done = r; });
+    }
     // Already turning: carry on from here to the front, and then the turns.
     const to = (Math.round(pos / FRAMES) + turns) * FRAMES;
     glide(to, ms, smooth);
@@ -255,7 +273,7 @@ export function bindSpin(el, { surface = el, tap = true, touch = true, hello = f
     }
     const dt = e.timeStamp - p.lt;
     if (dt > 0) { p.v = p.v * 0.6 + ((e.clientX - p.lx) / dt) * 0.4; p.lx = e.clientX; p.lt = e.timeStamp; }
-    p.to = dragTo(kind, p.from, e.clientX - p.x, el.clientWidth);
+    p.to = dragTo(kind, p.from, e.clientX - p.x, el.clientWidth, reach);
     if (p.live) { pos = p.to; paint(); }
   };
   const up = (e) => {
@@ -278,7 +296,7 @@ export function bindSpin(el, { surface = el, tap = true, touch = true, hello = f
     if (!await ready() || my !== job) return;
     halt();
     if (mover) mover.stop();
-    pos = kind === 'rock' ? clamp((Math.abs(pos) > QUARTER ? 0 : pos) + d, -QUARTER, QUARTER) : pos + d;
+    pos = kind !== 'turn' ? clamp((Math.abs(pos) > reach ? 0 : pos) + d, -reach, reach) : pos + d;
     paint();
     timer = setTimeout(home, 1100);
   };

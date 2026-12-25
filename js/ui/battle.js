@@ -36,7 +36,7 @@ import { limitReached } from '../core/playtime.js';
 import { startMusic, stopMusic, setPinch } from '../core/music.js';
 import { $, on, esc, signText, xText, sheet, reducedMotion, soundButton, setFlame, fitHpName, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
-import { secondWindNow, isFinalRep, finaleHit, finaleCards, lossLine, WIND_LINES, WIND_BACK } from '../core/finale.js'; import { setLift } from '../core/music.js'; // the finale at Papa's second gym
+import { secondWindNow, isFinalRep, finaleHit, finaleCards, lossLine, WIND_LINES, WIND_BACK } from '../core/finale.js'; import { spinArt, catchTurn } from './kaiSpin.js'; import { setLift } from '../core/music.js'; // the finale at Papa's second gym
 import { tear, breakUp } from './glitch.js'; // Glitcher's effects
 import { vsHint, matchType, matchTypes } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
 import { pendingPrize } from '../core/surprise.js'; import { byId as wearItem } from '../core/wardrobe.js'; import { hatPic } from './wardrobe.js'; import { trainerLook as lookFor, charLook } from './avatars.js'; // a surprise's Boss Papa prize
@@ -1076,7 +1076,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       <div class="br-bg" aria-hidden="true"><span class="${out.caught ? 'br-rays' : 'br-glow'}"></span></div>
       <div class="intro-card br-card">
         <div class="br-ribbon"><span>${head}</span></div>
-        <div class="wr-art${out.caught ? ' got' : ' ran'}">${out.caught && !rm ? fxImg('badge-burst', 'wr-burst') : ''}${creatureArt(sp, { shiny: !!r?.shiny })}${out.caught ? `<span class="wr-ball">${ballIcon(out.ball)}</span>` : ''}</div>
+        <div class="wr-art${out.caught ? ' got' : ' ran'}">${out.caught && !rm ? fxImg('badge-burst', 'wr-burst') : ''}${big && out.caught ? spinArt(sp, { shiny: !!r?.shiny }) : creatureArt(sp, { shiny: !!r?.shiny })}${out.caught ? `<span class="wr-ball">${ballIcon(out.ball)}</span>` : ''}</div>
         <h2>${esc(title)}${r?.shiny ? ' <span class="new-tag shiny-tag">Shiny!</span>' : ''}</h2>
         <p class="speech intro-speech">${signText(line)}</p>
         <div class="br-stats result-stats">
@@ -1090,6 +1090,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
         <div class="sheet-actions"><button class="btn-chunky btn-primary btn-xl" data-done>${big?.alone ? 'Back to shore' : 'Keep going'}</button></div>
       </div>`;
     el.arena.appendChild(ov);
+    if (big && out.caught) catchTurn(ov.querySelector('.wr-art'), sp);
     setTimeout(() => ov.querySelector('[data-done]')?.focus({ preventScroll: true }), rm ? 0 : 300);
     on(ov, 'click', '[data-done]', () => { sfx.tap(); go('wild-done', { won: out.won, caught: out.caught, res: r, ball: out.ball }); });
   }

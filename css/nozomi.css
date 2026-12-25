@@ -62,7 +62,7 @@
 .nz-prize { gap: 11px; } .nz-prize .nz-pic { align-self: center; width: min(100%, 42vh); }
 .nz-prize .story-burst { left: 50%; top: 50%; translate: -50% -50%; z-index: 1; }
 .nz-bell { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; padding: 7px 14px; border: 3px solid #14213D; border-radius: 18px; background: #FFF1C2; font-size: 18px; font-weight: 600; }
-.nz-bell img { width: 50px; height: 50px; }
+.nz-bell :is(.nz-bell3, .ui-icon) { flex: none; width: 50px; height: 50px; }
 .nz-bell span { display: grid; text-align: left; line-height: 1.2; } .nz-bell small { font-size: 14px; color: var(--ink-2); }
 
 /* ---------- a lesson ---------- */
