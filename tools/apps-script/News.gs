@@ -503,10 +503,10 @@ function newsStory_(version) {
     dir: 'news-2.0/',
     subject: 'Kaimon Multiply grew up. Meet Kaimon Math',
     preheader: 'Kaimon can divide now: a new land and 50 new Kaimon.',
-    eyebrow: 'The biggest update yet',
+    eyebrow: 'Merry Christmas from Kai and Blair',
     title: 'Kaimon Multiply is now Kaimon Math!',
-    hero: { img: 'hero.jpg', alt: 'Kaimon Math. Kai and three Kaimon stand on a hill above the sea, with two lands behind them.' },
-    lead: ['A whole new land for dividing. 50 new Kaimon. A rival. Play together on two devices. And a secret island.',
+    hero: { img: 'hero-xmas.jpg', alt: 'Kaimon Math. On a snowy Christmas morning Kai opens a big present. Two little lands rise out of it with a times sign and a divide sign, while three Kaimon cheer beside a Christmas tree.' },
+    lead: ['Our Christmas present to you: a whole new land for dividing, 50 new Kaimon, a rival, play together on two devices, and a secret island.',
       'Everything your kid earned is **still there**: every trainer, every Kaimon, every badge.'],
     button: 'Play Kaimon Math',
     why: { title: 'Why I made it', text: [
