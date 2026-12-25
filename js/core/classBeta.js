@@ -4,7 +4,7 @@
 // the usage_events check ^[a-z0-9_-]{1,24}$).
 //
 // A brand-new device (no trainers yet) that opens a class link also gets a
-// one-line Beta note on the title screen, shown once. That flag stays on this
+// one-line welcome note on the title screen, shown once. That flag stays on this
 // device and is never sent anywhere. No store import here, so classroom.html
 // can use these helpers without touching the game's save.
 
