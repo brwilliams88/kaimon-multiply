@@ -27,6 +27,16 @@ export function planWelcome({ version, prev, saved, profiles }) {
   return due.length ? { due } : null;
 }
 
+// The short card for 2.1: devices that already ran 2.0. One card, once per trainer. A trainer
+// whose 2.0 welcome is still to come gets the same news inside it (newsCard) instead.
+export const FRESH = '2.1.0';
+export function planFresh({ version, prev, saved, profiles, welcome }) {
+  if (saved) return saved;
+  if (older(version, FRESH) || !prev || older(prev, SINCE) || !older(prev, FRESH)) return null;
+  const due = profiles.filter((p) => (p.stats?.answers || 0) > 0 && !welcome?.due.includes(p.id)).map((p) => p.id);
+  return due.length ? { due } : null;
+}
+
 // ---------- what would be lost ----------
 // Changes whenever a trainer plays, uses a ball or item, makes a friend or gets a stamp, so a backup code only
 // counts while it still holds everything.

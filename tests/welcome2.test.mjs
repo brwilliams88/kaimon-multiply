@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SINCE, addressToOpen, backupSig, iconPlan, listNames, lossText, needsPin, older, planWelcome, syncHelps, trainerSafety } from '../js/core/welcome2.js';
+import { SINCE, addressToOpen, backupSig, iconPlan, listNames, lossText, needsPin, older, planFresh, planWelcome, syncHelps, trainerSafety } from '../js/core/welcome2.js';
 
 const T = (id, over = {}) => ({ id, name: id.toUpperCase(), family: false, outbox: [], stats: { answers: 50, correct: 40 }, xp: 480, dex: { kaimo: { caught: 1 } }, trophies: [], pals: {}, ...over });
 const SYNC = { signedIn: true, lastSync: 1000, error: null }, OFF = { signedIn: false, lastSync: 0, error: null };
@@ -28,6 +28,15 @@ test('new players, new devices and 2.0 devices never get it', () => {
 test('what was decided stays: a trainer made later is not added, a seen one is not asked again', () => {
   assert.deepEqual(planWelcome({ version: '2.0.0', prev: '2.0.0', saved: { due: ['a'] }, profiles: [T('a'), T('new')] }), { due: ['a'] });
   assert.deepEqual(planWelcome({ version: '2.0.0', prev: '1.2.3', saved: { due: [] }, profiles: [T('a')] }), { due: [] });
+});
+test('the 2.1 card: only devices that already ran 2.0, once, and never on top of the welcome', () => {
+  const ps = [T('a'), T('b', { stats: { answers: 0 } }), T('c')], f = (o) => planFresh({ version: '2.1.0', prev: '2.0.1', saved: null, profiles: ps, welcome: null, ...o });
+  assert.deepEqual(f({}), { due: ['a', 'c'] });
+  assert.deepEqual(f({ prev: '2.0.0', version: '2.2.0' }), { due: ['a', 'c'] }); // skipped 2.1.0
+  assert.deepEqual(f({ welcome: { due: ['c'] } }), { due: ['a'] }); // c still has the whole welcome coming, with this news in it
+  for (const prev of ['1.2.3', '2.1.0', '2.1.4', null]) assert.equal(f({ prev }), null, String(prev));
+  assert.equal(f({ version: '2.0.1', prev: '2.0.0' }), null);
+  assert.deepEqual(f({ prev: '2.1.0', saved: { due: [] } }), { due: [] });
 });
 test('versions compare by number', () => {
   assert.ok(older('1.10.0', SINCE)); assert.ok(older('1.9.0', '1.10.0')); assert.ok(!older('2.0.0', '2.0.0')); assert.ok(!older('2.0.1', '2.0.0'));

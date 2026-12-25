@@ -2,6 +2,7 @@
 // on this device, before Home. Teacher K hosts. One idea per card, and three of them have
 // something to do. Skip (or Escape) ends it at any time; the last card starts playing.
 // Who gets it and the names it uses: core/welcome2.js. Grown-ups, Help can replay it.
+// Trainers who already played 2.0 get one card instead: what 2.1 added (openFresh).
 import { drawnArt, drawnName, sketchSrc } from './holo.js';
 import { allProfiles, setLand } from '../core/store.js';
 import { VERSION } from '../data/changelog.js';
@@ -9,7 +10,8 @@ import { byId } from '../data/creatures.js';
 import { cardFor } from '../core/facts.js';
 import { currentLand } from '../core/lands.js';
 import { limitReached } from '../core/playtime.js';
-import { NAMES, planWelcome } from '../core/welcome2.js';
+import { NAMES, planFresh, planWelcome } from '../core/welcome2.js';
+import { trainerImg } from './avatars.js';
 import { LOGO, LOGO_MATH, ICON_MATH, cssUrl, fxSrc, mapSrc, sceneSrc, trainerSrc, iconImg } from '../core/assets.js';
 import { creatureArt } from '../core/art.js';
 import { setSound, sfx, unlock } from '../core/sound.js';
@@ -26,13 +28,23 @@ import { esc, reducedMotion, say } from './dom.js';
 // ---------- who still has it coming ----------
 const KEY = 'kaimon.welcome2'; // { due: [trainer ids] }, this device only
 // Read while the page loads, before update.js records the new version.
-let plan = null;
+const FRESH_KEY = 'kaimon.fresh21'; // { due: [trainer ids] }, the same for the 2.1 card
+let plan = null, fresh = null;
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
   plan = planWelcome({ version: VERSION, prev: localStorage.getItem('kaimon.ver'), saved, profiles: allProfiles() });
   if (plan && !saved) localStorage.setItem(KEY, JSON.stringify(plan));
+  const had = JSON.parse(localStorage.getItem(FRESH_KEY) || 'null');
+  fresh = planFresh({ version: VERSION, prev: localStorage.getItem('kaimon.ver'), saved: had, profiles: allProfiles(), welcome: plan });
+  if (fresh && !had) localStorage.setItem(FRESH_KEY, JSON.stringify(fresh));
 } catch { /* no storage: no welcome */ }
 export const welcomeDue = (p) => !!p && !!plan?.due.includes(p.id);
+export const freshDue = (p) => !!p && !!fresh?.due.includes(p.id);
+function freshSeen(p) {
+  if (!freshDue(p)) return;
+  fresh = { due: fresh.due.filter((id) => id !== p.id) };
+  try { localStorage.setItem(FRESH_KEY, JSON.stringify(fresh)); } catch { /* private mode */ }
+}
 function seen(p) {
   if (!welcomeDue(p)) return;
   plan = { due: plan.due.filter((id) => id !== p.id) };
@@ -137,6 +149,19 @@ const kaimonCard = () => ({
   },
 });
 
+// What 2.1 added: a card in the welcome, or the only card for a trainer who already knows 2.0.
+const NOTE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 24.5 V8.5 L25 5.5 V21.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="8.6" cy="24.6" rx="4.4" ry="3.5" fill="currentColor"/><ellipse cx="21.6" cy="21.6" rx="4.4" ry="3.5" fill="currentColor"/></svg>';
+const newsCard = (p, alone = false) => ({
+  pose: 'cheer', btn: alone ? 'Let’s play!' : 'Next',
+  words: alone ? ['New in Kaimon Math!', 'Look what we just added. Turn your sound on!'] : ['And there’s more!', 'Music everywhere, and you can play with a friend.'],
+  pic: `<ul class="w2-news">
+      <li><span class="w2-news-pic"><img src="${sceneSrc('d7', true)}" alt="" draggable="false"><i>${NOTE}</i></span><span><b>Music everywhere</b><small>Every place has its own sound when you practice. Dividia’s gyms have a new battle song.</small></span></li>
+      <li><span class="w2-news-pic two">${trainerImg(p.look || null, 'face')}${trainerImg({ char: 'p05', color: 'gold' }, 'face')}</span><span><b>${alone ? 'A new look for two' : 'Play with a friend'}</b><small>${alone ? 'In Times Two and Share Two, the number pad shows whose turn it is.' : 'Times Two and Share Two are for two players, on one device or two.'}</small></span></li>
+      <li><span class="w2-news-pic icon">${iconImg('two-phones', 64)}</span><span><b>Help your friend</b><small>On two devices, a star key means you can help on their turn.</small></span></li>
+    </ul>`,
+  bind: () => null,
+});
+
 const iconCard = (p, go, close) => ({
   pose: 'point', words: ['A new app icon, too', 'Your old one still works. Want the new one? Show this to a grown-up.'], btn: 'Next',
   pic: `<div class="w2-icon"><img src="${ICON_MATH}" alt="The new icon" draggable="false"><button class="btn-chunky" data-icon>For grown-ups: the new icon</button></div>`,
@@ -213,20 +238,23 @@ export function openLandPick(onPick) {
 }
 
 export const welcomeOpen = () => open;
+export const newsWaiting = () => !!(plan?.due.length || fresh?.due.length); // someone here still has a welcome or the 2.1 card coming
 
 // replay: from Grown-ups. It ends back there, and nothing is marked as seen.
-export function openWelcome2(p, go, { replay = false, onSkip } = {}) {
+export const openFresh = (p, go, { onSkip } = {}) => openWelcome2(p, go, { onSkip, only: true });
+export function openWelcome2(p, go, { replay = false, onSkip, only = false } = {}) {
   if (open || !p) return;
   open = true;
   const back = document.activeElement, app = () => document.getElementById('app');
   const el = document.createElement('div');
-  el.className = 'w2'; el.tabIndex = -1;
-  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `Welcome to ${NAMES.now}`);
+  el.className = `w2${only ? ' w2-only' : ''}`; el.tabIndex = -1;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', only ? `New in ${NAMES.now}` : `Welcome to ${NAMES.now}`);
   el.innerHTML = `<div class="w2-in">
     <div class="w2-top"><button class="icon-btn" data-prev aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="w2-dots" role="img"></span><button class="pill" data-skip>Skip</button></div>
     <div class="w2-pic"></div>
     <div class="w2-k"><img class="w2-teacher" src="${trainerSrc('teacher-k', 'talking')}" alt="Teacher K" draggable="false"><div class="w2-say"><h2></h2><p></p></div></div>
     <div class="w2-foot"><button class="btn-chunky btn-xl" data-main></button></div></div>`;
+  if (only) el.querySelector('.w2-top').innerHTML = `<img class="w2-logo" src="${LOGO_MATH}" alt="${NAMES.now}" draggable="false"><span hidden><button data-prev></button><span class="w2-dots"></span></span>`;
   document.body.appendChild(el);
   document.documentElement.classList.add('w2-open');
   if (app()) app().inert = true;
@@ -238,7 +266,7 @@ export function openWelcome2(p, go, { replay = false, onSkip } = {}) {
   const close = () => {
     if (ended) return;
     ended = true; open = false; stop?.();
-    if (!replay) seen(p);
+    if (only) freshSeen(p); else if (!replay) seen(p);
     document.removeEventListener('keydown', key, true);
     document.documentElement.classList.remove('w2-open');
     if (app()) app().inert = false;
@@ -247,7 +275,7 @@ export function openWelcome2(p, go, { replay = false, onSkip } = {}) {
     if (replay && back?.isConnected) back.focus({ preventScroll: true });
   };
   const skip = () => { sfx.tap(); close(); if (!replay) onSkip?.(); };
-  const cards = [nameCard(), landsCard(p), numberCard(), kaimonCard(), ...((replay ? chipDue(p) : askDue(p)) ? [saveCard(p, go, close)] : []), ...((replay ? isInstalled() : iconCardDue()) ? [iconCard(p, go, close)] : []), goCard(p, go, close)];
+  const cards = only ? [newsCard(p, true)] : [nameCard(), landsCard(p), numberCard(), kaimonCard(), newsCard(p), ...((replay ? chipDue(p) : askDue(p)) ? [saveCard(p, go, close)] : []), ...((replay ? isInstalled() : iconCardDue()) ? [iconCard(p, go, close)] : []), goCard(p, go, close)];
 
   const words = (pose, [head, line]) => {
     $('.w2-teacher').src = trainerSrc('teacher-k', pose);
@@ -276,14 +304,14 @@ export function openWelcome2(p, go, { replay = false, onSkip } = {}) {
     // The first card starts with nothing ringed; Enter still presses the main button (see key).
     (first ? el : main.hidden ? pic.querySelector('button') : main).focus({ preventScroll: true });
   };
-  const next = () => { if (i < cards.length - 1) show(i + 1); };
+  const next = () => { if (i < cards.length - 1) show(i + 1); else if (only) skip(); };
   const prev = () => { if (i) show(i - 1, -1); };
 
   el.addEventListener('pointerdown', () => unlock(), { once: true });
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-skip]')) skip();
     else if (e.target.closest('[data-prev]')) { sfx.tap(); prev(); }
-    else if (e.target.closest('[data-main]')) { if (act) act(); else { sfx.tap(); next(); } }
+    else if (e.target.closest('[data-main]')) { if (act) act(); else { if (!only) sfx.tap(); next(); } }
   });
   // A sideways swipe turns the card, except on the map, which slides by itself.
   let from = null;
@@ -292,14 +320,14 @@ export function openWelcome2(p, go, { replay = false, onSkip } = {}) {
     if (!from) return;
     const dx = e.clientX - from.x, dy = e.clientY - from.y;
     from = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) next(); else prev(); }
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) { if (!only) next(); } else prev(); }
   });
   const key = (e) => {
     if (document.querySelector('.sheet-wrap:not(.closing)')) return; // the icon help is on top and listens for itself
     e.stopPropagation(); // nothing behind the welcome hears a key
     if (e.key === 'Escape') { e.preventDefault(); skip(); }
     else if (e.key === 'Enter' && document.activeElement === el) { e.preventDefault(); unlock(); main.click(); }
-    else if (e.key === 'ArrowRight') next();
+    else if (e.key === 'ArrowRight') { if (!only) next(); }
     else if (e.key === 'ArrowLeft') prev();
     else if (e.key === 'Tab') {
       const all = [...el.querySelectorAll('button:not([disabled])')].filter((b) => b.getClientRects().length && !b.closest('[inert]') && getComputedStyle(b).visibility !== 'hidden');
