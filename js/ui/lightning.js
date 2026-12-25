@@ -386,7 +386,7 @@ export function renderLightning(root, go) {
     sfx.tap();
     if (S.phase === 'intro' || S.phase === 'over') { record(); return go('home'); }
     const was = pause();
-    const sh = sheet(`<h2>Stop the round?</h2><p>The answers you gave still count. Your score won't be saved.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`, { onClose: () => { if (was && S.phase === 'paused') resume(); } });
+    const sh = sheet(`<h2>Stop the round?</h2><p>The answers you gave still count. Your score won't be saved.</p><div class="sheet-actions"><button class="btn-chunky" data-stop>Stop</button><button class="btn-chunky btn-primary" data-close>Keep going</button></div>`, { onClose: () => { if (was && S.phase === 'paused') resume(); } });
     sh.el.querySelector('[data-stop]').addEventListener('click', () => { S.phase = 'stopped'; record(); save(); syncNow(); sh.close(); go('home'); });
   });
   const onKey = (e) => {

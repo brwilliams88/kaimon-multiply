@@ -480,7 +480,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
   });
   on(root, 'click', '.card3d', () => { if (T.phase === 'done') advance(); else if (T.phase === 'result' && !T.skip) { T.skip = true; T.wake?.(); } });
   on(root, 'click', '[data-exit]', () => {
-    const sh = sheet(`<h2>Stop playing?</h2><p>Your catches and progress are saved.${far ? '' : G.duo ? ` The game ends for ${esc(B.n)} too.` : ''}</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
+    const sh = sheet(`<h2>Stop playing?</h2><p>Your catches and progress are saved.${far ? '' : G.duo ? ` The game ends for ${esc(B.n)} too.` : ''}</p><div class="sheet-actions"><button class="btn-chunky" data-stop>Stop</button><button class="btn-chunky btn-primary" data-close>Keep going</button></div>`);
     sh.el.querySelector('[data-stop]').addEventListener('click', () => {
       sh.close();
       leave();

@@ -607,3 +607,5 @@ i.wa { height: calc(var(--s) * var(--u)); }
   .wm-stage .wm-rider { opacity: 0; }
   .wm-fog, .wm-isle-glint { display: none; }
 }
+/* The smallest phones: a shorter picture, so the Walk button shows without scrolling. */
+@media (max-height: 620px) { .wms-bridge .wms-top { height: 84px; } .wms-bridge .wms-sign { font-size: 18px; bottom: 8px; } }

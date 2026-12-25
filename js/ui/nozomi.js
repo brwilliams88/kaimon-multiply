@@ -338,7 +338,7 @@ export function renderNozomiSwim(root, go, { lesson = 0, lap = false } = {}) {
   });
   on(root, 'click', '.card3d', skipOn);
   on(root, 'click', '[data-exit]', () => {
-    const sh = sheet('<h2>Stop swimming?</h2><p>Your answers still count. Nozomi will wait for you.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>');
+    const sh = sheet('<h2>Stop swimming?</h2><p>Your answers still count. Nozomi will wait for you.</p><div class="sheet-actions"><button class="btn-chunky" data-stop>Stop</button><button class="btn-chunky btn-primary" data-close>Keep going</button></div>');
     sh.el.querySelector('[data-stop]').addEventListener('click', () => { sh.close(); S.phase = 'over'; S.mic?.destroy(); stopVoice(); if (S.results.length) endTime(); else S.done = true; save(); syncNow(); go('nozomi'); });
   });
   const mic = $('[data-mic]', root);

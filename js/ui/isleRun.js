@@ -260,7 +260,7 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
   });
   on(root, 'click', '.card3d', skipOn);
   on(root, 'click', '[data-exit]', () => {
-    const sh = sheet('<h2>Leave the cave?</h2><p>Your answers still count. The door waits for a full round.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Leave</button><button class="btn-chunky" data-close>Keep going</button></div>');
+    const sh = sheet('<h2>Leave the cave?</h2><p>Your answers still count. The door waits for a full round.</p><div class="sheet-actions"><button class="btn-chunky" data-stop>Leave</button><button class="btn-chunky btn-primary" data-close>Keep going</button></div>');
     sh.el.querySelector('[data-stop]').addEventListener('click', () => { sh.close(); S.phase = 'over'; S.mic?.destroy(); stopVoice(); if (S.results.length) endTime(); else S.done = true; save(); syncNow(); go('isle'); });
   });
   const mic = $('[data-mic]', root);

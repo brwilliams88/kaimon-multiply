@@ -2,6 +2,16 @@
 
 All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` is any shipped change a player or parent can notice, and `1.0.0` is the public launch. See "Versioning" in CLAUDE.md. The in-app version history (Grown-ups > What's new) reads from `js/data/changelog.js`; keep both in sync. Each release is tagged in git as `vX.Y.Z`.
 
+## v2.1.0 (2026-12-25) Music everywhere, and a fresh look for two players
+
+- Quiet music now plays while you practice, and every place has its own sound. Rainbow Falls sounds icy!
+- Dividia's gyms have their own battle song, and every gym adds its own touch.
+- Times Two and Share Two have a fresh look. The number pad takes the color of whose turn it is, so you always know who is up.
+- Playing on two devices? On your friend's turn, a star key shows you can help. Get it right and a star flies to the team bar.
+- Meeting up, tagging in and results are bigger and more fun, and iPads use more of the screen.
+- Tapped the X by mistake? Keep going is now the big button.
+- With Mic mode on, practice stays quiet so the mic can hear you. A grown-up can turn music off in Grown-ups.
+
 ## v2.0.1 (2026-12-25) Kaimon Math on your Home Screen
 
 A quiet release: no "Updated" message in the app.

@@ -215,7 +215,9 @@ test('invites: only after sendNews has finished, joining or not, and preview say
 
 test('invites that join the list: told so at the top, with their own Unsubscribe at the bottom', () => {
   const asked = [], list = [...people], token = (n) => TOKEN.replace(/.$/, n);
-  const s = script(JOIN, 100, { list, add: ({ key, address }) => { assert.equal(key, 'k'); asked.push(address); list.push({ email: address, token: token(asked.length + 3), joined_at: '2026-12-25' }); return token(asked.length + 3); } });
+  // The morning 2.0.0 went out: nothing newer in the changelog yet.
+  const upTo2 = `export const CHANGELOG = ${JSON.stringify(CHANGELOG.slice(CHANGELOG.findIndex((e) => e.version === '2.0.0')))};`;
+  const s = script(JOIN, 100, { list, log: upTo2, add: ({ key, address }) => { assert.equal(key, 'k'); asked.push(address); list.push({ email: address, token: token(asked.length + 3), joined_at: '2026-12-25' }); return token(asked.length + 3); } });
   assert.deepEqual(plainObj(s.t.sendNewsInvites()), { state: 'done', sent: 5, left: 0, failed: 0, skipped: 0 });
   assert.deepEqual(asked, INVITED);
   s.sent.forEach((m, i) => {

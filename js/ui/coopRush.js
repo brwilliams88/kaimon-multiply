@@ -622,7 +622,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     });
     on(root, 'click', '.arena', () => { if (V.phase === 'result' && !V.skip) wake(); });
     on(root, 'click', '[data-exit]', () => {
-      const sh = sheet(`<h2>Stop Gym Rush?</h2><p>${far ? `You keep every answer. ${esc(A.n)} has the run saved at ${signText(gymLabel(ORDER[run.step]))} and can send you a new code to keep going.` : `Your team is saved at ${signText(gymLabel(ORDER[run.step]))}. Come back to keep going.`}</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
+      const sh = sheet(`<h2>Stop Gym Rush?</h2><p>${far ? `You keep every answer. ${esc(A.n)} has the run saved at ${signText(gymLabel(ORDER[run.step]))} and can send you a new code to keep going.` : `Your team is saved at ${signText(gymLabel(ORDER[run.step]))}. Come back to keep going.`}</p><div class="sheet-actions"><button class="btn-chunky" data-stop>Stop</button><button class="btn-chunky btn-primary" data-close>Keep going</button></div>`);
       sh.el.querySelector('[data-stop]').addEventListener('click', () => {
         sh.close();
         // Back to the checkpoint before this gym: HP as it was saved, this gym starts fresh.

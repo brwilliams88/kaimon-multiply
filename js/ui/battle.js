@@ -1361,7 +1361,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   on(root, 'click', '[data-exit]', () => {
     if (isWild) { // [wild] let it go: it runs off, and the answers still count
       if (S.phase === 'over') return root.querySelector('[data-done]')?.click();
-      const sh = sheet(`<h2>Let it go?</h2><p>${big ? esc(big.leave) : `${esc(opp.name)} will run off. Your answers still count.`}</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Let it go</button><button class="btn-chunky" data-close>Keep battling</button></div>`);
+      const sh = sheet(`<h2>Let it go?</h2><p>${big ? esc(big.leave) : `${esc(opp.name)} will run off. Your answers still count.`}</p><div class="sheet-actions"><button class="btn-chunky" data-stop>Let it go</button><button class="btn-chunky btn-primary" data-close>Keep battling</button></div>`);
       sh.el.querySelector('[data-stop]').addEventListener('click', () => {
         sh.close(); S.mic?.destroy(); stopVoice(); cancelAnimationFrame(S.raf);
         S.phase = 'over'; root.querySelector('.wild-pick')?.remove();
@@ -1371,7 +1371,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       return;
     }
     if (S.phase === 'over') { const h = root.querySelector('.overlay.result [data-home]'); return h ? h.click() : go('home'); }
-    const sh = sheet(`<h2>Leave the battle?</h2><p>Your answers still count for practice.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Leave</button><button class="btn-chunky" data-close>Keep battling</button></div>`);
+    const sh = sheet(`<h2>Leave the battle?</h2><p>Your answers still count for practice.</p><div class="sheet-actions"><button class="btn-chunky" data-stop>Leave</button><button class="btn-chunky btn-primary" data-close>Keep battling</button></div>`);
     sh.el.querySelector('[data-stop]').addEventListener('click', () => {
       sh.close(); S.mic?.destroy(); stopVoice(); stopMusic(); cancelAnimationFrame(S.raf);
       if (S.answered) { endTime(); save(); syncNow(); }

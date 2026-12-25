@@ -1825,6 +1825,7 @@ html.lock-screen #app { height: 100%; }
 .vsi-team .mini { width: 46px; height: 46px; background: rgba(255, 255, 255, .92); border: 2.5px solid var(--ink); border-radius: 50%; padding: 2px; }
 .vsi .team-change { padding: 0 0 20px; min-width: 98px; justify-content: center; } /* as wide as its label, for a team of one */
 .vsi .team-change:hover { background: none; }
+.vsi .team-change { min-width: 104px; justify-content: center; } /* room for its label, even with one Kaimon */
 .vsi .tc-label { bottom: -2px; background: var(--paper); border: 2px solid var(--ink); color: var(--ink); }
 .vsi-vs { position: absolute; left: 50%; top: 52%; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; }
 .vsi-vs span { display: block; transform: rotate(-8deg); font-size: clamp(58px, 17vw, 96px); font-weight: 700; line-height: 1; color: var(--sun); -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); }

@@ -1,7 +1,21 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.0.1';
+export const VERSION = '2.1.0';
 
 export const CHANGELOG = [
+  {
+    version: '2.1.0',
+    date: '2026-12-25',
+    title: "Music everywhere, and a fresh look for two players",
+    items: [
+      "Quiet music now plays while you practice, and every place has its own sound. Rainbow Falls sounds icy!",
+      "Dividia's gyms have their own battle song, and every gym adds its own touch.",
+      "Times Two and Share Two have a fresh look. The number pad takes the color of whose turn it is, so you always know who is up.",
+      "Playing on two devices? On your friend's turn, a star key shows you can help. Get it right and a star flies to the team bar.",
+      "Meeting up, tagging in and results are bigger and more fun, and iPads use more of the screen.",
+      "Tapped the X by mistake? Keep going is now the big button.",
+      "With Mic mode on, practice stays quiet so the mic can hear you. A grown-up can turn music off in Grown-ups.",
+    ],
+  },
   {
     version: '2.0.1',
     date: '2026-12-25',

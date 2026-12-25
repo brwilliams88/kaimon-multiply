@@ -868,7 +868,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
     }
   });
   on(root, 'click', '[data-exit]', () => {
-    const sh = sheet(`<h2>Stop practicing?</h2><p>Your catches and progress are saved.</p><div class="sheet-actions"><button class="btn-chunky btn-primary" data-stop>Stop</button><button class="btn-chunky" data-close>Keep going</button></div>`);
+    const sh = sheet(`<h2>Stop practicing?</h2><p>Your catches and progress are saved.</p><div class="sheet-actions"><button class="btn-chunky" data-stop>Stop</button><button class="btn-chunky btn-primary" data-close>Keep going</button></div>`);
     sh.el.querySelector('[data-stop]').addEventListener('click', () => { sh.close(); S.mic?.destroy(); stopVoice(); endTime(); if (guide) finishFirstGame(p); save(); syncNow(); go('home'); });
   });
   // Skip the guided first game: straight to Home, and it never comes back.
