@@ -3501,6 +3501,7 @@ button.buddy-art:active { transform: translateY(2px); }
 .hd-step::before { content: ''; position: absolute; left: 4%; right: 4%; bottom: -8%; height: 14%; border-radius: 50%; background: rgba(20, 33, 61, .14); }
 .hd-step img { position: relative; filter: drop-shadow(0 3px 0 rgba(20, 33, 61, .2)); }
 .hd-step small { bottom: -30px; }
+@media (max-width: 360px) { .hd-step small { font-size: 12px; padding-inline: 6px; border-width: 2px; } }
 .hd-medal { left: 4%; top: 18%; width: min(23%, 110px); aspect-ratio: 1; }
 .hd-arrow { left: 27.5%; top: 29%; width: 10%; height: 16%; color: var(--paper); filter: drop-shadow(0 3px 0 var(--ink)); }
 .hd-arrow svg { width: 100%; height: 100%; }
@@ -3547,6 +3548,9 @@ button.buddy-art:active { transform: translateY(2px); }
 }
 @media (max-height: 860px) and (orientation: landscape) {
   .hd-art { height: 200px; }
+  /* A shorter picture: smaller steps, so the Legend ball on top still fits. */
+  .hd-steps { padding-bottom: 40px; }
+  .hd-step { width: min(22%, 80px); margin-bottom: calc(var(--i) * 14px); }
   .sheet.hd-sheet { padding-top: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
