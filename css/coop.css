@@ -268,7 +268,9 @@ html:has(body[data-screen^="coop"]), body[data-screen^="coop"] { background:
 .tt-res-top > div:last-child { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .tt-res-top .screen-title { font-size: 34px; line-height: 1.05; }
 .tt-stars { display: flex; align-items: flex-end; gap: 2px; font-size: 62px; line-height: 0; color: #fff; filter: drop-shadow(0 4px 0 var(--ink)); }
-.tt-stars svg, .tt-goals svg { display: block; width: 1em; height: 1em; overflow: visible; fill: currentColor; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; paint-order: stroke fill; }
+/* Drawn over the typed stars: an outline on a typed star has ragged points. */
+.tt-stars span, .tt-goals li span { display: block; flex: none; width: 1em; height: 1em; overflow: hidden; text-indent: 2em; white-space: nowrap; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 44 44'%3E%3Cpath d='M24 6 L29.4 17.4 L41.9 19 L32.7 27.6 L35.1 40 L24 33.9 L12.9 40 L15.3 27.6 L6.1 19 L18.6 17.4 Z' fill='%23CBD5E6' stroke='%2314213D' stroke-width='5' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") center / contain no-repeat; }
+.tt-stars span.on, .tt-goals li.ok span { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 44 44'%3E%3Cpath d='M24 6 L29.4 17.4 L41.9 19 L32.7 27.6 L35.1 40 L24 33.9 L12.9 40 L15.3 27.6 L6.1 19 L18.6 17.4 Z' fill='%23FFC93C' stroke='%2314213D' stroke-width='5' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E"); }
 .tt-stars span { display: block; }
 .tt-stars span:nth-child(2) { font-size: 1.24em; }
 .tt-stars span:not(.on) { color: #C9D4E6; }

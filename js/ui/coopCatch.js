@@ -39,9 +39,6 @@ import { shareWords } from '../core/fairshare.js';
 import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
 import { turnBar } from './turnBar.js';
 
-// Drawn, not typed: a typed star's outline has ragged points.
-const STAR = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 L29.4 17.4 L41.9 19 L32.7 27.6 L35.1 40 L24 33.9 L12.9 40 L15.3 27.6 L6.1 19 L18.6 17.4 Z"/></svg>';
-
 const DEL = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
 const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -421,14 +418,14 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
           <div class="tt-res-hero" aria-hidden="true"><img class="tt-res-burst" src="${uiSrc('tt-burst')}" alt="" draggable="false"><span class="tt-res-kid l">${trainerImg(A.look || null, 'won')}</span><span class="tt-res-kid r">${trainerImg(B.look || null, 'won')}</span></div>
           <div>
             <h1 class="screen-title">${party ? 'Great teamwork!' : 'Nice teamwork!'}</h1>
-            <div class="tt-stars" role="img" aria-label="${num(stars)} of 3 stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">${STAR}</span>`).join('')}</div>
+            <div class="tt-stars" role="img" aria-label="${num(stars)} of 3 stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div>
           </div>
         </div>
         <div class="tt-res-grid">
           <div class="tt-res-col">
             <div class="res-card tt-res-pts"><span><b>${num(S.pts).toLocaleString()}</b><small>team points</small></span>${newRecord ? '<em class="tt-newrec">New team record!</em>' : `<small class="tt-rec-was">Team record: ${num(fin.was).toLocaleString()}</small>`}</div>
             ${prizeHTML({ ...A, ...S.fin.pl[0] }, { ...B, ...S.fin.pl[1] }, land)}
-            <ul class="res-card tt-goals">${goals.map((g) => `<li class="${g.ok ? 'ok' : ''}"><span aria-hidden="true">${STAR}</span>${esc(g.text)}</li>`).join('')}</ul>
+            <ul class="res-card tt-goals">${goals.map((g) => `<li class="${g.ok ? 'ok' : ''}"><span aria-hidden="true">${g.ok ? '★' : '☆'}</span>${esc(g.text)}</li>`).join('')}</ul>
             <div class="res-card tt-highs">
               ${players.map((pl, i) => `<p>${faceOf(pl.look, pl.side + ' sm')}<span><b>${esc(pl.n)}</b>: ${signText(high(S.fin.pl[i]))}</span></p>`).join('')}
             </div>${G.duo ? caughtBy(1 - G.me) : ''}
