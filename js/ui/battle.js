@@ -33,7 +33,7 @@ import { heroHTML, holdSpin, turnOnce, warmSpin } from './heroSpin.js';
 import { sceneSrc, cssUrl, sceneKey, fxSrc, typeIcon, badgeImg, ballSrc, trainerFace, trainerKey } from '../core/assets.js';
 import { quick } from '../core/prefs.js';
 import { limitReached } from '../core/playtime.js';
-import { startMusic, stopMusic, setPinch } from '../core/music.js';
+import { startMusic, stopMusic, setPinch, battlePlace } from '../core/music.js';
 import { $, on, esc, signText, xText, sheet, reducedMotion, soundButton, setFlame, fitHpName, say, wirePad, guideKeys } from './dom.js';
 import { shootFx } from './shot.js';
 import { secondWindNow, isFinalRep, finaleHit, finaleCards, lossLine, WIND_LINES, WIND_BACK } from '../core/finale.js'; import { spinArt, catchTurn } from './kaiSpin.js'; import { setLift } from '../core/music.js'; // the finale at Papa's second gym
@@ -125,6 +125,9 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   const region = kind === 'tower' ? null : regionByKey(opp.table);
   const isPapa = kind === 'boss' || kind === 'dboss';
   const land = String(opp.tables[0]).startsWith('d') ? 'div' : 'mul'; // the land its cards come from
+  // Its music: the land's battle theme with the touch of the place (Nozomi's cove is in Dividia).
+  // A wild battle inside practice keeps the practice tune.
+  if (!isWild || big?.alone) battlePlace({ land: kind === 'nozomi' ? 'div' : land, type: opp.ui?.type || (kind === 'champ' ? region?.type : null) });
   const t = opp.ui?.type ? TYPES[opp.ui.type] : region ? TYPES[region.type] : kind === 'quiz' ? TYPES.dragon : kind === 'rival' ? TYPES.leaf : TYPES.papa;
   root.style.setProperty('--rc', t.color);
   root.style.setProperty('--rl', t.light);

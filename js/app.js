@@ -28,7 +28,7 @@ import { coachEnd } from './ui/coach.js';
 import { openTime } from './core/actions.js';
 import { stopMusic, startMusic, musicFor, landMusic } from './core/music.js';
 import { save, touch, setSetting, landWatch } from './core/store.js';
-import { tellStory, divLesson, storyOpen } from './ui/story.js'; import { papaSoon } from './ui/papaJoin.js'; import { needsDivLesson } from './core/legends.js'; import { currentLand, landOfKey } from './core/lands.js'; // Dividia's story
+import { tellStory, divLesson, storyOpen } from './ui/story.js'; import { papaSoon } from './ui/papaJoin.js'; import { needsDivLesson } from './core/legends.js'; import { currentLand, landOfKey, regionByKey } from './core/lands.js'; // Dividia's story
 import { startUpdates, justUpdated } from './core/update.js';
 import './ui/install.js'; // listens for Chrome's install prompt from the start
 import { welcomeDue, welcomeOpen, openWelcome2 } from './ui/welcome2.js'; // the 2.0 welcome, once; must load before justUpdated() runs
@@ -125,7 +125,8 @@ function go(name, params = {}) {
   root.removeAttribute('style');
   const p = active();
   if (p) setSound(p.settings.sound);
-  musicFor(name, p?.settings.music !== false, { land: currentLand(p), kind: params.kind }); // menus get music, practice stays quiet
+  const place = name === 'play' && params.table && !params.guide ? regionByKey(params.table) : null; // the one place this round is in, if it is in one
+  musicFor(name, p?.settings.music !== false, { land: params.guide ? 'mul' : place?.land || currentLand(p), kind: params.kind, type: place?.type }); // every place has its own flavor
   SCREENS[name](root, go, params);
   // A quick fade-and-rise between screens (none with Reduce Motion).
   root.firstElementChild?.classList.add('screen-in');

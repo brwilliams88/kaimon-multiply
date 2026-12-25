@@ -26,7 +26,7 @@ import { renderBattle } from './battle.js';
 import { GLITCHER, glitchesIn, metGlitcher, glitcherBattle } from '../core/glitcher.js'; import { glitchIn } from './glitch.js'; // Glitcher
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
-import { sfx, setSound } from '../core/sound.js';
+import { sfx, setSound } from '../core/sound.js'; import { setHot } from '../core/music.js';
 import { ballIcon, medal } from './home.js';
 import { trainerLook, trainerImg } from './avatars.js';
 import { ballSrc, sceneSrc, cssUrl, sceneKey, uiImg, itemImg, fxSrc, typeIcon, trainerFace, trainerBody, CARD_BACK } from '../core/assets.js';
@@ -485,10 +485,12 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
     document.documentElement.classList.add('wild-open');
     const him = sp.id === GLITCHER ? glitcherBattle(p) : null;
     if (him) { S.glitch = 'met'; metGlitcher(p); save(); }
+    setHot(true); // the place's own tune, on its toes
     const out = await new Promise((resolve) => {
       renderBattle(host, (name, params) => resolve(params || {}), { kind: 'wild', wild: { species: sp, lv: wildLv, table: S.card.table, pool, streak: S.streak, ask: bridge ? ask : null, ...him } });
       host.firstElementChild?.classList.add('screen-in');
     });
+    setHot(false);
     S.xp = (S.xp || 0) + ((p.xp || 0) - xp0);
     const closing = host;
     closing.classList.add('out');
