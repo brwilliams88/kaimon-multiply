@@ -653,6 +653,41 @@ test('the S.S. Equals is the only way across: a swipe, the other land\'s button 
   assert.match(tabs, /data-world/); // the compass still looks at the whole world
 });
 
+test('the tap or key that skips a trip does nothing else: no place sheet opens under the finger', async () => {
+  // For a short moment after a skip, no click gets through.
+  assert.ok(M.HUSH_MS >= 300 && M.HUSH_MS <= 500);
+  const h = M.tapHush();
+  assert.equal(h.quiet(1000), false); // nothing was skipped: taps work
+  h.start(1000);
+  assert.equal(h.quiet(1000), true);
+  assert.equal(h.quiet(1000 + M.HUSH_MS - 1), true);
+  assert.equal(h.quiet(1000 + M.HUSH_MS), false); // and then they work again
+  const map = (await import('node:fs')).readFileSync(new URL('../js/ui/map.js', import.meta.url), 'utf8');
+  // Only a trip that was really ended early starts it: a touch, or a key.
+  assert.match(map, /const endTrip = \(\) => \{ if \(rowing \|\| !stage\.classList\.contains\('trip'\)\) return false;[^\n]*landed\(\); return true; \};/);
+  assert.match(map, /if \(endTrip\(\)\) hushTaps\(\); \/\/ and a ferry trip, and then does nothing else\n    if \(trip\) \{ e\.preventDefault\(\); hushTaps\(\); trip\.skip\(\); return; \}/); // the sail, and the ride to the island
+  assert.match(map, /stage\.addEventListener\('keydown', \(\) => \{ if \(rowing\) return; introDone\(\); if \(endTrip\(\)\) hushTaps\(\); if \(trip\) \{ hushTaps\(\); trip\.skip\(\); \} \}\);/); // a key still skips
+  assert.equal((map.match(/hushTaps\(\)/g) || []).length, 6, 'a trip that ends by itself swallows nothing'); // two touches, two keys, a swallowed tap starting the moment again, and the tap that starts a sail
+  assert.match(map, /stage\.classList\.add\('trip', 'to-' \+ id\);\n[^\n]*\n[^\n]*\n    hushTaps\(\);/); // a second fast tap after the ship leaves presses nothing either
+  // The click is stopped before anything hears it, on the whole page (a skipped ride has opened another screen).
+  assert.match(map, /const swallow = \(e\) => \{ if \(!hush\.quiet\(performance\.now\(\)\)\) return; e\.preventDefault\(\); e\.stopPropagation\(\); hushTaps\(\); \};/); // and a run of fast taps keeps it quiet
+  assert.match(map, /document\.addEventListener\('click', swallow, true\);[^\n]*\n\s*clearTimeout\(hushTimer\);\n\s*hushTimer = setTimeout\(\(\) => document\.removeEventListener\('click', swallow, true\), HUSH_MS \+ 60\);/);
+});
+
+test('the stamped ticket sits on the same open corner of the ferry button in both lands', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../css/map.css', import.meta.url), 'utf8');
+  assert.match(css, /\n\.wm-paid \{ display: none; position: absolute; left: calc\(var\(--fs\) \* -1\.5 \* var\(--u\)\); top: calc\(var\(--fs\) \* -1\.15 \* var\(--u\)\);/);
+  // In Dividia it is not moved to the right, where Lonestar Dunes' sign would cover it.
+  assert.doesNotMatch(css, /\[data-at="div"\] \.wm-ferry \.wm-paid \{[^}]*(right|left):/);
+  // On both layouts Dividia's ferry stop has open sea at its left, and the 1s' sign at its right.
+  for (const L of Object.values(M.LAYOUTS)) {
+    const f = L.ferry, d1 = M.labelBox(L, M.spotsOf(L, 'div').find((s) => s.key === 'd1')), fs = L.mark.div.fs;
+    const ticket = { x0: f.div[0] - f.hit / 2 - fs * 1.5 - 14, x1: f.div[0] - f.hit / 2 + fs * 0.4 };
+    assert.ok(d1.x0 > f.div[0], `${L.id}: the sign is at the right`);
+    assert.ok(ticket.x1 < d1.x0 && ticket.x0 > M.camera(L, 'land', 'div').x, `${L.id}: the ticket is clear of the sign and inside the window`);
+  }
+});
+
 test('a sail is one long smooth trip, and everything timed to it goes by one number', async () => {
   const fs = await import('node:fs'), read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   assert.ok(M.SAIL_MS >= 4500 && M.SAIL_MS <= 5000);

@@ -295,6 +295,14 @@ export function ridePath(L) {
   const b = bridgeLine(L), [x, y, w] = L.mystery, top = Math.min(L.top.mul, L.top.div);
   return [[b.mid[0], f1(b.mid[1] + L.r)], [f1(L.land + L.gap / 2), f1(top - L.isle.ride * 0.12)], [f1(x + w / 2 - L.isle.w * 0.5), f1(y + w * 0.35 + L.isle.w * 0.2)]];
 }
+// The tap or key that ends a trip early (a sail, or the ride to the island) does nothing
+// else: for HUSH_MS after it (and after each tap that follows fast), no click gets through,
+// on the map or on the screen a skipped ride opens. Without this the tap that skips a sail also pressed the place under the finger.
+export const HUSH_MS = 350;
+export function tapHush(ms = HUSH_MS) {
+  let until = -1e9;
+  return { start(now) { until = now + ms; }, quiet: (now) => now < until };
+}
 // One ride: done() is called once, when it ends or when a touch skips it, never twice.
 export function oneRide(done) {
   let over = false;
@@ -882,7 +890,19 @@ export function bindMap(el, L, { land, onSwipe = null, onMode = () => {}, intro 
   // new land when it lands (landed, for a moment).
   let landTimer = 0, tripEnded = -1e9;
   const landed = () => { tripEnded = performance.now(); clearTimeout(landTimer); stage.classList.add('landed'); landTimer = setTimeout(() => stage.classList.remove('landed'), 800); };
-  const endTrip = () => { if (rowing || !stage.classList.contains('trip')) return; stage.classList.remove('trip', 'to-mul', 'to-div'); landed(); }; // a row is not ended by a touch
+  const endTrip = () => { if (rowing || !stage.classList.contains('trip')) return false; stage.classList.remove('trip', 'to-mul', 'to-div'); landed(); return true; }; // a row is not ended by a touch
+  // A touch or a key ended a trip early, or a tap just started one: taps do nothing more for a moment (tapHush).
+  const hush = tapHush();
+  // A tap that is swallowed starts the moment again, so a run of fast taps presses nothing
+  // either: the map takes a tap again once the fingers have been still for HUSH_MS.
+  const swallow = (e) => { if (!hush.quiet(performance.now())) return; e.preventDefault(); e.stopPropagation(); hushTaps(); };
+  let hushTimer = 0;
+  const hushTaps = () => {
+    hush.start(performance.now());
+    document.addEventListener('click', swallow, true); // the whole page: a skipped ride has already opened the island's screen
+    clearTimeout(hushTimer);
+    hushTimer = setTimeout(() => document.removeEventListener('click', swallow, true), HUSH_MS + 60);
+  };
   const sail = (id) => {
     if (dead || rowing) return;
     if (mode !== 'land' || id === at || reducedMotion()) return show('land', id);
@@ -890,6 +910,9 @@ export function bindMap(el, L, { land, onSwipe = null, onMode = () => {}, intro 
     show('land', id, { cut: true }); // everything is where it will be; the animation plays over it
     for (const k in layer) stops.forEach((c, i) => layer[k].style.setProperty('--c' + i, c[k]));
     stage.classList.add('trip', 'to-' + id);
+    // The ship just left on a tap. A fast second tap must not press something else: on a small
+    // phone the cards over the map change height as the land changes, and move what is under the finger.
+    hushTaps();
   };
   layer.world.addEventListener('animationend', (e) => { if (e.target === layer.world && e.animationName === 'wmTrip') endTrip(); });
 
@@ -960,8 +983,8 @@ export function bindMap(el, L, { land, onSwipe = null, onMode = () => {}, intro 
   const down = (e) => {
     if (rowing) return; // no ticket: no hurrying the rowboat
     introDone(); // any touch ends the opening look
-    endTrip(); // and a ferry trip
-    if (trip) { e.preventDefault(); trip.skip(); return; } // and the ride to the island
+    if (endTrip()) hushTaps(); // and a ferry trip, and then does nothing else
+    if (trip) { e.preventDefault(); hushTaps(); trip.skip(); return; } // and the ride to the island
     touches.set(e.pointerId, e);
     if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); press = null; dragged = true; return; }
     dragged = false;
@@ -1029,7 +1052,7 @@ export function bindMap(el, L, { land, onSwipe = null, onMode = () => {}, intro 
   const EV = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
   for (const [k, fn] of Object.entries(EV)) stage.addEventListener(k, fn);
   stage.addEventListener('click', click, true);
-  stage.addEventListener('keydown', () => { if (rowing) return; introDone(); endTrip(); trip?.skip(); });
+  stage.addEventListener('keydown', () => { if (rowing) return; introDone(); if (endTrip()) hushTaps(); if (trip) { hushTaps(); trip.skip(); } }); // a key skips too, and presses nothing
 
   // Nothing moves by itself while the map can't be seen: off screen, a hidden tab, or
   // under a sheet or another screen.
