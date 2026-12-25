@@ -84,7 +84,7 @@ test('on the map she is one quest marker at Halfmoon Harbor, with words for ever
   const todo = { ...nozomiMarker(p, at(4)), onTap() {} }, quiet = { ...nozomiMarker(p, at(3, 13)), onTap() {} };
   for (const L of Object.values(WM.LAYOUTS)) {
     const html = WM.mapHTML({ ...p, land: 'div' }, L, { markers: [todo] });
-    assert.match(html, /<button class="wm-quest" data-quest="d2"[^>]*aria-label="One more lap with Nozomi\?"><span class="wm-quest-face"><img[^>]*nozomi-swim\/face\.webp[^>]*><\/span><img[^>]*icons\/quest\.webp/);
+    assert.match(html, /<button class="wm-quest" data-quest="d2"[^>]*aria-label="One more lap with Nozomi\?"><span class="wm-quest-face"><img[^>]*nozomi-swim2\/face\.webp[^>]*><\/span><img[^>]*icons\/quest\.webp/);
     const calm = WM.mapHTML({ ...p, land: 'div' }, L, { markers: [quiet] });
     assert.match(calm, /data-quest="d2"[^>]*aria-label="Say hi to Nozomi"/);
     assert.doesNotMatch(calm, /icons\/quest\.webp/); // nothing to do: her face, no "!"
@@ -168,6 +168,28 @@ test('the prizes: the Harbor Bell and the goggles, always, and once ever', () =>
   W.markSeen(p, [it]); assert.ok(!W.fresh(p).includes(it), 'celebrated once');
   assert.equal(B.rewardFor(p, 'nozomi'), null, 'no ball on top');
   p.battles.champs = {}; assert.equal(bells(), 1, 'it stays, whatever a surprise takes back');
+});
+
+test('no floaties from lesson 3 on', () => {
+  const p = trainer(), art = (d) => N.swimArt(p, at(d));
+  assert.equal(art(1), N.SWIM.art);
+  clock(at(1), () => N.passLesson(p, 1)); assert.equal(art(2), N.SWIM.art);
+  clock(at(2), () => N.passLesson(p, 2)); assert.equal(art(2), N.SWIM.art, 'still today: one floatie');
+  assert.equal(art(3), N.SWIM.art2, 'lesson 3 is up');
+  clock(at(3), () => N.passLesson(p, 3)); assert.equal(art(3), N.SWIM.art2);
+  assert.match(nozomiMarker(p, at(3)).face, /nozomi-swim2\/face/);
+  const o = N.tagOpponent(p); assert.match(o.tag.body('won'), /nozomi-swim2\/won/); assert.match(o.tag.face(), /nozomi-swim2\/face/);
+  N.winFinale(p, at(3)); assert.equal(art(9), N.SWIM.art2);
+  for (const pose of ['base', 'talking', 'won', 'lost', 'face']) assert.ok(existsSync(new URL('../' + trainerSrc(N.SWIM.art2, pose), import.meta.url)), pose);
+});
+
+test('losing the tag team: the words fit the score', () => {
+  assert.equal(N.loseLine(9, 12), 'So close! Tag in again?');
+  assert.match(N.loseLine(6, 12), /^You got 6 right! A few more/); assert.match(N.loseLine(1, 12), /^You got 1 right, and that is a start/);
+  assert.doesNotMatch(N.loseLine(0, 15), /close|0/); assert.ok(N.loseLine());
+  const o = N.tagOpponent(trainer()), S = { correct: 0, answered: 0 };
+  assert.equal(o.deal(S), null, 'the battle picks its own cards'); S.correct = 7; S.answered = 9;
+  assert.equal(o.ui.lose, N.loseLine(7, 9));
 });
 
 test('the goggles go on every trainer, over the hatless art', () => {

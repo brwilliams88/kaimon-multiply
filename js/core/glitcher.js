@@ -4,7 +4,8 @@
 //   meeting him        in a practice round, in place of a wild Kaimon: a flashcard battle.
 //                      Never before a trainer's first badge, and at most once a day. The
 //                      chance is tiny at first and grows with right answers since he was
-//                      last met, so everybody meets him in the end.
+//                      last caught, so everybody meets him in the end. Losing to him takes
+//                      nothing off it: he can be back the very next day.
 //   his attacks        Glitch Blast (a wrong answer), Unknown (the next card has a number
 //                      missing) and Leave (after 3 misses he is gone, for that day)
 //
@@ -22,9 +23,12 @@ import { claimed, grant } from './items.js';
 export const GLITCHER = 'glitcher';
 export const MISSES = 3;         // then he uses Leave
 export const UNKNOWN_EVERY = 3;  // every third card of his battle is an Unknown
-// On each card: right answers since he was last met, divided by ramp, and never over top.
+// On each card: right answers since he was last caught, divided by ramp, and never over top.
 // Half of all trainers meet him within about 290 right answers, and nearly all within 900.
-// Once he is caught he still turns up, but much less.
+// After a lost battle the count goes on from where it was, so the second meeting comes much
+// sooner than the first: half of those who lost at 290 see him again within about 120 more
+// right answers, and from 500 on within about 85, on another day. Catching him starts the
+// count again, and from then on he turns up much less.
 export const CHANCE = { ramp: 60000, top: 1 / 120, again: 0.25 };
 
 const KEY = /^gl:(\d{4}-\d\d-\d\d)$/;
@@ -32,12 +36,13 @@ export const metKey = (day) => `gl:${day}`;
 export const lastMet = (p) => Object.keys(p?.got || {}).map((k) => KEY.exec(k)?.[1]).filter(Boolean).sort().pop() || null;
 export const anyBadge = (p) => Object.values(p?.battles?.champs || {}).some(Boolean);
 export const glitcherCaught = (p) => !!p?.dex?.[GLITCHER]?.caught;
-// Right answers since the day he was last met (all of them if he never was).
-// A meeting saved under a clock set far ahead must not hide him until that date: a meeting
-// on a day that has not come yet is left out of the count.
+// Right answers since the day he was last caught (all of them if he never was).
+// A catch saved under a clock set far ahead must not hide him until that date: a day that
+// has not come yet is left out, and the first catch, or else no catch, counts instead.
 export function rightSince(p, now = Date.now()) {
-  const t = today(now), day = Object.keys(p?.got || {}).map((k) => KEY.exec(k)?.[1]).filter((d) => d && d <= t).sort().pop() || null;
-  return day ? Object.entries(p.play || {}).reduce((n, [d, r]) => n + (d > day ? r.c || 0 : 0), 0) : p.stats?.correct || 0;
+  const e = p?.dex?.[GLITCHER], t = today(now);
+  const day = e?.caught ? [e.last, e.first].filter(Boolean).map((x) => today(x)).filter((d) => d <= t).sort().pop() : null;
+  return day ? Object.entries(p.play || {}).reduce((n, [d, r]) => n + (d > day ? r.c || 0 : 0), 0) : p?.stats?.correct || 0;
 }
 export function glitcherChance(p, now = Date.now()) {
   if (!p || !anyBadge(p) || claimed(p, metKey(today(now)))) return 0;

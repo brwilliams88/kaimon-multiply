@@ -102,17 +102,40 @@ test('Glitcher: never before a badge, once a day, tiny at first, and it grows un
   const p = trainer({ right: 800 });
   p.play['2026-12-20'] = { a: 50, c: 40 };
   G.metGlitcher(p, NOW);
-  assert.deepEqual([G.glitcherChance(p, NOW), G.lastMet(p), G.rightSince(p, NOW)], [0, '2026-12-24', 0]);
-  assert.equal(G.glitcherChance(p, NOW + DAY), 0, 'the count starts again');
-  p.play['2026-12-25'] = { a: 40, c: 30 };
-  assert.ok(Math.abs(G.glitcherChance(p, NOW + DAY) - 30 / G.CHANCE.ramp) < 1e-12);
-  // A meeting saved under a clock set a year ahead does not hide him until then.
-  const q = trainer({ right: 800 }); G.metGlitcher(q, NOW + 365 * DAY);
-  assert.ok(G.glitcherChance(q, NOW + DAY) > 0, 'a meeting on a day that has not come is left out');
-  p.dex.glitcher = { seen: 2, caught: 1, shiny: 0 }; assert.ok(Math.abs(G.glitcherChance(p, NOW + DAY) - 7.5 / G.CHANCE.ramp) < 1e-12);
+  assert.deepEqual([G.glitcherChance(p, NOW), G.lastMet(p)], [0, '2026-12-24'], 'once a day');
   assert.equal(G.canFlicker(p), false); assert.equal(G.canFlicker(trainer()), true); assert.equal(G.canFlicker(trainer({ badges: 0 })), false);
   const t = trainer(); t.id = 'test-glitch-1'; assert.equal(G.glitcherChance(t, NOW), 0, 'the test trainer means nothing in the real game');
 });
+
+test('losing to Glitcher takes nothing off his chance; only catching him starts it again', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} ${b}`);
+  const p = trainer({ right: 290 }), was = G.glitcherChance(p, NOW);
+  G.metGlitcher(p, NOW); A.battle(p, 'wild', 7, false, [], { n: 'glitcher', lv: 37, c: 0 });
+  assert.equal(G.glitcherChance(p, NOW), 0);
+  near(G.glitcherChance(p, NOW + DAY), was);
+  // How many more right answers until half of those who lost at 290, and at 500, see him again.
+  const half = (from) => { let left = 1, n = 0; while (left > 0.5) left *= 1 - chanceAt(from + ++n); return n; };
+  assert.ok(half(0) > 270 && half(0) < 300, 'new: ' + half(0)); assert.ok(half(290) > 105 && half(290) < 125, 'at 290: ' + half(290)); assert.ok(half(500) > 78 && half(500) < 88, 'at 500: ' + half(500));
+  // Caught: it counts from that day on, at a quarter of the chance.
+  p.dex.glitcher = { seen: 2, caught: 1, shiny: 0, first: NOW, last: NOW };
+  p.play = { '2026-12-20': { a: 50, c: 40 }, '2026-12-24': { a: 9, c: 9 }, '2026-12-26': { a: 40, c: 30 } };
+  assert.equal(G.rightSince(p, NOW + 2 * DAY), 30); near(G.glitcherChance(p, NOW + 2 * DAY), 7.5 / G.CHANCE.ramp);
+  // A later meeting that was lost changes nothing.
+  G.metGlitcher(p, NOW + 2 * DAY); near(G.glitcherChance(p, NOW + 3 * DAY), 7.5 / G.CHANCE.ramp);
+  // A clock set a year ahead never hides him: neither a meeting nor a catch from a day to come.
+  const q = trainer({ right: 800 }); G.metGlitcher(q, NOW + 365 * DAY); assert.equal(G.glitcherChance(q, NOW), G.CHANCE.top);
+  q.dex.glitcher = { seen: 1, caught: 1, shiny: 0, first: NOW + 365 * DAY, last: NOW + 365 * DAY }; assert.equal(G.rightSince(q, NOW), 800);
+  p.dex.glitcher.last = NOW + 365 * DAY; assert.equal(G.rightSince(p, NOW + 2 * DAY), 30, 'then the first catch counts');
+});
+
+test('what Mossyshark promises is true: the next fare, maybe tomorrow', () => {
+  const { big } = M.mossyBattle(trainer());
+  assert.match(M.MOSSY_AGAIN, /next ferry fare\. That may be tomorrow/);
+  assert.ok(big.goneLine.includes(M.MOSSY_AGAIN) && big.leave.includes(M.MOSSY_AGAIN));
+  const ui = readFileSync(new URL('../js/ui/mossy.js', import.meta.url), 'utf8');
+  assert.match(ui, /data-later[^\n]*toast\(MOSSY_AGAIN/); assert.doesNotMatch(ui, /\$\{FARES\} trips/);
+});
+
 
 test('both battles take the promised number of right answers, whatever the Buddy', () => {
   for (const lv of [1, 5, 12, 26, 40, 60, 100]) {

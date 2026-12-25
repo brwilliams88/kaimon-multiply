@@ -3169,6 +3169,9 @@ button.tp-slot:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--in
 }
 
 /* Win and lose screens: a party when you win, a kind word when you don't */
+/* A result card taller than the screen starts at its top, so its ribbon is never cut off.
+   Browsers that do not know `safe` keep the centered card. */
+.overlay.result { place-items: safe center; }
 .overlay.result.br { padding-top: calc(18px + var(--safe-t)); }
 .overlay.result.br.won { background: rgba(255, 246, 214, .8); }
 .overlay.result.br.lost { background: rgba(207, 232, 255, .86); }

@@ -8,7 +8,7 @@ import { byId } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
 import { fxSrc, mapSrc, cssUrl } from '../core/assets.js';
 import { limitReached } from '../core/playtime.js';
-import { MOSSY, FARES, mossyNear, mossySeen, mossyTease, farIsland, mossyBattle } from '../core/mossy.js';
+import { MOSSY, FARES, mossyNear, mossySeen, mossyTease, farIsland, mossyBattle, MOSSY_AGAIN } from '../core/mossy.js';
 import { renderBattle } from './battle.js';
 import { $, on, esc, reducedMotion, say, toast } from './dom.js';
 import { sfx, setSound } from '../core/sound.js';
@@ -66,7 +66,7 @@ export function renderMossy(root, go) {
       <i class="ms-water"></i><i class="ms-foam f1"></i><i class="ms-foam f2"></i>
     </div>
     <div class="ms-words" role="status"><p class="ms-hush">The water is moving...</p>
-      <div class="ms-hi"><h1>Mossyshark!</h1><p>It was a shark all along, with a whole village on its back. It has followed you for ${FARES} trips, and now it wants to battle!</p>
+      <div class="ms-hi"><h1>Mossyshark!</h1><p>It was a shark all along, with a whole village on its back. It followed you all this way to battle!</p>
         <button class="btn-chunky btn-primary btn-xl" data-battle>Battle!</button><button class="link-btn" data-later>Not now</button></div></div>
   </section>`;
   const box = $('.ms-screen', root);
@@ -82,7 +82,7 @@ export function renderMossy(root, go) {
   };
   t = setTimeout(rise, reducedMotion() ? 500 : 1700);
   on(root, 'click', '.ms-screen:not(.up)', rise); // a tap skips the wait
-  on(root, 'click', '[data-later]', () => { sfx.tap(); go('home'); });
+  on(root, 'click', '[data-later]', () => { sfx.tap(); go('home'); toast(MOSSY_AGAIN, 4600); });
   on(root, 'click', '[data-battle]', () => {
     sfx.tap();
     root.dataset.screen = document.body.dataset.screen = 'battle';

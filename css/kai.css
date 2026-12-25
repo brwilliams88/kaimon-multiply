@@ -18,18 +18,20 @@
 .ms-screen { position: relative; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(#8FD6FA, #DFF5FF 40%); }
 .ms-deep { position: absolute; left: 0; right: 0; top: 40%; bottom: 0; background: linear-gradient(rgba(150, 224, 250, .55), rgba(20, 103, 168, 0) 30%, rgba(14, 84, 146, .72)), var(--sea, linear-gradient(#2FA6E0, #2FA6E0)) center top / 720px auto, #2FA6E0; border-top: 3px solid #E9FAFF; }
 .ms-cloud { position: absolute; width: min(40vw, 260px); opacity: .95; } .ms-cloud.c1 { left: 4%; top: 7%; } .ms-cloud.c2 { right: -6%; top: 13%; width: min(34vw, 220px); }
-.ms-sea { position: absolute; inset: 0; --m: min(84vw, 52dvh, 560px); }
+/* --m: how big the shark is. --w: where the water is. The sea stays under the words. */
+.ms-screen { --m: min(84vw, 52dvh, 560px); --w: 48dvh; }
+.ms-sea { position: absolute; inset: 0; z-index: 0; }
 .ms-ship { position: absolute; left: 5%; top: calc(40dvh - min(30vw, 190px) * .78); width: min(30vw, 190px); animation: msBob 3.2s ease-in-out infinite; }
 @keyframes msBob { 50% { transform: translateY(6px) rotate(-1.5deg); } }
 .ms-isle { position: absolute; left: 50%; top: calc(43dvh - var(--m) * .24); width: calc(var(--m) * .5); margin-left: calc(var(--m) * -.12); animation: msShake .5s ease-in-out 3 .2s; }
 .ms-isle img { display: block; width: 100%; }
 @keyframes msShake { 25% { transform: translate(-3px, 2px); } 75% { transform: translate(3px, -2px); } }
-.ms-up { position: absolute; z-index: 1; left: 50%; top: calc(48dvh - var(--m) * .72); width: var(--m); height: var(--m); margin-left: calc(var(--m) / -2); transform: translateY(70%); opacity: 0; }
+.ms-up { position: absolute; z-index: 1; left: 50%; top: calc(var(--w) - var(--m) * .72); width: var(--m); height: var(--m); margin-left: calc(var(--m) / -2); transform: translateY(70%); opacity: 0; }
 .ms-up .kart, .ms-up img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .ms-screen.up .ms-isle { opacity: 0; transition: opacity .2s; }
 .ms-screen.up .ms-up { opacity: 1; transform: none; transition: transform .8s cubic-bezier(.2, 1.35, .4, 1), opacity .15s; }
-.ms-water { position: absolute; z-index: 2; left: -5%; right: -5%; top: calc(48dvh + var(--m) * .06); bottom: 0; background: linear-gradient(rgba(54, 168, 224, .62), #1467A8 46%); border-top: 5px solid #E9FAFF; border-radius: 50% 50% 0 0 / 34px 34px 0 0; }
-.ms-foam { position: absolute; z-index: 3; top: calc(48dvh + var(--m) * .03); height: 26px; width: calc(var(--m) * .3); border-radius: 50%; background: #F2FCFF; opacity: 0; }
+.ms-water { position: absolute; z-index: 2; left: -5%; right: -5%; top: calc(var(--w) + var(--m) * .06); bottom: 0; background: linear-gradient(rgba(54, 168, 224, .62), #1467A8 46%); border-top: 5px solid #E9FAFF; border-radius: 50% 50% 0 0 / 34px 34px 0 0; }
+.ms-foam { position: absolute; z-index: 3; top: calc(var(--w) + var(--m) * .03); height: 26px; width: calc(var(--m) * .3); border-radius: 50%; background: #F2FCFF; opacity: 0; }
 .ms-foam.f1 { left: calc(50% - var(--m) * .46); } .ms-foam.f2 { left: calc(50% + var(--m) * .16); }
 .ms-screen.up .ms-foam { animation: msFoam .9s ease-out both .15s; }
 @keyframes msFoam { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; transform: translateY(-34px) scale(1.15, 1.7); } 100% { opacity: .9; transform: none; } }
@@ -41,6 +43,20 @@
 .ms-hi p { margin: 0; font-size: 17px; line-height: 1.3; }
 .ms-screen.up .ms-hush { opacity: 0; }
 .ms-screen.up .ms-hi { opacity: 1; transform: none; visibility: visible; transition-delay: .45s; }
+/* Small phones: a smaller shark, higher up, and a short card, so its face stays in the clear. */
+@media (max-height: 640px) {
+  .ms-screen { --m: min(80vw, 45dvh); --w: 38dvh; }
+  .ms-ship { top: 21dvh; } .ms-isle { top: calc(38dvh - var(--m) * .2); } .ms-deep { top: 36%; }
+  .ms-words { padding: 0 12px calc(12px + var(--safe-b, 0px)); }
+  .ms-hi { gap: 6px; padding: 8px 14px 6px; } .ms-hi h1 { font-size: 26px; } .ms-hi p { font-size: 16px; line-height: 1.22; }
+  .ms-hi .btn-xl { padding-block: 9px; min-height: 0; font-size: 21px; }
+}
+/* A phone on its side: the shark on the left, the card on the right. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ms-screen { --m: min(48vw, 84dvh); --w: 62dvh; }
+  .ms-up { left: 27%; } .ms-isle { left: 32%; } .ms-ship { left: 2%; } .ms-foam.f1 { left: calc(27% - var(--m) * .46); } .ms-foam.f2 { left: calc(27% + var(--m) * .16); }
+  .ms-words { width: 48%; margin-left: auto; }
+}
 
 /* ---------- Glitcher ---------- */
 .rare-tag { display: inline-flex; align-items: center; gap: .3em; font-weight: 700; color: #4A1FA8; white-space: nowrap; }

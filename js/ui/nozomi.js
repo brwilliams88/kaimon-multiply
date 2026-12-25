@@ -4,7 +4,7 @@
 // battle: battle.js, kind 'nozomi'.
 import { active, save } from '../core/store.js';
 import { sceneSrc, cssUrl, trainerBody, trainerFace, iconImg, fxSrc, uiImg } from '../core/assets.js';
-import { SWIM, LESSONS, PASS, ROUND, nozomiQuest, canSwim, lessonOf, passLesson, finishLap, HARBOR_BELL, swimPool, swimNext, dayLine, GRUNT_JOKES } from '../core/nozomi.js';
+import { SWIM, LESSONS, PASS, ROUND, nozomiQuest, canSwim, lessonOf, passLesson, finishLap, HARBOR_BELL, swimPool, swimNext, dayLine, GRUNT_JOKES, swimArt } from '../core/nozomi.js';
 import { askWords, tellWords, onAnswer, cardFor, factText, levelRank, LEVEL_LABEL } from '../core/facts.js';
 import { answer, session, tipDone } from '../core/actions.js';
 import { byId as wearItem, owns } from '../core/wardrobe.js';
@@ -26,8 +26,8 @@ const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DEL = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 3h15.5A3.5 3.5 0 0 1 30 6.5v11a3.5 3.5 0 0 1-3.5 3.5H11a2.4 2.4 0 0 1-1.9-.9L2.6 12l6.5-8.1A2.4 2.4 0 0 1 11 3z" fill="currentColor"/><path d="M15.5 8.2l7.6 7.6m0-7.6l-7.6 7.6" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>';
 const sceneAttr = () => `--scene:${esc(cssUrl(sceneSrc('swim')))}`;
-const faceOf = () => trainerFace(SWIM.art);
-const bodyOf = (pose) => trainerBody(SWIM.art, pose);
+const faceOf = (p = active()) => trainerFace(swimArt(p));
+const bodyOf = (pose) => trainerBody(swimArt(active()), pose);
 const stand = (pose, cls = '') => `<span class="nz-stand ${cls}">${bodyOf(pose)}</span>`;
 
 // The painted cove (assets/scenes/swim.webp). Everything in it is placed in percent of the
@@ -47,7 +47,7 @@ export function nozomiMarker(p, now = Date.now()) {
   const q = nozomiQuest(p, now);
   if (!q.show) return null;
   const w = MARKER_WORDS, label = q.state === 'lesson' ? w.lesson(q.n) : q.state === 'done' ? (q.lap ? w.lap : w.done) : w[q.state];
-  return { region: SWIM.region, face: faceOf(), label, quiet: !q.todo };
+  return { region: SWIM.region, face: trainerFace(swimArt(p, now)), label, quiet: !q.todo };
 }
 
 // ---------- story beats ----------
@@ -120,13 +120,17 @@ export function renderNozomi(root, go) {
     const goggles = wearItem('goggles'), news = owns(p, 'goggles') && !p.wardrobe?.goggles;
     const s = stage('Your prizes'), line = 'We did it, Coach! These are for you.';
     say(`${line} ${HARBOR_BELL.name}, for your trophy case. And Swim Goggles, just like mine.`);
-    const shown = ask(s.el, `<div class="story-card nz-prize"><div class="nz-pic">${cove(`<img class="story-burst" src="${fxSrc('badge-burst')}" alt="" aria-hidden="true">${stand('won')}`)}</div>
+    // Both prizes on one card, or one after the other where that would not fit.
+    const two = news && innerHeight < 700, hat = news ? unlockCardHTML(p, [goggles], { cls: 'nz-goggles' }) : '';
+    const card = (inside, label) => ask(s.el, `<div class="story-card nz-prize">${inside}${foot(label)}</div>`, 'go');
+    const first = card(`<div class="nz-pic">${cove(`<img class="story-burst" src="${fxSrc('badge-burst')}" alt="" aria-hidden="true">${stand('won')}`)}</div>
       <div class="story-say"><small>${SWIM.who}</small><p>${line}</p></div>
-      <p class="nz-bell">${iconImg(HARBOR_BELL.icon, 50)}<span><strong>${HARBOR_BELL.name}</strong><small>It’s in your trophy case now.</small></span></p>
-      ${news ? unlockCardHTML(p, [goggles], { cls: 'nz-goggles' }) : ''}${foot('Thank you, Nozomi!')}</div>`, 'go');
-    if (news) wireUnlockCard(s.el.querySelector('.nz-goggles'), p, [goggles]);
+      <p class="nz-bell">${iconImg(HARBOR_BELL.icon, 50)}<span><strong>${HARBOR_BELL.name}</strong><small>It’s in your trophy case now.</small></span></p>${two ? '' : hat}`, two ? 'What else?' : 'Thank you, Nozomi!');
+    const wire = () => wireUnlockCard(s.el.querySelector('.nz-goggles'), p, [goggles]);
+    if (news && !two) wire();
     sfx.newCatch();
-    await shown;
+    await first;
+    if (two) { const second = card(hat, 'Thank you, Nozomi!'); wire(); sfx.newCatch(); await second; }
     tipDone(p, 'nz-prize');
     s.close();
   };
