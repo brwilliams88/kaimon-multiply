@@ -26,7 +26,7 @@
 
 var APP_URL = 'https://brwilliams88.github.io/kaimon-multiply/';
 var ASSET_BASE = APP_URL + 'assets/email/';
-var IMG_VERSION = '2'; // bump when files in assets/email change
+var IMG_VERSION = '3'; // bump when files in assets/email change
 // Yes and Stop links open this page on the game's own site. It posts back here.
 // (Links straight to this script fail for people signed in to several Google accounts.)
 var PAGE_URL = APP_URL + 'reports.html';
@@ -1166,8 +1166,8 @@ function picWords_(x, name) {
   var L = x.land, O = L === 'mul' ? 'div' : 'mul', h = x.heart[L], o = x.heart[O], g = x.grow, g0 = g.length && g[0].n, g1 = g.length && g[g.length - 1].n;
   return {
     title: title, lead: lead,
-    rings: { title: h.n + ' of 100 ' + (L === 'mul' ? 'times' : 'division') + ' facts by heart', text: (O === 'div' ? 'Division is' : 'Times facts are') + ' at ' + o.n + ' of 100' + (o.up ? ', up ' + o.up + ' this week' : '') + '.' },
-    grow: g.length ? { title: g1 > g0 ? g1 + ' facts by heart, up from ' + g0 : g1 + ' facts by heart', text: 'Times and division together, over ' + g.length + ' weeks.' } : null,
+    rings: { title: h.n + ' of 100 ' + (L === 'mul' ? 'times' : 'division') + ' facts by heart', text: o.n ? (O === 'div' ? 'Division is' : 'Times facts are') + ' at ' + o.n + ' of 100' + (o.up ? ', up ' + o.up + ' this week' : '') + '.' : '' },
+    grow: g.length ? { title: g1 > g0 ? g1 + ' facts by heart, up from ' + g0 : g1 + ' facts by heart', text: (x.heart.mul.n && x.heart.div.n ? 'Times and division together, over ' : 'Over ') + g.length + ' weeks.' } : null,
     mix: mixWords_(x.mix, name),
     list: x.list.map(function (y) { return { f: y.f, text: gap_(y.f) + ' = ' + fact_(y.f).ans, notes: y.twin ? ['knows ' + gap_(y.twin), 'not this way yet'] : ['missed ' + timesWord_(y.n)].concat(y.got !== null ? ['typed ' + y.got] : []) }; }),
     team: x.team.map(function (y) { var n = y.one + y.two; return { n: y.n, text: plural_(n, 'game') + ', ' + (!y.two ? 'sharing one device' : !y.one ? 'on two devices' : y.two + ' of them on two devices') }; }),
@@ -1279,14 +1279,14 @@ function renderPic_(d, opt) {
   var names = d.daily.map(function (q) { return '<td align="center" style="padding-top:7px;font-family:' + FONT + ';font-size:14px;line-height:18px;font-weight:600;color:' + (q.minutes > 0 ? '#33456A' : '#7F8DA8') + ';">' + q.name + '</td>'; }).join('');
   sec('<div class="kt" style="font-size:42px;line-height:46px;font-weight:700;">' + facts_(esc_(w.title)) + '</div><div style="font-size:19px;line-height:28px;color:#3C4A66;padding:14px 0 26px 0;">' + facts_(esc_(w.lead)) + '</div>'
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:460px;"><tr>' + bars + '</tr><tr>' + names + '</tr></table>'
-    + '<div style="font-size:16px;line-height:23px;color:' + SOFT + ';padding-top:12px;">Minutes played each day, ' + d.minutes + ' in all.</div>', 36);
+    + '<div style="font-size:16px;line-height:23px;color:' + SOFT + ';padding-top:12px;">Minutes played each day, ' + d.minutes + ' in all.' + (isleText_(d.isle) ? '<br>' + esc_(isleText_(d.isle)) : '') + '</div>', 36);
 
   // Ten rings, five to a row
   var L = x.land, ring = function (i) {
     var n = x.rings[L][i];
     return '<td width="20%" align="center" valign="top" style="padding:22px 6px 0 6px;font-family:' + FONT + ';"><img src="' + img((L === 'div' ? 'd' : 'm') + (i + 1) + '-' + n + '.png') + '" width="72" alt="' + (L === 'div' ? '\u00f7' + (i + 1) : i + 1 + 's') + '" style="display:block;width:100%;max-width:72px;height:auto;border:0;margin:0 auto;"><div style="font-size:15px;line-height:20px;font-weight:600;color:' + SOFT + ';padding-top:5px;white-space:nowrap;">' + (n === 10 ? 'All 10' : n + ' of 10') + '</div></td>';
   };
-  sec(h(w.rings.title) + sub(w.rings.text) + T + '<tr>' + [0, 1, 2, 3, 4].map(ring).join('') + '</tr><tr>' + [5, 6, 7, 8, 9].map(ring).join('') + '</tr></table>');
+  sec(h(w.rings.title) + (w.rings.text ? sub(w.rings.text) : '<div style="height:10px;line-height:10px;">&nbsp;</div>') + T + '<tr>' + [0, 1, 2, 3, 4].map(ring).join('') + '</tr><tr>' + [5, 6, 7, 8, 9].map(ring).join('') + '</tr></table>');
 
   // Growth
   if (w.grow) {
@@ -1330,7 +1330,7 @@ function renderPic_(d, opt) {
   var f = 'color:#A9CBFA;';
   rows.push('<tr><td style="padding:40px 0 0 0;"></td></tr><tr><td class="ks" align="center" style="padding:28px 44px 30px 44px;background:' + INK + ';font-family:' + FONT + ';font-size:15px;line-height:24px;color:#E3EEFF;">'
     + '<b style="color:#FFFFFF;">' + esc_(alsoLine_(opt.others)) + '</b><br>You get it because you backed up ' + esc_(possessive_(name)) + ' progress with this email, or said yes when a grown-up added you.<br>'
-    + (opt.stopUrl ? '<a href="' + esc_(opt.stopUrl) + '" style="' + f + '">Stop ' + esc_(possessive_(name)) + ' weekly report</a><br>' : '') + '<a href="' + app + '" style="' + f + '">playkaimon.com</a></td></tr>');
+    + (opt.stopUrl ? '<a href="' + esc_(opt.stopUrl) + '" style="' + f + '">Stop ' + esc_(possessive_(name)) + ' weekly report</a><br>' : '') + '<a href="' + app + '" style="' + f + '">Open Kaimon Math</a></td></tr>');
   return picShell_(possessive_(name) + ' weekly report', w.title + ' ' + w.lead, rows.join(''), !!opt.test);
 }
 function picShell_(title, preheader, rows, test) {
@@ -1350,8 +1350,9 @@ function picShell_(title, preheader, rows, test) {
 // The same report in plain words, for mail apps that show no pictures.
 function picText_(d, others) {
   var x = d.pic, w = picWords_(x, d.trainer), L = [possessive_(d.trainer) + ' week, ' + d.label, '', w.title, w.lead, ''];
-  L.push('Minutes: ' + d.daily.map(function (q) { return q.name + ' ' + q.minutes; }).join(', ') + '. ' + d.minutes + ' in all.', '', w.rings.title);
-  L.push(x.rings[x.land].map(function (n, i) { return (x.land === 'div' ? '\u00f7' + (i + 1) : i + 1 + 's') + ' ' + n; }).join(', '), w.rings.text);
+  L.push('Minutes: ' + d.daily.map(function (q) { return q.name + ' ' + q.minutes; }).join(', ') + '. ' + d.minutes + ' in all.' + (isleText_(d.isle) ? '\n' + isleText_(d.isle) : ''), '', w.rings.title);
+  L.push(x.rings[x.land].map(function (n, i) { return (x.land === 'div' ? '\u00f7' + (i + 1) : i + 1 + 's') + ' ' + n; }).join(', '));
+  if (w.rings.text) L.push(w.rings.text);
   if (w.grow) L.push('', w.grow.title, x.grow.map(function (g) { return weekLabel_(g.week).split(' to ')[0] + ': ' + g.n; }).join(', '));
   if (w.mix) L.push('', w.mix.title, w.mix.text, 'Teacher K\u2019s trick. ' + w.mix.trick);
   if (w.list.length) { L.push('', 'To practice together'); w.list.forEach(function (y) { L.push('  ' + y.text + ' (' + y.notes.join(', ') + ')'); }); }
@@ -1481,14 +1482,18 @@ function sendTestEmails() {
       heart: [{ land: 'mul', n: 42, prev: 36 }, { land: 'div', n: 12, prev: 9 }], twin: { f: '42/7', knows: '6x7', more: 2 },
       tricky: [{ f: '7x8', n: 5 }, { f: '56/7', n: 3 }, { f: '6x9', n: 3 }], tip: { k: 'misses', t: 7, n: 10, of: 21, f: '7x8', fn: 5 },
       trend: [21, 14, 7, 0].map(function (n, i) { return { week: Utilities.formatDate(new Date(Date.now() - (n + 7) * 86400000), 'America/Los_Angeles', 'yyyy-MM-dd'), minutes: [38, 0, 52, 74][i], cards: [90, 0, 130, 184][i], accuracy: [81, null, 84, 89][i], days: [3, 0, 4, 5][i] }; }) } };
+  full.pic = { v: 1, land: 'mul', rings: { mul: [10, 10, 8, 8, 10, 5, 2, 2, 6, 10], div: [6, 5, 1, 0, 6, 1, 0, 0, 0, 1] }, heart: { mul: { up: 5 }, div: { up: 9 } },
+    grow: [27, 38, 55, 68, 77, 91].map(function (n, i) { return { week: Utilities.formatDate(new Date(Date.now() - (42 - i * 7) * 86400000), 'America/Los_Angeles', 'yyyy-MM-dd'), n: n }; }),
+    fresh: [6, 8], acc: [89, 94], cards: 184, up: 7, days: 5, mix: { f: '6x7', got: 48, n: 3, wk: 1 },
+    list: [{ f: '6x7', n: 4, got: 48 }, { f: '6x8', n: 3, got: 54 }, { f: '42/6', n: 0, got: null, twin: '6x7' }], team: [{ n: 'Theo', one: 0, two: 2 }, { n: 'Papa', one: 1, two: 0 }] };
   var mails = [];
   mails.push({ subject: '[Test] Say yes to Kai’s weekly Kaimon report', htmlBody: renderInviteEmail_('Kai', PAGE_URL + '?a=yes&t=' + new Array(41).join('0'), {}) });
   [['', full]].forEach(function (x) {
     var d = cleanReport_(x[1], 'Kai', week);
-    mails.push({ subject: '[Test] ' + possessive_(d.trainer) + ' weekly report: ' + d.label + x[0], htmlBody: renderReportEmail_(d, { image: null, stopUrl: stop, test: false }) });
+    mails.push({ subject: '[Test] ' + possessive_(d.trainer) + ' weekly report: ' + d.label + x[0], htmlBody: renderPic_(d, { grow: 'cid:growth', stopUrl: stop, others: ['jo@example.com'] }), chart: growBlob_(d.pic) });
   });
   var stamp = ' (' + sentStamp_() + ')';
-  mails.forEach(function (m) { MailApp.sendEmail({ to: to, subject: m.subject + stamp, htmlBody: m.htmlBody, body: 'Sample email from Kaimon Math.', name: 'Kaimon Math' }); });
+  mails.forEach(function (m) { var o = { to: to, subject: m.subject + stamp, htmlBody: m.htmlBody, body: 'Sample email from Kaimon Math.', name: 'Kaimon Math' }; if (m.chart) o.inlineImages = { growth: m.chart }; MailApp.sendEmail(o); });
   // Feedback notices, as they arrive from the game: a note with a name and reply email, and a rating.
   [{ kind: 'idea', text: 'Can the Kaidex show which region each Kaimon lives in?\nAnd maybe a map sticker for each one.', stars: 0, name: 'Mia', from: to, version: '0.5.38', where: 'menu', os: 'ipad', browser: 'safari', place: { city: 'Mountain View', region: 'California', country: 'US' } },
    { kind: 'review', text: 'Kai loves the battles. The music is a bit loud.', stars: 4, version: '0.5.38', where: 'prompt', os: 'iphone', browser: 'safari' },

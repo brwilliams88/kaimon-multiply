@@ -8,7 +8,7 @@ import { parseFactId, factText, factTextFull, trickFor, LEVEL_LABEL } from './fa
 import { insights, tipText, headLine, talkText, TALK_TIP, PRACTICE, twinGaps, twinText } from './insights.js';
 import { NAMES } from './welcome2.js';
 import { isleWeek } from './isle.js';
-import { picOf } from './reportPic.js';
+import { picOf, picWords } from './reportPic.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -316,8 +316,22 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   };
 }
 
+// The report in plain words, the same as picText_ in Code.gs (minus who it went to).
+function picText(r) {
+  const x = r.pic, w = picWords(x, r.trainer), algebra = isleText(r.isle);
+  const L = [`${r.trainer}${/s$/i.test(r.trainer) ? '\u2019' : '\u2019s'} week, ${r.label}`, '', w.title, w.lead, '', `Minutes: ${r.daily.map((d) => `${d.name} ${d.minutes}`).join(', ')}. ${r.minutes} in all.`];
+  if (algebra) L.push(algebra);
+  L.push('', w.rings.title, x.rings[x.land].map((n, i) => `${x.land === 'div' ? `\u00f7${i + 1}` : `${i + 1}s`} ${n}`).join(', '), ...(w.rings.text ? [w.rings.text] : []));
+  if (w.grow) L.push('', w.grow.title, x.grow.map((g) => `${weekLabel(g.week).split(' to ')[0]}: ${g.n}`).join(', '));
+  if (w.mix) L.push('', w.mix.title, w.mix.text, `Teacher K\u2019s trick. ${w.mix.trick}`);
+  if (w.list.length) L.push('', 'To practice together', ...w.list.map((y) => `  ${y.text} (${y.notes.join(', ')})`));
+  if (w.team.length) L.push('', 'Playing together', ...w.team.map((y) => `  ${y.n}: ${y.text}`));
+  return [...L, '', `From ${NAMES.now}`].join('\n');
+}
+
 // A plain-text version, for "Copy report" and email previews.
 export function reportText(r) {
+  if (r.pic) return picText(r);
   const L = [];
   const sign = (n, unit = '') => (n == null ? '' : ` (${n > 0 ? '+' : ''}${n}${unit} vs the week before)`);
   L.push(`${r.trainer}'s weekly report: ${r.label}${r.partial ? ' (so far)' : ''}`);

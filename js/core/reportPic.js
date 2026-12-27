@@ -4,8 +4,8 @@
 // email script, which checks them and writes its own words: keep picWords and picWords_ in step
 // (tests/reportpic.test.mjs compares them).
 import { regionsOf, regionByKey, regionTag, landOfFact } from './lands.js';
-import { parseFactId, factText, trickFor, tableOfFact } from './facts.js';
-import { fluencyCounts, twinGaps } from './insights.js';
+import { parseFactId, factText, trickFor, tableOfFact, factsForTables } from './facts.js';
+import { fluencyCounts, fluencyAt, missedBefore, twinGaps } from './insights.js';
 import { teams } from './coop.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -112,6 +112,19 @@ export function picOf(p, { start, now, misses, cur, prev, brief }) {
   };
 }
 
+// One table's ten facts as they stood at the end of a week (its Sunday, 'YYYY-MM-DD'):
+// 'heart', 'tricky' (missed that week), 'learning' or 'new' (not met yet).
+export function factStates(p, week, table, now = Date.now()) {
+  const [y, m, d] = week.split('-').map(Number), s = new Date(y, m - 1, d), soon = new Date(now); soon.setHours(24, 0, 0, 0);
+  const e = Math.min(plus(s, 7).getTime(), soon.getTime()), to = key(new Date(e)), missed = missedBefore(p, e), here = new Set();
+  for (let i = 0; i < 7; i++) for (const f of Object.keys(p.play?.[key(plus(s, i))]?.m || {})) here.add(f);
+  const met = new Set(Object.entries(p.play || {}).filter(([k]) => k < to).flatMap(([, r]) => Object.keys(r.m || {})));
+  return factsForTables([table]).map((f) => {
+    const r = p.facts?.[f], heart = fluencyAt(r, e, missed) === 'heart';
+    return { f, k: here.has(f) ? 'tricky' : heart ? 'heart' : met.has(f) || (r?.days || []).some((x) => x < to) ? 'learning' : 'new' };
+  });
+}
+
 // ---------- the words ----------
 const TIMES = ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times', 'nine times'];
 export const timesWord = (n) => TIMES[n] || `${n} times`;
@@ -135,10 +148,10 @@ export function picWords(x, name) {
   const L = x.land, O = L === 'mul' ? 'div' : 'mul', h = x.heart[L], o = x.heart[O];
   const rings = {
     title: `${h.n} of 100 ${HOW[L]} facts by heart`,
-    text: `${O === 'div' ? 'Division is' : 'Times facts are'} at ${o.n} of 100${o.up ? `, up ${o.up} this week` : ''}.`,
+    text: o.n ? `${O === 'div' ? 'Division is' : 'Times facts are'} at ${o.n} of 100${o.up ? `, up ${o.up} this week` : ''}.` : '', // nothing about a land with none yet
   };
   const g = x.grow, g0 = g[0]?.n, g1 = g[g.length - 1]?.n;
-  const grow = g.length ? { title: g1 > g0 ? `${g1} facts by heart, up from ${g0}` : `${g1} facts by heart`, text: `Times and division together, over ${g.length} weeks.` } : null;
+  const grow = g.length ? { title: g1 > g0 ? `${g1} facts by heart, up from ${g0}` : `${g1} facts by heart`, text: `${m.n && d.n ? 'Times and division together, over' : 'Over'} ${g.length} weeks.` } : null;
   return { title, lead, rings, grow, mix: mixWords(x.mix, name), list: x.list.map(listWord), team: x.team.map(teamWord) };
 }
 

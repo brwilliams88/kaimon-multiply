@@ -407,12 +407,17 @@ export function fluencyAt(rec, end = Date.now(), missed = null) {
   const last = days.slice().sort().at(-1);
   return fast.length >= 2 && fast.includes(last) ? 'heart' : 'figuring';
 }
+// The records of facts missed in the 7 days before a time, from the daily tallies.
+export function missedBefore(p, end) {
+  const to = midnight(end), out = new Set();
+  for (let i = 1; i <= 7; i++) for (const f of Object.keys((p.play || {})[dayKey(addDays(to, -i))]?.m || {})) if ((p.facts || {})[f]) out.add(p.facts[f]);
+  return out;
+}
 // Counts for all 100 facts and per table, as of `end` (default: through today).
 export function fluencyCounts(p, end, land = 'mul') {
   const e = end ?? addDays(midnight(Date.now()), 1).getTime();
   const out = { heart: 0, figuring: 0, learning: 0, tables: {} };
-  const to = midnight(e), missed = new Set();
-  for (let i = 1; i <= 7; i++) for (const f of Object.keys((p.play || {})[dayKey(addDays(to, -i))]?.m || {})) if ((p.facts || {})[f]) missed.add(p.facts[f]);
+  const missed = missedBefore(p, e);
   for (const { table: t } of regionsOf(land)) {
     const row = { heart: 0, figuring: 0, learning: 0 };
     for (const f of factsForTables([t])) row[fluencyAt((p.facts || {})[f], e, missed)]++;

@@ -102,9 +102,6 @@ a:focus-visible, .link-btn:focus-visible { border-radius: 6px; }
 .lic-stars { color: #6E5000; }
 .lic-k { color: var(--ink-2); }
 .lv-new { color: var(--muted); }
-.wr-day b { color: var(--ink-2); }
-.wr-day.later b { opacity: 1; color: var(--muted); }
-.wr-kicker { color: var(--link); }
 .ver-foot { opacity: 1; color: var(--ink-2); }
 .hd-kicker { color: var(--grass-ink) !important; }
 .tp2 .tp-help.ready { color: var(--grass-ink); }

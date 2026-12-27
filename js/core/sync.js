@@ -305,7 +305,7 @@ export function applySnapshot(p, d) {
 // Counts that applySnapshot adds up.
 const ADDS = ['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.seen', 'dex.*.caught', 'dex.*.shiny', 'dex.*.esc', 'mythic.sightings', 'bridge', 'bolt.runs', 'tower.floors.*.p', 'tower.floors.*.w',
   ...['answers', 'correct', 'sessions', 'msPlayed', 'catches', 'stars'].map((k) => 'stats.' + k), ...['played', 'wins', 'grunts', 'boss', 'champs.*'].map((k) => 'battles.' + k),
-  ...['open', 'ms', 'a', 'c', 'n', 'bonus', 'k', 'b', 'w', 'lr', 'h.*', 't.*.*', 'td.*.*', 'm.*', 'kn.*'].map((k) => 'play.*.' + k), ...['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.caught', 'dex.*.shiny'].map((k) => 'pals.*.' + k)].map((s) => s.split('.'));
+  ...['open', 'ms', 'a', 'c', 'n', 'bonus', 'k', 'b', 'w', 'lr', 'h.*', 't.*.*', 'td.*.*', 'm.*', 'kn.*', 'wa.*.*'].map((k) => 'play.*.' + k), ...['facts.*.a', 'facts.*.c', 'facts.*.ms', 'dex.*.caught', 'dex.*.shiny'].map((k) => 'pals.*.' + k)].map((s) => s.split('.'));
 function most(now, was, [k, ...rest]) {
   if (!now || typeof now !== 'object') return;
   for (const x of k === '*' ? Object.keys(now) : k in now ? [k] : []) {

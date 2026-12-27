@@ -1,7 +1,19 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.2.1';
+export const VERSION = '2.3.0';
 
 export const CHANGELOG = [
+  {
+    version: '2.3.0',
+    date: '2026-12-27',
+    title: "A better weekly report",
+    items: [
+      "The weekly report is all new. It shows what's known by heart, table by table, and how it grew week by week.",
+      "See the mix-ups. When a trainer types 48 for 6 × 7, the report shows it, with one of Teacher K's tricks.",
+      "Use the arrows to look back at any week. Tap a table to see all ten of its facts.",
+      "Playing with a friend shows up too: who it was, and on one device or two.",
+      "The weekly email has the same new look.",
+    ],
+  },
   {
     version: '2.2.1',
     date: '2026-12-27',

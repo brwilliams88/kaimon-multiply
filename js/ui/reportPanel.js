@@ -2,12 +2,13 @@
 // plus the email settings (on/off, up to 5 grown-ups, test send or copy).
 import { setSetting, save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
-import { weeklyReport, reportText, briefWords, isleText, thisWeek, weekLabel, dayKey } from '../core/report.js';
-import { headLine } from '../core/insights.js';
+import { weeklyReport, reportText, isleText, thisWeek, weekLabel, dayKey, weekStartOf, playedWeek } from '../core/report.js';
+import { picWords, factStates } from '../core/reportPic.js';
+import { factText, trickFor } from '../core/facts.js';
 import { senderReady, invite, recipientStatus, sendReport, errorText, cleanEmail, validEmail, MAX_RECIPIENTS, queuedInvites } from '../core/mailer.js';
-import { landById } from '../core/lands.js';
+import { regionsOf } from '../core/lands.js';
 import { signHTML, withSigns } from './equation.js';
-import { itemImg, ballImg, uiImg, iconImg } from '../core/assets.js';
+import { itemImg, uiImg, trainerFace, LOGO_MATH as LOGO } from '../core/assets.js';
 import { avatarSVG, trainerLook, lookImage } from './avatars.js';
 import { SAVE_NAME } from '../core/names.js';
 import { esc, on, toast, sheet, busy } from './dom.js';
@@ -27,74 +28,71 @@ export async function trainerPNG(p, size = 200) {
 
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
-function change(n, unit, what) {
-  if (n == null || n === 0) return '';
-  const up = n > 0;
-  return `<em class="wr-chg ${up ? 'up' : 'down'}" title="${Math.abs(n)}${unit} ${up ? 'more' : 'less'} than last week"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${up ? 'M6 2 L10.5 8.5 H1.5 Z' : 'M6 10 L10.5 3.5 H1.5 Z'}" fill="currentColor"/></svg>${Math.abs(n)}${unit}<span class="sr"> ${up ? 'more' : 'less'} ${what} than last week</span></em>`;
-}
+// ---------- the report in pictures (js/core/reportPic.js) ----------
+// The email says the same words and draws the same charts: renderPic_ in Code.gs.
+const words = (s) => withSigns(esc(s).replace(/\d+ [\u00d7\u00f7\u2212+] \d+( = \d+)?/g, '<span class="nw">$&</span>')); // a fact never breaks over two lines
+const BLUE = '#2D6FE8';
 
-// The short version of the week (r.brief): the two lands, what is getting stronger, what to
-// work on next and the trend. Also used by the sample in the Save panel (reportSample.js).
-export function landsHTML(w) {
-  if (!w.lands.some((x) => x.land === 'div')) return ''; // times tables only: the totals above say it all
-  return `<div class="wr-lands">${w.lands.map((x) => {
-    const l = landById(x.land), ch = x.prev == null ? 0 : x.accuracy - x.prev;
-    return `<section class="wr-land" aria-label="${x.label}">
-      <i class="gl-sym" aria-hidden="true">${signHTML(l.sym)}</i>
-      <p><strong>${x.label}${change(ch, '%', 'right')}</strong><span><b>${x.cards}</b> card${x.cards === 1 ? '' : 's'} · <b>${x.minutes}</b> min · <b>${x.accuracy}%</b> right</span></p>
-    </section>`;
-  }).join('')}</div>`;
+export function barsHTML(r, todayIdx = 7) {
+  const most = Math.max(1, ...r.daily.map((d) => d.minutes));
+  return `<div class="rp-bars" role="img" aria-label="Minutes each day: ${r.daily.map((d) => `${d.name} ${d.minutes}`).join(', ')}">
+    ${r.daily.map((d, i) => `<div class="${d.minutes ? 'on' : ''}${i > todayIdx ? ' later' : ''}"><span>${d.minutes || ''}</span><i style="height:${d.minutes ? Math.max(8, Math.round((d.minutes / most) * 72)) : 4}px"></i><b>${d.name}</b></div>`).join('')}</div>
+    <p class="rp-sub">Minutes played each day, ${r.minutes} in all.</p>`;
 }
-const words = (s) => withSigns(esc(s).replace(/\d+ [\u00d7\u00f7] \d+( = \d+)?/g, '<span class="nw">$&</span>')); // a fact never breaks over two lines
-export const strongerHTML = (w, head = '', isle = '') => `<section class="wr-sec wr-up"><h4>${iconImg('arrow-up', 28, '', true)}Getting stronger</h4>
-    ${head ? `<p class="wr-lead">${words(head)}</p>` : ''}${w.stronger.map((s) => `<p>${words(s)}</p>`).join('')}
-    ${w.heart.map((h) => `<p class="wr-heart"><span><b>${h.n} of 100</b> ${h.land === 'div' ? 'division' : 'times table'} facts by heart</span>${h.more > 0 ? `<em class="wr-chg up">+${h.more} this week</em>` : ''}</p>`).join('')}${isle ? `<p>${esc(isle).replace('of X', 'of&nbsp;X')}</p>` : ''}</section>`;
-const say = (x) => `<p class="wr-lead">${words(x.title)}</p><p>${words(x.why)} <span class="wr-act">${words(x.act)}</span></p>`;
-export const nextHTML = (w, keep = false) => `<section class="wr-sec wr-next"><h4>${iconImg('target', 28, '', true)}Work on next</h4>
-    ${w.twin ? `<div class="wr-twin">${say(w.twin)}</div>` : ''}${w.tip && !(w.twin && keep) ? say(w.tip) : ''}
-    ${w.tricky.length ? `<div class="wr-chips">${w.tricky.map((f) => `<span class="wr-chip tricky">${words(f)}</span>`).join('')}</div>` : ''}${w.trick ? `<p>${words(w.trick)}</p>` : ''}</section>`;
-export function trendHTML(w) {
-  if (!w.trend.length) return '';
-  const most = Math.max(1, ...w.trend.map((x) => x.minutes));
-  return `<section class="wr-sec"><h4>${iconImg('calendar', 28, '', true)}Week by week</h4><table class="wr-trend"><caption class="sr">Minutes, how much was right and days played for each week</caption><tbody>${w.trend.map((x) => `<tr${x.now ? ' class="now"' : ''}><th scope="row">${x.now ? 'This week' : esc(x.label)}</th>${x.cards
-    ? `<td class="wr-tbar" aria-hidden="true"><i style="width:${Math.max(6, Math.round((x.minutes / most) * 100))}%"></i></td><td>${x.minutes} min</td><td>${x.accuracy}%<span class="sr"> right</span></td><td>${plural(x.days, 'day')}</td>`
-    : '<td class="wr-tbar"></td><td colspan="3">No play</td>'}</tr>`).join('')}</tbody></table></section>`;
+function ringHTML(land, i, n, on) {
+  const C = 2 * Math.PI * 25, tag = land === 'div' ? `${signHTML('\u00f7')}${i + 1}` : `${i + 1}s`, full = n === 10;
+  const pic = full ? `<circle cx="32" cy="32" r="29" fill="${BLUE}"/>` : `<circle cx="32" cy="32" r="25" fill="none" stroke="#E4ECF7" stroke-width="8"/>${n ? `<circle cx="32" cy="32" r="25" fill="none" stroke="${BLUE}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * n / 10).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 32 32)"/>` : ''}`;
+  return `<button class="rp-ring${full ? ' full' : ''}${on ? ' on' : ''}" data-rp-ring="${i}" aria-pressed="${on}" aria-label="${land === 'div' ? `Divided by ${i + 1}` : `The ${i + 1}s`}: ${n} of 10 by heart"><span class="rp-pic"><svg viewBox="0 0 64 64" aria-hidden="true">${pic}</svg><b>${tag}</b></span><small>${full ? 'All 10' : `${n} of 10`}</small></button>`;
 }
+export const ringsHTML = (land, list, pick = -1) => `<div class="rp-rings">${list.map((n, i) => ringHTML(land, i, n, i === pick)).join('')}</div>`;
+// One table's ten facts, under the rings: by heart, tricky this week, still learning, not met.
+function factsHTML(p, r, land, pick) {
+  if (pick < 0) return '<p class="rp-sub rp-tap">Tap a circle to see its ten facts.</p>';
+  const t = regionsOf(land)[pick].table, st = factStates(p, r.week, t);
+  return `<div class="rp-facts"><h4>${land === 'div' ? `Dividing by ${pick + 1}` : `The ${pick + 1}s`}</h4><div class="rp-tiles">${st.map((x) => `<span class="${x.k}">${words(factText(x.f))}<span class="sr">, ${LABEL[x.k]}</span></span>`).join('')}</div>
+    <div class="rp-key" aria-hidden="true">${['heart', 'learning', 'tricky', 'new'].filter((k) => st.some((x) => x.k === k)).map((k) => `<span><i class="${k}"></i>${LABEL[k]}</span>`).join('')}</div></div>`;
+}
+const LABEL = { heart: 'By heart', learning: 'Still learning', tricky: 'Tricky now', new: 'Not met yet' };
+export function growHTML(list) {
+  const W = 540, H = 172, n = list.length, hi = Math.max(20, ...list.map((g) => g.n));
+  const P = list.map((g, i) => [((i + 0.5) * W) / n, H - 8 - (g.n / hi) * (H - 58)]), line = 'M' + P.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
+  return `<svg class="rp-grow" viewBox="0 0 ${W} ${H + 26}" role="img" aria-label="Facts by heart each week: ${list.map((g) => g.n).join(', ')}"><defs><linearGradient id="rpfill" x2="0" y2="1"><stop stop-color="${BLUE}" stop-opacity=".3"/><stop offset="1" stop-color="${BLUE}" stop-opacity=".03"/></linearGradient></defs>
+    <path d="${line}L${P[n - 1][0]} ${H}L${P[0][0]} ${H}Z" fill="url(#rpfill)"/><path d="M0 ${H}H${W}" stroke="#D3DEEE" stroke-width="2"/><path d="${line}" fill="none" stroke="${BLUE}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${P.map(([x, y], i) => (i < n - 1 ? `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="${BLUE}" stroke-width="3"/><text x="${x}" y="${y - 14}" class="rp-n">${list[i].n}</text>` : `<circle cx="${x}" cy="${y}" r="9" fill="${BLUE}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y - 18}" class="rp-n now">${list[i].n}</text>`)
+      + `<text x="${x}" y="${H + 20}" class="rp-d${i === n - 1 ? ' now' : ''}">${i === n - 1 ? 'Now' : weekLabel(list[i].week).split(' to ')[0]}</text>`).join('')}</svg>`;
+}
+const teachHTML = (text) => `<div class="rp-teach">${trainerFace('teacher-k')}<p><b>Teacher K\u2019s trick.</b> ${words(text)}</p></div>`;
+export function mixHTML(m, name) {
+  return `<h3>${words(m.title)}</h3><p class="rp-sub">${words(m.text)}</p>
+    ${m.strip ? `<p class="rp-cap">Counting by ${m.strip.by}s</p><div class="rp-strip">${m.strip.steps.map((s) => `<div class="${s.k}"><i>${s.v}</i><small>${s.k === 'ok' ? 'the answer' : s.k === 'no' ? `${esc(name)}\u2019s answer` : ''}</small></div>`).join('')}</div>` : ''}
+    ${teachHTML(m.trick)}`;
+}
+const TINT = ['#12A5A0', '#8B5CF6', '#F28C28', '#2D6FE8'];
 
-// The report card. Also used for any week (r from weeklyReport).
-export function reportCardHTML(p, r) {
-  const empty = !r.cards && !r.minutes;
-  const maxMin = Math.max(15, ...r.daily.map((d) => d.minutes));
-  const todayIdx = r.partial ? r.daily.findIndex((d) => d.key === dayKey(new Date())) : 7;
-  const wins = [
-    ...['star', 'gold', 'silver', 'bronze'].filter((k) => !r.brief && r.medals[k]).map((k) => `<div class="wr-win">${itemImg('medal-' + k)}<strong>${r.medals[k]}</strong><span>${k[0].toUpperCase() + k.slice(1)}</span></div>`),
-    r.caught ? `<div class="wr-win">${ballImg('capture')}<strong>${r.caught}</strong><span>caught</span></div>` : '',
-    r.battles.won ? `<div class="wr-win">${itemImg('xp-star')}<strong>${r.battles.won}</strong><span>${r.battles.won === 1 ? 'battle won' : 'battles won'}</span></div>` : '',
-    r.bestStreak ? `<div class="wr-win">${itemImg('streak-flame')}<strong>${r.bestStreak}</strong><span>best streak</span></div>` : '',
-  ].filter(Boolean);
-  const w = r.brief ? briefWords(r.brief) : null;
+// The report card for any week (r from weeklyReport). view: { land, pick } for the rings, and
+// nav: { back, on } for the week arrows.
+export function reportCardHTML(p, r, { land = null, pick = -1, nav = { back: false, on: false } } = {}) {
+  const x = r.pic, w = x ? picWords(x, p.name) : null, L = land || x?.land || 'mul', h = x?.heart[L];
+  const todayIdx = r.partial ? r.daily.findIndex((d) => d.key === dayKey(new Date())) : 7, algebra = isleText(r.isle);
+  const own = p.name;
   return `
-    <article class="wr-card" aria-label="${esc(p.name)}'s report for ${esc(r.label)}">
-      <header class="wr-head">
-        <span class="wr-face">${avatarSVG(trainerLook(p))}</span>
-        <div class="wr-title"><p class="wr-kicker">${r.partial ? 'This week so far' : 'Last week'}</p><h3>${esc(r.label)}</h3></div>
+    <article class="rp-card" aria-label="${esc(own)}'s report for ${esc(r.label)}">
+      <header class="rp-head">
+        <div class="rp-top"><h2>${esc(own)}\u2019s week</h2><img src="${LOGO}" alt="" draggable="false"></div>
+        <div class="rp-week"><button data-rp-week="-1" aria-label="The week before"${nav.back ? '' : ' disabled'}>${ARROW(-1)}</button><strong aria-live="polite">${esc(r.label)}${r.partial ? '<small>So far</small>' : ''}</strong><button data-rp-week="1" aria-label="The week after"${nav.on ? '' : ' disabled'}>${ARROW(1)}</button></div>
       </header>
-      ${empty ? `<div class="wr-empty">${uiImg('kaizo-sleep')}<p><strong>No cards yet this week.</strong><br>A few minutes a day keeps the facts fresh.</p></div>` : `
-      <div class="wr-stats">
-        <div class="wr-stat"><strong>${r.minutes}</strong><span>${r.minutes === 1 ? 'minute' : 'minutes'}</span>${change(r.change.minutes, '', 'minutes')}</div>
-        <div class="wr-stat"><strong>${r.cards}</strong><span>${r.cards === 1 ? 'card' : 'cards'}</span>${change(r.change.cards, '', 'cards')}</div>
-        <div class="wr-stat"><strong>${r.accuracy ?? 0}<small>%</small></strong><span>right</span>${change(r.change.accuracy, '%', 'right')}</div>
-        <div class="wr-stat"><strong>${r.daysPlayed}<small>/7</small></strong><span>days played</span></div>
-      </div>
-      <div class="wr-days" role="img" aria-label="Minutes each day: ${r.daily.map((d) => `${d.name} ${d.minutes}`).join(', ')}">
-        ${r.daily.map((d, i) => `<div class="wr-day${i > todayIdx ? ' later' : ''}${i === todayIdx && r.partial ? ' wr-today' : ''}"><span class="wr-dmin">${d.minutes || ''}</span><span class="wr-dbar"><i style="height:${d.minutes ? Math.max(8, Math.round((d.minutes / maxMin) * 100)) : 0}%"></i></span><b>${d.name[0]}</b></div>`).join('')}
-      </div>
-      ${w ? `${landsHTML(w)}${strongerHTML(w, headLine(r.insights.head, r.insights.period), isleText(r.isle))}${nextHTML(w, r.brief.tip.k === 'keep')}${trendHTML(w)}` : ''}
-      ${wins.length ? `<div class="wr-wins">${wins.join('')}</div>` : ''}
-      `}
-      <p class="wr-foot">Kaidex: <b>${r.dex.caught}</b> of ${r.dex.total}${r.prev.cards || r.prev.minutes ? ` · Last week: ${r.prev.minutes} min, ${r.prev.cards} cards` : ''}</p>
+      ${!x ? `<div class="wr-empty">${uiImg('kaizo-sleep')}<p><strong>No cards ${r.partial ? 'yet this week' : 'that week'}.</strong><br>A few minutes a day keeps the facts fresh.</p></div>` : `
+      <section><p class="rp-title">${words(w.title)}</p><p class="rp-lead">${words(w.lead)}</p>${barsHTML(r, todayIdx)}${algebra ? `<p class="rp-sub">${esc(algebra).replace('of X', 'of&nbsp;X')}</p>` : ''}</section>
+      <section data-rp-know><div class="rp-sw" role="group" aria-label="Times or division">${['mul', 'div'].map((l) => `<button data-rp-land="${l}" class="${l === L ? 'on' : ''}" aria-pressed="${l === L}">${l === 'mul' ? '\u00d7 Times' : `${signHTML('\u00f7')} Division`}</button>`).join('')}</div>
+        <h3>${h.n} of 100 ${L === 'mul' ? 'times' : 'division'} facts by heart</h3>${h.up ? `<p class="rp-sub">${h.up} more than the week before.</p>` : ''}
+        ${ringsHTML(L, x.rings[L], pick)}${factsHTML(p, r, L, pick)}</section>
+      ${w.grow ? `<section><h3>${words(w.grow.title)}</h3><p class="rp-sub">${w.grow.text}</p>${growHTML(x.grow)}</section>` : ''}
+      ${w.mix ? `<section>${mixHTML(w.mix, own)}</section>` : ''}
+      ${w.list.length ? `<section><h3>${['', 'One', 'Two', 'Three'][w.list.length]} to practice together</h3><ul class="rp-list">${w.list.map((y) => `<li><strong>${words(y.text)}</strong><span>${y.notes.map(words).join('<br>')}</span></li>`).join('')}</ul>${w.mix ? '' : teachHTML(trickFor(x.list[0].f))}</section>` : ''}
+      ${w.team.length ? `<section><h3>Playing together</h3><ul class="rp-team">${w.team.map((y, i) => `<li><i style="background:${TINT[i]}" aria-hidden="true">${esc(y.n[0].toUpperCase())}</i><p><b>${esc(y.n)}</b>${y.text}</p></li>`).join('')}</ul></section>` : ''}`}
     </article>`;
 }
+const ARROW = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M15 5 L8 12 L15 19' : 'M9 5 L16 12 L9 19'}" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const STATE = {
   confirmed: ['ok', 'Said yes'],
@@ -125,18 +123,32 @@ function mailHTML(p) {
     <p class="note">${to.length ? `${to.length} of ${MAX_RECIPIENTS} emails.` : `Add up to ${MAX_RECIPIENTS} emails.`} Anyone you add first gets one email and taps Yes before any report comes.</p>
     ${ready
       ? `<div class="btn-row"><button class="btn-chunky" data-wr-test ${to.length ? '' : 'disabled'}>Send a test report</button></div>`
-      : `<div class="wr-notset"><p class="note"><b>The email sender is not set up yet.</b> You can copy this week's report and paste it into a message.</p><button class="btn-chunky" data-wr-copy>Copy report</button></div>`}
+      : `<div class="wr-notset"><p class="note"><b>The email sender is not set up yet.</b> You can copy this report and paste it into a message.</p><button class="btn-chunky" data-wr-copy>Copy report</button></div>`}
     ${s.reportSent ? `<p class="note wr-last">Last weekly report: week of ${esc(weekLabel(s.reportSent))}.</p>` : ''}`;
 }
 
+// The week, land and table on show. Opening Grown-ups again starts at this week, or at last
+// week while this one has no cards yet (every Sunday morning).
+let at = { pid: null, week: null, land: null, pick: -1 };
+const shift = (week, n) => { const d = weekStartOf(week); d.setDate(d.getDate() + 7 * n); return dayKey(d); };
+const firstWeek = (p) => { const d = Object.entries(p.play || {}).filter(([, r]) => r.a > 0).map(([k]) => k).sort()[0]; return d ? dayKey(weekStartOf(d)) : thisWeek(); };
+const startWeek = (p) => { const w = thisWeek(), old = shift(w, -1); return !playedWeek(p, w) && playedWeek(p, old) ? old : w; };
+function cardHTML(p) {
+  if (at.pid !== p.id || !at.week) at = { pid: p.id, week: startWeek(p), land: null, pick: -1 };
+  return reportCardHTML(p, weeklyReport(p, at.week), { land: at.land, pick: at.pick, nav: { back: at.week > firstWeek(p), on: at.week < thisWeek() } });
+}
 export function reportPanelHTML(p) {
-  const r = weeklyReport(p, Date.now());
-  return `<h2 class="h-ic">${itemImg('xp-star')}Weekly report</h2>
-    <div data-wr-card>${reportCardHTML(p, r)}</div>
+  at = { pid: p.id, week: startWeek(p), land: null, pick: -1 };
+  return `<div data-wr-card>${cardHTML(p)}</div>
     <div class="wr-mail" data-wr-mail>${mailHTML(p)}</div>`;
 }
 
 export function bindReportPanel(panel, p) {
+  const card = panel.querySelector('[data-wr-card]');
+  const show = (sel) => { card.innerHTML = cardHTML(p); card.querySelector(sel)?.focus({ preventScroll: true }); };
+  on(card, 'click', '[data-rp-week]', (ev, el) => { const n = +el.dataset.rpWeek; at.week = shift(at.week, n); at.pick = -1; show(`[data-rp-week="${n}"]:not(:disabled), [data-rp-week]:not(:disabled)`); });
+  on(card, 'click', '[data-rp-land]', (ev, el) => { at.land = el.dataset.rpLand; at.pick = -1; show(`[data-rp-land="${at.land}"]`); });
+  on(card, 'click', '[data-rp-ring]', (ev, el) => { const i = +el.dataset.rpRing; at.pick = at.pick === i ? -1 : i; show(`[data-rp-ring="${i}"]`); });
   const mail = panel.querySelector('[data-wr-mail]');
   // Redraw the email settings, keeping anything typed in the email box.
   const draw = () => {
@@ -231,7 +243,7 @@ export function bindReportPanel(panel, p) {
   }));
 
   on(mail, 'click', '[data-wr-test]', (ev, el) => busy(el, 'Sending...', async () => {
-    const r = weeklyReport(p, Date.now());
+    const r = weeklyReport(p, at.week); // the week on show
     let img = null;
     try { img = await trainerPNG(p); } catch { img = null; }
     try {
@@ -248,7 +260,7 @@ export function bindReportPanel(panel, p) {
   }));
 
   on(mail, 'click', '[data-wr-copy]', async () => {
-    const text = reportText(weeklyReport(p, Date.now()));
+    const text = reportText(weeklyReport(p, at.week));
     try { await navigator.clipboard.writeText(text); toast('Report copied. Paste it into a message.'); }
     catch {
       const sh = sheet(`<h2>This week's report</h2><textarea class="field code wr-copytext" readonly>${esc(text)}</textarea><div class="sheet-actions"><button class="btn-chunky" data-close>Done</button></div>`);

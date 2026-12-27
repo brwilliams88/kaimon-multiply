@@ -65,7 +65,6 @@
 .sv-paper-h { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.1; }
 .sv-paper .wr-lands { gap: 7px; } .sv-paper .wr-land { padding: 6px 9px; border-width: 2px; } .sv-paper .wr-sec { padding: 9px 11px; border-width: 2px; }
 .sv-paper .wr-sec h4 { font-size: 16px; } .sv-paper .wr-sec p { font-size: 14.5px; } .sv-paper .wr-lead { font-size: 15.5px !important; } .sv-paper .wr-twin { margin: 0; padding: 0; border: 0; background: none; }
-.sv-paper .wr-land p span { font-size: 14px; }
 
 /* Trainers. */
 .sv-friend { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; }

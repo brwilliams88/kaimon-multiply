@@ -88,7 +88,8 @@ test('the weekly report names division trouble spots', () => {
   for (const p of [divOnly(), both()]) {
     const r = weeklyReport(p, WEEK, NOW);
     assert.deepEqual(r.brief.tricky, [{ f: '42/6', n: 5 }]);
-    const text = reportText(r);
+    assert.match(reportText(r), /To practice together\n  42 ÷ 6 = 7/);
+    const text = reportText({ ...r, pic: null }); // the older words, still used by the email for older games
     assert.match(text, /Practice the ÷6s/);
     assert.doesNotMatch(text, /No trouble spots/);
   }
@@ -136,7 +137,8 @@ const twin = () => { const p = trainer([]); for (const b of [12, 10, 8]) onDay(p
 test('knows 6 x 7 but not 42 / 7: the report says so, first', () => {
   const p = twin(), r = weeklyReport(p, WEEK, NOW);
   assert.deepEqual(r.brief.twin, { f: '42/7', knows: '6x7', more: 0 });
-  assert.match(reportText(r), /Knows 6 × 7, not yet 42 ÷ 7\. They are the same fact, turned around\. Ask: 7 times what makes 42\? It’s 6/);
+  assert.match(reportText(r), /42 ÷ 7 = 6 \(knows 6 × 7, not this way yet\)/);
+  assert.match(reportText({ ...r, pic: null }), /Knows 6 × 7, not yet 42 ÷ 7\. They are the same fact, turned around\. Ask: 7 times what makes 42\? It’s 6/);
   assert.match(E.renderReportEmail_(clean(r), {}).replace(/<\/?span[^>]*>/g, ''), /Knows 6 × 7, not yet 42 ÷ 7/);
   assert.ok(!r.brief.tricky.some((x) => x.f === '42/7'), 'and does not say it twice');
 });
@@ -163,7 +165,7 @@ test('week by week: only with 3 played weeks, a missed week in between says so, 
   onDay(p, 22, many('2x3', 8, 2)); // the week of day 15 has no play
   assert.deepEqual(rows().map((x) => [x.cards, x.accuracy, x.days]), [[10, 80, 1], [0, null, 0], [10, 90, 1], [10, 100, 2]]); // and the session every sample trainer has
   const r = weeklyReport(p, WEEK, NOW);
-  assert.match(reportText(r), /Week by week\n.*80% right, 1 day\n.*no play\n/);
+  assert.match(reportText({ ...r, pic: null }), /Week by week\n.*80% right, 1 day\n.*no play\n/);
   assert.match(E.renderReportEmail_(clean(r), {}), /Week by week[\s\S]*No play/);
 });
 test('the email script says the brief in the same words as the game', () => {
