@@ -36,8 +36,9 @@ export const REGIONS = [
 
 // [name, type or [type, type], region, line, stage, desc, mega?, extra?]
 // region: a table number, a Dividia region key ('d7'), 0 for starters, or 'gift',
-// 'legend', 'papa' or 'mythic'. Kaidex numbers are assigned in order, so #001 to #058 can never
-// move: a new Kaimon always goes after the ones before it, and Kairo and Kairos stay last.
+// 'legend', 'papa' or 'mythic'. Kaidex numbers are assigned in order and NEVER change once a
+// Kaimon is out: a new one always goes at the very end, after Kairos and whoever came next
+// (tests/numbers.test.mjs locks them).
 // extra: any of the fields listed at SPECIES below.
 const RAW = [
   ['Kaizo', 'dragon', 0, 'kaimo', 1, 'A round baby dragon with stubby wings and a gold gem on its forehead. The face of every Kaimon game.'],
@@ -198,7 +199,7 @@ const RAW = [
   ['Sevenguin', 'frost', 'd7', 'sevenguin', 1, 'A neat little penguin. It shares 21 fish across the week, so every day gets three.'],
   ['Anchorgi', 'metal', 'd8', 'anchorgi', 1, 'A sturdy steel corgi that guards the docks. It splits 24 biscuits 8 ways and never drops a crumb.'], // swap candidate
 
-  // ---- always last ----
+  // ---- the end of 2.0: Kairo #109 and Kairos #110. New Kaimon go below them ----
   ['Kairo', 'mythic', 'mythic', 'mythic', 1, 'Nobody had ever caught it. Some say it was dreamed up by a trainer named Kai, and that it flew around until Kai was ready.', null, { sketch: 'mythic', drawnBy: 'Kai' }],
   ['Kairos', 'mythic', 'mythic', 'mythic', 2, 'Kairo, all grown up. It came back from the future to keep training with Kai. Its wings hold every fact Kai ever learned.', null, { sketch: 'kairos', drawnBy: 'Kai' }],
 ];
