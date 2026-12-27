@@ -2,6 +2,7 @@
 // poses, Kaimon art, fx). Badge won, evolution, first catch, Mega and Legend Balls,
 // beating Boss Papa. Each beat is about 2 seconds or less, never blocks a button, and
 // with reduced motion it shows the end picture straight away.
+import { mineArt } from '../core/looks.js';
 import { fxSrc, ballSrc } from '../core/assets.js';
 import { creatureArt } from '../core/art.js';
 import { sfx } from '../core/sound.js';
@@ -28,9 +29,9 @@ export const glowBall = (kind) => kind === 'mega' || kind === 'legend';
 // Evolution. The old form flashes white faster and faster, shrinks into light, and the
 // new form pops out of a burst and fills in with color. The words arrive after the pop.
 // Reduced motion: the old and new forms side by side, the new one glowing.
-export function evolveMoment({ from, to, kicker, title, text, extra = '', btn = 'Awesome!', onClose }) {
+export function evolveMoment({ p = null, from, to, kicker, title, text, extra = '', btn = 'Awesome!', onClose }) {
   const rm = reducedMotion();
-  const fromArt = creatureArt(from), toArt = creatureArt(to);
+  const fromArt = mineArt(p, from), toArt = mineArt(p, to);
   const stage = rm
     ? `<div class="evo-row"><div class="partner-art">${fromArt}</div><span class="evo-arrow">›</span><div class="partner-art evo-new">${fxImg('evolve-glow', 'evo-glow')}${toArt}</div></div>`
     : `<div class="evo-stage" aria-hidden="true">${fxImg('evolve-glow', 'evs-glow')}<div class="evs-from">${fromArt}</div>${fxImg('capture-burst', 'evs-burst')}<div class="evs-to">${toArt}</div></div>`;

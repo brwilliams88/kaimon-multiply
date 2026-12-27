@@ -11,15 +11,16 @@ import { setSetting } from './store.js';
 import { creatureArt } from './art.js';
 
 const upTo = (s) => lineOf(s).filter((x) => x.stage <= s.stage).reverse(); // this form first, then the ones before it
+const picksOf = (p) => { const x = p.settings?.shinyOn; return x && typeof x === 'object' ? x : {}; };
 export const hasShiny = (p, s) => !!p && !!s && upTo(s).some((x) => p.dex?.[x.id]?.shiny > 0);
 export function shinyOn(p, s) {
   if (!hasShiny(p, s)) return false;
-  const picks = p.settings?.shinyOn || {}, own = upTo(s).find((x) => x.id in picks);
+  const picks = picksOf(p), own = upTo(s).find((x) => x.id in picks);
   return own ? !!picks[own.id] : false;
 }
 export function setShiny(p, s, on) {
   if (!hasShiny(p, s)) return false;
-  setSetting(p, 'shinyOn', { ...(p.settings?.shinyOn || {}), [s.id]: on ? 1 : 0 });
+  setSetting(p, 'shinyOn', { ...picksOf(p), [s.id]: on ? 1 : 0 });
   return true;
 }
 // The picture of a trainer's own Kaimon, in the color they picked.

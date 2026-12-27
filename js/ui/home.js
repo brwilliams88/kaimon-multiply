@@ -661,7 +661,7 @@ function evolutionMoments(p) {
     const x = shows[i];
     if (!x) return;
     const kairo = x.from.id === MYTHIC_ID;
-    evolveMoment({
+    evolveMoment({ p,
       from: x.from, to: x.to.species,
       kicker: kairo ? 'A whole year with Kairo... and it&#8217;s glowing!' : `What? ${esc(x.from.name)} is evolving!`,
       title: `${esc(x.from.name)} evolved into ${esc(x.to.species.name)}!`,

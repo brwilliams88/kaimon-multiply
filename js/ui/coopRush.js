@@ -7,6 +7,7 @@
 // This is only the screen. The rules are in core/rushGame.js. It draws from G.S, sends
 // every tap to G.act() and plays the step that comes back, on one device or on two
 // (core/duoPlay.js; the extra pieces for two devices are in duoStage.js).
+import { mineArt } from '../core/looks.js';
 import { active, save } from '../core/store.js';
 import { TYPES, byId } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
@@ -276,7 +277,8 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     const shownTeam = inSupport() ? teamOfPl(1 - run.cur) : teamOfPl(run.cur);
     const shownIdx = inSupport() ? V.act[1 - run.cur] : V.act[run.cur];
     if (shown) {
-      el.meMon.innerHTML = creatureArt(shown.species);
+      const owner = inSupport() ? partnerOf() : pl;
+      el.meMon.innerHTML = owner.k === 'host' || owner.k === 'pro' ? mineArt(owner.prof, shown.species) : creatureArt(shown.species); // a trainer from this device wears the color they picked
       el.meMon.classList.toggle('tt-flip', pl.side === 'r');
       drawHp(el.meHp, shown, shownTeam, shownIdx, inSupport() ? `${partnerOf().n}'s ${shown.species.name}` : null);
     }

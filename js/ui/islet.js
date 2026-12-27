@@ -46,7 +46,7 @@ const WORDS = {
 };
 // Where the Buddy stands after each right answer, in percent of the picture: [x, y] of its feet.
 const TRAIL = {
-  light: [[27, 88]],
+  light: [[25, 82]],
   palm: [[13, 86], [27, 80], [22, 72], [36, 67], [50, 66], [57, 62]],
   bar: [[13, 90], [22, 86], [30, 82], [37, 78], [43, 75], [48, 73]],
 };

@@ -1,7 +1,20 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.1.3';
+export const VERSION = '2.2.0';
 
 export const CHANGELOG = [
+  {
+    version: '2.2.0',
+    date: '2026-12-27',
+    title: "Secrets at sea",
+    items: [
+      "Look out to sea! Tap the compass and watch for a sparkle. The little islands have secrets now.",
+      "Tap the whale, the dolphins and the rocks, too. Just because.",
+      "The Kaidex is a real binder, with a cover and metal rings.",
+      "Spin your cards! Slide a finger across one and it turns all the way round.",
+      "Caught a shiny? Now you can pick its shiny color for your Buddy and your battle team.",
+      "Kai asked where the little islands go. Now they go somewhere!",
+    ],
+  },
   {
     version: '2.1.3',
     date: '2026-12-27',
