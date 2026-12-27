@@ -146,7 +146,7 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
     if (move2) {
       const t = Math.min(1, (now - move2.t0) / move2.ms);
       deg = move2.coast ? move2.to - (move2.to - move2.from) * Math.exp(-Math.max(0, now - move2.t0) / move2.ms) : move2.from + (move2.to - move2.from) * (t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-      if (move2.coast ? Math.abs(move2.to - deg) < 0.25 : t >= 1) { const done = move2.done; deg = ((move2.to % 360) + 360) % 360; move2 = null; done?.(); }
+      if (move2.coast ? Math.abs(move2.to - deg) < 0.8 : t >= 1) { const done = move2.done; deg = ((move2.to % 360) + 360) % 360; move2 = null; done?.(); }
       else far = 1;
     }
     for (const key of ['x', 'y', 'a']) { const d = to[key] - cur[key]; cur[key] += d * k; far = Math.max(far, Math.abs(d)); }
@@ -231,9 +231,9 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
       const v = a && b && b[0] > a[0] && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
       const end = restAt(deg, v), gap = end - deg;
       face(showsBack(end));
-      turnTo(end, { coast: true, ms: v && Math.sign(v) === Math.sign(gap) ? Math.max(110, Math.min(420, gap / v)) : 120, done: () => { if (!flipped) useInside(false); } });
+      turnTo(end, { coast: true, ms: v && Math.sign(v) === Math.sign(gap) ? Math.max(100, Math.min(230, gap / v)) : 120, done: () => { if (!flipped) useInside(false); } });
       release();
-      swallow();
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) swallow(); // a tap that only stops a spinning card is still a tap
       return;
     }
     if (!move2 && showsBack(deg) !== flipped) turnTo(flipped ? 180 : 0); // stopped halfway through its first turn

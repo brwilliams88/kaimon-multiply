@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { SPECIES, byId } from '../js/data/creatures.js';
-import { drawnArt, drawnName, CREDITS_ON, MAX_TILT, creditLine, foilFor, holoCardHTML, kidLine, pointOn, sketchKey, sketchSrc, tiltFor, typesOf } from '../js/ui/holo.js';
+import { leanOf, restAt, showsBack, drawnArt, drawnName, CREDITS_ON, MAX_TILT, creditLine, foilFor, holoCardHTML, kidLine, pointOn, sketchKey, sketchSrc, tiltFor, typesOf } from '../js/ui/holo.js';
 
 globalThis.document = { baseURI: 'http://localhost/' };
 
@@ -62,4 +62,20 @@ test('every Kaimon makes a card, and only a card with a back can flip', () => {
   for (const s of SPECIES) assert.match(holoCardHTML(s), /holo-front/);
   assert.ok(!holoCardHTML(SPECIES[0], { mode: 'seen' }).includes('holo-back'));
   assert.ok(holoCardHTML(SPECIES[0], { back: '<p>hi</p>' }).includes('holo-back'));
+});
+
+test('a spun card always comes to rest on a face, and the light follows the side you see', () => {
+  for (let d = -900; d <= 900; d += 7) for (const v of [-9, -1, -.2, 0, .2, 1, 9]) {
+    const end = restAt(d, v);
+    assert.equal(Math.abs(end % 180), 0);
+    assert.ok(Math.abs(end - d) <= 720 + 90, `${d} ${v}`);
+  }
+  assert.equal(restAt(40), 0); assert.equal(restAt(100), 180); assert.equal(restAt(40, .5), 180); // a flick goes on
+  assert.equal(showsBack(0), false); assert.equal(showsBack(180), true); assert.equal(showsBack(-180), true); assert.equal(showsBack(360), false);
+  assert.equal(leanOf(20), 20); assert.equal(leanOf(200), 20); assert.equal(leanOf(-20), -20); assert.equal(leanOf(170), -10);
+});
+test('every caught card has the Kaimon Math back, and a drawing is a second one', () => {
+  assert.match(holoCardHTML(SPECIES[0]), /holo-brand/);
+  assert.doesNotMatch(holoCardHTML(SPECIES[0]), /holo-inside/);
+  assert.match(holoCardHTML(SPECIES[0], { inside: '<p>hi</p>' }), /holo-inside[^>]*hidden/);
 });
