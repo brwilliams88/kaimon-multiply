@@ -8,7 +8,8 @@ import { active, save } from '../core/store.js';
 import { sceneSrc, fxSrc, cssUrl, trainerBody, trainerFace } from '../core/assets.js';
 import { creatureArt, shinyStar } from '../core/art.js';
 import { askWords, tellWords, onAnswer, cardFor, factText, levelRank, LEVEL_LABEL } from '../core/facts.js';
-import { ISLETS, NEED, awake, visitPool, visitNext, finishVisit, napper, SHINY } from '../core/islets.js';
+import { ISLETS, NEED, awake, visitPool, visitNext, finishVisit, napper, SHINY, FRIES, friesFound, fryUp, fryWhen } from '../core/islets.js';
+import { renderFry } from './fry.js'; // four fries found: Fry is under the sandbar
 import { today } from '../core/store.js';
 import { answer, session, seen, caught } from '../core/actions.js';
 import { syncNow } from '../core/sync.js';
@@ -51,9 +52,18 @@ const TRAIL = {
   bar: [[13, 90], [22, 86], [30, 82], [37, 78], [43, 75], [48, 73]],
 };
 
+// Every visit turns up one french fry (js/core/fry.js). Four slots, the new one pops in.
+function fryHTML(p) {
+  const n = friesFound(p), again = (p.dex.fry?.caught || 0) > 0, full = n >= FRIES;
+  const say = full ? (again ? 'Four fries again!' : 'Four fries! Whose are they?') : n === 1 ? (again ? 'Another french fry!' : 'Huh? A french fry!') : 'One more french fry!';
+  const more = full ? `Something moved under the sandbar! ${fryWhen(p) === 'now' ? 'Go look, quick!' : `Low tide is ${fryWhen(p)}.`}` : n === 1 && !again ? 'It’s still warm. Who is dropping these?' : `${n} of ${FRIES}. Still warm.`;
+  return { words: `${say} ${more}`, html: `<div class="is-fries${full ? ' full' : ''}"><span class="is-fry-row" aria-hidden="true">${Array.from({ length: FRIES }, (_, i) => `<i class="${i < n ? `on${i === n - 1 ? ' new' : ''}` : ''}"><img src="${fxSrc('fry')}" alt="" draggable="false"></i>`).join('')}</span><p><b>${esc(say)}</b> ${esc(more)}</p></div>` };
+}
+
 export function renderIslet(root, go) {
   const p = active(), at = Date.now(), id = awake(p, at);
   if (!id || limitReached(p)) { queueMicrotask(() => go('home')); return; }
+  if (id === 'bar' && fryUp(p, at)) { renderFry(root, go); return; }
   setSound(p.settings.sound);
   const isle = ISLETS[id], W = WORDS[id], day = today(at);
   const who = id === 'bar' ? napper(p, day) : null, lv = who ? arrivalLevel(p, who) : 0;
@@ -264,14 +274,16 @@ export function renderIslet(root, go) {
       : `<div class="is-frame">${picture(NEED, 'there')}${id === 'palm' && gives ? `<img class="is-open" src="${fxSrc('chest-open')}" alt="" draggable="false">` : ''}</div>`;
     const prizes = joined ? (joined.shiny ? `<p class="is-prize shiny"><span>${shinyStar()}</span><b>Shiny ${esc(who.name)}!</b></p>` : '')
       : (gives || []).map((g) => `<p class="is-prize"><span>${rewardIcon(g)}</span><b>${esc(rewardName(g))}</b></p>`).join('');
+    const fry = gives ? fryHTML(p) : null;
     root.innerHTML = `<section class="screen is-end is-end-${id}">
       ${pic}
       <div class="is-card"><h1 class="screen-title">${esc(head)}</h1><p>${esc(line)}</p>
         ${prizes ? `<div class="is-prizes">${prizes}</div>` : ''}
+        ${fry ? fry.html : ''}
         <p class="is-next">${S.right} right${S.tries > S.right ? ` in ${S.tries} cards` : ', none wrong'} and +${S.xp} XP. ${esc(W.next)}</p>
         <button class="btn-chunky btn-primary btn-xl" data-home>Back to the map</button></div></section>`;
     $('.btn-primary', root).focus({ preventScroll: true });
-    say(`${head} ${line} ${(gives || []).map(rewardName).join(', ')}`);
+    say(`${head} ${line} ${(gives || []).map(rewardName).join(', ')} ${fry ? fry.words : ''}`);
     const holo = $('.is-holo .holo', root);
     if (holo) { bindHolo(holo, { species: who, tapFlips: false }).reveal(); sfx.newCatch(); if (joined?.shiny) setTimeout(() => sfx.shiny(), 700); } else sfx.win();
     afterRound(p, root);

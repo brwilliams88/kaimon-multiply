@@ -409,7 +409,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
     if (r.special) sfx.special();
     const lg = lunge(el.meMon, 'lunge', q ? 200 : 260);
     await nap(q ? 40 : 60);
-    await shootFx(el.fx, el.arena, el.meMon, el.foeMon, me.species.type, { quick: q });
+    await shootFx(el.fx, el.arena, el.meMon, el.foeMon, me.species.type, { quick: q, shot: me.species.shot });
     hitFx(el.foeMon, me.species.type, r.special || r.crit);
     await lg;
     r.crit ? sfx.crit() : sfx.hit();
@@ -448,7 +448,7 @@ export function renderCoopRush(root, go, { partner, len = 'normal', fresh = fals
       el.msg.textContent = `${f.species.name} hits back!`;
       const lg = lunge(el.foeMon, 'lunge-foe', q ? 200 : 260);
       await nap(q ? 40 : 60);
-      await shootFx(el.fx, el.arena, el.foeMon, el.meMon, f.species.type, { quick: q });
+      await shootFx(el.fx, el.arena, el.foeMon, el.meMon, f.species.type, { quick: q, shot: f.species.shot });
       hitFx(el.meMon, f.species.type, false);
       await lg;
       sfx.ouch();

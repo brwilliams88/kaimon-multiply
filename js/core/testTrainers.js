@@ -3,7 +3,7 @@
 // trainer is: by handing events to apply() in actions.js and by the game's own cave and
 // gym functions, with real past days, so nothing here writes progress fields by hand.
 import { IS_PREVIEW } from './env.js';
-import { newProfile, addProfile, allProfiles, deleteProfile } from './store.js';
+import { today, newProfile, addProfile, allProfiles, deleteProfile } from './store.js';
 import { apply, evolveReady } from './actions.js';
 import { factsForTables, levelOf, MISS } from './facts.js';
 import { answerXP, XP } from './xp.js';
@@ -31,6 +31,8 @@ export const TEST_TRAINERS = [
   { key: 'nz1', label: 'Nozomi’s lessons: start', name: 'Test: Swim start' },
   { key: 'nz3', label: 'Nozomi’s lessons: finale ready', name: 'Test: Swim tag' },
   { key: 'mossy', label: 'Mossyshark is near (9 paid fares)', name: 'Test: Mossy' },
+  { key: 'fry', label: 'Fry is under the sandbar (4 fries)', name: 'Test: Fry' },
+  { key: 'crunch', label: 'Fry is about to evolve', name: 'Test: Crunchfry' },
   { key: 'glitch', label: 'Glitcher glitches in next round', name: 'Test: Glitcher' },
 ];
 
@@ -144,6 +146,12 @@ const BUILD = {
     for (let i = 1; i < FARES; i++) payFare(p, i % 2 ? 'div' : 'mul', daysAgo(now, Math.ceil(i / 2) + 1));
     T.event('seen', { n: MOSSY }, 4);
   },
+  // Four little islands visited. The tide is always low for this one (islets.js).
+  fry(T, p, now) {
+    BUILD.nz1(T, p);
+    for (let i = 1; i <= 4; i++) T.event('prize', { r: `sea:palm:${today(daysAgo(now, i))}`, g: [] }, i);
+  },
+  crunch(T, p) { BUILD.nz1(T, p); T.catch('fry', 29, 3); T.event('bud', { k: 'fry' }, 2); T.event('prize', { r: 'test:fry', g: [['x', 'xp', xpFor(30) - xpFor(29) - 10]], b: 'fry' }, 1); },
   // glitcher.js looks for this trainer's id, and only on a test copy.
   glitch(T, p) { BUILD.half(T, p); },
   xy(T, p, now) {

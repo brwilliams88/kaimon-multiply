@@ -31,7 +31,7 @@ import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
 import { LAYOUTS, mapHTML, landsHTML, tabsHTML, tabLabel, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareUsed, fareHow, fareState, openFare, tripFor, bridgeWords, SAIL_MS, CROSS, MYSTERY, ISLE } from './map.js'; // the world map
 import { isleOpen } from '../core/isle.js';
-import { ISLETS, PLAYFUL, awake, tideLow, lineFor } from '../core/islets.js'; // the little islands far out at sea
+import { ISLETS, PLAYFUL, awake, tideLow, lineFor, fryUp, friesFound, fryWhen, FRIES } from '../core/islets.js'; // the little islands far out at sea
 import { nozomiMarker } from './nozomi.js'; // Nozomi's Swim Lessons, at Halfmoon Harbor
 import { payFare } from '../core/mossy.js'; import { teaseFare, mossyCrossing } from './mossy.js'; // Mossyshark follows the ferry
 import { pinResetNotice } from './pinReset.js';
@@ -329,7 +329,7 @@ export function renderHome(root, go, params = {}) {
     // The first time this device shows the painted map, it opens on the whole world for a moment.
     // It does the same the first time the fog has lifted off the Isle of X, to show it lifting.
     const intro = !params.guide && !map && firstLook(), lift = isle && !params.guide && !map && !ISLE_SEEN.get(p);
-    box.innerHTML = mapHTML(p, L, { ...mapOpts(), isle, lift, fare: fares(), sea: { up: params.guide || limitReached(p) ? null : awake(p), tide: tideLow(p) } });
+    box.innerHTML = mapHTML(p, L, { ...mapOpts(), isle, lift, fare: fares(), sea: { up: params.guide || limitReached(p) ? null : awake(p), tide: tideLow(p), fry: fryUp(p) } });
     map = bindMap(box, L, { land: currentLand(p), onMode: markTabs, intro, lift, fare: fares(), onIntro: () => { lookDone(); if (lift) ISLE_SEEN.set(p, 1); } });
   };
   // Going to a land. The S.S. Equals is the only way there (takeFerry below): a swipe, the
@@ -439,7 +439,7 @@ export function renderHome(root, go, params = {}) {
     const id = el.dataset.seaspot;
     if (el.classList.contains('up') && awake(p) === id) { sfx.ferry(); keepPlace(); go('islet'); return; }
     sfx.tap();
-    map.say(lineFor(ISLETS[id].asleep, taps++), 3000);
+    map.say(id === 'bar' && friesFound(p) >= FRIES ? `Something big is under there! Low tide is ${fryWhen(p)}.` : lineFor(ISLETS[id].asleep, taps++), id === 'bar' ? 3600 : 3000);
   });
   on(root, 'click', '[data-playful]', (e, el) => {
     unlock();
@@ -660,12 +660,12 @@ function evolutionMoments(p) {
   const show = (i) => {
     const x = shows[i];
     if (!x) return;
-    const kairo = x.from.id === MYTHIC_ID;
+    const kairo = x.from.id === MYTHIC_ID, fry = x.from.id === 'fry';
     evolveMoment({ p,
       from: x.from, to: x.to.species,
-      kicker: kairo ? 'A whole year with Kairo... and it&#8217;s glowing!' : `What? ${esc(x.from.name)} is evolving!`,
+      kicker: kairo ? 'A whole year with Kairo... and it&#8217;s glowing!' : fry ? 'Teacher K said, &#8220;Well done!&#8221; Fry took it seriously...' : `What? ${esc(x.from.name)} is evolving!`,
       title: `${esc(x.from.name)} evolved into ${esc(x.to.species.name)}!`,
-      text: kairo ? `Kaidex #${x.to.species.num}, the very last page. Kairo grew up right alongside you. Lv ${x.to.level}!` : `All those right answers paid off. Lv ${x.to.level}!`,
+      text: kairo ? `Kaidex #${x.to.species.num}. Kairo grew up right alongside you. Lv ${x.to.level}!` : fry ? `Extra dark, extra salty, extra crunchy. Lv ${x.to.level}!` : `All those right answers paid off. Lv ${x.to.level}!`,
       extra: kidSaid(x.to.species), // Kairos
       btn: kairo ? 'Amazing!' : 'Awesome!',
       onClose: () => setTimeout(() => show(i + 1), 250),

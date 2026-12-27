@@ -1,7 +1,18 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.3.0';
+export const VERSION = '2.4.0';
 
 export const CHANGELOG = [
+  {
+    version: '2.4.0',
+    date: '2026-12-27',
+    title: "Who dropped these fries?",
+    items: [
+      "Somebody is dropping french fries on the little islands. Visit one and you might find a fry, still warm.",
+      "Find four, then look at the sandbar when the tide is low. We won't say why.",
+      "Two new Kaimon, #111 and #112, dreamed up by Kai. Catch the first one, then flip its card to see his real drawing.",
+      "Kaidex numbers never change. New Kaimon always go at the end.",
+    ],
+  },
   {
     version: '2.3.0',
     date: '2026-12-27',

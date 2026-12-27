@@ -516,7 +516,7 @@ const dressing = (L) => art('dock', 'wm-dress', box(...L.dock)) + L.dress.filter
 // secret spots: up is the one awake now, and a small sparkle is all that says so. The others
 // just do something silly. The first of a kind is the button (Multara's sea has two rocks).
 const FAR = Object.fromEntries([...Object.values(ISLETS).map((i) => [i.art, { islet: i.id, label: i.label }]), ...Object.entries(PLAYFUL).map(([k, v]) => [k, { play: k, label: v.label }])]);
-export function seaSpotsHTML(L, { up = null, tide = true } = {}) {
+export function seaSpotsHTML(L, { up = null, tide = true, fry = false } = {}) {
   const seen = new Set();
   return [...L.dress, ...L.swim].filter(([name]) => FAR[name]).map(([name, x, y, w], i) => {
     const f = FAR[name], pic = art(name, 'wm-far-pic');
@@ -524,7 +524,7 @@ export function seaSpotsHTML(L, { up = null, tide = true } = {}) {
     if (seen.has(name)) return art(name, 'wm-dress', box(x, y, w));
     seen.add(name);
     const on = f.islet && f.islet === up, cls = `${f.islet ? ' is-' + f.islet : ' play-' + f.play}${on ? ' up' : ''}${f.islet === 'bar' && !tide ? ' high' : ''}`;
-    return `<button class="wm-far${cls}" ${f.islet ? `data-seaspot="${f.islet}"` : `data-playful="${f.play}"`} inert style="${box(x, y, w)};--d:${-i * 1.3}s" aria-label="${f.label}${on ? '. Something sparkles there!' : ''}">${pic}${on ? art('glint', 'wm-far-glint') + art('glint', 'wm-far-glint b') : ''}</button>`;
+    return `<button class="wm-far${cls}" ${f.islet ? `data-seaspot="${f.islet}"` : `data-playful="${f.play}"`} inert style="${box(x, y, w)};--d:${-i * 1.3}s" aria-label="${f.label}${on ? '. Something sparkles there!' : ''}">${pic}${on ? art('glint', 'wm-far-glint') + art('glint', 'wm-far-glint b') : ''}${fry && f.islet === 'bar' ? `<span class="wm-far-fries">${`<img src="${fxSrc('fry')}" alt="" draggable="false">`.repeat(4)}</span>` : ''}</button>`;
   }).join('');
 }
 

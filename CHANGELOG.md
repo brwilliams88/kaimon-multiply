@@ -2,6 +2,13 @@
 
 All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` is any shipped change a player or parent can notice, and `1.0.0` is the public launch. See "Versioning" in CLAUDE.md. The in-app version history (Grown-ups > What's new) reads from `js/data/changelog.js`; keep both in sync. Each release is tagged in git as `vX.Y.Z`.
 
+## v2.4.0 (2026-12-27) Who dropped these fries?
+
+- Somebody is dropping french fries on the little islands. Visit one and you might find a fry, still warm.
+- Find four, then look at the sandbar when the tide is low. We won't say why.
+- Two new Kaimon, #111 and #112, dreamed up by Kai. Catch the first one, then flip its card to see his real drawing.
+- Kaidex numbers never change. New Kaimon always go at the end.
+
 ## v2.3.0 (2026-12-27) A better weekly report
 
 - The weekly report is all new. It shows what's known by heart, table by table, and how it grew week by week.

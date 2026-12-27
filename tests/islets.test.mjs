@@ -43,6 +43,7 @@ test('at most one visit a day, and the lighthouse once a week', () => {
       for (let h = 7; h < 21; h++) {
         const up = I.awake(p, at(d, h));
         if (!up) continue;
+        if (I.fryUp(p, at(d, h))) { assert.equal(up, 'bar'); p.got[I.fryKey(today(at(d, h)))] = at(d, h); continue; } // Fry comes on top of the day's visit (fry.test.mjs)
         assert.ok(visit(p, up, at(d, h)), `${id} ${d} ${up}`);
         today1++; kinds.add(up);
         if (up === 'light') { const w = I.mondayOfDay(today(at(d, h))); light[w] = (light[w] || 0) + 1; }

@@ -103,7 +103,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   // [wild] A wild battle (from practice, see play.js): one wild Kaimon against your
   // Buddy. The rest of your team cheers from the side and still gets half the XP.
   const isWild = kind === 'wild' && !!wild;
-  // A big wild battle (Mossyshark, js/core/mossy.js, and Glitcher, js/core/glitcher.js):
+  // A big wild battle (Mossyshark, js/core/mossy.js, Glitcher, js/core/glitcher.js, and Fry, js/core/fry.js):
   // its HP goes all the way down, and then the ball never misses. Everything it does
   // differently is in this object. Every other battle has none, and nothing below that
   // asks for it runs.
@@ -761,7 +761,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       else if (hit.crit && !hit.split) callout('Critical!', { crit: true, eff: hit.eff, effType });
       const lunge = anim(el.meMon, 'lunge', q ? 200 : 260);
       await nap(q ? 40 : 60);
-      if (hit.split) await splitFx(copies); else await shootFx(el.fx, el.arena, el.meMon, el.foeMon, me.species.type, { quick: q });
+      if (hit.split) await splitFx(copies); else await shootFx(el.fx, el.arena, el.meMon, el.foeMon, me.species.type, { quick: q, shot: me.species.shot });
       if (hit.split) drawSplit();
       hitFx(el.foeMon, me.species.type, hit.special || hit.crit || hit.split);
       lair?.hit(el.foeMon);
@@ -814,7 +814,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       const back = anim(el.foeMon, 'lunge-foe', q ? 200 : 260);
       lair?.strike(el.foeMon, el.meMon);
       await nap(q ? 40 : 60);
-      await shootFx(el.fx, el.arena, el.foeMon, el.meMon, foe.species.type, { quick: q });
+      await shootFx(el.fx, el.arena, el.foeMon, el.meMon, foe.species.type, { quick: q, shot: foe.species.shot });
       hitFx(el.meMon, foe.species.type, foe.species.type === 'papa');
       await back;
       sfx.ouch();
@@ -1040,7 +1040,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     el.msg.textContent = `${BALLS[ball].name}, go!`;
     await throwAnim(ball, roll);
     let res = null;
-    if (roll.caught) res = catchIt(p, sp.id, sp, { lv: foe.lv, o: 'wild' });
+    if (roll.caught) { res = catchIt(p, sp.id, sp, { lv: foe.lv, o: 'wild', ...(big?.luck ? { luck: big.luck } : {}) }); big?.caught?.(); }
     else escaped(p, sp.id);
     save();
     return finishWild({ won: true, caught: roll.caught, res, shakes: roll.shakes, ball });

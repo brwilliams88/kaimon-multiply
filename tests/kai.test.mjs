@@ -185,8 +185,8 @@ test('nobody else\'s battle is a big one, and nobody brings these two', () => {
   const p = trainer({ badges: 10 }); for (let i = 1; i <= 10; i++) p.battles.champs['d' + i] = 1;
   for (const [k, t] of [['champ', 7], ['champ', 'd7'], ['grunt', null], ['quiz', null], ['boss', null], ['dboss', null], ['rival', 3], ['isle', null], ['nozomi', null]]) {
     const o = B.opponent(p, k, t);
-    assert.equal(o.big, undefined); assert.ok(!o.team.some((m) => ['glitcher', 'mossyshark'].includes(m.species.id)), k);
+    assert.equal(o.big, undefined); assert.ok(!o.team.some((m) => ['glitcher', 'mossyshark', 'fry', 'crunchfry'].includes(m.species.id)), k);
   }
   assert.equal(B.moveName(byId('glitcher')), 'Glitch Blast');
-  assert.equal(SPECIES.filter((s) => s.move).length, 1);
+  assert.deepEqual(SPECIES.filter((s) => s.move).map((s) => s.id), ['glitcher', 'fry', 'crunchfry']);
 });

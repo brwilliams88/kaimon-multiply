@@ -49,6 +49,8 @@ const LEGEND_FOUND = {
   xybuddy: 'Nobody has ever caught it. They say X marks the spot',
   mossyshark: 'Follows the S.S. Equals. Pay 10 ferry fares and it comes up beside the ship',
   glitcher: 'Glitches into practice rounds, very rarely, once you have a badge',
+  fry: 'Find four french fries on the little islands. Then look at the sandbar when the tide is low',
+  crunchfry: 'Fry grows into it, once it is well done',
   bridgeon: 'Lives at the Missing Number Bridge. Get 60 cards right there to meet it',
 };
 function foundIn(s, st) {
@@ -68,6 +70,7 @@ function regionLabel(s) {
   if (s.id === 'xybuddy') return 'The Cave of X';
   if (s.id === 'mossyshark') return 'The sea';
   if (s.id === 'glitcher') return 'Anywhere';
+  if (s.line === 'fry') return 'The Low Tide Sandbar';
   if (s.region === 0) return 'Starter';
   if (s.region === 'legend') return s.land === 'div' ? 'Dividia' : 'The Hundred Tower';
   if (s.region === 'gift') return 'Dividia';
@@ -344,7 +347,7 @@ function cardBack(p, s, R) {
     <div class="hb-meta"><span class="holo-types${typesOf(s).length > 1 ? ' two' : ''}">${typeChips(s)}</span><span class="holo-quiet">${esc(s.region === 'mythic' ? 'Home unknown' : regionLabel(s))}</span></div>
     ${sk ? `<div class="hb-mid"><figure class="hb-sketch"><div class="hb-paper"><img src="${esc(sketchSrc(sk))}" alt="The drawing of ${esc(nm)}, by ${esc(s.drawnBy || 'a kid')}" draggable="false" decoding="async"></div><figcaption>${kidMark()}${esc(creditLine(s))}</figcaption></figure>${line.length > 1 ? family : became}</div>`
       : `<p class="hb-desc">${esc(s.desc)}</p>${family}`}
-    ${sk && line.length < 2 ? '' : `<p class="hb-evo">${esc(evoLine(p, s, R))}</p>\n`}    ${!sk && s.drawnBy ? `<p class="hb-evo"><b>${esc(creditLine(s))}</b></p>` : ''}
+    ${sk && line.length < 2 ? '' : `<p class="hb-evo">${esc(evoLine(p, s, R))}</p>\n`}    ${!sk && s.drawnBy ? `<p class="hb-evo"><b>${esc(creditLine(s))}</b></p>` : s.ideaBy ? `<p class="hb-evo"><b>${esc(s.ideaBy)}’s idea</b></p>` : ''}
     ${sk || s.drawnBy ? '' : `<div class="hb-meta hb-rar"><span>${rar}</span>${dotsHTML(s)}</div>`}
   </div>`;
 }
@@ -377,6 +380,7 @@ function showEntry(p, s, onBuddy) {
           ['Rarity', `<span class="rar-dots" aria-label="${r[2]} of 5">${'<i class="on"></i>'.repeat(r[2])}${'<i></i>'.repeat(5 - r[2])}</span> ${s.rareTag ? rareTag(s) : r[0]}`],
           ...(st === 'caught' ? [['Grows', esc(`${s.stages > 1 && s.region !== 'mythic' ? `Stage ${s.stage} of ${familyOf(p, s).stages}. ` : ''}${evoLine(p, s, R)}`)]] : []),
           ...(s.id === 'glitcher' ? [['HP', '???... 500?']] : []),
+          ...(s.cardHP && st === 'caught' ? [['HP', String(s.cardHP)], ['Attack', `${esc(s.move)}, ${s.cardHit}`]] : []),
           ['Found', signText(foundIn(s, st))],
         ];
         if (st === 'caught' && e.caught > 0) {
@@ -392,7 +396,7 @@ function showEntry(p, s, onBuddy) {
           rows.push(['Seen', `${e.seen || 1} time${(e.seen || 1) === 1 ? '' : 's'}`]);
         }
         if (e.esc) rows.push(['Got away', `${e.esc} time${e.esc === 1 ? '' : 's'}`]);
-        return `<dl class="entry-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="entry-hint">${esc(s.region === 'papa' ? 'It still helps Boss Papa in his battles' : s.id === 'xybuddy' ? 'Win the battle at the bottom of the cave, and your ball never misses' : s.id === 'mossyshark' ? 'Win the battle beside the ship, and your ball never misses' : s.id === 'glitcher' ? 'Win his battle, and your ball never misses. Three misses, and he uses Leave' : r[1])}</p>`;
+        return `<dl class="entry-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="entry-hint">${esc(s.region === 'papa' ? 'It still helps Boss Papa in his battles' : s.id === 'xybuddy' ? 'Win the battle at the bottom of the cave, and your ball never misses' : s.id === 'mossyshark' ? 'Win the battle beside the ship, and your ball never misses' : s.id === 'glitcher' ? 'Win his battle, and your ball never misses. Three misses, and he uses Leave' : s.id === 'fry' ? 'Win its battle, and your ball never misses. Every card is from the 10s' : s.id === 'crunchfry' ? 'Fry gets extra crispy at Lv 30' : r[1])}</p>`;
       })()}
       ${line.length > 1 ? `<div class="entry-line">${line.map((x, i) => { const xs = dexState(p, x.id, R); const at = i ? line[i - 1].evolveAt : null; return `${i ? `<span class="line-arrow" aria-label="${at ? `evolves at level ${at}` : 'evolves'}">›${at ? `<small>Lv ${at}</small>` : ''}</span>` : ''}<div class="line-step${x.num === s.num ? ' cur' : ''}">${creatureArt(x, { mode: xs === 'caught' ? 'full' : xs })}<span>${esc(shownName(x, xs))}</span></div>`; }).join('')}</div>` : ''}
       ${megaEntryHTML(p, s, st)}`; // Mega hook

@@ -202,6 +202,12 @@ const RAW = [
   // ---- the end of 2.0: Kairo #109 and Kairos #110. New Kaimon go below them ----
   ['Kairo', 'mythic', 'mythic', 'mythic', 1, 'Nobody had ever caught it. Some say it was dreamed up by a trainer named Kai, and that it flew around until Kai was ready.', null, { sketch: 'mythic', drawnBy: 'Kai' }],
   ['Kairos', 'mythic', 'mythic', 'mythic', 2, 'Kairo, all grown up. It came back from the future to keep training with Kai. Its wings hold every fact Kai ever learned.', null, { sketch: 'kairos', drawnBy: 'Kai' }],
+
+  // ---- new in 2.4: drawn by Kai on Dec 27, 2026 (js/core/fry.js) ----
+  ['Fry', ['fire', 'dragon'], 'legend', 'fry', 1, 'A sea dragon that shoots french fries out of its mouth. Four more grow on the tip of its tail, and it is always losing them.', null,
+    { land: 'div', sketch: 'fry', drawnBy: 'Kai', move: 'Burning Fries', shot: 'fry', cardHP: 550, cardHit: 60 }],
+  ['Crunchfry', ['fire', 'dragon'], 'legend', 'fry', 2, 'Somebody told Fry \u201cWell done!\u201d and it took that very seriously. Now every fry is dark, salty and extra crunchy.', null,
+    { land: 'div', ideaBy: 'Kai', move: 'Extra Crispy', shot: 'crunchfry', cardHP: 850, cardHit: 90 }],
 ];
 
 // Species ids come from the original names and must never change: saves, the Kaidex
@@ -218,6 +224,7 @@ const KEEP_ART = { Kairo: '059', Kairos: '060' };
 // And some have:
 //   variantOf  the id of the Kaimon it is a Dividian form of
 //   drawnBy    the first name of the kid who drew it, for the back of its card
+//   ideaBy     the kid who thought it up, when there is no drawing of it
 //   sketch     the original drawing: assets/sketches/<sketch>.webp. Only once that
 //              artist's grown-up has said the picture may be used.
 //   sketchMega the drawing is of its Mega form, so the drawing always shows with that
@@ -225,6 +232,8 @@ const KEEP_ART = { Kairo: '059', Kairos: '060' };
 //   minBuddy   can only be caught once your Buddy is this level (it may be seen before)
 //   arrive     about the level it arrives at
 //   move       the name of its own special move (battle.js moveName)
+//   shot       it shoots this in battle (js/ui/shot.js), in place of its type's picture
+//   cardHP, cardHit   the numbers its artist gave it. Only for show, on its Kaidex page
 //   rareTag    what its card says for rarity, in place of the usual word
 //   wildOnly   met in the wild; only on another trainer's team when that team is written by hand
 export const SPECIES = RAW.map(([name, type, region, line, stage, desc, mega, extra = {}], i) => {
@@ -262,6 +271,7 @@ export const EVOLVE = {
   splitten: [16], wholet: [12], halfin: [10, 23], trefoal: [12], cubbit: [11, 25], palmit: [12, 25], buzzlet: [12, 26],
   huedrop: [14], rivlet: [14], puffinch: [13, 27], tickit: [14, 28],
   bolty: [13, 27], kittnyx: [14, 28], lumoth: [16], twinklesaur: [14, 28],
+  fry: [30],
 };
 for (const s of SPECIES) s.evolveAt = s.stage < s.stages ? EVOLVE[s.line]?.[s.stage - 1] ?? null : null;
 

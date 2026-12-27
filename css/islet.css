@@ -51,6 +51,32 @@
 .there .is-nap b { display: none; } .there .is-nap { animation: isWake .6s .2s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes isWake { 40% { transform: translateY(-16%) scale(1.06); } }
 
+/* ---------- Fry (js/ui/fry.js): four fries in the sand, and what they are attached to ---------- */
+.fr-fries { position: absolute; z-index: 3; left: 70%; top: 74%; width: 30%; height: 27%; translate: -50% -100%; padding: 0; border: 0; background: none; overflow: hidden; cursor: pointer; -webkit-mask: linear-gradient(#000 93%, transparent); mask: linear-gradient(#000 93%, transparent); }
+.fr-fries i { position: absolute; left: calc(-4% + var(--i) * 17%); top: 25%; width: 58%; aspect-ratio: 1; transform-origin: 50% 90%; rotate: calc(-46deg + var(--i) * 13deg); animation: frWiggle 1.7s ease-in-out infinite; animation-delay: calc(var(--i) * -.33s); }
+.fr-fries img { width: 100%; height: 100%; display: block; }
+.fr-fries:focus-visible { outline: 4px solid var(--coral); outline-offset: 2px; border-radius: 20px; }
+@keyframes frWiggle { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-7deg); } 85% { transform: rotate(6deg); } }
+.fr-sand { position: absolute; z-index: 2; left: 70%; top: 74%; width: 27%; height: 6.5%; translate: -50% -50%; border-radius: 50%; background: rgba(140, 88, 36, .38); }
+.fr-mon { position: absolute; z-index: 2; left: 64%; top: 90%; width: 52%; aspect-ratio: 1; translate: -50% -100%; opacity: 0; transform: translateY(45%) scale(.4); transform-origin: 50% 100%; }
+.fr-mon .kart, .fr-mon img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.tug .fr-pic { animation: frShake .28s linear 3; } .tug .fr-fries i { animation: frTug .28s ease-in-out 3; }
+@keyframes frShake { 25% { transform: translate(-5px, 2px); } 75% { transform: translate(5px, -2px); } }
+@keyframes frTug { 50% { transform: translateY(-16%) scaleY(1.12); } }
+.up .fr-fries, .up .fr-sand { opacity: 0; pointer-events: none; }
+.up .fr-mon { opacity: 1; transform: none; transition: transform .55s cubic-bezier(.25, 1.5, .4, 1), opacity .1s; }
+.up .fr-pic .is-pal { animation: frJump .5s ease-out; }
+@keyframes frJump { 40% { transform: translate(-22%, -26%) rotate(-10deg); } }
+.fr-ask, .fr-hi { display: grid; justify-items: center; gap: 10px; } .fr-ask[hidden], .fr-hi[hidden] { display: none; }
+.fry-shot.crisp { filter: brightness(.68) saturate(1.35) sepia(.25); }
+/* one fry a visit */
+.is-fries { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 9px 10px; border: 3px solid var(--ink); border-radius: 18px; background: #fff; text-align: left; }
+.is-fry-row { flex: none; display: flex; } .is-fry-row i { width: 30px; height: 44px; margin-right: -5px; overflow: hidden; display: grid; place-items: center; } .is-fry-row img { flex: none; width: 44px; height: 44px; max-width: none; filter: brightness(0); opacity: .13; }
+.is-fry-row .on img { filter: none; opacity: 1; } .is-fry-row .new { animation: isPop .5s .8s cubic-bezier(.3, 1.6, .5, 1) both; }
+.is-card .is-fries p { flex: 1; min-width: 0; font-size: 16.5px; line-height: 1.22; text-wrap: pretty; } .is-fries.full { background: #FFF1C2; flex-direction: column; gap: 4px; text-align: center; } .is-card .is-fries.full p { text-wrap: balance; } .is-fries.full .is-fry-row i { width: 44px; }
+@media (max-height: 620px) { .is-end:has(.is-fries) .is-frame { width: min(100%, 31vh); } .is-end:has(.is-fries) .is-next { display: none; } .is-card .is-fries { padding: 5px 10px 6px 8px; } .is-card .is-fries p { font-size: 15.5px; } .is-fries:not(.full) .is-fry-row i { height: 34px; } .is-end:has(.is-fries) .btn-xl { min-height: 0; padding-block: 9px; font-size: 21px; } }
+.wm-far-fries { position: absolute; left: 34%; top: 14%; width: 44%; display: flex; animation: isHop 2.4s ease-in-out infinite; } .wm-far-fries img { flex: none; width: 52%; margin-right: -31%; rotate: -34deg; }
+
 /* ---------- hello, and the prize ---------- */
 .is-hello, .is-end { position: relative; align-items: center; justify-content: center; gap: 16px; }
 .is-out { position: absolute; z-index: 6; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); }
@@ -90,7 +116,7 @@
 }
 @media (max-height: 620px) and (min-width: 560px) and (orientation: landscape) { .is-hello, .is-end { flex-direction: row; gap: 18px; } .is-frame { width: min(50%, 120vh); } .is-card { width: min(48%, 480px); } }
 @media (prefers-reduced-motion: reduce) {
-  .wm-far-pic, .wm-far-glint, .wm-far::after, .is-pic *, .is-open, .is-prize, .is-holo { animation: none !important; transition: none !important; }
+  .wm-far-pic, .wm-far-glint, .wm-far::after, .wm-far-fries, .is-pic, .is-pic *, .is-open, .is-prize, .is-fry-row i, .is-holo { animation: none !important; transition: none !important; }
   .wm-far-glint { opacity: 1; } .is-nap b { opacity: 1; } .is-nap b:nth-of-type(n + 2) { display: none; }
 }
 

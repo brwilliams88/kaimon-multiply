@@ -318,7 +318,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
     el.fly.classList.remove('go'); void el.fly.offsetWidth; el.fly.classList.add('go');
     sfx.mythic();
     if (future && (p.dex[FUTURE_ID]?.seen || 0) === 1) setTimeout(() => toast('Something huge flew past! It looked like it came from the future. Check your Kaidex.', 4200), 1400);
-    else if (!future && p.mythic.sightings === 1) setTimeout(() => toast('Something flew past! Check the last page of your Kaidex.', 3800), 1400);
+    else if (!future && p.mythic.sightings === 1) setTimeout(() => toast('Something flew past! Look for #109 in your Kaidex.', 3800), 1400);
   }
 
   // A shy Kaimon that isn't ready to be caught (Slip-o-croc) slides past now and then.

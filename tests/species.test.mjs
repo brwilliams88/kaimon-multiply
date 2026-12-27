@@ -23,7 +23,7 @@ const { forEmail } = await import('../js/core/mailer.js');
 // The first 58, exactly as they were in v1.2.2. These ids are in every save.
 const FIRST = 'kaimo kaizen kaizenith kaiko kaiflare kaiblaze kipbun kiplume kipstar mossfawn fernbuck elderoak unibud puddlepup wavehound tsunamastiff twinfin duoshark kindlekid cinderam triblaze coalbit magmaw zippit gustwing quadrastorm nimbaa voltfoal thundermare stormstallion fivolt pentavolt gemmo quartzadillo hexaguard glimmole flurrypup rimewolf blizzardfang snoozle yetitan bolty gearpus octomech arachnut kittnyx duskprowl ninefang lumoth moonmonarch twinklesaur meteorex supernovasaur saturnail multiplix aurorix hundragon papazilla'.split(' ');
 
-test('#001 to #058 keep their ids, numbers and pictures; Kairo and Kairos stay last', () => {
+test('#001 to #058 keep their ids, numbers and pictures, and so do Kairo and Kairos', () => {
   assert.equal(FIRST.length, 58);
   FIRST.forEach((id, i) => {
     const s = SPECIES[i], n = String(i + 1).padStart(3, '0');
@@ -35,8 +35,8 @@ test('#001 to #058 keep their ids, numbers and pictures; Kairo and Kairos stay l
     assert.equal(s.land, 'mul');
     assert.deepEqual(s.types, [s.type]);
   });
-  assert.deepEqual(SPECIES.slice(-2).map((s) => s.id), ['mythic', 'kairos']);
-  assert.deepEqual(SPECIES.slice(-2).map((s) => A.kaimonSrc(s)), ['assets/kaimon/059.webp', 'assets/kaimon/060.webp']);
+  assert.deepEqual(SPECIES.slice(108, 110).map((s) => s.id), ['mythic', 'kairos']);
+  assert.deepEqual(SPECIES.slice(108, 110).map((s) => A.kaimonSrc(s)), ['assets/kaimon/059.webp', 'assets/kaimon/060.webp']);
   assert.equal(new Set(SPECIES.map((s) => s.id)).size, SPECIES.length);
   assert.equal(new Set(SPECIES.map((s) => s.art)).size, SPECIES.length);
   assert.deepEqual(SPECIES.map((s) => s.num), SPECIES.map((_, i) => i + 1));
@@ -50,8 +50,8 @@ test('the new Kaimon', () => {
   assert.deepEqual(pick('dividix'), [['legend'], 'legend', 'div', 'legendary', 1, null]);
   assert.equal(byId('xybuddy').minBuddy, undefined); // caught in the Cave of X (isle.js)
   assert.equal(byId('xybuddy').name, 'XYbuddy');
-  assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebby'], ['xybuddy', 'Maxwell'], ['mossyshark', 'Kai'], ['glitcher', 'Kai'], ['mythic', 'Kai'], ['kairos', 'Kai']]);
-  assert.deepEqual(SPECIES.filter((s) => s.sketch).map((s) => s.id), ['slipocroc', 'octobuddy', 'xybuddy', 'mossyshark', 'glitcher', 'mythic', 'kairos'], 'every drawing has its kid');
+  assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebby'], ['xybuddy', 'Maxwell'], ['mossyshark', 'Kai'], ['glitcher', 'Kai'], ['mythic', 'Kai'], ['kairos', 'Kai'], ['fry', 'Kai']]);
+  assert.deepEqual(SPECIES.filter((s) => s.sketch).map((s) => s.id), ['slipocroc', 'octobuddy', 'xybuddy', 'mossyshark', 'glitcher', 'mythic', 'kairos', 'fry'], 'every drawing has its kid');
   for (const s of SPECIES) {
     assert.ok(!s.desc.includes('\u2014') && s.desc.length < 160, s.name);
     for (const t of s.types) assert.ok(TYPES[t], s.name);
@@ -59,7 +59,7 @@ test('the new Kaimon', () => {
 });
 
 test('the Dividia roster: every region has its own, forms name a real Kaimon, and all of them count', () => {
-  assert.equal(SPECIES.filter((s) => s.land === 'div').length, 46);
+  assert.equal(SPECIES.filter((s) => s.land === 'div').length, 48);
   for (const r of regionsOf('div')) {
     const own = G.regionSpecies(r.table);
     assert.ok(own.length >= 3 && own.some((s) => s.stage === 1), r.key);
@@ -72,10 +72,9 @@ test('the Dividia roster: every region has its own, forms name a real Kaimon, an
   for (const s of SPECIES) if (!A.REAL_ART.has(s.art)) assert.match(A.kaimonSrc(s), /^data:/, 'a stand-in, never another picture');
 });
 
-test('110 Kaimon: Kairo is #109 and Kairos is #110', () => {
-  assert.equal(SPECIES.length, 110);
+test('Kairo is #109 and Kairos is #110, and everyone counts in both lands', () => {
   assert.deepEqual(['scarasix', 'cometen', 'sevenguin', 'anchorgi', 'mythic', 'kairos'].map((id) => byId(id).num), [105, 106, 107, 108, 109, 110]);
-  for (const land of ['mul', 'div']) { const p = newProfile('Kai', 0); p.starter = 'kaimo'; p.land = land; assert.equal(G.dexCounts(p).total, 110); }
+  for (const land of ['mul', 'div']) { const p = newProfile('Kai', 0); p.starter = 'kaimo'; p.land = land; assert.equal(G.dexCounts(p).total, SPECIES.length); }
   const p = newProfile('Kai', 0); p.starter = 'kaimo';
   const n = G.dexCounts(p).caught;
   for (const id of ['scarasix', 'cometen', 'sevenguin', 'anchorgi']) p.dex[id] = { seen: 1, caught: 1, shiny: 0 };

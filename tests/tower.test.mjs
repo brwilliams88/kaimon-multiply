@@ -338,7 +338,6 @@ test('Kairo keeps its own mythic stats on a team with Megas', () => {
   const k = byId('mythic');
   assert.equal(maxHpFor(k), 120);
   assert.equal(M.megaForm(p, k), k);
-  assert.ok(SPECIES.at(-1).id === 'kairos');
 });
 
 test('Dividia crystals: one per first gym win, never more than there are Mega forms', () => {

@@ -198,7 +198,6 @@ test('XYbuddy is only seen in the sky now, and its battle waits for chamber 5', 
   for (const table of ['d1', 'd5', 'd9']) assert.notEqual(L.legendNear(p, { land: 'div', table }), 'xybuddy');
   assert.equal(L.legendFlyby(p, { land: 'div', table: 'd5' }, () => 0).id, 'xybuddy');
   for (let i = 0; i < 300; i++) assert.notEqual(pickEncounter(p, i % 2 ? 'd5' : 'd9').id, 'xybuddy');
-  assert.equal(SPECIES.length, 110);
   clearTo(p, 4);
   assert.equal(I.canBattleBird(p, at(4)), false);
   assert.equal(I.canBattleBird(p, at(5)), true);

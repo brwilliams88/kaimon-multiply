@@ -13,10 +13,16 @@
 // Saving adds nothing new to the log. A visit is one prize claim (items.js grant), given
 // once on any device: 'sea:light:<Monday of that week>', 'sea:palm:<day>', 'sea:bar:<day>'.
 // Don't change these keys. The Kaimon on the sandbar is a normal catch.
+// Fry (2.4, js/core/fry.js): every visit also turns up one french fry. With four of them,
+// Fry itself is under the sandbar at the next low tide, and stays until 9 in the evening.
+// Fries are counted from the claims below, so nothing new is saved. Catching Fry leaves an
+// empty claim, 'sea:fry:<day>', and the count starts over: another Fry can come later.
+//
 // Which island wakes on which day comes from the trainer and the day alone, so every device
 // of a family shows the same one.
 import { byId } from '../data/creatures.js';
 import { today } from './store.js';
+import { IS_PREVIEW } from './env.js';
 import { tablesFor, regionsOf } from './lands.js';
 import { factsForTables, pickNext } from './facts.js';
 import { hashStr, seeded } from './quests.js';
@@ -27,6 +33,9 @@ export const NEED = 5;          // right answers in a visit
 export const FROM_ANSWERS = 60; // cards answered before the islands start to wake
 export const TIDE = { first: 8, last: 15, hours: 5 }; // low tide starts at 8 to 15 o'clock and lasts 5 hours
 export const SHINY = 1 / 8;     // the napping Kaimon
+
+export const FRIES = 4;         // french fries before Fry comes up
+export const FRY_UNTIL = 21;    // with four fries found, Fry waits until this hour
 
 export const ISLETS = {
   light: { id: 'light', art: 'islet-2', scene: 'islet-light', name: 'The Lighthouse', label: 'A little lighthouse', asleep: ['The light is on. All is well out here.', 'Blink. Blink. The ships say thank you.'] },
@@ -57,6 +66,7 @@ export const darkDay = (p, day) => Math.floor(roll(p, 'light:' + mondayOfDay(day
 export const lowTide = (p, day) => TIDE.first + Math.floor(roll(p, 'tide:' + day)() * (TIDE.last - TIDE.first + 1));
 
 export function tideLow(p, now = Date.now()) {
+  if (fryUp(p, now)) return true;
   const h = new Date(now).getHours(), low = lowTide(p, today(now));
   return h >= low && h < low + TIDE.hours;
 }
@@ -64,9 +74,36 @@ export function tideLow(p, now = Date.now()) {
 const visitedOn = (p, day) => Object.entries(p.got || {}).some(([k, t]) => k.startsWith('sea:') && today(t) === day);
 export const ready = (p) => (p?.stats?.answers || 0) >= FROM_ANSWERS;
 
+// ---------- Fry ----------
+const VISIT = /^sea:(light|palm|bar):/;
+export const fryKey = (day) => `sea:fry:${day}`;
+// Fries found since Fry was last caught, 0 to 4.
+export function friesFound(p) {
+  let n = 0;
+  for (const [k] of Object.entries(p?.got || {}).filter(([k]) => k.startsWith('sea:')).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))) {
+    if (VISIT.test(k)) n = Math.min(FRIES, n + 1); else if (k.startsWith('sea:fry:')) n = 0;
+  }
+  return n;
+}
+// Is Fry under the sandbar right now?
+export function fryUp(p, now = Date.now()) {
+  if (!p || friesFound(p) < FRIES) return false;
+  if (IS_PREVIEW && String(p.id).startsWith('test-fry-')) return true; // the test trainer (testTrainers.js)
+  const h = new Date(now).getHours();
+  return h >= lowTide(p, today(now)) && h < FRY_UNTIL;
+}
+// When to look for it, in words: 'now', 'at 2 o\u2019clock today' or 'at 11 o\u2019clock tomorrow'.
+export function fryWhen(p, now = Date.now()) {
+  if (fryUp(p, now)) return 'now';
+  const h = new Date(now).getHours(), today1 = today(now), low = lowTide(p, today1), later = h < low;
+  const at = later ? low : lowTide(p, plus(today1, 1));
+  return `at ${((at + 11) % 12) + 1} o\u2019clock ${later ? 'today' : 'tomorrow'}`;
+}
+
 // The island that is awake now ('light', 'palm' or 'bar'), or null.
 export function awake(p, now = Date.now()) {
   if (!p || !ready(p)) return null;
+  if (fryUp(p, now)) return 'bar'; // Fry comes on top of the day's one visit
   const day = today(now);
   if (visitedOn(p, day)) return null;
   const n = (new Date(noon(day)).getUTCDay() + 6) % 7;

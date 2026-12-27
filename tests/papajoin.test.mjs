@@ -115,14 +115,15 @@ test('catching up from 1.2.3 and joining from a snapshot never give it twice', (
   assert.equal(L.roster(joined).byId.papazilla.level, 45);
 });
 
-test('the Kaidex can reach 110 of 110', () => {
+test('the Kaidex can be finished', () => {
   fresh();
   const p = trainer();
   for (const s of SPECIES) if (s.region !== 'papa') p.dex[s.id] = { seen: 1, caught: 1, shiny: 0 };
-  assert.equal(dexCounts(p).caught, 108);
+  const all = SPECIES.length;
+  assert.equal(dexCounts(p).caught, all - 2);
   p.battles.boss = 3; p.battles.champs.dpapa = 3;
   J.papaJoins(p);
-  assert.deepEqual(dexCounts(p), { seen: 110, caught: 110, total: 110 });
+  assert.deepEqual(dexCounts(p), { seen: all, caught: all, total: all });
   assert.equal(byId('halfzilla').region, 'papa');
 });
 
