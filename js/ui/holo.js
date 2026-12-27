@@ -91,7 +91,7 @@ export function holoCardHTML(s, { mode = 'full', shiny = false, mega = false, na
         ${s.sketch && mode === 'full' ? kidMark('holo-kid') : ''}
         <div class="holo-clip holo-over" aria-hidden="true"><div class="holo-glare"></div></div>
       </div>
-      ${back ? `<div class="holo-face holo-back holo-brand" aria-hidden="true" inert><div class="holo-clip"><img class="hb-art" src="${CARD_BACK}" alt="The back of a Kaimon Math card" draggable="false" decoding="async"></div><div class="holo-clip holo-over" aria-hidden="true"><div class="holo-shine"></div><div class="holo-glare"></div></div></div>` : ''}
+      ${back ? `<div class="holo-face holo-back holo-brand" aria-hidden="true" inert><div class="holo-clip"><img class="hb-art" src="${CARD_BACK}" alt="The back of a Kaimon Math card" draggable="false" decoding="async"></div><div class="holo-clip holo-over" aria-hidden="true"></div></div>` : ''}
       ${inside ? `<div class="holo-face holo-back holo-inside" aria-hidden="true" inert hidden>${inside}<div class="holo-clip holo-over" aria-hidden="true"><div class="holo-glare"></div></div></div>` : ''}
     </div></div>
   </div>`;
@@ -101,7 +101,7 @@ export function holoCardHTML(s, { mode = 'full', shiny = false, mega = false, na
 export function bindHolo(root, { species = null, mode = 'full', tapFlips = true, onFlip, onArt } = {}) {
   const q = (sel) => root.querySelector(sel);
   const tilt = q('.holo-tilt'), flipEl = q('.holo-flip'), front = q('.holo-front'), back = q('.holo-brand'), inside = q('.holo-inside');
-  const scene = q('.holo-scene'), foil = q('.holo-foil'), glares = [...root.querySelectorAll('.holo-glare')], shine = q('.holo-shine');
+  const scene = q('.holo-scene'), foil = q('.holo-foil'), glares = [...root.querySelectorAll('.holo-glare')];
   const starSets = [...root.querySelectorAll('.holo-stars > div')];
   let mon = q('.holo-mon'), shadow = q('.holo-shadow');
   const cur = { x: 0, y: 0, a: 0 }, to = { x: 0, y: 0, a: 0 }; // a: how lit the card is, 0 to 1
@@ -130,12 +130,11 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
       g.style.transform = `translate3d(${((x * 0.75 + y * 0.35) * 34).toFixed(2)}%,0,0)`;
       g.style.opacity = (0.4 + a * 0.6).toFixed(3);
     }
-    if (shine) { shine.style.transform = `translate3d(${(-x * 20).toFixed(2)}%,${(y * 12).toFixed(2)}%,0)`; shine.style.opacity = (a * 0.8).toFixed(3); }
   };
   // At rest the inline styles go away, and the CSS shows the same resting look.
   const rest = () => {
     root.classList.remove('live');
-    for (const el of [tilt, scene, shadow, mon, foil, shine, ...starSets, ...glares]) if (el) { el.style.transform = ''; el.style.opacity = ''; }
+    for (const el of [tilt, scene, shadow, mon, foil, ...starSets, ...glares]) { el.style.transform = ''; el.style.opacity = ''; }
   };
   const frame = (now) => {
     raf = 0;

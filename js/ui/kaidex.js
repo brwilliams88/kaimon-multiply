@@ -78,9 +78,10 @@ function regionLabel(s) {
 
 // Binder layout: sleeves per page, and pages side by side (2 = an open binder).
 export function binderLayout(w = innerWidth, h = innerHeight) {
-  if (w >= 900 && w > h && h >= 500 && h < 600) return { cols: 3, rows: 2, pages: 2 }; // a folding phone, opened sideways
+  // Sideways is always an open binder, whatever the device or its text size (Display Zoom makes a
+  // screen count as smaller). Only a small phone's screen is too low and narrow for two pages.
+  if (w > h && w >= 740) return { cols: 3, rows: h < 600 ? 2 : 3, pages: 2 };
   if (w > h && h < 600) return { cols: 5, rows: 2, pages: 1 };
-  if (w >= 900 && w > h) return { cols: 3, rows: 3, pages: 2 };
   if (w >= 600) return { cols: 4, rows: 4, pages: 1 };
   return { cols: 3, rows: 3, pages: 1 };
 }
@@ -263,6 +264,9 @@ export function renderKaidex(root, go) {
     }, 120);
   };
   addEventListener('resize', onResize);
+  // After a turn, an iPhone or iPad can say the old size for a moment: look again once it settled.
+  const onTurn = () => { if (!view.isConnected) { removeEventListener('orientationchange', onTurn); return; } onResize(); setTimeout(onResize, 450); setTimeout(onResize, 1100); };
+  addEventListener('orientationchange', onTurn);
 }
 
 // Your Kaimon of this species: its level, XP and Make Buddy. Or what yours grew into.

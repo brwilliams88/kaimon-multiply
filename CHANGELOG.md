@@ -2,6 +2,13 @@
 
 All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` is any shipped change a player or parent can notice, and `1.0.0` is the public launch. See "Versioning" in CLAUDE.md. The in-app version history (Grown-ups > What's new) reads from `js/data/changelog.js`; keep both in sync. Each release is tagged in git as `vX.Y.Z`.
 
+## v2.2.1 (2026-12-27) Two pages, plain backs
+
+- Turn any phone or iPad sideways and the Kaidex always shows two pages, with bigger cards on phones.
+- The back of a card is plain now. Only the front shines when you spin it.
+- Grown-ups can rename or delete a trainer: tap your trainer on Home, then Rename or delete a trainer.
+- Deleting takes two steps, and you type the trainer's name, so it can't happen by accident.
+
 ## v2.2.0 (2026-12-27) Secrets at sea
 
 - Look out to sea! Tap the compass and watch for a sparkle. The little islands have secrets now.

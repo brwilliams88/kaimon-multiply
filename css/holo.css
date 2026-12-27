@@ -15,7 +15,7 @@
 .holo-back { transform: rotateY(180deg); }
 .holo-clip { position: absolute; inset: 0; border-radius: calc(7cqw - 3px); overflow: hidden; }
 .holo-over { pointer-events: none; z-index: 6; }
-.holo.live :is(.holo-tilt, .holo-flip, .holo-shine, .holo-scene, .holo-foil, .holo-pic, .holo-glare) { will-change: transform; }
+.holo.live :is(.holo-tilt, .holo-flip, .holo-scene, .holo-foil, .holo-pic, .holo-glare) { will-change: transform; }
 
 /* ---------- front ---------- */
 /* The frame is the type color with a soft light from above; the window is a sticker on it. */
@@ -75,12 +75,10 @@
 .holo-seen .holo-scene { opacity: .55; }
 
 /* ---------- back ---------- */
-/* The Kaimon Math back, the same on every card, with foil that moves as the card turns. */
+/* The Kaimon Math back, the same on every card. It is plain: only the front shines. */
 .holo-brand { background: #2B6FE0; }
-.holo:not(.live) .holo-brand .holo-glare { opacity: 0; } /* at rest the name is crisp; the shine comes with the turn */
 .holo-brand .holo-over { box-shadow: inset 0 0 0 3.6cqw #fff; }
 .hb-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.holo-shine { position: absolute; inset: -45%; opacity: 0; mix-blend-mode: overlay; background: repeating-linear-gradient(118deg, rgba(255, 92, 138, .5) 0, rgba(255, 196, 64, .5) 7%, rgba(120, 230, 130, .5) 14%, rgba(64, 200, 255, .5) 21%, rgba(150, 110, 255, .5) 28%, rgba(255, 92, 138, .5) 35%); }
 .holo-back { background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .12) 42%, rgba(20, 33, 61, .12)), var(--rc); }
 .hb { position: absolute; inset: 4.5cqw; display: flex; flex-direction: column; gap: 2.4cqw; padding: 4cqw 4.5cqw; background: #fff; border: 2.5px solid var(--ink); border-radius: 4.5cqw; font-size: 5.1cqw; font-weight: 500; line-height: 1.22; text-align: left; overflow: hidden; }
 .hb-head { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }

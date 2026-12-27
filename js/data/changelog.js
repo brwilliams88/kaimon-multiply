@@ -1,7 +1,18 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.2.0';
+export const VERSION = '2.2.1';
 
 export const CHANGELOG = [
+  {
+    version: '2.2.1',
+    date: '2026-12-27',
+    title: "Two pages, plain backs",
+    items: [
+      "Turn any phone or iPad sideways and the Kaidex always shows two pages, with bigger cards on phones.",
+      "The back of a card is plain now. Only the front shines when you spin it.",
+      "Grown-ups can rename or delete a trainer: tap your trainer on Home, then Rename or delete a trainer.",
+      "Deleting takes two steps, and you type the trainer's name, so it can't happen by accident.",
+    ],
+  },
   {
     version: '2.2.0',
     date: '2026-12-27',
