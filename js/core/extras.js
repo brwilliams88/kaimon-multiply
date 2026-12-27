@@ -65,7 +65,7 @@ export const ITEM_INFO = {
   snack: { name: 'Power Snack', art: 'power-snack', does: 'In a battle, tap it, then get a card right. Your Kaimon eats it and heals half its HP.', earn: 'Daily quests, Gym wins and Good Work Stamps.' },
   scroll: { name: 'Teacher K Hint', art: null, does: 'Stuck on a card? Teacher K pops up to help. Tap her to see her trick before you answer.', earn: 'Daily quests and right-answer milestones.' },
   charm: { name: 'Second Chance Charm', art: 'sparkle-charm', does: 'Miss a card on a streak of 3 or more? Try it once more and keep your streak.', earn: 'Daily quests, long streaks and Gold medals.' },
-  lantern: { name: 'Lucky Lantern', art: 'hint-lamp', does: 'Light it, then practice. Rare and shiny Kaimon show up more for 15 cards.', earn: 'Daily quests, right-answer milestones and Silver medals.' },
+  lantern: { name: 'Lucky Lantern', art: 'hint-lamp', does: 'Light it, then practice. Rare Kaimon show up more for 15 cards, and at least one will be shiny. It stays lit until you catch it!', earn: 'Daily quests, right-answer milestones and Silver medals.' },
   evolve: { name: 'Evolve Crystal', art: 'evolution-crystal', does: 'Evolves your Buddy right now, when it is 3 levels or less from evolving.', earn: 'Right-answer milestones and Lightning Round bests.' },
   megaCrystal: { name: 'Mega Crystal', art: 'mega-crystal', does: 'Wakes up a Kaimon’s Mega form.', earn: 'Climb the Hundred Tower, or win your first battle at a Dividia gym.' },
 };

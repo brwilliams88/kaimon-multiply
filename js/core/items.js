@@ -14,7 +14,7 @@
 import { emit, evolveReady, gotWear } from './actions.js';
 import { prizeKey } from './surprise.js';
 import { buddyOf, nextForm, giveXP } from './levels.js';
-import { MYTHIC_ID } from '../data/creatures.js';
+import { MYTHIC_ID, SPECIES } from '../data/creatures.js';
 import { dayRec } from './playtime.js';
 import { today } from './store.js';
 import { itemInfo } from './extras.js';
@@ -42,7 +42,11 @@ export const LANTERN_CARDS = 15;    // a Lucky Lantern lasts for 15 wild Kaimon
 // Shiny odds per catch, tuned with tools/pacing-sim.mjs: at 1 in 32 a kid playing
 // 10 minutes a day had 13 shinies after a month, so they stopped being special.
 // 1 in 128 gives the first one in about the first week and a new one most weeks.
-export const LANTERN_SHINY = 1 / 32; // while a Lucky Lantern is lit: 4 times the odds
+export const LANTERN_SHINY = 1 / 20; // while a Lucky Lantern is lit
+// Every lantern brings at least one shiny (Kai lit two, caught 23 and got none). If none
+// has come by the last few lucky Kaimon, the next one caught is it, and the lantern stays
+// lit until then. p.owed says a lit lantern still has its shiny to give.
+export const LANTERN_SURE = 5;
 export const BASE_SHINY = 1 / 128;
 export const LANTERN_RARE = 2;      // rarer Kaimon show up twice as often while lit
 export const CRYSTAL_RANGE = 3;     // an Evolve Crystal works 3 levels or less from evolving
@@ -57,7 +61,7 @@ export function applySystems(p, ev) {
   if (ev.k === 'use') {
     const k = itemKey(d.i);
     p.items[k] = Math.max(0, (p.items[k] || 0) - 1);
-    if (d.i === 'lantern') p.lantern = Math.min(LANTERN_CARDS * 2, (p.lantern || 0) + LANTERN_CARDS);
+    if (d.i === 'lantern') p.lantern = Math.min(LANTERN_CARDS * 2, (p.lantern || 0) + LANTERN_CARDS), p.owed = 1;
     // An Evolve Crystal marks the Kaimon it was used on (d.n, a levels.js key);
     // readyToEvolve() in levels.js then lets that one evolve now.
     if (d.i === 'evolve' && d.n) { const C = p.crys || (p.crys = {}); C[d.n] = C[d.n] ? Math.min(C[d.n], ev.t) : ev.t; }
@@ -91,11 +95,21 @@ export function applySystems(p, ev) {
   return false;
 }
 
-// A new wild Kaimon on a practice card ('seen'). A lit lantern makes this one lucky.
-export function onSeen(p) {
-  p.lucky = (p.lantern || 0) > 0;
-  if (p.lucky) p.lantern--;
+// A new wild Kaimon on a practice card ('seen'). A lit lantern makes this one lucky:
+// p.lucky holds its id. One that only passes by (a legend overhead, a shy one that can't be
+// caught yet) uses up nothing and leaves the Kaimon on the card as it was.
+const FAR = new Set(SPECIES.filter((s) => typeof s.region === 'string' && !/^d\d+$/.test(s.region)).map((s) => s.id));
+const SHY = new Map(SPECIES.filter((s) => s.minBuddy).map((s) => [s.id, s.minBuddy]));
+const passing = (p, id) => FAR.has(id) || (SHY.has(id) && buddyOf(p).level < SHY.get(id));
+export function onSeen(p, id) {
+  if (passing(p, id)) { p.lucky ??= false; return; }
+  const lit = (p.lantern || 0) > 0;
+  if (lit && p.owed == null) p.owed = 1; // lit before 2.1.3
+  p.lucky = lit || p.owed ? id || true : false;
+  if (lit) p.lantern--;
 }
+// A shiny was caught: the lantern has kept its promise.
+export function onShiny(p) { if (p.owed) p.owed = 0; }
 
 // Lightning Round: your best runs, highest score first (the earlier run first on a tie).
 export const BOLT_TOP = 5;
@@ -214,13 +228,20 @@ export const useCharm = (p, factId) => itemCount(p, 'charm') > 0 ? emit(p, 'use'
 
 // ---- Lucky Lantern (practice) ---------------------------------------------------------
 
-export const lanternLeft = (p) => p.lantern || 0;
+// Lucky Kaimon still to come. A lantern whose shiny hasn't come yet stays at 1.
+export const lanternLeft = (p) => p.lantern || (p.owed ? 1 : 0);
+// The number on the practice card: the Kaimon on it counts too while it is a lucky one.
+export const lanternShown = (p) => Math.max((p.lantern || 0) + (p.lucky ? 1 : 0), p.owed ? 1 : 0);
 export const canLight = (p) => itemCount(p, 'lantern') > 0 && !lanternLeft(p);
 export const lightLantern = (p) => canLight(p) ? emit(p, 'use', { i: 'lantern' }) : null;
 // Encounter weight while lit: every Kaimon that isn't a plain common one shows up more.
 export const luckWeight = (p, species, w) => lanternLeft(p) > 0 && species.rarity !== 'common' ? w * LANTERN_RARE : w;
-// Shiny odds for the Kaimon on the card now (p.lucky is set when it appeared).
-export const shinyChance = (p) => p.lucky ? LANTERN_SHINY : BASE_SHINY;
+// Shiny odds for a catch. Only the Kaimon the lantern shone on is lucky, never a gift or a
+// legend caught in between (p.lucky is true, not an id, in a save from before 2.1.3).
+export const shinyChance = (p, id) => {
+  if (!p.lucky || (p.lucky !== true && id && p.lucky !== id)) return BASE_SHINY;
+  return p.owed && (p.lantern || 0) < LANTERN_SURE ? 1 : LANTERN_SHINY;
+};
 
 // ---- Evolve Crystal (Buddy) -----------------------------------------------------------
 

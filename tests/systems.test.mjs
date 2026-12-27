@@ -156,6 +156,8 @@ test('Lucky Lantern: lights once, lasts 15 wild Kaimon, then goes out', () => {
   assert.ok(!items.canLight(p)); // already lit
   assert.equal(p.items.lantern, 1);
   for (let i = 0; i < items.LANTERN_CARDS; i++) { emit(p, 'seen', { n: 'gemmo' }); assert.ok(p.lucky); }
+  assert.equal(items.lanternLeft(p), 1); // still waiting for its shiny (see below)
+  emit(p, 'catch', { n: 'gemmo', s: 1 });
   assert.equal(items.lanternLeft(p), 0);
   emit(p, 'seen', { n: 'gemmo' });
   assert.ok(!p.lucky);
@@ -179,6 +181,52 @@ test('caught uses lantern shiny odds (seeded check)', () => {
   const p = fresh(); p.lucky = true;
   const r = Math.random; Math.random = () => 0.02; // between 1/128 and 1/32
   try { assert.ok(caught(p, 'gemmo').shiny); p.lucky = false; assert.ok(!caught(p, 'gemmo').shiny); } finally { Math.random = r; }
+});
+
+test('every Lucky Lantern brings a shiny, and stays lit until it does', () => {
+  const r = Math.random;
+  try {
+    Math.random = () => 0.999; // the worst luck there is
+    const p = fresh(); p.items.lantern = 2; items.lightLantern(p);
+    let n = 0, got = 0;
+    while (!got && n < 40) { emit(p, 'seen', { n: 'gemmo' }); n++; got += caught(p, 'gemmo').shiny ? 1 : 0; }
+    assert.equal(got, 1);
+    assert.equal(n, items.LANTERN_CARDS - items.LANTERN_SURE + 1, 'none by then, so the next catch is the one');
+    for (let i = n; i < items.LANTERN_CARDS; i++) { emit(p, 'seen', { n: 'gemmo' }); assert.ok(!caught(p, 'gemmo').shiny, 'only one is promised'); }
+    assert.equal(items.lanternLeft(p), 0); assert.ok(items.canLight(p));
+    // Everything gets away: it waits, shows 1, and can't be lit over.
+    items.lightLantern(p);
+    for (let i = 0; i < 30; i++) emit(p, 'seen', { n: 'gemmo' });
+    assert.equal(items.lanternLeft(p), 1); assert.equal(items.lanternShown(p), 1); assert.ok(!items.canLight(p));
+    assert.ok(caught(p, 'gemmo').shiny);
+    emit(p, 'seen', { n: 'gemmo' });
+    assert.equal(items.lanternShown(p), 0); assert.ok(!caught(p, 'gemmo').shiny);
+  } finally { Math.random = r; }
+});
+
+test('a Kaimon that only passes by uses up no lantern luck, and a gift takes none', () => {
+  const r = Math.random;
+  try {
+    Math.random = () => 0.999;
+    const p = fresh(); p.items.lantern = 1; items.lightLantern(p);
+    emit(p, 'seen', { n: 'gemmo' });
+    const left = items.lanternLeft(p);
+    for (const n of ['aurorix', 'glitcher', 'mossyshark', 'slipocroc']) emit(p, 'seen', { n });
+    assert.equal(items.lanternLeft(p), left); assert.equal(p.lucky, 'gemmo');
+    p.lantern = 0;
+    assert.equal(items.shinyChance(p, 'gemmo'), 1);
+    assert.equal(items.shinyChance(p, 'splitten'), items.BASE_SHINY);
+  } finally { Math.random = r; }
+});
+
+test('a lantern lit before 2.1.3 keeps the promise too, and one that went out is left alone', () => {
+  const lit = JSON.parse(JSON.stringify(Object.assign(fresh(), { lantern: 2, lucky: true })));
+  assert.equal(items.shinyChance(lit, 'gemmo'), items.LANTERN_SHINY);
+  emit(lit, 'seen', { n: 'gemmo' });
+  assert.ok(caught(lit, 'gemmo').shiny);
+  const out = JSON.parse(JSON.stringify(Object.assign(fresh(), { lantern: 0, lucky: false })));
+  emit(out, 'seen', { n: 'gemmo' });
+  assert.equal(items.shinyChance(out, 'gemmo'), items.BASE_SHINY); assert.equal(items.lanternLeft(out), 0);
 });
 
 test('pickEncounter still only picks from the region while lit', () => {

@@ -8,7 +8,7 @@ import { answerXP, XP } from './xp.js';
 import { byId as SPECIES_BY } from '../data/creatures.js';
 import { today } from './store.js';
 import { applyTowerBattle } from './tower.js'; import { applyMega } from './megas.js'; // Hundred Tower and Mega hooks
-import { applySystems, onSeen, shinyChance } from './items.js'; // [systems] items, quests, Lightning Round
+import { applySystems, onSeen, onShiny, shinyChance } from './items.js'; // [systems] items, quests, Lightning Round
 import { SUP, applySurprise, noteWin, gotCounts } from './surprise.js'; // one-time surprises from a grown-up
 import { applyCoop } from './coop.js'; // Times Two: friends, team records, a saved Gym Rush
 import { giveXP, applyCatch, applyEvo, applyBud, roster, buddyOf, nextGen, arrivalLevel, readyToEvolve, BOOST } from './levels.js';
@@ -56,7 +56,7 @@ export function apply(p, ev) {
       const e = dexEntry(p, d.n);
       e.seen++;
       mergeDates(e, { firstSeen: ev.t });
-      onSeen(p); // [systems] Lucky Lantern counts wild Kaimon
+      onSeen(p, d.n); // [systems] Lucky Lantern counts wild Kaimon
       break;
     }
     case 'esc':
@@ -67,7 +67,7 @@ export function apply(p, ev) {
       if (!e.seen) e.seen = 1;
       e.caught++;
       mergeDates(e, { first: ev.t, last: ev.t });
-      if (d.s) e.shiny++;
+      if (d.s) { e.shiny++; onShiny(p); }
       p.stats.catches++;
       applyCatch(p, d);
       { const r = dayRec(p, today(ev.t)); r.k = (r.k || 0) + 1; r.kn = r.kn || {}; r.kn[d.n] = (r.kn[d.n] || 0) + 1; }
@@ -196,7 +196,7 @@ export const seen = (p, speciesId) => emit(p, 'seen', { n: speciesId });
 // opts.o: 'wild' when it was caught after a wild battle.
 export function caught(p, speciesId, sp = null, opts = {}) {
   const isNew = !(p.dex[speciesId] && p.dex[speciesId].caught);
-  const shiny = Math.random() < shinyChance(p); // [systems] 1 in 128, better with a Lucky Lantern
+  const shiny = Math.random() < shinyChance(p, speciesId); // [systems] 1 in 128, better with a Lucky Lantern
   const R = roster(p);
   const have = R.byId[speciesId];
   const d = { n: speciesId, s: shiny ? 1 : 0 };

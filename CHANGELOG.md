@@ -2,6 +2,13 @@
 
 All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` is any shipped change a player or parent can notice, and `1.0.0` is the public launch. See "Versioning" in CLAUDE.md. The in-app version history (Grown-ups > What's new) reads from `js/data/changelog.js`; keep both in sync. Each release is tagged in git as `vX.Y.Z`.
 
+## v2.1.3 (2026-12-27) A luckier Lucky Lantern
+
+- Every Lucky Lantern now brings at least one shiny Kaimon. It stays lit until you catch it!
+- Shinies are more likely while it glows, so you might even get two.
+- A legend flying past no longer uses up any of your lantern's luck.
+- Thank you, Kai, for telling us!
+
 ## v2.1.2 (2026-12-26) Ready for folding phones
 
 A quiet release: no "Updated" message in the app.

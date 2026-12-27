@@ -4,7 +4,7 @@
 // The trainer page's Bag opens openItem(p, key) from its [data-bag] rows.
 import { save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
-import { CRYSTAL_RANGE, itemCount, canScroll, useScroll, charmReady, useCharm, canLight, lightLantern, lanternLeft, canCrystal, crystalTarget, useCrystal, LANTERN_CARDS } from '../core/items.js';
+import { CRYSTAL_RANGE, itemCount, canScroll, useScroll, charmReady, useCharm, canLight, lightLantern, lanternLeft, lanternShown, canCrystal, crystalTarget, useCrystal } from '../core/items.js';
 import { itemInfo } from '../core/extras.js';
 import { partnerOf, BALLS } from '../core/game.js';
 import { nextForm } from '../core/levels.js';
@@ -59,7 +59,7 @@ export const rewardChip = (g, icon = rewardIcon(g)) => `<span class="rw-chip">${
 // What a kid can do with an item right now: 'use', or a line saying when it works.
 export function itemUse(p, key) {
   if (!itemCount(p, key)) return { can: false, note: 'You don’t have one yet. Keep answering!' };
-  if (key === 'lantern') return canLight(p) ? { can: true, label: 'Light it' } : { can: false, note: `Your lantern is already lit: ${lanternLeft(p)} lucky Kaimon to go.` };
+  if (key === 'lantern') return canLight(p) ? { can: true, label: 'Light it' } : { can: false, note: p.owed ? 'Your lantern is lit. A shiny is on its way, so keep catching!' : `Your lantern is already lit: ${lanternLeft(p)} lucky Kaimon to go.` };
   if (key === 'evolve') {
     if (canCrystal(p)) return { can: true, label: 'Evolve now' };
     const pl = partnerOf(p);
@@ -92,7 +92,7 @@ export function openItem(p, key, { go, back, onUse } = {}) {
     if (key === 'lantern' && lightLantern(p)) {
       save(); syncNow(); sfx.levelUp();
       sh.close();
-      toast(`Lucky Lantern lit! The next ${LANTERN_CARDS} wild Kaimon are lucky.`, 3200);
+      toast('Lucky Lantern lit! A shiny is on its way. Keep catching!', 3200);
     } else if (key === 'evolve') {
       const from = partnerOf(p).species, next = crystalTarget(p);
       if (!useCrystal(p)) return;
@@ -132,8 +132,7 @@ export function secondChance(p, S) {
 
 // Practice hook: a small lantern on the card while it's lit.
 export function lanternGlow(p, root) {
-  // This card's Kaimon counts too while it is a lucky one.
-  const left = lanternLeft(p) + (p.lucky ? 1 : 0);
+  const left = lanternShown(p);
   const play = root.querySelector('.play');
   if (!play) return;
   play.classList.toggle('lantern-lit', left > 0);

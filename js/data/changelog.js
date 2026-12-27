@@ -1,7 +1,18 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.1.2';
+export const VERSION = '2.1.3';
 
 export const CHANGELOG = [
+  {
+    version: '2.1.3',
+    date: '2026-12-27',
+    title: "A luckier Lucky Lantern",
+    items: [
+      "Every Lucky Lantern now brings at least one shiny Kaimon. It stays lit until you catch it!",
+      "Shinies are more likely while it glows, so you might even get two.",
+      "A legend flying past no longer uses up any of your lantern's luck.",
+      "Thank you, Kai, for telling us!",
+    ],
+  },
   {
     version: '2.1.2',
     date: '2026-12-26',
