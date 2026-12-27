@@ -3,6 +3,7 @@
 // until five are right, and a prize. A miss is taught like everywhere else and costs nothing.
 // The painted island stays on the card the whole time, and every right answer moves things
 // along there: the lamp warms up, the Buddy follows the trail, or tiptoes closer.
+import { mineArt } from '../core/looks.js';
 import { active, save } from '../core/store.js';
 import { sceneSrc, fxSrc, cssUrl, trainerBody, trainerFace } from '../core/assets.js';
 import { creatureArt, shinyStar } from '../core/art.js';
@@ -68,7 +69,7 @@ export function renderIslet(root, go) {
     const own = id === 'light' ? '<i class="is-beam"></i><i class="is-beam b"></i><i class="is-lamp"></i>'
       : id === 'palm' ? `<span class="is-spot"></span><img class="is-chest" src="${fxSrc('chest')}" alt="" draggable="false">`
         : `<span class="is-nap">${creatureArt(who, { mode: 'seen' })}<b>z</b><b>z</b><b>z</b></span>`;
-    return `<div class="is-pic is-${id} ${cls}" style="--scene:${esc(cssUrl(sceneSrc(isle.scene)))};--x:${x};--y:${y};--lit:${(n / NEED).toFixed(2)}">${own}<span class="is-pal">${creatureArt(partnerOf(p).species)}</span></div>`;
+    return `<div class="is-pic is-${id} ${cls}" style="--scene:${esc(cssUrl(sceneSrc(isle.scene)))};--x:${x};--y:${y};--lit:${(n / NEED).toFixed(2)}">${own}<span class="is-pal">${mineArt(p, partnerOf(p).species)}</span></div>`;
   };
 
   // ---------- hello ----------
@@ -272,7 +273,7 @@ export function renderIslet(root, go) {
     $('.btn-primary', root).focus({ preventScroll: true });
     say(`${head} ${line} ${(gives || []).map(rewardName).join(', ')}`);
     const holo = $('.is-holo .holo', root);
-    if (holo) { bindHolo(holo, { species: who, tapFlips: false }).hint(900); sfx.newCatch(); if (joined?.shiny) setTimeout(() => sfx.shiny(), 700); } else sfx.win();
+    if (holo) { bindHolo(holo, { species: who, tapFlips: false }).reveal(); sfx.newCatch(); if (joined?.shiny) setTimeout(() => sfx.shiny(), 700); } else sfx.win();
     afterRound(p, root);
   }
 }

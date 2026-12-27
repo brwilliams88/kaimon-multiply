@@ -369,7 +369,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
    number pad. It shows on Home and the other screens. Only its looks are here: getting and
    installing the update (js/core/update.js) know nothing about it. The :has() line covers a
    pad in a sheet, like the ferry's fare. It stands alone: a browser without :has() skips it. */
-body:is([data-screen="play"], [data-screen="battle"], [data-screen="lightning"], [data-screen="coopCatch"], [data-screen="coopRush"], [data-screen="coopDuo"], [data-screen="isleRun"], [data-screen="nozomiSwim"], [data-screen="mossy"]) .update-bar { display: none; }
+body:is([data-screen="play"], [data-screen="battle"], [data-screen="lightning"], [data-screen="coopCatch"], [data-screen="coopRush"], [data-screen="coopDuo"], [data-screen="isleRun"], [data-screen="nozomiSwim"], [data-screen="mossy"], [data-screen="islet"]) .update-bar { display: none; }
 body:has(.key) .update-bar { display: none; }
 
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
@@ -2658,22 +2658,30 @@ html.sheet-open { overflow: hidden; overscroll-behavior: none; }
 .bh-count { color: var(--ink-2); font-weight: 600; font-size: 16px; white-space: nowrap; }
 .bh-count strong { color: var(--ink); font-size: 19px; }
 .binder { flex: 1; min-height: 0; display: flex; }
-.binder-view { --gap: 9px; --pad: 12px; --ring: 16px; flex: 1; min-width: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; outline: none; }
+.binder-view { --gap: 8px; --pad: 8px; --ring: 15px; --cov: 8px; --spine: 17px; flex: 1; min-width: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; outline: none; }
 .binder-view::-webkit-scrollbar { display: none; }
 .binder-spread { flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; justify-content: center; padding: 2px 2px 8px; }
 .binder-page { container-type: size; flex: 1 1 0; min-width: 0; height: 100%; display: flex; justify-content: center; align-items: center; }
+.binder-page { --side: calc(var(--cov) + var(--spine)); }
+.binder-spread.two .binder-page { --side: var(--cov); }
 .binder-spread.two .bp-left { justify-content: flex-end; }
 .binder-spread.two .bp-right { justify-content: flex-start; }
-.bp-paper { position: relative; background: #FDFEFF; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); padding: var(--pad) var(--pad) var(--pad) calc(var(--pad) + var(--ring)); }
-.bp-left .bp-paper { padding: var(--pad) calc(var(--pad) + var(--ring)) var(--pad) var(--pad); border-radius: 22px 8px 8px 22px; border-right-width: 1.5px; box-shadow: 0 6px 0 var(--ink), inset -14px 0 18px -14px rgba(20, 33, 61, .35); }
-.bp-right .bp-paper { border-radius: 8px 22px 22px 8px; border-left-width: 1.5px; box-shadow: 0 6px 0 var(--ink), inset 14px 0 18px -14px rgba(20, 33, 61, .35); }
-.bp-rings { position: absolute; top: 14%; bottom: 14%; left: 5px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
-.bp-left .bp-rings { left: auto; right: 5px; }
-.bp-rings i { width: 10px; height: 10px; border-radius: 50%; background: var(--sky-2); border: 2px solid var(--ink); box-shadow: inset 0 2px 0 rgba(20, 33, 61, .25); }
+/* The binder: a blue cover (.bp-book) that shows all round the pages, and metal rings that go
+   through them. Side by side the rings join the two pages; one page hangs on the cover's spine. */
+.bp-book { position: relative; padding: var(--cov) var(--cov) calc(var(--cov) + 3px) var(--spine); border: 3px solid var(--ink); border-radius: 20px; background: linear-gradient(90deg, #24449C 0, #3F67D6 calc(var(--spine) - 5px), #1F3C8C calc(var(--spine) - 4px), #3A62D0 calc(var(--spine) + 2px), #3A62D0 100%); box-shadow: 0 5px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -3px 0 rgba(20, 33, 61, .28); }
+.bp-paper { position: relative; background: #FDFEFF; border: 2px solid var(--ink); border-radius: 6px 12px 12px 6px; box-shadow: 2px 2px 0 -1px #fff, 2px 2px 0 0 #8FA3C6, 4px 4px 0 -1px #EEF3FB, 4px 4px 0 0 #8FA3C6; padding: var(--pad) var(--pad) var(--pad) calc(var(--pad) + var(--ring)); }
+.bp-left .bp-book { padding: var(--cov) 0 calc(var(--cov) + 3px) var(--cov); border-right: 0; border-radius: 20px 0 0 20px; background: #3A62D0; }
+.bp-right .bp-book { padding: var(--cov) var(--cov) calc(var(--cov) + 3px) 0; border-left: 0; border-radius: 0 20px 20px 0; background: #3A62D0; }
+.bp-left .bp-paper { padding: var(--pad) calc(var(--pad) + var(--ring)) var(--pad) var(--pad); border-radius: 12px 5px 5px 12px; border-right-width: 1px; box-shadow: -2px 2px 0 -1px #fff, -2px 2px 0 0 #8FA3C6, -4px 4px 0 -1px #EEF3FB, -4px 4px 0 0 #8FA3C6, inset -16px 0 18px -14px rgba(20, 33, 61, .38); }
+.bp-right .bp-paper { border-radius: 5px 12px 12px 5px; border-left-width: 1px; box-shadow: 2px 2px 0 -1px #fff, 2px 2px 0 0 #8FA3C6, 4px 4px 0 -1px #EEF3FB, 4px 4px 0 0 #8FA3C6, inset 16px 0 18px -14px rgba(20, 33, 61, .38); }
+.bp-rings { --rw: calc(var(--spine) + var(--ring) - 3px); position: absolute; z-index: 2; top: 15%; bottom: 15%; left: 4px; width: var(--rw); display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.bp-right .bp-rings { --rw: calc(2 * var(--ring) + 6px); left: calc(var(--rw) / -2); }
+/* One ring: a hole in the page at each end and a metal loop between them. */
+.bp-rings i { display: block; width: 100%; height: calc(var(--rw) * .62); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 28' preserveAspectRatio='none'%3E%3Cellipse cx='6' cy='21' rx='5' ry='5' fill='%2314213D'/%3E%3Cellipse cx='38' cy='21' rx='5' ry='5' fill='%2314213D'/%3E%3Cpath d='M7 24C6 5 38 5 37 24' fill='none' stroke='%2314213D' stroke-opacity='.22' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M6 21C5 1 39 1 38 21' fill='none' stroke='%2314213D' stroke-width='9.5' stroke-linecap='round'/%3E%3Cpath d='M6 21C5 1 39 1 38 21' fill='none' stroke='%2393A2BD' stroke-width='5.6' stroke-linecap='round'/%3E%3Cpath d='M6.6 17C8 2.4 36 2.4 37.4 17' fill='none' stroke='%23E9EFF8' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M12 8.4Q21 3.6 29 7.2' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 .bp-grid { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: var(--gap); }
 .sleeve {
   container-type: inline-size; position: relative; display: block; padding: 0; border: 0; font: inherit; color: var(--ink);
-  width: min(calc((100cqw - 2 * var(--pad) - var(--ring) - 6px - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100cqh - 2 * var(--pad) - 14px - (var(--rows) - 1) * var(--gap)) / var(--rows) * .714));
+  width: min(calc((100cqw - 2 * var(--pad) - var(--ring) - var(--side) - 14px - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100cqh - 2 * var(--pad) - 2 * var(--cov) - 22px - (var(--rows) - 1) * var(--gap)) / var(--rows) * .714));
   aspect-ratio: 5 / 7; border-radius: 11px; background: #EAF1FA; box-shadow: inset 0 0 0 2px rgba(20, 33, 61, .1), inset 0 6px 10px -6px rgba(20, 33, 61, .18);
 }
 .sleeve::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(128deg, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, .35) 100%); }
@@ -2724,7 +2732,7 @@ button.sleeve:active .sl-card { transform: translateY(2px) scale(.98); }
 .bn-dot.on { width: 28px; background: var(--sun); }
 .bn-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .binder-nav.one .bn-arrow, .binder-nav.one .bn-dots { visibility: hidden; }
-@media (min-width: 600px) { .binder-view { --gap: 12px; --pad: 16px; --ring: 20px; } .bp-rings i { width: 12px; height: 12px; } }
+@media (min-width: 600px) { .binder-view { --gap: 12px; --pad: 14px; --ring: 22px; --cov: 13px; --spine: 26px; } }
 
 /* Trainer page */
 .tr2 { gap: 12px; }

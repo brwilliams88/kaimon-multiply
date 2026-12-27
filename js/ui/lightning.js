@@ -7,6 +7,7 @@
 // screens) the trainer beside it, cheering on combos. The combo meter is a row
 // of 5 capture balls that turn into cooler balls as the combos stack up.
 // Only your own best runs, never other people's (no leaderboards).
+import { mineArt } from '../core/looks.js';
 import { active, save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
 import { pickNext, cardFor } from '../core/facts.js';
@@ -116,7 +117,7 @@ export function renderLightning(root, go) {
               <p class="bolt-fb" aria-live="assertive"></p>
               <div class="bolt-combo" aria-hidden="true"><span class="bc-lbl">Combo</span>${Array.from({ length: BOLT_COMBO }, () => `<img class="bc-pip" src="${ballSrc('capture')}" alt="" draggable="false">`).join('')}</div>
             </div>
-            <div class="bolt-buddy" aria-hidden="true">${creatureArt(buddy.species)}</div>
+            <div class="bolt-buddy" aria-hidden="true">${mineArt(p, buddy.species)}</div>
             <p class="bolt-say" role="status"></p>
             <span class="bolt-plus" aria-hidden="true">+1</span>
           </div>
@@ -126,7 +127,7 @@ export function renderLightning(root, go) {
       <div class="bolt-over" data-over>
         <div class="bolt-panel intro-panel">
           <div class="ip-main">
-            <div class="bp-duo" aria-hidden="true"><span class="bp-rays"></span>${trainerImg(look, 'won', 'bp-trainer')}<span class="bp-buddy">${creatureArt(buddy.species)}</span><span class="bp-bolt">${itemImg('time-freeze', 'bp-img')}</span></div>
+            <div class="bp-duo" aria-hidden="true"><span class="bp-rays"></span>${trainerImg(look, 'won', 'bp-trainer')}<span class="bp-buddy">${mineArt(p, buddy.species)}</span><span class="bp-bolt">${itemImg('time-freeze', 'bp-img')}</span></div>
             <h2>Lightning Round</h2>
             <p class="bp-lead">A <strong>60-second</strong> speed sprint. Answer as many as you can! Every card is a fact you already know.</p>
           </div>
@@ -343,7 +344,7 @@ export function renderLightning(root, go) {
       <div class="rp-main">
         ${record_ ? `<p class="rp-ribbon"><span>${esc(head)}</span></p>` : `<p class="rp-kicker">${esc(head)}</p>`}
         <div class="rp-hero">
-          <div class="rp-duo" aria-hidden="true">${trainerImg(look, res.isBest ? 'won' : 'base', 'rp-trainer')}<span class="rp-buddy">${creatureArt(buddy.species)}</span></div>
+          <div class="rp-duo" aria-hidden="true">${trainerImg(look, res.isBest ? 'won' : 'base', 'rp-trainer')}<span class="rp-buddy">${mineArt(p, buddy.species)}</span></div>
           <div class="rp-score"><b>${S.score}</b><span>right in 60 seconds</span>${record_ ? `<small>Old best: ${res.prev}</small>` : ''}</div>
         </div>
         <div class="rp-stats">

@@ -1,3 +1,4 @@
+import { mineArt } from '../core/looks.js';
 import { active } from '../core/store.js';
 import { TYPES } from '../data/creatures.js';
 import { landById, currentLand, regionByKey, saveKeyOf, regionTag } from '../core/lands.js';
@@ -236,7 +237,7 @@ export function renderHome(root, go, params = {}) {
         <div class="home-regions">
           <section class="wm" aria-label="World map">${tabsHTML(p, { world: true })}<div class="wm-box"></div></section>
           <div class="buddy">
-            <button class="buddy-art" data-buddyteam aria-label="Your Buddy, ${esc(partner.species.name)}, level ${partner.level}. Tap to switch.">${creatureArt(partner.species)}</button>
+            <button class="buddy-art" data-buddyteam aria-label="Your Buddy, ${esc(partner.species.name)}, level ${partner.level}. Tap to switch.">${mineArt(p, partner.species)}</button>
             <span class="buddy-info">
               <span class="buddy-name"><span class="buddy-nm">${esc(partner.species.name)}</span><span class="lv-tag">Lv ${partner.level}</span><button class="buddy-switch" data-buddyteam aria-label="Switch your Buddy">Switch</button></span>
               <span class="bar xp-bar" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((partner.into / partner.need) * 100)}"><span style="width:${Math.round((partner.into / partner.need) * 100)}%"></span></span>
@@ -432,10 +433,10 @@ export function renderHome(root, go, params = {}) {
   // The little islands: the one that is awake opens (islet.js), the others say something.
   // The rest of the sea just plays.
   let taps = 0;
-  on(root, 'click', '[data-islet]', (e, el) => {
+  on(root, 'click', '[data-seaspot]', (e, el) => {
     unlock();
     if (map.rowing()) return;
-    const id = el.dataset.islet;
+    const id = el.dataset.seaspot;
     if (el.classList.contains('up') && awake(p) === id) { sfx.ferry(); keepPlace(); go('islet'); return; }
     sfx.tap();
     map.say(lineFor(ISLETS[id].asleep, taps++), 3000);

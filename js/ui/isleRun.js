@@ -1,6 +1,7 @@
 // One round of "solve for x" cards in the Cave of X: a chamber (6 of 8 right opens its
 // door) or the daily run. The cave starts dark. Every right answer lights a torch, and a
 // miss is taught with the fact family, like everywhere else. Rules: js/core/isle.js.
+import { mineArt } from '../core/looks.js';
 import { active, save } from '../core/store.js';
 import { sceneSrc, cssUrl, trainerBody, trainerFace } from '../core/assets.js';
 import { creatureArt } from '../core/art.js';
@@ -81,7 +82,7 @@ export function renderIsleRun(root, go, { chamber = 0, daily = false } = {}) {
     guideKeys(root, S.phase === 'learn' ? S.mustType : null, v);
   }
   // The dark wall under the question: eight torches, the first six open the door.
-  const wall = () => `<div class="ir-wall"><span class="ir-buddy">${creatureArt(partnerOf(p).species)}</span><span class="ir-torches">${Array.from({ length: ROUND }, (_, i) => torch(i < S.right, `${!daily && i === NEED - 1 ? 'last' : ''}`)).join('')}</span></div>`;
+  const wall = () => `<div class="ir-wall"><span class="ir-buddy">${mineArt(p, partnerOf(p).species)}</span><span class="ir-torches">${Array.from({ length: ROUND }, (_, i) => torch(i < S.right, `${!daily && i === NEED - 1 ? 'last' : ''}`)).join('')}</span></div>`;
   const goal = () => (daily ? `${S.right} right` : S.right >= NEED ? 'Lock open!' : `${NEED - S.right} more right`);
   function drawFront() {
     front.innerHTML = `<div class="card-head"><span class="chip">${xText(title)}</span><span class="chip ir-goal${!daily && S.right >= NEED ? ' ok' : ''}">${goal()}</span></div>

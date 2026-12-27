@@ -140,7 +140,7 @@ const profileRow = (p) => ({
 const NOT_SETTINGS = new Set(['starter', 'look', 'team', 'lookAt', 'teamAt', 'setAt']);
 // Settings this version can change. Any other one belongs to a newer version: this device
 // never changes it, so the family's copy always wins and goes back up as it was.
-const MY_SETTINGS = new Set(['tables', 'divTables', 'sessionLength', 'fastMs', 'sound', 'voice', 'music', 'dailyLimit', 'quick', 'micMode', 'calm', 'reportOn', 'reportFrom', 'reportTo', 'reportSent']);
+const MY_SETTINGS = new Set(['tables', 'divTables', 'sessionLength', 'fastMs', 'sound', 'voice', 'music', 'dailyLimit', 'quick', 'micMode', 'calm', 'reportOn', 'reportFrom', 'reportTo', 'reportSent', 'shinyOn']);
 function mergePicks(p, r, remoteNewer) {
   const st = r.settings || {};
   // Settings: the newest change to each one wins. Old rows without change times

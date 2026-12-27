@@ -1,5 +1,6 @@
 // Flashcard battles. Every move is an answer: right answers attack, wrong answers
 // let the other side hit back. Rewards come only from answering.
+import { mineArt } from '../core/looks.js';
 import { kidMark, kidLine } from './holo.js';
 import { papaJoins, papaJoinLine } from '../core/papaJoin.js';
 import { showPapaJoins } from './papaJoin.js';
@@ -198,7 +199,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
                 <div class="vsi-body">${playerArt(p, 'base')}${tagPal('talking')}</div>
                 <div class="vsi-info">
                   <div class="vsi-tag"><small>Trainer</small><strong>${esc(p.name)}</strong></div>
-                  <button class="team-row team-change vsi-team" data-team aria-label="Your team. Tap to change it.">${mine.map((m) => `<span class="mini">${creatureArt(m.species)}</span>`).join('')}<span class="tc-label">Change team</span></button>
+                  <button class="team-row team-change vsi-team" data-team aria-label="Your team. Tap to change it.">${mine.map((m) => `<span class="mini">${mineArt(p, m.species)}</span>`).join('')}<span class="tc-label">Change team</span></button>
                 </div>
               </div>
               <div class="vsi-actions">
@@ -279,7 +280,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   function drawMons() {
     const many = opp.team[S.foe].split;
     el.foeMon.innerHTML = many ? `<span class="split-pack n${many}">${creatureArt(opp.team[S.foe].species).repeat(many)}</span>` : creatureArt(opp.team[S.foe].species);
-    el.meMon.innerHTML = creatureArt(mine[S.me].species);
+    el.meMon.innerHTML = mineArt(p, mine[S.me].species);
     drawHp(el.foeHp, opp.team, S.foe, true);
     drawHp(el.meHp, mine, S.me, true);
   }
@@ -436,7 +437,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   async function splitFx(n, slow = 0) {
     if (reducedMotion() || S.skip) return;
     const from = spot(el.meMon), to = spot(el.foeMon), size = from.w * (n > 5 ? 0.34 : 0.42), dur = slow || (quick(p) ? 340 : 460);
-    const art = creatureArt(mine[S.me].species);
+    const art = mineArt(p, mine[S.me].species);
     const minis = Array.from({ length: n }, (_, i) => {
       const m = document.createElement('span'), a = n === 1 ? 0 : (i / (n - 1) - 0.5) * 2; // -1 to 1 across the fan
       m.className = 'split-mini';
@@ -1314,7 +1315,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       crew = mine = myTeam(p);
       stretch(p, opp, mine);
       const row = root.querySelector('.team-change');
-      if (row) row.innerHTML = mine.map((m) => `<span class="mini">${creatureArt(m.species)}</span>`).join('') + '<span class="tc-label">Change team</span>';
+      if (row) row.innerHTML = mine.map((m) => `<span class="mini">${mineArt(p, m.species)}</span>`).join('') + '<span class="tc-label">Change team</span>';
       const hint = root.querySelector('.vsi-types'), tip = typesHintHTML(); // [types] the tip follows the new team
       if (hint) hint.outerHTML = tip; else if (tip) root.querySelector('[data-start]')?.insertAdjacentHTML('beforebegin', tip);
       drawMons();

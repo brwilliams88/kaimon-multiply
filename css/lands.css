@@ -284,10 +284,9 @@
   .dex-count { white-space: nowrap; line-height: 1.1; } .dex-count .dc-main { font-size: 15px; } .dex-count strong { font-size: 18px; } .dc-sub { gap: 5px; }
   .dex-count .dc-sub > span { font-size: 13px; } .dc-shiny { font-size: 13px !important; padding: 2px 7px 2px 5px !important; } .dc-shiny .shiny-star { width: 15px; height: 15px; }
   .bh-title { font-size: 17px; }
-  .binder-view { --gap: 6px; --pad: 7px; --ring: 13px; }
-  .bp-rings { left: 3px; }
+  .binder-view { --gap: 5px; --pad: 5px; --ring: 12px; --cov: 6px; --spine: 14px; }
   .binder-nav { gap: 8px; } .bn-arrow { width: 46px; height: 46px; flex: none; } .bn-mid { gap: 3px; } .bn-dots { gap: 4px; } .bn-dot { width: 8px; height: 8px; border-width: 1.5px; } .bn-dot.on { width: 16px; } .bn-dot::after { inset: -18px -3px; }
-  .sleeve { aspect-ratio: 5 / 6; width: min(calc((100cqw - 2 * var(--pad) - var(--ring) - 6px - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100cqh - 2 * var(--pad) - 14px - (var(--rows) - 1) * var(--gap)) / var(--rows) * .833)); }
+  .sleeve { aspect-ratio: 5 / 6; width: min(calc((100cqw - 2 * var(--pad) - var(--ring) - var(--side) - 14px - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100cqh - 2 * var(--pad) - 2 * var(--cov) - 22px - (var(--rows) - 1) * var(--gap)) / var(--rows) * .833)); }
   .sleeve .dex-name { --fit: calc((90cqw - 7px) / var(--nw, 6)); left: 0; right: 0; bottom: 5cqw; font-size: min(10.5px, var(--fit)); }
   .sleeve .dex-name.two { bottom: 2.5cqw; font-size: min(9px, var(--fit)); }
   .sleeve .dex-name.long { font-size: min(9.5px, var(--fit)); }

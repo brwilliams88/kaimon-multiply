@@ -1,16 +1,18 @@
 // The holo card: a collectible card that tilts toward a finger or mouse, with a band of
 // light, rainbow foil for special Kaimon, a picture that stands out of the card, and a
-// back you can flip to. Kaimon core: no subject logic, so any screen can reuse it.
+// back like a real trading card's. A finger spins it all the way round, and a flick keeps it
+// going for a bit; it always comes to rest on a face. Kaimon core: no subject logic, so any
+// screen can reuse it.
 //
 //   el.innerHTML = holoCardHTML(species, { mode, shiny, mega, back, ... });
 //   const card = bindHolo(el.querySelector('.holo'));
-//   card.flip(); card.setLook({ shiny: true }); card.hint(); card.destroy();
+//   card.flip(); card.setLook({ shiny: true }); card.hint(); card.reveal(); card.destroy();
 //
 // Only transform and opacity change while it moves. One requestAnimationFrame loop runs
 // while the card is moving and stops by itself when it settles, so an idle card costs nothing.
 import { TYPES } from '../data/creatures.js';
 import { creatureArt } from '../core/art.js';
-import { typeIcon, habitatSrc, cssUrl } from '../core/assets.js';
+import { typeIcon, habitatSrc, cssUrl, CARD_BACK } from '../core/assets.js';
 
 // Names of the kids who drew a Kaimon stay off the cards until this is true.
 export const CREDITS_ON = true;
@@ -41,6 +43,13 @@ export function foilFor(s, { shiny = false, mega = false, mode = 'full' } = {}) 
 }
 
 export const MAX_TILT = 12; // degrees
+// The spin, in degrees. Even half turns show the front, odd ones the back.
+export const showsBack = (deg) => Math.cos((deg * Math.PI) / 180) < 0;
+// Where a card let go at `deg`, moving at `v` degrees per ms, comes to rest: a slow one falls
+// to the nearer face, a flick goes on for up to two whole turns.
+export const restAt = (deg, v = 0) => Math.round((deg + Math.max(-720, Math.min(720, v * 420))) / 180) * 180;
+// How far the visible face is turned away, -90 to 90. It moves the light across the card.
+export const leanOf = (deg) => { const m = ((deg % 180) + 180) % 180; return m > 90 ? m - 180 : m; };
 const clamp = (n) => Math.max(-1, Math.min(1, n));
 // Where a point sits on the card: -1 to 1 each way, 0 in the middle.
 export const pointOn = (r, x, y) => ({ x: clamp(((x - r.left) / r.width) * 2 - 1), y: clamp(((y - r.top) / r.height) * 2 - 1) });
@@ -63,9 +72,10 @@ const artHTML = (s, { mode, shiny, mega }) => {
 // A card. Everything but the species is optional:
 //   mode 'full' | 'seen'; shiny, mega: which picture; name, num: text on the front
 //   scene: a picture URL (its home scene by default); foot: HTML for the bottom of the front
-//   back: HTML for the back (no back means the card does not flip)
+//   back: true for the Kaimon Math back every card has (no back means the card does not turn)
+//   inside: HTML for a second back, shown only by its button (a kid's drawing)
 //   nameTag: 'h2' when the name is the title of the screen or sheet
-export function holoCardHTML(s, { mode = 'full', shiny = false, mega = false, name = mega ? s.mega?.name || s.name : s.name, num = '', scene = habitatSrc(s), foot = typeChips(s), back = '', nameTag = 'p' } = {}) {
+export function holoCardHTML(s, { mode = 'full', shiny = false, mega = false, name = mega ? s.mega?.name || s.name : s.name, num = '', scene = habitatSrc(s), foot = typeChips(s), back = mode === 'full', inside = '', nameTag = 'p' } = {}) {
   const t = TYPES[typesOf(s)[0]];
   return `<div class="holo holo-${mode}${scene ? '' : ' holo-sky'}" data-foil="${foilFor(s, { shiny, mega, mode })}" style='--rc:${t.color};--rl:${t.light}${scene ? `;--scene:${cssUrl(scene)}` : ''}'>
     <div class="holo-tilt"><div class="holo-flip">
@@ -81,24 +91,29 @@ export function holoCardHTML(s, { mode = 'full', shiny = false, mega = false, na
         ${s.sketch && mode === 'full' ? kidMark('holo-kid') : ''}
         <div class="holo-clip holo-over" aria-hidden="true"><div class="holo-glare"></div></div>
       </div>
-      ${back ? `<div class="holo-face holo-back" aria-hidden="true" inert>${back}<div class="holo-clip holo-over" aria-hidden="true"><div class="holo-glare"></div></div></div>` : ''}
+      ${back ? `<div class="holo-face holo-back holo-brand" aria-hidden="true" inert><div class="holo-clip"><img class="hb-art" src="${CARD_BACK}" alt="The back of a Kaimon Math card" draggable="false" decoding="async"></div><div class="holo-clip holo-over" aria-hidden="true"><div class="holo-shine"></div><div class="holo-glare"></div></div></div>` : ''}
+      ${inside ? `<div class="holo-face holo-back holo-inside" aria-hidden="true" inert hidden>${inside}<div class="holo-clip holo-over" aria-hidden="true"><div class="holo-glare"></div></div></div>` : ''}
     </div></div>
   </div>`;
 }
 
-// Wires one card. onFlip(isBack) runs on every flip, onArt(look) after setLook put a new picture in. tapFlips: a quick tap turns it over.
+// Wires one card. onFlip(isBack, isInside) runs when the other side comes up, onArt(look) after setLook put a new picture in. tapFlips: a quick tap turns it over.
 export function bindHolo(root, { species = null, mode = 'full', tapFlips = true, onFlip, onArt } = {}) {
   const q = (sel) => root.querySelector(sel);
-  const tilt = q('.holo-tilt'), flipEl = q('.holo-flip'), front = q('.holo-front'), back = q('.holo-back');
-  const scene = q('.holo-scene'), foil = q('.holo-foil'), glares = [...root.querySelectorAll('.holo-glare')];
+  const tilt = q('.holo-tilt'), flipEl = q('.holo-flip'), front = q('.holo-front'), back = q('.holo-brand'), inside = q('.holo-inside');
+  const scene = q('.holo-scene'), foil = q('.holo-foil'), glares = [...root.querySelectorAll('.holo-glare')], shine = q('.holo-shine');
   const starSets = [...root.querySelectorAll('.holo-stars > div')];
   let mon = q('.holo-mon'), shadow = q('.holo-shadow');
   const cur = { x: 0, y: 0, a: 0 }, to = { x: 0, y: 0, a: 0 }; // a: how lit the card is, 0 to 1
   let raf = 0, last = 0, unit = 1, flipped = false, dead = false;
+  // The spin: where it is, and what moves it: a finger (press), or a move toward a resting place.
+  let deg = 0, move2 = null, onInside = false;
 
   const paint = () => {
-    const { x, y, a } = cur;
     const { rx, ry } = tiltFor(cur);
+    const lean = leanOf(deg), y = cur.y;
+    const x = clamp(cur.x + lean / 45), a = Math.max(cur.a, Math.min(1, Math.abs(lean) / 30)); // a turning card catches the light too
+    flipEl.style.transform = deg ? `rotateY(${deg.toFixed(2)}deg)` : '';
     const mv = (el, dx, dy) => { el.style.transform = `translate3d(${(dx * unit).toFixed(2)}px,${(dy * unit).toFixed(2)}px,0)`; };
     tilt.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
     mv(scene, -x * 7, -y * 6);
@@ -115,11 +130,12 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
       g.style.transform = `translate3d(${((x * 0.75 + y * 0.35) * 34).toFixed(2)}%,0,0)`;
       g.style.opacity = (0.4 + a * 0.6).toFixed(3);
     }
+    if (shine) { shine.style.transform = `translate3d(${(-x * 20).toFixed(2)}%,${(y * 12).toFixed(2)}%,0)`; shine.style.opacity = (0.25 + a * 0.5).toFixed(3); }
   };
   // At rest the inline styles go away, and the CSS shows the same resting look.
   const rest = () => {
     root.classList.remove('live');
-    for (const el of [tilt, scene, shadow, mon, foil, ...starSets, ...glares]) { el.style.transform = ''; el.style.opacity = ''; }
+    for (const el of [tilt, scene, shadow, mon, foil, shine, ...starSets, ...glares]) if (el) { el.style.transform = ''; el.style.opacity = ''; }
   };
   const frame = (now) => {
     raf = 0;
@@ -127,6 +143,12 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
     const k = 1 - Math.exp(-Math.min(50, now - last || 16) / (to.a ? 70 : 130)); // same speed on any screen
     last = now;
     let far = 0;
+    if (move2) {
+      const t = Math.min(1, (now - move2.t0) / move2.ms);
+      deg = move2.coast ? move2.to - (move2.to - move2.from) * Math.exp(-Math.max(0, now - move2.t0) / move2.ms) : move2.from + (move2.to - move2.from) * (t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+      if (move2.coast ? Math.abs(move2.to - deg) < 0.25 : t >= 1) { const done = move2.done; deg = ((move2.to % 360) + 360) % 360; move2 = null; done?.(); }
+      else far = 1;
+    }
     for (const key of ['x', 'y', 'a']) { const d = to[key] - cur[key]; cur[key] += d * k; far = Math.max(far, Math.abs(d)); }
     if (far < 0.003) {
       Object.assign(cur, to);
@@ -140,16 +162,36 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
   const aim = (x, y, a) => {
     if (dead || calm()) return;
     to.x = x; to.y = y; to.a = a;
-    if (raf) return;
+    run();
+  };
+  const run = () => {
+    if (raf || dead) return;
     if (!root.classList.contains('live')) { unit = root.clientWidth / 300; root.classList.add('live'); }
     last = performance.now();
     raf = requestAnimationFrame(frame);
   };
   const release = () => aim(0, 0, 0);
+  // Turn to a resting place. ms: how long; coast: a flick that slows down, instead of an even turn.
+  const turnTo = (end, { ms = 620, coast = false, done } = {}) => {
+    if (calm()) { deg = ((end % 360) + 360) % 360; move2 = null; paint(); rest(); done?.(); return; }
+    move2 = { from: deg, to: end, t0: performance.now(), ms, coast, done };
+    run();
+  };
+  // Which back is behind the front: the Kaimon Math one, or a kid's drawing.
+  const useInside = (on) => { if (!inside || on === onInside) return; onInside = on; inside.hidden = !on; back.hidden = on; };
+  // Which side a screen reader and the keyboard can reach.
+  const face = (on) => {
+    const was = flipped, had = face.inside;
+    flipped = on; face.inside = on && onInside;
+    front.inert = on; front.setAttribute('aria-hidden', on);
+    for (const [el, up] of [[back, on && !onInside], [inside, on && onInside]]) if (el) { el.inert = !up; el.setAttribute('aria-hidden', !up); }
+    if (was !== on || had !== face.inside) onFlip?.(on, face.inside);
+  };
+  face.inside = false;
 
   // ---------- finger and mouse ----------
   // touch-action: pan-y (CSS) lets the page scroll up and down; the browser then sends
-  // pointercancel and the card settles. Sideways drags stay with the card.
+  // pointercancel and the card settles. A sideways drag spins the card with the finger.
   let press = null, box = null;
   const point = (e) => { const p = pointOn(box || (box = root.getBoundingClientRect()), e.clientX, e.clientY); aim(p.x, p.y, 1); };
   const over = (e) => { if (e.pointerType === 'mouse') { box = null; point(e); } };
@@ -157,12 +199,23 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
     if (e.isPrimary === false || e.button > 0) return;
     clearTimeout(hintT);
     box = null;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false };
+    if (move2 && !move2.coast) return; // a button is turning it
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: !!move2, from: deg, trail: [] };
+    if (move2) { press.spin = e.clientX; move2 = null; } // caught while spinning
+    for (const k of ['pointermove', 'pointerup', 'pointercancel']) addEventListener(k, far);
     point(e);
   };
   const move = (e) => {
     if (press && e.pointerId === press.id) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) press.moved = true;
+      if (back && press.spin == null && Math.abs(e.clientX - press.x) > 8) press.spin = e.clientX;
+      if (press.spin != null) {
+        deg = press.from + ((e.clientX - press.spin) / (box || (box = root.getBoundingClientRect())).width) * 190;
+        press.trail.push([e.timeStamp, deg]);
+        while (press.trail.length > 2 && e.timeStamp - press.trail[0][0] > 90) press.trail.shift();
+        if (calm()) paint(); else aim(0, pointOn(box, e.clientX, e.clientY).y * .6, 1);
+        return;
+      }
     } else if (e.pointerType !== 'mouse') return;
     else box = null; // hovering: the sheet may have scrolled under the mouse
     clearTimeout(hintT);
@@ -172,22 +225,55 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
     const p = press;
     if (!p || e.pointerId !== p.id) return;
     press = null;
-    if (e.type === 'pointerup' && tapFlips && back && !p.moved && e.timeStamp - p.t < 350) flip();
+    for (const k of ['pointermove', 'pointerup', 'pointercancel']) removeEventListener(k, far);
+    if (p.spin != null) {
+      const [a, b] = [p.trail[0], p.trail[p.trail.length - 1]];
+      const v = a && b && b[0] > a[0] && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
+      const end = restAt(deg, v), gap = end - deg;
+      face(showsBack(end));
+      turnTo(end, { coast: true, ms: v && Math.sign(v) === Math.sign(gap) ? Math.max(110, Math.min(420, gap / v)) : 120, done: () => { if (!flipped) useInside(false); } });
+      release();
+      swallow();
+      return;
+    }
+    if (!move2 && showsBack(deg) !== flipped) turnTo(flipped ? 180 : 0); // stopped halfway through its first turn
+    else if (e.type === 'pointerup' && tapFlips && back && !p.moved && e.timeStamp - p.t < 350) flip();
     if (e.pointerType !== 'mouse' || e.type === 'pointercancel') release();
   };
-  const leave = (e) => { if (e.pointerType === 'mouse') { press = null; release(); } };
+  const leave = (e) => { if (e.pointerType === 'mouse' && !press) release(); };
   const EV = { pointerenter: over, pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: leave };
   for (const [k, fn] of Object.entries(EV)) root.addEventListener(k, fn);
+  // The finger may leave the card while it spins: the rest of the drag is heard on the page.
+  function far(e) { if (!press || e.pointerId !== press.id || (e.target instanceof Node && root.contains(e.target))) return; (e.type === 'pointermove' ? move : up)(e); }
+  // A drag is never also a tap (in practice, a tap goes on to the next card).
+  function swallow() {
+    const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
+    addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', stop, { capture: true }), 60);
+  }
 
   // ---------- flip ----------
-  function flip(on = !flipped) {
-    if (!back || on === flipped) return flipped;
-    flipped = on;
-    flipEl.classList.toggle('flipped', on);
-    front.inert = on; back.inert = !on;
-    front.setAttribute('aria-hidden', on); back.setAttribute('aria-hidden', !on);
-    onFlip?.(on);
+  // flip(true, { inside: true }) shows the kid's drawing. From the Kaimon Math back it goes
+  // round by the front, so one back never changes into the other in plain sight.
+  function flip(on = !flipped, { inside: want = false } = {}) {
+    if (!back || (move2 && !move2.coast)) return flipped;
+    want = want && !!inside;
+    if (on === flipped && (!on || want === onInside)) return flipped;
+    const at = Math.round(deg / 180) * 180;
+    if (on && flipped) { // the other back
+      turnTo(at + 180, { ms: 380, done: () => { useInside(want); face(true); turnTo(deg + 180, { ms: 420 }); } });
+      return true;
+    }
+    if (on) useInside(want);
+    face(on);
+    turnTo(at + (on ? 180 : -180), { done: () => { if (!on) useInside(false); } });
     return on;
+  }
+  // A new one: it comes in back first, then turns once to show who it is.
+  function reveal(wait = 450) {
+    if (!back || calm()) return;
+    deg = -180; paint();
+    hintT = setTimeout(() => { if (!press && !dead) turnTo(0, { ms: 760, done: release }); }, wait);
   }
 
   // ---------- looks (normal, shiny, Mega) ----------
@@ -218,7 +304,7 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
   // ---------- phone motion (only ever started from a tap) ----------
   let base = null, moving = false;
   const orient = (e) => {
-    if (e.beta == null || press) return;
+    if (e.beta == null || press || move2) return;
     if (!root.isConnected) { destroy(); return; }
     const turn = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
     const b = e.beta, g = e.gamma;
@@ -260,8 +346,9 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
     cancelAnimationFrame(raf);
     removeEventListener('deviceorientation', orient);
     for (const [k, fn] of Object.entries(EV)) root.removeEventListener(k, fn);
+    for (const k of ['pointermove', 'pointerup', 'pointercancel']) removeEventListener(k, far);
   }
-  return { el: root, flip, setLook, motion, hint, destroy, get flipped() { return flipped; }, get running() { return !!raf; } };
+  return { el: root, flip, setLook, motion, hint, reveal, destroy, get inside() { return flipped && onInside; }, get deg() { return deg; }, get flipped() { return flipped; }, get running() { return !!raf; } };
 }
 
 // Phone tilt only makes sense on a touch device that has a motion sensor.

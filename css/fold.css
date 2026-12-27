@@ -39,6 +39,6 @@
 /* Kaidex: unfold the phone and the binder opens to two pages. */
 @media (prefers-reduced-motion: no-preference) {
   .binder-view.unfold .binder-page { perspective: 2400px; }
-  .binder-view.unfold .bp-right .bp-paper { transform-origin: 0 50%; animation: bpUnfold .55s cubic-bezier(.2, .8, .25, 1) both; }
+  .binder-view.unfold .bp-right .bp-book { transform-origin: 0 50%; animation: bpUnfold .55s cubic-bezier(.2, .8, .25, 1) both; }
   @keyframes bpUnfold { from { transform: rotateY(-100deg); opacity: .2; } 45% { opacity: 1; } }
 }

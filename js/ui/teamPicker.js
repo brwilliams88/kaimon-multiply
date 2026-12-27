@@ -4,7 +4,8 @@ import { TYPES } from '../data/creatures.js';
 import { regionByKey } from '../core/lands.js';
 import { edgeVs } from '../data/types.js'; // [types]
 import { arrowSVG, typeChip, typesGuide } from './typesGuide.js'; // [types]
-import { creatureArt } from '../core/art.js';
+import { creatureArt, shinyStar } from '../core/art.js';
+import { mineArt, hasShiny, shinyOn, setShiny } from '../core/looks.js';
 import { roster, buddyOf, ownedList, current } from '../core/levels.js';
 import { teamMons, teamPicks, nextGym } from '../core/battle.js';
 import { makeBuddy } from '../core/actions.js';
@@ -15,13 +16,29 @@ import { sfx } from '../core/sound.js';
 
 const lvTag = (m) => `<span class="to-lv">Lv ${m.level}</span>`;
 
+// Two pictures to tap: the normal color or the shiny one. Only for a Kaimon caught shiny.
+export function colorPickHTML(p, s) {
+  if (!hasShiny(p, s)) return '';
+  const on = shinyOn(p, s);
+  const pic = (sh) => `<button class="cp-opt${sh === on ? ' on' : ''}" data-color="${sh ? 1 : 0}" data-of="${s.id}" aria-pressed="${sh === on}">${creatureArt(s, { shiny: sh })}<span>${sh ? shinyStar() + 'Shiny' : 'Normal'}</span></button>`;
+  return `<div class="color-pick" role="group" aria-label="Pick a color for ${esc(s.name)}"><p>You have a shiny one! Which color?</p><div>${pic(false)}${pic(true)}</div></div>`;
+}
+// A tap on one of them. Returns true when it was one, and saves the pick.
+export function colorTap(p, s, e) {
+  const b = e.target.closest('[data-color]');
+  if (!b || b.dataset.of !== s.id) return false;
+  const on = b.dataset.color === '1';
+  if (shinyOn(p, s) !== on) { setShiny(p, s, on); save(); on ? sfx.shiny() : sfx.tap(); } else sfx.tap();
+  return true;
+}
+
 // The three team slots as a row, for the trainer page.
 export function teamRowHTML(p) {
   const team = teamMons(p);
   return `<div class="team-slots">${[0, 1, 2].map((i) => {
     const m = team[i];
     return m
-      ? `<div class="team-slot${i === 0 ? ' lead' : ''}"><div class="ts-art">${creatureArt(m.species)}</div><span>${esc(m.species.name)}</span><small>${i === 0 ? 'Buddy · ' : ''}Lv ${m.level}</small></div>`
+      ? `<div class="team-slot${i === 0 ? ' lead' : ''}"><div class="ts-art">${mineArt(p, m.species)}</div><span>${esc(m.species.name)}</span><small>${i === 0 ? 'Buddy · ' : ''}Lv ${m.level}</small></div>`
       : `<div class="team-slot empty"><div class="ts-art"></div><span>Catch more!</span></div>`;
   }).join('')}</div>`;
 }
@@ -69,7 +86,7 @@ export function teamSheet(p, onSave, opts = {}) {
     const m = picks[i] && current(R, picks[i]);
     const pop = just === i ? ' pop' : '';
     return m
-      ? `<button class="tp-slot${pop}" data-unpick="${m.id}" style="--rl:${TYPES[m.species.type].light}" aria-label="Take ${esc(m.species.name)} off the team"><span class="tp-num">${i + 2}</span><span class="tp-art">${creatureArt(m.species)}${edgeTag(vs, m.species)}</span><span class="tp-name${nameFit(m.species.name)}" style="${nameW(m.species.name)}">${esc(m.species.name)}</span>${lvTag(m)}<span class="tp-x" aria-hidden="true">×</span></button>`
+      ? `<button class="tp-slot${pop}" data-unpick="${m.id}" style="--rl:${TYPES[m.species.type].light}" aria-label="Take ${esc(m.species.name)} off the team"><span class="tp-num">${i + 2}</span><span class="tp-art">${mineArt(p, m.species)}${edgeTag(vs, m.species)}</span><span class="tp-name${nameFit(m.species.name)}" style="${nameW(m.species.name)}">${esc(m.species.name)}</span>${lvTag(m)}<span class="tp-x" aria-hidden="true">×</span></button>`
       : `<div class="tp-slot empty"><span class="tp-num">${i + 2}</span><span class="tp-art"></span><span class="tp-name">Pick one</span></div>`;
   };
   const draw = () => {
@@ -78,17 +95,18 @@ export function teamSheet(p, onSave, opts = {}) {
     <h2>${mode === 'buddy' ? 'Pick a Buddy' : 'Battle team'}</h2>
     ${vs ? `<button class="tp-vs" data-types><span class="tp-vs-who">${esc(vs.label)}:</span>${vs.types.map((t) => typeChip(t)).join('')}<span class="tp-vs-key">${arrowSVG('up')}strong ${arrowSVG('down')}weak</span></button>` : ''}
     <div class="tp-team">
-      <div class="tp-slot lead${just === 'b' ? ' pop' : ''}" style="--rl:${TYPES[buddy.species.type].light}"><span class="tp-num">1</span><span class="tp-art">${creatureArt(buddy.species)}${edgeTag(vs, buddy.species)}</span><span class="tp-name${nameFit(buddy.species.name)}" style="${nameW(buddy.species.name)}">${esc(buddy.species.name)}</span><span class="tp-lv">Buddy · Lv ${buddy.level}</span>
+      <div class="tp-slot lead${just === 'b' ? ' pop' : ''}" style="--rl:${TYPES[buddy.species.type].light}"><span class="tp-num">1</span><span class="tp-art">${mineArt(p, buddy.species)}${edgeTag(vs, buddy.species)}</span><span class="tp-name${nameFit(buddy.species.name)}" style="${nameW(buddy.species.name)}">${esc(buddy.species.name)}</span><span class="tp-lv">Buddy · Lv ${buddy.level}</span>
         ${list.length ? `<button class="tp-switch${mode === 'buddy' ? ' on' : ''}" data-switch aria-pressed="${mode === 'buddy'}">${mode === 'buddy' ? 'Cancel' : 'Switch'}</button>` : ''}</div>
       ${slot(0)}${slot(1)}
     </div>
+    ${colorPickHTML(p, buddy.species)}
     <p class="tp-help${mode === 'team' && picks.length >= 2 ? ' ready' : ''}${mode === 'buddy' ? ' tp-buddy' : ''}" aria-live="polite">${esc(help())}</p>
     ${list.length ? `<div class="team-grid tp-grid${mode === 'buddy' ? ' pick-buddy' : ''}">${list.map((m) => {
       const k = picks.indexOf(m.id);
       const t = TYPES[m.species.type];
       const on = mode === 'team' && k >= 0;
       return `<button class="team-opt${on ? ' on' : ''}" ${mode === 'buddy' ? `data-buddy="${m.key}"` : `data-pick="${m.id}" aria-pressed="${on}"`} style="--rl:${t.light};--rc:${t.color}">
-        <span class="to-art">${creatureArt(m.species)}${edgeTag(vs, m.species)}</span><span class="to-name${nameFit(m.species.name)}" style="${nameW(m.species.name)}">${esc(m.species.name)}</span>${lvTag(m)}
+        <span class="to-art">${mineArt(p, m.species)}${edgeTag(vs, m.species)}</span><span class="to-name${nameFit(m.species.name)}" style="${nameW(m.species.name)}">${esc(m.species.name)}</span>${lvTag(m)}
         ${on ? `<span class="to-check" aria-hidden="true">${k + 2}</span>` : ''}</button>`;
     }).join('')}</div>
     <p class="team-note">Your Buddy gets XP from every right answer and always battles first. In battles, your team gets XP too.</p>`
@@ -112,6 +130,7 @@ export function teamSheet(p, onSave, opts = {}) {
   const redraw = () => { const scroll = sh.el.scrollTop; box.innerHTML = draw(); sh.el.scrollTop = scroll; };
   box.addEventListener('click', (e) => {
     if (e.target.closest('[data-types]')) { sfx.tap(); return typesGuide({ focus: vs?.types[0], back: () => {}, backLabel: 'Team' }); } // [types]
+    if (colorTap(p, buddy.species, e)) { changed = true; return redraw(); }
     if (e.target.closest('[data-switch]')) { sfx.tap(); mode = mode === 'buddy' ? 'team' : 'buddy'; just = null; return redraw(); }
     const bk = e.target.closest('[data-buddy]')?.dataset.buddy;
     if (bk) {

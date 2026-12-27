@@ -524,7 +524,7 @@ export function seaSpotsHTML(L, { up = null, tide = true } = {}) {
     if (seen.has(name)) return art(name, 'wm-dress', box(x, y, w));
     seen.add(name);
     const on = f.islet && f.islet === up, cls = `${f.islet ? ' is-' + f.islet : ' play-' + f.play}${on ? ' up' : ''}${f.islet === 'bar' && !tide ? ' high' : ''}`;
-    return `<button class="wm-far${cls}" ${f.islet ? `data-islet="${f.islet}"` : `data-playful="${f.play}"`} inert style="${box(x, y, w)};--d:${-i * 1.3}s" aria-label="${f.label}${on ? '. Something sparkles there!' : ''}">${pic}${on ? art('glint', 'wm-far-glint') + art('glint', 'wm-far-glint b') : ''}</button>`;
+    return `<button class="wm-far${cls}" ${f.islet ? `data-seaspot="${f.islet}"` : `data-playful="${f.play}"`} inert style="${box(x, y, w)};--d:${-i * 1.3}s" aria-label="${f.label}${on ? '. Something sparkles there!' : ''}">${pic}${on ? art('glint', 'wm-far-glint') + art('glint', 'wm-far-glint b') : ''}</button>`;
   }).join('');
 }
 
@@ -887,7 +887,7 @@ export function bindMap(el, L, { land, onSwipe = null, onMode = () => {}, intro 
     stage.classList.toggle('world', m === 'world');
     stage.dataset.at = id;
     stage.querySelectorAll('[data-land-spots]').forEach((n) => { n.inert = m === 'world' || n.dataset.landSpots !== id; });
-    stage.querySelectorAll('[data-mystery], [data-isle], [data-islet], [data-playful]').forEach((n) => { n.inert = m !== 'world'; });
+    stage.querySelectorAll('[data-mystery], [data-isle], [data-seaspot], [data-playful]').forEach((n) => { n.inert = m !== 'world'; });
     stage.querySelectorAll('[data-zoom]').forEach((n) => {
       n.inert = m !== 'world';
       const here = n.dataset.zoom === id;

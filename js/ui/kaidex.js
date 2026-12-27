@@ -5,7 +5,8 @@ import { creatureArt, shinyStar } from '../core/art.js';
 import { typeIcon, uiImg } from '../core/assets.js';
 import { dexState, dexCounts, dexVisible } from '../core/game.js';
 import { roster, buddyOf, current } from '../core/levels.js';
-import { setBuddy } from './teamPicker.js';
+import { setBuddy, colorPickHTML, colorTap } from './teamPicker.js';
+import { hasShiny, shinyOn, setShiny } from '../core/looks.js';
 import { save } from '../core/store.js';
 import { syncNow } from '../core/sync.js';
 import { esc, nameFit, nameW, signText, on, sheet, reducedMotion, toast } from './dom.js';
@@ -107,7 +108,7 @@ function sleeveHTML(p, s, lazy, R, bk, kids = false) {
   const mythic = s.region === 'mythic' && !hiddenFuture(p, s);
   let art = '';
   if (st !== 'unknown') {
-    art = drawn ? drawnArt(s) : creatureArt(s, { mode: st === 'caught' ? 'full' : st, shiny: false });
+    art = drawn ? drawnArt(s) : creatureArt(s, { mode: st === 'caught' ? 'full' : st, shiny: st === 'caught' && shinyOn(p, s) });
     if (lazy) art = art.replace('<img ', '<img loading="lazy" ');
   }
   const marks = st === 'caught'
@@ -181,9 +182,9 @@ export function renderKaidex(root, go) {
       const side = L.pages === 2 ? (pi % 2 ? ' bp-right' : ' bp-left') : '';
       const lazy = Math.floor(pi / L.pages) !== idx;
       const pockets = per() - items.length;
-      return `<div class="binder-page${side}"><div class="bp-paper"><span class="bp-rings" aria-hidden="true"><i></i><i></i><i></i></span><div class="bp-grid">
+      return `<div class="binder-page${side}"><div class="bp-book"><div class="bp-paper"><div class="bp-grid">
         ${items.map((s) => sleeveHTML(p, s, lazy, R, bk, filter === 'kids')).join('')}${'<span class="sleeve pocket" aria-hidden="true"><span class="sl-card"></span></span>'.repeat(pockets)}
-      </div></div></div>`;
+      </div></div>${side === ' bp-left' ? '' : '<span class="bp-rings" aria-hidden="true"><i></i><i></i><i></i></span>'}</div></div>`;
     };
     const spreads = [];
     for (let v = 0; v < views; v++) spreads.push(`<div class="binder-spread${L.pages === 2 ? ' two' : ''}" role="group" aria-label="Page ${v + 1} of ${views}">${pages.slice(v * L.pages, v * L.pages + L.pages).map((it, k) => page(it, v * L.pages + k)).join('')}</div>`);
@@ -282,6 +283,7 @@ function levelBox(p, s, R) {
     <div class="elv-top"><span class="lv-tag">Lv ${m.level}</span><span class="bar xp-bar" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span></div>
     <small class="elv-note">${esc(note)}${evo ? ` · ${esc(evo)}` : ''}</small>
     ${m.key === bk ? '<span class="elv-buddy">Your Buddy</span>' : `<button class="btn-chunky btn-primary elv-make" data-buddy="${m.key}">Make Buddy</button>`}
+    ${colorPickHTML(p, s)}
   </div>`;
 }
 
@@ -369,6 +371,7 @@ function showEntry(p, s, onBuddy) {
         const r = RARITY[s.rarity] || RARITY.common;
         const rows = [
           ['Rarity', `<span class="rar-dots" aria-label="${r[2]} of 5">${'<i class="on"></i>'.repeat(r[2])}${'<i></i>'.repeat(5 - r[2])}</span> ${s.rareTag ? rareTag(s) : r[0]}`],
+          ...(st === 'caught' ? [['Grows', esc(`${s.stages > 1 && s.region !== 'mythic' ? `Stage ${s.stage} of ${familyOf(p, s).stages}. ` : ''}${evoLine(p, s, R)}`)]] : []),
           ...(s.id === 'glitcher' ? [['HP', '???... 500?']] : []),
           ['Found', signText(foundIn(s, st))],
         ];
@@ -402,13 +405,15 @@ function showEntry(p, s, onBuddy) {
   }
   // The holo card, with the details beside it (or under it on a phone).
   const caught = st === 'caught';
-  const looks = () => [['normal', 'Normal'], ...(e.shiny ? [['shiny', `${shinyStar()}Shiny`]] : []), ...(megaUnlocked(p, s.id) ? [['mega', 'Mega']] : [])];
-  let look = 'normal';
+  // Its own Kaimon picks its color with the two pictures below, so the buttons on top only switch to Mega and back.
+  const picks = caught && !!R.byId[s.id] && hasShiny(p, s);
+  const looks = () => [...(picks ? [shinyOn(p, s) ? ['shiny', `${shinyStar()}Shiny`] : ['normal', 'Normal']] : [['normal', 'Normal'], ...(hasShiny(p, s) ? [['shiny', `${shinyStar()}Shiny`]] : [])]), ...(megaUnlocked(p, s.id) ? [['mega', 'Mega']] : [])];
+  let look = caught && shinyOn(p, s) ? 'shiny' : 'normal';
   const togHTML = () => (caught && looks().length > 1 ? `<div class="look-toggle" role="group" aria-label="Looks">${looks().map(([k, l]) => `<button class="${k === look ? 'on' : ''}" data-look="${k}" aria-pressed="${k === look}">${l}</button>`).join('')}</div>` : '');
   const sh = sheet(`
     <div class="entry entry-card" style="--rc:${t.color};--rl:${t.light}">
       <div class="entry-stage">
-        ${holoCardHTML(s, { mode: caught ? 'full' : 'seen', name: shownName(s, st), num: num3(s.num), nameTag: 'h2', foot: cardFoot(p, s, st), back: caught ? cardBack(p, s, R) : '' })}
+        ${holoCardHTML(s, { mode: caught ? 'full' : 'seen', name: shownName(s, st), num: num3(s.num), nameTag: 'h2', foot: cardFoot(p, s, st), back: caught, inside: caught && sketchKey(s) ? cardBack(p, s, R) : '' })}
         <div class="look-spot">${togHTML()}</div>
         <div class="holo-btns">
           ${caught ? `<button class="btn-chunky btn-sm${sketchKey(s) ? ' btn-kid' : ''}" data-flip aria-pressed="false">${sketchKey(s) ? kidMark() : FLIP_IC}<span>${sketchKey(s) ? 'See the drawing' : 'See the back'}</span></button>` : ''}
@@ -422,10 +427,11 @@ function showEntry(p, s, onBuddy) {
   const turn3 = (look = {}) => { turning?.destroy(); turning = caught ? turnOnCard(sh.el.querySelector('.holo'), s, look) : null; };
   const card = bindHolo(sh.el.querySelector('.holo'), {
     species: s, mode: caught ? 'full' : 'seen', onArt: turn3,
-    onFlip: (back) => {
+    onFlip: (back, inside) => {
       sfx.tap();
-      flipBtn.setAttribute('aria-pressed', back);
-      flipBtn.querySelector('span').textContent = back ? 'See the front' : sketchKey(s) ? 'See the drawing' : 'See the back';
+      const kid = sketchKey(s), on = kid ? inside : back;
+      flipBtn.setAttribute('aria-pressed', on);
+      flipBtn.querySelector('span').textContent = on ? 'See the front' : kid ? 'See the drawing' : 'See the back';
     },
   });
   turn3();
@@ -443,26 +449,36 @@ function showEntry(p, s, onBuddy) {
     rowWatch = new MutationObserver(() => { if (!hadMega && megaUnlocked(p, s.id)) { hadMega = true; rowWatch.disconnect(); setLook('mega'); } });
     rowWatch.observe(sh.el.querySelector('.entry-info'), { childList: true });
   }
+  const drawColors = () => { const box = sh.el.querySelector('.color-pick'); if (box) box.outerHTML = colorPickHTML(p, s); };
+  if (look === 'shiny') card.setLook({ shiny: true });
   sh.el.addEventListener('click', (ev) => {
+    if (colorTap(p, s, ev)) {
+      syncNow(); drawColors();
+      setLook(shinyOn(p, s) ? 'shiny' : 'normal');
+      sh.el.querySelector(`.color-pick [aria-pressed="true"]`)?.focus({ preventScroll: true });
+      onBuddy?.();
+      return;
+    }
     const mk = ev.target.closest('[data-buddy]');
     if (mk) {
       const m = roster(p).all.get(mk.dataset.buddy);
       if (!m) return;
       sfx.levelUp();
+      if (hasShiny(p, s) && look !== 'mega') { setShiny(p, s, look === 'shiny'); drawColors(); } // the color on the card comes along
       setBuddy(p, m); save(); syncNow();
       mk.outerHTML = '<span class="elv-buddy pop">Your Buddy</span>';
       toast(`${m.species.name} is your Buddy!`, 1600);
       onBuddy?.();
       return;
     }
-    if (ev.target.closest('[data-flip]')) { card.flip(); return; }
+    if (ev.target.closest('[data-flip]')) { sketchKey(s) ? card.flip(!card.inside, { inside: true }) : card.flip(); return; }
     const mo = ev.target.closest('[data-motion]');
     if (mo) {
       sfx.tap();
       const want = mo.getAttribute('aria-pressed') !== 'true';
       card.motion(want).then((isOn) => {
         mo.setAttribute('aria-pressed', isOn);
-        if (want) toast(isOn ? 'Tilt your device to move the card!' : 'Drag the card with your finger to tilt it.', 1800);
+        if (want) toast(isOn ? 'Tilt your device to move the card!' : 'Spin the card with your finger!', 1800);
       });
       return;
     }
@@ -470,6 +486,7 @@ function showEntry(p, s, onBuddy) {
     if (!b) return;
     sfx.tap();
     const k = b.dataset.look || 'shiny';
+    if (!b.dataset.look && picks) { setShiny(p, s, true); save(); drawColors(); onBuddy?.(); } // the word in the facts works like the picture
     setLook(k);
     if (b.dataset.look) sh.el.querySelector(`[data-look="${k}"]`)?.focus({ preventScroll: true });
     else sh.el.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -481,7 +498,7 @@ function shinyHelp(p) {
   sheet(`<div class="how shiny-help">
     <h2 class="shiny-title">${shinyStar()}Shiny Kaimon</h2>
     <div class="shiny-pair"><figure>${creatureArt(ex)}<figcaption>Normal</figcaption></figure><figure class="sp-shiny">${creatureArt(ex, { shiny: true })}<figcaption>${shinyStar()}Shiny</figcaption></figure></div>
-    <p>Once in a while, a Kaimon you catch comes in a rare sparkly color. That's a shiny! About 1 in every 32 catches is shiny.</p>
+    <p>Once in a while, a Kaimon you catch comes in a rare sparkly color. That's a shiny! About 1 in every 128 catches is shiny, so each one is special. A Lucky Lantern always brings one.</p>
     <p>Shiny Kaimon get a gold sparkle in your Kaidex. Open one and tap <strong>Shiny</strong> to see its colors.</p>
     <button class="btn-chunky btn-primary" data-close>Got it</button>
   </div>`);

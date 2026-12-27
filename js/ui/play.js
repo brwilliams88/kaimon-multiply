@@ -1,3 +1,4 @@
+import { mineArt } from '../core/looks.js';
 import { active, save, setLand } from '../core/store.js';
 import { TYPES, byId, MYTHIC_ID, FUTURE_ID } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
@@ -599,8 +600,8 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
     }
   }
 
-  // A Kaimon you never had before shows up as its Kaidex card (holo.js). It leans with a
-  // finger or the mouse; a tap still moves on to the next question.
+  // A Kaimon you never had before shows up as its Kaidex card (holo.js). It comes in back
+  // first and turns round once. A finger spins it; a tap still moves on to the next question.
   function holoReveal(zone, s, shiny, head = 'New Kaimon!') {
     zone.classList.add('holo-in');
     zone.insertAdjacentHTML('beforeend', `<div class="catch-holo"><div class="catch-holo-in">${holoCardHTML(s, { shiny, num: '#' + String(s.num).padStart(3, '0'), foot: `<span class="holo-types">${typeChips(s)}</span>` })}<strong class="holo-new" aria-hidden="true">${head}</strong></div></div>`);
@@ -609,7 +610,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
     const top = of('.qplate'), low = of('.catch-msg');
     if (top) box.style.top = `${Math.max(0, top.bottom - z.top + 8)}px`;
     if (low) box.style.bottom = `${Math.max(0, z.bottom - low.top + 18)}px`;
-    bindHolo(zone.querySelector('.holo'), { species: s, tapFlips: false }).hint(900);
+    bindHolo(zone.querySelector('.holo'), { species: s, tapFlips: false }).reveal();
   }
 
   // It joined: the Kaimon pops back up, and a new one gets its banner.
@@ -728,7 +729,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
             </div>
             ${guide ? '' : saveAskHTML(p)}
             <div class="res-card res-buddy${leveled ? ' up' : ''}">
-              <span class="res-buddy-art">${leveled ? `<img class="res-glow" src="${fxSrc('evolve-glow')}" alt="" aria-hidden="true" draggable="false">` : ''}${creatureArt(buddy.species)}</span>
+              <span class="res-buddy-art">${leveled ? `<img class="res-glow" src="${fxSrc('evolve-glow')}" alt="" aria-hidden="true" draggable="false">` : ''}${mineArt(p, buddy.species)}</span>
               <span class="res-buddy-text">
                 <strong>${evolved ? `${esc(buddyBefore.species.name)} is evolving!` : leveled ? `${esc(buddy.species.name)} reached Lv ${buddy.level}!` : `${esc(buddy.species.name)} got stronger`}</strong>
                 <span class="bar xp-bar"><span style="width:${Math.round((buddy.into / buddy.need) * 100)}%"></span></span>

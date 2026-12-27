@@ -39,7 +39,7 @@ async function show(p, id) {
     <p class="pj-text"><b>Lv 45.</b> ${x.text}</p>
     <div class="story-foot end"><button class="btn-chunky btn-primary" data-act="go">Welcome to the team!</button></div></div>`, 'go');
   const card = bindHolo(s.el.querySelector('.holo'), { species: sp, tapFlips: false });
-  card.hint(700);
+  card.reveal(700);
   await last;
   card.destroy();
   papaShown(p, id);

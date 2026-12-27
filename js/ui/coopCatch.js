@@ -7,6 +7,7 @@
 // This is only the screen. The rules are in core/catchGame.js. It draws from G.S, sends
 // every tap to G.act() and plays the step that comes back, on one device or on two
 // (core/duoPlay.js; the extra pieces for two devices are in duoStage.js).
+import { mineArt } from '../core/looks.js';
 import { active } from '../core/store.js';
 import { TYPES, byId } from '../data/creatures.js';
 import { creatureArt, shinyStar } from '../core/art.js';
@@ -436,7 +437,7 @@ export function renderCoopCatch(root, go, { partner, len = 'normal', room = null
               ${uniq.length ? `<div class="res-catches">${uniq.map((c, i) => { const s = byId(c.id); return `<div class="res-catch${c.team ? ' new' : ''}" style="--i:${i}">${creatureArt(s, { shiny: c.shiny })}<span${s.name.length > 10 ? ' class="long"' : ''}>${esc(s.name)}</span>${c.team ? '<em>Team!</em>' : ''}</div>`; }).join('')}</div>` : '<p class="res-empty"><span>No catches this time. Fast answers throw harder!</span></p>'}
             </section>`}
             <div class="res-card tt-res-more">
-              <p>${creatureArt(buddy.species)}<span><b>${esc(buddy.species.name)}</b> got +${num(fin.xp)} XP${buddy.level > fin.lvWas ? ` and reached Lv ${buddy.level}!` : ''}</span></p>
+              <p>${mineArt(host, buddy.species)}<span><b>${esc(buddy.species.name)}</b> got +${num(fin.xp)} XP${buddy.level > fin.lvWas ? ` and reached Lv ${buddy.level}!` : ''}</span></p>
               <p class="tt-friend"><span>${fl ? `<b>${esc(fl)}</b> with ${esc(pal.n)}` : `First game with ${esc(pal.n)}!`}${nx ? ` · ${nx.left} more game${nx.left === 1 ? '' : 's'} to ${nx.name}` : ''}</span></p>
               ${crate ? `<p class="tt-crate">${crate === 'super' ? ballIcon('super') : itemImg('power-snack')}<span><b>Team Crate!</b> You found ${crate === 'super' ? 'a Super Ball' : 'a Power Snack'}.</span></p>` : ''}
             </div>
