@@ -1459,7 +1459,9 @@ var SAMPLE_JPG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj
 // with [Test] in the subject, at the FEEDBACK_TO address: invite, weekly report,
 // quiet week, two feedback notices, a kid's drawing, and (from News.gs) news, the weekly digest
 // and the sign-in code email.
-function sendTestEmails() {
+// Just the weekly report, one email, to FEEDBACK_TO.
+function sendTestReport() { sendTestEmails('report'); }
+function sendTestEmails(only) {
   var to = cleanEmail_(props_().getProperty('FEEDBACK_TO') || '');
   if (!to) throw new Error('Add Script Property FEEDBACK_TO first.');
   var week = Utilities.formatDate(new Date(Date.now() - 7 * 86400000), 'America/Los_Angeles', 'yyyy-MM-dd');
@@ -1493,7 +1495,9 @@ function sendTestEmails() {
     mails.push({ subject: '[Test] ' + possessive_(d.trainer) + ' weekly report: ' + d.label + x[0], htmlBody: renderPic_(d, { grow: 'cid:growth', stopUrl: stop, others: ['jo@example.com'] }), chart: growBlob_(d.pic) });
   });
   var stamp = ' (' + sentStamp_() + ')';
+  if (only === 'report') mails = mails.filter(function (m) { return m.chart; });
   mails.forEach(function (m) { var o = { to: to, subject: m.subject + stamp, htmlBody: m.htmlBody, body: 'Sample email from Kaimon Math.', name: 'Kaimon Math' }; if (m.chart) o.inlineImages = { growth: m.chart }; MailApp.sendEmail(o); });
+  if (only === 'report') return;
   // Feedback notices, as they arrive from the game: a note with a name and reply email, and a rating.
   [{ kind: 'idea', text: 'Can the Kaidex show which region each Kaimon lives in?\nAnd maybe a map sticker for each one.', stars: 0, name: 'Mia', from: to, version: '0.5.38', where: 'menu', os: 'ipad', browser: 'safari', place: { city: 'Mountain View', region: 'California', country: 'US' } },
    { kind: 'review', text: 'Kai loves the battles. The music is a bit loud.', stars: 4, version: '0.5.38', where: 'prompt', os: 'iphone', browser: 'safari' },
