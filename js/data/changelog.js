@@ -1,7 +1,19 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.1.1';
+export const VERSION = '2.1.2';
 
 export const CHANGELOG = [
+  {
+    version: '2.1.2',
+    date: '2026-12-26',
+    title: "Ready for folding phones",
+    quiet: true,
+    items: [
+      "On an iPhone Duo, opened up, the Play button always shows on Home and the number keys are bigger.",
+      "Unfold the phone sideways and the Kaidex opens to two pages, like a real binder.",
+      "The Kaidex stays on your page when you fold, unfold or turn your device.",
+      "On small phones, the number pad in Times Two and Share Two fits the screen exactly.",
+    ],
+  },
   {
     version: '2.1.1',
     date: '2026-12-25',

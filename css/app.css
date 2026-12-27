@@ -2221,7 +2221,7 @@ body[data-screen="play"] #toast.show, body[data-screen="battle"] #toast.show { t
   .rg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rg-boss { grid-column: 1 / -1; }
 }
-@media (min-width: 1000px) and (orientation: landscape) {
+@media (min-width: 1000px) and (orientation: landscape), (min-width: 900px) and (min-height: 500px) and (orientation: landscape) {
   .home2 .home-main { grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 18px 26px; }
   .nu { display: flex; min-height: 0; }
   .nu-art { height: 196px; border-right: 0; border-bottom: 3px solid var(--ink); }
@@ -2333,7 +2333,7 @@ body[data-screen="play"] #toast.show, body[data-screen="battle"] #toast.show { t
 }
 /* The hidden toast must not peek in above the results. */
 body:has(.res) #toast:not(.show) { visibility: hidden; }
-@media (min-width: 1000px) and (orientation: landscape) {
+@media (min-width: 1000px) and (orientation: landscape), (min-width: 900px) and (min-height: 500px) and (orientation: landscape) {
   .summary.res { max-width: 1100px; }
   .res-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
   .res-actions { max-width: 620px; width: 100%; margin: 0 auto; }

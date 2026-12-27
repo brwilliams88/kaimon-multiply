@@ -77,6 +77,7 @@ function regionLabel(s) {
 
 // Binder layout: sleeves per page, and pages side by side (2 = an open binder).
 export function binderLayout(w = innerWidth, h = innerHeight) {
+  if (w >= 900 && w > h && h >= 500 && h < 600) return { cols: 3, rows: 2, pages: 2 }; // a folding phone, opened sideways
   if (w > h && h < 600) return { cols: 5, rows: 2, pages: 1 };
   if (w >= 900 && w > h) return { cols: 3, rows: 3, pages: 2 };
   if (w >= 600) return { cols: 4, rows: 4, pages: 1 };
@@ -130,6 +131,7 @@ export function renderKaidex(root, go) {
   let filter = 'all';
   let L = binderLayout();
   let idx = 0; // which view (page or open spread) is showing
+  let spot = 0; // the first card of the page the trainer turned to: folding or turning the device comes back here
   const c = dexCounts(p);
   let R = roster(p), bk = buddyOf(p, R).key; // levels on the cards, and which one is the Buddy
   const shinyTotal = Object.values(p.dex).reduce((t, x) => t + (x.shiny || 0), 0);
@@ -160,8 +162,10 @@ export function renderKaidex(root, go) {
   const prev = root.querySelector('[data-pg="-1"]'), next = root.querySelector('[data-pg="1"]');
   let views = 1;
   const per = () => L.cols * L.rows;
+  const mark = () => { spot = idx * per() * L.pages; };
+  let drawnW = 0; // how wide the binder was when it was last put in place
 
-  const drawBinder = (keepFirst = 0) => {
+  const drawBinder = () => {
     const list = listOf(filter);
     const fx = FILTERS.find((x) => x.f === filter);
     root.querySelector('.bh-title').textContent = fx.title;
@@ -172,7 +176,7 @@ export function renderKaidex(root, go) {
     for (let i = 0; i < Math.max(1, list.length); i += per()) pages.push(list.slice(i, i + per()));
     while (pages.length % L.pages) pages.push([]);
     views = pages.length / L.pages;
-    idx = Math.min(views - 1, Math.floor(keepFirst / (per() * L.pages)));
+    idx = Math.min(views - 1, Math.floor(spot / (per() * L.pages)));
     const page = (items, pi) => {
       const side = L.pages === 2 ? (pi % 2 ? ' bp-right' : ' bp-left') : '';
       const lazy = Math.floor(pi / L.pages) !== idx;
@@ -186,11 +190,12 @@ export function renderKaidex(root, go) {
     view.style.setProperty('--cols', L.cols);
     view.style.setProperty('--rows', L.rows);
     view.innerHTML = spreads.join('');
-    view.scrollLeft = idx * view.clientWidth;
+    place();
     dots.innerHTML = views > 1 ? Array.from({ length: views }, (_, i) => `<button class="bn-dot" data-pgto="${i}" aria-label="Page ${i + 1}"></button>`).join('') : '';
     root.querySelector('.binder-nav').classList.toggle('one', views < 2);
     sync();
   };
+  const place = () => { drawnW = view.clientWidth; view.scrollLeft = idx * drawnW; };
   const sync = () => {
     dots.querySelectorAll('.bn-dot').forEach((d, i) => { d.classList.toggle('on', i === idx); d.setAttribute('aria-current', i === idx ? 'page' : 'false'); });
     label.textContent = `Page ${idx + 1} of ${views}`;
@@ -200,7 +205,7 @@ export function renderKaidex(root, go) {
   const goTo = (i) => {
     i = Math.max(0, Math.min(views - 1, i));
     if (i === idx && Math.abs(view.scrollLeft - i * view.clientWidth) < 2) return;
-    idx = i; sync();
+    idx = i; mark(); sync();
     view.scrollTo({ left: i * view.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' });
   };
   let raf = 0;
@@ -208,8 +213,9 @@ export function renderKaidex(root, go) {
     if (raf) return;
     raf = requestAnimationFrame(() => {
       raf = 0;
+      if (view.clientWidth !== drawnW) return; // the screen is changing size: nobody turned a page
       const i = Math.round(view.scrollLeft / Math.max(1, view.clientWidth));
-      if (i !== idx) { idx = i; sync(); }
+      if (i !== idx) { idx = i; mark(); sync(); }
     });
   }, { passive: true });
 
@@ -217,10 +223,10 @@ export function renderKaidex(root, go) {
   on(root, 'click', '[data-back]', () => go('home'));
   on(root, 'click', '[data-f]', (e, el) => {
     if (el.dataset.f === filter) return;
-    sfx.tap(); filter = el.dataset.f;
+    sfx.tap(); filter = el.dataset.f; spot = 0;
     root.querySelectorAll('[data-f]').forEach((b) => { b.classList.toggle('on', b === el); b.setAttribute('aria-selected', b === el); });
     drawBinder();
-    view.classList.remove('turn'); void view.offsetWidth; view.classList.add('turn');
+    view.classList.remove('turn', 'unfold'); void view.offsetWidth; view.classList.add('turn');
     const chips = root.querySelector('.chips');
     if (el.offsetLeft < chips.scrollLeft || el.offsetLeft + el.offsetWidth > chips.scrollLeft + chips.clientWidth) el.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   });
@@ -229,7 +235,7 @@ export function renderKaidex(root, go) {
   on(root, 'click', '[data-n]', (e, el) => {
     sfx.tap();
     // A new Buddy picked in the entry: show it on the cards too.
-    showEntry(p, byId(el.dataset.n), () => { R = roster(p); bk = buddyOf(p, R).key; drawBinder(idx * per() * L.pages); });
+    showEntry(p, byId(el.dataset.n), () => { R = roster(p); bk = buddyOf(p, R).key; drawBinder(); });
   });
   on(root, 'click', '[data-sendkaimon]', () => { sfx.tap(); go('grownups', { tab: 'help', draw: true }); }); // the parent PIN comes first
   on(root, 'click', '[data-shinyhelp]', () => { sfx.tap(); shinyHelp(p); });
@@ -247,8 +253,12 @@ export function renderKaidex(root, go) {
     clearTimeout(rz);
     rz = setTimeout(() => {
       const n = binderLayout();
-      if (n.cols !== L.cols || n.rows !== L.rows || n.pages !== L.pages) { const first = idx * per() * L.pages; L = n; drawBinder(first); }
-      else view.scrollLeft = idx * view.clientWidth;
+      if (n.cols !== L.cols || n.rows !== L.rows || n.pages !== L.pages) {
+        const opened = n.pages > L.pages;
+        L = n; drawBinder();
+        view.classList.remove('turn', 'unfold');
+        if (opened) { void view.offsetWidth; view.classList.add('unfold'); } // the second page swings open
+      } else place();
     }, 120);
   };
   addEventListener('resize', onResize);

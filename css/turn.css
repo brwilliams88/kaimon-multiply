@@ -170,6 +170,10 @@
   .dz-wait b { font-size: 21px; } .dz-wait span { font-size: 15px; }
   .dz-cheer { padding: 5px 2px; font-size: 13px; } .dz-cheer .dz-ico { width: 34px; height: 34px; }
 }
+/* Short phones have 14px at the sides (coop.css), so the tray reaches out just that far. */
+@media (max-height: 620px) and (max-width: 500px) and (orientation: portrait) {
+  .play.v2:is(.coop-play, .coop-rush) .pad-wrap { margin-inline: -14px; }
+}
 @media (max-width: 350px) {
   .play.v2:is(.coop-play, .coop-rush) .pad-wrap { margin-inline: -14px; }
   .play.v2:is(.coop-play, .coop-rush) .pad { padding: 8px 12px calc(9px + var(--safe-b)); gap: 6px; }
