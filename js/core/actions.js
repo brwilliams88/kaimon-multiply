@@ -194,9 +194,10 @@ export const seen = (p, speciesId) => emit(p, 'seen', { n: speciesId });
 // A catch. A species you already own gets +50 XP; a new one arrives at its own level.
 // opts.lv: the level it showed in the wild (so the card and the catch agree).
 // opts.o: 'wild' when it was caught after a wild battle.
+// opts.luck: better shiny odds for this one catch (islets.js).
 export function caught(p, speciesId, sp = null, opts = {}) {
   const isNew = !(p.dex[speciesId] && p.dex[speciesId].caught);
-  const shiny = Math.random() < shinyChance(p, speciesId); // [systems] 1 in 128, better with a Lucky Lantern
+  const shiny = Math.random() < Math.max(opts.luck || 0, shinyChance(p, speciesId)); // [systems] 1 in 128, better with a Lucky Lantern
   const R = roster(p);
   const have = R.byId[speciesId];
   const d = { n: speciesId, s: shiny ? 1 : 0 };

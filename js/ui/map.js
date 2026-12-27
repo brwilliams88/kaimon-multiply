@@ -11,6 +11,7 @@
 //
 // Motion: the camera is a CSS transition and everything that moves by itself is a CSS
 // keyframe on transform or opacity. No script runs while the map is still.
+import { ISLETS, PLAYFUL } from '../core/islets.js'; // the little islands of the world view
 import { TYPES, byId } from '../data/creatures.js';
 import { LANDS, currentLand, regionsOf, regionByKey, regionKey, regionTag, tablesFor } from '../core/lands.js';
 import { DIV_SIGN, signHTML, withSigns, eqHTML } from './equation.js';
@@ -481,7 +482,6 @@ function seaLife(L) {
   const back = art('bridgeon', 'wm-rise');
   return `${L.glints.map(([x, y], i) => art('glint', 'wa wa-glint', `--x:${x};--y:${y};--s:${7 + (i % 3) * 2};--d:${f1((i * 1.7) % 6)}s`)).join('')}
     ${L.clouds.map(([name, x, y, w], i) => art(name, 'wm-low', `${box(x - w / 2, y - w / 4, w)};--d:${-i * 9}s`)).join('')}
-    ${L.swim.map(([name, x, y, w], i) => art(name, 'wm-swim', `${box(x, y, w)};--d:${-i * 2.3}s`)).join('')}
     ${back ? `<span class="wm-bridgeon" style="${box(bx - bs / 2, by - bs * 0.36, bs)}">${back}</span>` : ''}
     <span class="wm-ferry-art" style="${ferryBox(L, f.w)}"><i class="wm-wake"></i>${art('ferry', 'wm-bob') || FERRY_DRAWN}</span>`;
 }
@@ -511,7 +511,22 @@ export function rowboatHTML(L, to) {
 }
 // Things that stay still in the sea: Multara's ferry dock, and far things that only show
 // in the world view (a compass, tiny islets, a sandbar, a reef, rocks, a buoy).
-const dressing = (L) => art('dock', 'wm-dress', box(...L.dock)) + L.dress.map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('');
+const dressing = (L) => art('dock', 'wm-dress', box(...L.dock)) + L.dress.filter(([name]) => !FAR[name]).map(([name, x, y, w]) => art(name, 'wm-dress', box(x, y, w))).join('');
+// Some of those far things can be tapped in the world view (js/core/islets.js). Three are
+// secret spots: up is the one awake now, and a small sparkle is all that says so. The others
+// just do something silly. The first of a kind is the button (Multara's sea has two rocks).
+const FAR = Object.fromEntries([...Object.values(ISLETS).map((i) => [i.art, { islet: i.id, label: i.label }]), ...Object.entries(PLAYFUL).map(([k, v]) => [k, { play: k, label: v.label }])]);
+export function seaSpotsHTML(L, { up = null, tide = true } = {}) {
+  const seen = new Set();
+  return [...L.dress, ...L.swim].filter(([name]) => FAR[name]).map(([name, x, y, w], i) => {
+    const f = FAR[name], pic = art(name, 'wm-far-pic');
+    if (!pic) return '';
+    if (seen.has(name)) return art(name, 'wm-dress', box(x, y, w));
+    seen.add(name);
+    const on = f.islet && f.islet === up, cls = `${f.islet ? ' is-' + f.islet : ' play-' + f.play}${on ? ' up' : ''}${f.islet === 'bar' && !tide ? ' high' : ''}`;
+    return `<button class="wm-far${cls}" ${f.islet ? `data-islet="${f.islet}"` : `data-playful="${f.play}"`} inert style="${box(x, y, w)};--d:${-i * 1.3}s" aria-label="${f.label}${on ? '. Something sparkles there!' : ''}">${pic}${on ? art('glint', 'wm-far-glint') + art('glint', 'wm-far-glint b') : ''}</button>`;
+  }).join('');
+}
 
 // High clouds that frame the world view and part when the camera goes down to a land,
 // and XYbuddy crossing the sky once this trainer has seen it.
@@ -678,7 +693,7 @@ export const landsHTML = (p, L, opts = {}) => landHTML(p, L, 'mul', opts) + land
 //   quiet   true: nothing to do there right now, so the face shows without the "!" bubble
 // Each is a little bubble with the face on that region's landmark, in its land's view.
 // fare: how today's fare to each land was used (fareState), for the ferry button.
-export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle = false, lift = false, markers = [], fare = {} } = {}) {
+export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle = false, lift = false, markers = [], fare = {}, sea = {} } = {}) {
   const land = currentLand(p), b = bridgeLine(L), css = cameraCSS(L, camera(L, 'land', land));
   const spots = (id) => landHTML(p, L, id, { face, glow, markers });
   return `<div class="wm-stage wm-${L.id}${isle && lift ? ' lift' : ''}" data-at="${land}" style="--view:${L.view};--h:${L.H};--r:${L.r};--fs:${L.mark.div.fs};--zw:${+(L.view / worldW(L)).toFixed(4)}">
@@ -686,6 +701,7 @@ export function mapHTML(p, L, { face = '', glow = false, now = Date.now(), isle 
     <div class="wm-world" style="transform:${css.world}">
       <div class="wm-art" aria-hidden="true">${plate(L, 'mul')}${plate(L, 'div')}${logos(L)}${dressing(L)}${bridgeArt(L)}</div>
       <div class="wm-live" aria-hidden="true">${seaLife(L)}${ambient(L, 'mul')}${ambient(L, 'div', clockHTML(L, now))}${isle ? riderHTML(L) : ''}</div>
+      ${seaSpotsHTML(L, sea)}
       ${spots('mul')}
       <button class="wm-bridge" data-bridge style="--x:${b.mid[0]};--y:${b.mid[1]};--sm:${L.signDx.mul};--sd:${L.signDx.div}" aria-label="${BRIDGE.label}"><span class="wm-name">Missing<br class="wm-br"> Number<br>Bridge</span><span class="wm-sign" aria-hidden="true">6 × <i>?</i> = 42</span></button>
       <button class="wm-info" data-bridge-info style="--x:${b.mid[0]};--y:${b.mid[1]};--sm:${L.signDx.mul};--sd:${L.signDx.div}" aria-label="About the Missing Number Bridge"><span aria-hidden="true">i</span></button>
@@ -871,7 +887,7 @@ export function bindMap(el, L, { land, onSwipe = null, onMode = () => {}, intro 
     stage.classList.toggle('world', m === 'world');
     stage.dataset.at = id;
     stage.querySelectorAll('[data-land-spots]').forEach((n) => { n.inert = m === 'world' || n.dataset.landSpots !== id; });
-    stage.querySelectorAll('[data-mystery], [data-isle]').forEach((n) => { n.inert = m !== 'world'; });
+    stage.querySelectorAll('[data-mystery], [data-isle], [data-islet], [data-playful]').forEach((n) => { n.inert = m !== 'world'; });
     stage.querySelectorAll('[data-zoom]').forEach((n) => {
       n.inert = m !== 'world';
       const here = n.dataset.zoom === id;

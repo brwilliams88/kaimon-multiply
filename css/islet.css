@@ -1,0 +1,90 @@
+/* The little islands far out at sea (js/ui/islet.js), and their spots on the map (map.js). */
+
+/* ---------- the map's world view: things to find ---------- */
+.wm-far { position: absolute; z-index: 1; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); display: block; padding: 0; border: 0; background: none; opacity: .96; pointer-events: none; }
+.wm-far::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, calc(48px / var(--zw))); height: max(100%, calc(48px / var(--zw))); translate: -50% -50%; } /* a finger-sized place to tap */
+.wm-far-pic { position: relative; display: block; width: 100%; transform-origin: 50% 90%; }
+.wm-stage.world .wm-far { pointer-events: auto; }
+.wm-far:focus-visible { outline: 0; } .wm-far:focus-visible .wm-far-pic { outline: calc(4px / var(--zw)) solid var(--coral); outline-offset: calc(3px / var(--zw)); border-radius: 30%; }
+.wm-far.play-whale .wm-far-pic { animation: wmSwim 5.6s ease-in-out infinite; animation-delay: var(--d); }
+.wm-far.high .wm-far-pic { opacity: .42; -webkit-mask: linear-gradient(#000 48%, transparent 86%); mask: linear-gradient(#000 48%, transparent 86%); }
+/* The lighthouse shines when all is well. */
+.wm-far.is-light:not(.up)::after { content: ''; position: absolute; left: 50%; top: 18%; width: 90%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(rgba(255, 236, 150, .95), rgba(255, 226, 110, .45) 38%, transparent 68%); animation: isGlow 3.2s ease-in-out infinite; }
+.wm-far.is-light.up .wm-far-pic { filter: brightness(.72) saturate(.8); }
+.wm-far-glint { position: absolute; left: 62%; top: -6%; width: max(34%, calc(17px / var(--zw))); animation: wmTwinkle 2.6s ease-in-out infinite; }
+.wm-far-glint.b { left: 4%; top: 34%; animation-delay: 1.2s; scale: .7; }
+@keyframes isGlow { 50% { opacity: .45; scale: .8; } }
+.wm-far.go .wm-far-pic { animation: isHop .7s cubic-bezier(.3, 1.4, .5, 1); }
+.wm-far.play-pod.go .wm-far-pic { animation: isLeap .9s ease-in-out; } .wm-far.play-buoy.go .wm-far-pic { animation: isSway .9s ease-in-out; }
+@keyframes isHop { 35% { transform: scale(1.22, 1.14) translateY(-10%); } 65% { transform: scale(.95, 1.05); } }
+@keyframes isLeap { 40% { transform: translate(18%, -60%) rotate(-14deg); } 70% { transform: translate(30%, 8%) rotate(16deg); } }
+@keyframes isSway { 20% { transform: rotate(-18deg); } 45% { transform: rotate(15deg); } 70% { transform: rotate(-8deg); } }
+.wm-stage:not(.world) :is(.wm-far-pic, .wm-far-glint, .wm-far::after), .wm-stage:is(.calm, .glide, .trip, .ride) :is(.wm-far-pic, .wm-far-glint) { animation: none; }
+.wm-stage:not(.world) .wm-far.is-light::after { animation: none; }
+
+/* ---------- the painted island: the whole width, everything in it in percent ---------- */
+.is-pic { position: relative; width: 100%; aspect-ratio: 1280 / 853; overflow: hidden; background: var(--rl) var(--scene) center / 100% 100% no-repeat; }
+.is-pal { position: absolute; z-index: 4; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 19%; translate: -50% -94%; transition: left .8s cubic-bezier(.4, .1, .3, 1), top .8s cubic-bezier(.4, .1, .3, 1); filter: drop-shadow(0 3px 0 rgba(20, 33, 61, .28)); }
+.is-pal .kart, .is-nap .kart { width: 100%; height: auto; aspect-ratio: 1; } .is-pal .kart img, .is-nap .kart img { width: 100%; height: 100%; object-fit: contain; }
+.hop .is-pal { animation: isWalk .8s ease-out; }
+@keyframes isWalk { 20%, 60% { transform: translateY(-9%) rotate(-4deg); } 40%, 80% { transform: translateY(0) rotate(4deg); } }
+/* the lighthouse: the lamp warms up with every right answer, then the beams sweep */
+.is-lamp { position: absolute; z-index: 2; left: 49.9%; top: 13.8%; width: calc(13% + var(--lit) * 21%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: min(1, calc(var(--lit) * 1.9)); background: radial-gradient(rgba(255, 252, 226, 1), rgba(255, 226, 110, .85) 26%, rgba(255, 196, 70, .3) 52%, transparent 70%); transition: width .7s, opacity .7s; }
+.is-beam { position: absolute; z-index: 1; left: 49.9%; top: 13.8%; width: 75%; height: 26%; translate: 0 -50%; transform-origin: 0 50%; opacity: 0; background: linear-gradient(90deg, rgba(255, 240, 170, .9), rgba(255, 236, 150, 0)); clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%); transition: opacity .8s .3s; }
+.is-beam.b { rotate: 180deg; }
+.there .is-beam { opacity: .8; animation: isSweep 4.6s ease-in-out infinite alternate; }
+@keyframes isSweep { from { transform: rotate(-13deg); } to { transform: rotate(15deg); } }
+/* the palm island: something glints in the sand, then the chest comes up */
+.is-spot { position: absolute; z-index: 2; left: 78%; top: 63%; width: 13%; height: 5%; translate: -50% -50%; border-radius: 50%; background: rgba(140, 88, 36, .38); box-shadow: 0 0 0 5px rgba(255, 226, 110, .55); animation: isGlow 1.6s ease-in-out infinite; }
+.is-chest, .is-open { position: absolute; z-index: 3; left: 78%; top: 66%; width: 25%; translate: -50% -88%; }
+.is-chest { opacity: 0; transform: translateY(46%) scale(.6); }
+.there .is-chest { opacity: 1; transform: none; transition: transform .6s .25s cubic-bezier(.3, 1.6, .5, 1), opacity .2s .25s; }
+.is-end .is-chest { display: none; }
+.is-open { width: 34%; top: 72%; animation: isPop .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes isPop { from { transform: scale(.4); opacity: 0; } }
+/* the sandbar: somebody asleep */
+.is-nap { position: absolute; z-index: 3; left: 74%; top: 72%; width: 27%; translate: -50% -88%; transform-origin: 50% 100%; animation: isBreathe 3s ease-in-out infinite; }
+@keyframes isBreathe { 50% { transform: scale(1.03, .96); } }
+.is-nap b { position: absolute; left: 74%; top: 4%; color: #fff; font-size: clamp(15px, 6cqw, 34px); line-height: 1; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; opacity: 0; animation: isZ 3s ease-out infinite; }
+.is-nap b:nth-of-type(2) { animation-delay: 1s; } .is-nap b:nth-of-type(3) { animation-delay: 2s; }
+@keyframes isZ { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(90%, -170%) scale(1.25); } }
+.there .is-nap b { display: none; } .there .is-nap { animation: isWake .6s .2s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes isWake { 40% { transform: translateY(-16%) scale(1.06); } }
+
+/* ---------- hello, and the prize ---------- */
+.is-hello, .is-end { position: relative; align-items: center; justify-content: center; gap: 16px; }
+.is-out { position: absolute; z-index: 6; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); }
+.is-frame { position: relative; container-type: inline-size; width: min(100%, 620px, 66vh); overflow: hidden; border: 4px solid var(--ink); border-radius: var(--r-lg); box-shadow: 0 7px 0 var(--ink); }
+.is-card { width: min(100%, 540px); display: grid; justify-items: center; gap: 10px; padding: 18px 20px 22px; border: 4px solid var(--ink); border-radius: var(--r-lg); box-shadow: 0 8px 0 var(--ink); background: var(--paper); text-align: center; }
+.is-card .screen-title { font-size: clamp(27px, 7.6vw, 38px); line-height: 1.1; outline: none; text-wrap: balance; }
+.is-card p { margin: 0; font-size: clamp(18px, 4.8vw, 21px); font-weight: 600; line-height: 1.28; text-wrap: balance; }
+.is-card .is-place { padding: 2px 14px 3px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--rl); font-size: 16px; }
+.is-card .is-next { font-size: 16px; color: var(--ink-2); }
+.is-card .btn-xl { margin-top: 4px; min-width: 210px; }
+.is-prizes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.is-card .is-prize { display: flex; align-items: center; gap: 9px; padding: 6px 16px 7px 9px; border: 3px solid var(--ink); border-radius: 18px; background: #FFF1C2; font-size: 19px; animation: isPop .5s .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+.is-prize + .is-prize { animation-delay: .6s; }
+.is-prize span { flex: none; display: grid; place-items: center; width: 46px; height: 46px; } .is-prize span > * { width: 100%; height: 100%; object-fit: contain; }
+.is-holo { padding-top: 6px; animation: isPop .6s cubic-bezier(.3, 1.6, .5, 1) both; } .is-holo .holo { --holo-w: clamp(190px, min(64vw, 38dvh), 320px); }
+
+/* ---------- a round: the island fills the bottom of the card, the question sits over its sky ---------- */
+.is-run .face.front { background: var(--sky, var(--rl)); container-type: size; }
+.is-run .is-pic.low { position: absolute; left: 0; bottom: min(0px, 55cqh - 34cqw); container-type: inline-size; -webkit-mask: linear-gradient(transparent, #000 16%); mask: linear-gradient(transparent, #000 16%); }
+.is-run .is-light.low { -webkit-mask: linear-gradient(transparent, #000 7%); mask: linear-gradient(transparent, #000 7%); overflow: visible; } /* its lamp is near the top */
+.is-run .face.front:has(.is-light) { --sky: linear-gradient(#2A2173, #4B3AA6 60%, #C98A5B 60%); }
+.is-run .face.front:has(.is-palm) { --sky: linear-gradient(#2E9BEF, #7CCBF8 60%, #F2C27B 60%); }
+.is-run .face.front:has(.is-bar) { --sky: linear-gradient(#5DB9EE, #FFD3AE 60%, #F0B98A 60%); }
+.is-top { position: relative; z-index: 4; display: flex; flex-direction: column; align-self: stretch; min-height: calc(100cqh - 46cqw); }
+.is-top .qplate { margin-block: auto; } .is-top .card-head { align-self: stretch; }
+.is-run .is-top .qplate.done { --fs: clamp(40px, 15cqh, 104px); }
+.is-goal { background: rgba(255, 255, 255, .94); } .is-goal.ok { background: var(--sun); }
+
+@media (min-width: 760px) and (orientation: landscape) {
+  .is-hello, .is-end { flex-direction: row; gap: 26px; } .is-frame { width: min(52%, 620px, 120vh); } .is-card { width: min(44%, 480px); }
+}
+@media (max-height: 620px) { .is-frame { width: min(100%, 44vh); } .is-card { gap: 6px; padding: 12px 16px 16px; } .is-holo .holo { --holo-w: 170px; } }
+@media (max-height: 620px) and (min-width: 560px) and (orientation: landscape) { .is-hello, .is-end { flex-direction: row; gap: 18px; } .is-frame { width: min(50%, 120vh); } .is-card { width: min(48%, 480px); } }
+@media (prefers-reduced-motion: reduce) {
+  .wm-far-pic, .wm-far-glint, .wm-far::after, .is-pic *, .is-open, .is-prize, .is-holo { animation: none !important; transition: none !important; }
+  .wm-far-glint { opacity: 1; } .is-nap b { opacity: 1; } .is-nap b:nth-of-type(n + 2) { display: none; }
+}

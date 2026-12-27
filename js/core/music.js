@@ -602,6 +602,7 @@ export function musicFor(screen, allowed = true, { land = 'mul', kind = '', type
   if (screen === 'play') return play(cardTune(land), FADE, { type, cards: true });
   if (screen === 'lightning') return play(cardTune(land), FADE, { type: 'rush', cards: true, hot: true });
   if (screen === 'nozomiSwim') return play('lagoon', FADE, { type: 'water', cards: true }); // Halfmoon Harbor, where she swims
+  if (screen === 'islet') return play('lagoon', FADE, { type: 'water', cards: true }); // the little islands
   if (screen === 'isle') return play('mystery');
   if (screen === 'isleRun') return play('mystery', FADE, { cards: true, level: ISLE_CARDS });
   // Times Two: the land's tune on its setup screens, a calmer tune under Catch Party

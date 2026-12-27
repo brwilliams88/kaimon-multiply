@@ -30,6 +30,7 @@ import { openFeedback, openRate, myRating, rateIcon } from './feedback.js';
 import { trainerChipSheet } from './onboarding.js';
 import { LAYOUTS, mapHTML, landsHTML, tabsHTML, tabLabel, bindMap, openSpot, openBridge, bridgeTable, ferryWords, fareFor, fareUsed, fareHow, fareState, openFare, tripFor, bridgeWords, SAIL_MS, CROSS, MYSTERY, ISLE } from './map.js'; // the world map
 import { isleOpen } from '../core/isle.js';
+import { ISLETS, PLAYFUL, awake, tideLow, lineFor } from '../core/islets.js'; // the little islands far out at sea
 import { nozomiMarker } from './nozomi.js'; // Nozomi's Swim Lessons, at Halfmoon Harbor
 import { payFare } from '../core/mossy.js'; import { teaseFare, mossyCrossing } from './mossy.js'; // Mossyshark follows the ferry
 import { pinResetNotice } from './pinReset.js';
@@ -327,7 +328,7 @@ export function renderHome(root, go, params = {}) {
     // The first time this device shows the painted map, it opens on the whole world for a moment.
     // It does the same the first time the fog has lifted off the Isle of X, to show it lifting.
     const intro = !params.guide && !map && firstLook(), lift = isle && !params.guide && !map && !ISLE_SEEN.get(p);
-    box.innerHTML = mapHTML(p, L, { ...mapOpts(), isle, lift, fare: fares() });
+    box.innerHTML = mapHTML(p, L, { ...mapOpts(), isle, lift, fare: fares(), sea: { up: params.guide || limitReached(p) ? null : awake(p), tide: tideLow(p) } });
     map = bindMap(box, L, { land: currentLand(p), onMode: markTabs, intro, lift, fare: fares(), onIntro: () => { lookDone(); if (lift) ISLE_SEEN.set(p, 1); } });
   };
   // Going to a land. The S.S. Equals is the only way there (takeFerry below): a swipe, the
@@ -428,6 +429,25 @@ export function renderHome(root, go, params = {}) {
     keepPlace();
     try { go('isle'); } catch (e) { console.warn('The island screen did not open.', e); go('home'); toast(ISLE.soon, 3200); }
   };
+  // The little islands: the one that is awake opens (islet.js), the others say something.
+  // The rest of the sea just plays.
+  let taps = 0;
+  on(root, 'click', '[data-islet]', (e, el) => {
+    unlock();
+    if (map.rowing()) return;
+    const id = el.dataset.islet;
+    if (el.classList.contains('up') && awake(p) === id) { sfx.ferry(); keepPlace(); go('islet'); return; }
+    sfx.tap();
+    map.say(lineFor(ISLETS[id].asleep, taps++), 3000);
+  });
+  on(root, 'click', '[data-playful]', (e, el) => {
+    unlock();
+    if (map.rowing()) return;
+    const it = PLAYFUL[el.dataset.playful];
+    (it.act === 'ring' ? sfx.ferry : sfx.wobble)();
+    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+    map.say(lineFor(it.says, taps++), 3000);
+  });
   const rideToIsle = () => { if (!isle) return; sfx.throw?.(); map.ride(toIsle); };
   on(root, 'click', '[data-isle]', () => { unlock(); if (!map.rowing()) rideToIsle(); });
   on(root, 'click', '[data-isle-hint]', () => { unlock(); if (map.rowing()) return; sfx.tap(); map.world(); say(ISLE.name); });
