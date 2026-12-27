@@ -30,7 +30,10 @@ test('the Kaidex opens to two pages when the phone is unfolded sideways', () => 
   for (const [w, h] of [[382, 580], [594, 368], [385, 571]]) assert.equal(binderLayout(w, h).pages, 1);
   // Everything else is as it was: phones, a big phone sideways, iPads.
   assert.deepEqual(binderLayout(390, 844), { cols: 3, rows: 3, pages: 1 });
-  assert.deepEqual(binderLayout(932, 430), { cols: 5, rows: 2, pages: 1 });
+  assert.deepEqual(binderLayout(932, 430), { cols: 3, rows: 2, pages: 2 });
+  // Sideways with Display Zoom on, and an iPad mini or a Duo in any browser: still two pages.
+  for (const [w, h] of [[819, 576], [819, 504], [844, 390], [1024, 768], [1133, 744], [951, 470], [800, 700]]) assert.equal(binderLayout(w, h).pages, 2, `${w}x${h}`);
+  for (const [w, h] of [[744, 1133], [669, 951], [576, 819]]) assert.equal(binderLayout(w, h).pages, 1, `${w}x${h}`);
   assert.deepEqual(binderLayout(820, 1180), { cols: 4, rows: 4, pages: 1 });
   assert.deepEqual(binderLayout(1180, 820), { cols: 3, rows: 3, pages: 2 });
 });

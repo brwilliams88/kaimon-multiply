@@ -277,11 +277,13 @@ export function trainerChipSheet(go) {
     <div class="tsw-me"><span class="who-av tsw-av">${avatarSVG(trainerLook(p))}</span><div class="tsw-who"><p class="tsw-hi">Playing now</p><h2>${esc(p.name)}</h2></div></div>
     <button class="menu-row" data-tsw="page"><span class="menu-ic" aria-hidden="true">${uiImg('trainer-license')}</span><span class="menu-txt"><strong>My trainer page</strong><small>Badges, battle team and stats</small></span><span class="menu-go" aria-hidden="true">›</span></button>
     <button class="menu-row" data-tsw="switch"><span class="menu-ic" aria-hidden="true">${uiImg('icon-trainers')}</span><span class="menu-txt"><strong>Switch trainer</strong><small>${others ? 'Pick who is playing, or add someone new' : 'Add a friend or a brother or sister'}</small></span><span class="menu-go" aria-hidden="true">›</span></button>
+    <button class="menu-row" data-tsw="manage"><span class="menu-ic" aria-hidden="true">${uiImg('icon-grownups')}</span><span class="menu-txt"><strong>Rename or delete a trainer</strong><small>For grown-ups. The PIN comes first</small></span><span class="menu-go" aria-hidden="true">›</span></button>
   </div>`, { cls: 'tsw-sheet', x: true });
   sh.el.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tsw]')?.dataset.tsw;
     if (!t) return;
     sfx.tap(); sh.close();
+    if (t === 'manage') return go('grownups', { tab: 'family', trainers: true });
     go(t === 'page' ? 'trainer' : 'welcome');
   });
 }

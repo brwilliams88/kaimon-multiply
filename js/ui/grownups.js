@@ -107,6 +107,7 @@ export function renderGrownups(root, go, params = {}) {
   }
   renderMain(root, go);
   if (params.draw) openSendKaimon();
+  if (params.trainers) setTimeout(() => { const box = document.querySelector('.trainers-panel'); if (box) window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 12); }, 80); // from the trainer's sheet on Home
 }
 
 // The trainers here are in Family Save: a code to that email clears the PIN.
@@ -728,25 +729,42 @@ function drawMain(root, go) {
   });
   on(root, 'click', '[data-tm-delete]', (e, el) => {
     const x = allProfiles().find((y) => y.id === el.dataset.tmDelete);
+    // Two steps, always. The first says what would be lost, the second asks for the name.
+    const has = `${dexCounts(x).caught} Kaimon and ${x.stats.answers} answered cards`;
+    const typeName = (sh, box, lead, label, act) => {
+      box.innerHTML = `<p>${lead}</p><p>Type <strong>${esc(x.name)}</strong> to be sure.</p><input class="field" data-confirm autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type ${esc(x.name)}"><button class="btn-chunky btn-danger" data-final disabled>${label}</button>`;
+      const inp = box.querySelector('[data-confirm]'), btn = box.querySelector('[data-final]'), same = () => inp.value.trim().toLowerCase() === x.name.trim().toLowerCase();
+      inp.addEventListener('input', () => { btn.disabled = !same(); });
+      btn.addEventListener('click', () => { if (same()) act(btn); });
+      inp.focus();
+    };
     if (!x.family) {
-      const sh = sheet(`<h2>Delete ${esc(x.name)}?</h2><p>This removes ${esc(x.name)}'s Kaimon and progress from this device. It can't be undone without a backup code.</p><div class="sheet-actions"><button class="btn-chunky" data-copy>Copy backup code first</button><button class="btn-chunky btn-danger" data-do>Delete</button><button class="btn-chunky" data-close>Cancel</button></div>`);
-      sh.el.querySelector('[data-copy]').addEventListener('click', async () => { const prev = active().id; switchProfile(x.id); const code = exportBackup(); switchProfile(prev); try { await navigator.clipboard.writeText(code); toast('Backup code copied. Paste it somewhere safe.'); } catch { toast('Couldn’t copy. Try again.'); } });
-      sh.el.querySelector('[data-do]').addEventListener('click', () => { deleteProfile(x.id); sh.close(); toast(`${x.name} deleted`); after(); });
+      const sh = sheet(`<h2>Delete ${esc(x.name)}?</h2><div class="del-choice"><p>${esc(x.name)} has ${has}. They are only on this device, so once deleted they are gone.</p>
+        <button class="btn-chunky" data-copy><strong>Copy a backup code first</strong><small>Paste it somewhere safe. It can bring ${esc(x.name)} back.</small></button>
+        <button class="btn-chunky btn-danger-soft" data-do><strong>Delete ${esc(x.name)}</strong><small>One more step comes next.</small></button></div>
+        <div class="sheet-actions"><button class="btn-chunky" data-close>Keep ${esc(x.name)}</button></div>`);
+      sh.el.querySelector('[data-copy]').addEventListener('click', async () => { const prev = active().id; switchProfile(x.id); const code = exportBackup(); switchProfile(prev); try { await navigator.clipboard.writeText(code); toast('Backup code copied. Paste it somewhere safe.'); } catch { toast('Couldn\u2019t copy. Try again.'); } });
+      sh.el.querySelector('[data-do]').addEventListener('click', () => typeName(sh, sh.el.querySelector('.del-choice'), `This deletes ${esc(x.name)} for good: ${has}.`, 'Delete for good', () => { deleteProfile(x.id); sh.close(); toast(`${x.name} deleted`); after(); }));
       return;
     }
     const sh = sheet(`<h2>${esc(x.name)} is in ${SAVE_NAME}</h2>
       <div class="del-choice"><button class="btn-chunky" data-hide><strong>Remove from this device</strong><small>${esc(x.name)} stays on your other family devices. You can add them back here later.</small></button>
       <button class="btn-chunky btn-danger-soft" data-everywhere><strong>Delete everywhere</strong><small>Removes ${esc(x.name)} and all their progress from every family device. Can't be undone.</small></button></div>
       <div class="sheet-actions"><button class="btn-chunky" data-close>Cancel</button></div>`);
-    sh.el.querySelector('[data-hide]').addEventListener('click', () => { hideProfile(x.id); sh.close(); toast(`${x.name} removed from this device`); after(); });
-    sh.el.querySelector('[data-everywhere]').addEventListener('click', () => {
-      sh.el.querySelector('.del-choice').innerHTML = `<p>Type <strong>${esc(x.name)}</strong> to delete them from every device.</p><input class="field" data-confirm autocomplete="off"><button class="btn-chunky btn-danger" data-final>Delete everywhere</button>`;
-      sh.el.querySelector('[data-final]').addEventListener('click', async () => {
-        if (sh.el.querySelector('[data-confirm]').value.trim().toLowerCase() !== x.name.toLowerCase()) return toast('The name doesn’t match.');
-        try { await deleteEverywhere(x); sh.close(); toast(`${x.name} deleted from every family device`); after(); }
-        catch (err) { toast('Couldn’t reach the family server. Check the internet and try again.'); }
-      });
-    });
+    const box = sh.el.querySelector('.del-choice');
+    sh.el.querySelector('[data-hide]').addEventListener('click', (ev) => busy(ev.currentTarget, 'Checking...', async () => {
+      // Play that is still waiting to go up would be lost with the trainer: send it first.
+      if (x.outbox?.length) { try { await syncNow(); } catch { /* checked below */ } }
+      const left = allProfiles().find((y) => y.id === x.id)?.outbox?.length;
+      if (left) { box.innerHTML = `<p><strong>Not yet.</strong> Some of ${esc(x.name)}'s newest play hasn't been backed up. Connect to the internet, make sure ${SAVE_NAME} is signed in, and try again.</p>`; return; }
+      box.innerHTML = `<p>Remove ${esc(x.name)} from this device? Everything is backed up in ${SAVE_NAME}, and you can add ${esc(x.name)} back here any time.</p><button class="btn-chunky btn-danger-soft" data-final>Yes, remove from this device</button>`;
+      box.querySelector('[data-final]').addEventListener('click', () => { hideProfile(x.id); sh.close(); toast(`${x.name} removed from this device`); after(); });
+    }));
+    sh.el.querySelector('[data-everywhere]').addEventListener('click', () => typeName(sh, box, `This deletes ${esc(x.name)} for good, on every family device: ${has}.`, 'Delete everywhere', async (btn) => {
+      btn.disabled = true;
+      try { await deleteEverywhere(x); sh.close(); toast(`${x.name} deleted from every family device`); after(); }
+      catch (err) { btn.disabled = false; toast('Couldn\u2019t reach the family server. Check the internet and try again.'); }
+    }));
   });
   on(root, 'click', '[data-tm-addback]', async (e, el) => {
     el.disabled = true;

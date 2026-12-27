@@ -104,3 +104,14 @@
 .cp-opt > span:last-child { display: inline-flex; align-items: center; gap: 5px; font-size: 17px; font-weight: 700; line-height: 1.1; } .cp-opt .shiny-star { width: 18px; height: 18px; }
 .cp-opt.on { background: #FFF1C2; box-shadow: 0 4px 0 var(--ink), 0 0 0 4px var(--sun); }
 .cp-opt.on::after { content: ''; position: absolute; right: -9px; top: -9px; width: 30px; height: 30px; border: 3px solid var(--ink); border-radius: 50%; background: #3FA34D url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5 10.3 17 18 8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat; box-sizing: border-box; }
+
+/* ---------- the Kaidex on a phone held sideways: the page is low, so the binder gets it all ---------- */
+@media (max-height: 499px) and (orientation: landscape) {
+  .binder-screen { position: relative; gap: 4px; padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .binder-screen .topbar .icon-btn { width: 44px; height: 44px; } .binder-screen .screen-title { font-size: 25px; }
+  .binder-screen .dex-count { display: flex; align-items: center; gap: 12px; } .binder-screen .binder-head { display: none; }
+  .binder-screen .chips { padding-bottom: 6px; margin-bottom: 0; } .binder-screen .chips .chip { min-height: 34px; padding-block: 3px; }
+  .binder { margin-inline: 62px; } .binder-view { --pad: 9px; --gap: 8px; --ring: 16px; --cov: 9px; --spine: 20px; }
+  .binder-nav { display: contents; } .binder-nav .bn-mid { display: none; }
+  .binder-nav .bn-arrow { position: absolute; z-index: 3; top: 62%; left: calc(12px + env(safe-area-inset-left)); width: 48px; height: 48px; } .binder-nav .bn-arrow:last-of-type { left: auto; right: calc(12px + env(safe-area-inset-right)); }
+}
