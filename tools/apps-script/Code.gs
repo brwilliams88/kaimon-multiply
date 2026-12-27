@@ -1248,6 +1248,7 @@ function growBlob_(pic) {
 
 // "j***@gmail.com": enough to know who, without giving the address away.
 function mask_(e) { var at = e.indexOf('@'); return e.charAt(0) + '***' + e.slice(at); }
+// In the email the dots get an unseen space (above), or Gmail makes "gmail.com" a dark blue link.
 function alsoLine_(others) {
   if (!others || !others.length) return 'Only you get this report.';
   var m = others.map(mask_);
@@ -1329,7 +1330,7 @@ function renderPic_(d, opt) {
     + '<div style="font-size:16px;line-height:23px;color:' + SOFT + ';text-align:center;padding-top:20px;">Every fact is in the game: Grown-ups, then Weekly report.</div>', 44);
   var f = 'color:#A9CBFA;';
   rows.push('<tr><td style="padding:40px 0 0 0;"></td></tr><tr><td class="ks" align="center" style="padding:28px 44px 30px 44px;background:' + INK + ';font-family:' + FONT + ';font-size:15px;line-height:24px;color:#E3EEFF;">'
-    + '<b style="color:#FFFFFF;">' + esc_(alsoLine_(opt.others)) + '</b><br>You get it because you backed up ' + esc_(possessive_(name)) + ' progress with this email, or said yes when a grown-up added you.<br>'
+    + '<b style="color:#FFFFFF;">' + esc_(alsoLine_(opt.others)).replace(/\.(?=[a-z])/gi, '&#8203;.&#8203;') + '</b><br>You get it because you backed up ' + esc_(possessive_(name)) + ' progress with this email, or said yes when a grown-up added you.<br>'
     + (opt.stopUrl ? '<a href="' + esc_(opt.stopUrl) + '" style="' + f + '">Stop ' + esc_(possessive_(name)) + ' weekly report</a><br>' : '') + '<a href="' + app + '" style="' + f + '">Open Kaimon Math</a></td></tr>');
   return picShell_(possessive_(name) + ' weekly report', w.title + ' ' + w.lead, rows.join(''), !!opt.test);
 }
