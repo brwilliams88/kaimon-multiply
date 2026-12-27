@@ -10,7 +10,7 @@ export const CHANGELOG = [
       "Look out to sea! Tap the compass and watch for a sparkle. The little islands have secrets now.",
       "Tap the whale, the dolphins and the rocks, too. Just because.",
       "The Kaidex is a real binder, with a cover and metal rings.",
-      "Spin your cards! Slide a finger across one and it turns all the way round.",
+      "Spin your cards! Slide a finger across one and it turns all the way round. Every card has a new Kaimon Math back.",
       "Caught a shiny? Now you can pick its shiny color for your Buddy and your battle team.",
       "Kai asked where the little islands go. Now they go somewhere!",
     ],

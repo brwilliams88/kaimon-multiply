@@ -130,7 +130,7 @@ export function bindHolo(root, { species = null, mode = 'full', tapFlips = true,
       g.style.transform = `translate3d(${((x * 0.75 + y * 0.35) * 34).toFixed(2)}%,0,0)`;
       g.style.opacity = (0.4 + a * 0.6).toFixed(3);
     }
-    if (shine) { shine.style.transform = `translate3d(${(-x * 20).toFixed(2)}%,${(y * 12).toFixed(2)}%,0)`; shine.style.opacity = (0.25 + a * 0.5).toFixed(3); }
+    if (shine) { shine.style.transform = `translate3d(${(-x * 20).toFixed(2)}%,${(y * 12).toFixed(2)}%,0)`; shine.style.opacity = (a * 0.8).toFixed(3); }
   };
   // At rest the inline styles go away, and the CSS shows the same resting look.
   const rest = () => {
