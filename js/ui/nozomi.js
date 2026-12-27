@@ -233,7 +233,7 @@ export function renderNozomiSwim(root, go, { lesson = 0, lap = false } = {}) {
     S.phase = 'result';
     S.answeredAt = performance.now();
     const id = S.card.id, ok = parseInt(S.input, 10) === S.card.answer, xp0 = p.xp || 0, b0 = partnerOf(p);
-    const lv = answer(p, id, ok, S.answeredAt - S.shownAt, via);
+    const lv = answer(p, id, ok, S.answeredAt - S.shownAt, via, null, { got: S.input });
     onAnswer(S, id, ok);
     S.xp += (p.xp || 0) - xp0;
     S.results[S.n] = ok;

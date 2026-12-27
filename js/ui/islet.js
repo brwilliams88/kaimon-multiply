@@ -150,7 +150,7 @@ export function renderIslet(root, go) {
       S.phase = 'result';
       S.answeredAt = performance.now();
       const fact = S.card.id, ok = parseInt(S.input, 10) === S.card.answer, xp0 = p.xp || 0, b0 = partnerOf(p);
-      const lvl = answer(p, fact, ok, S.answeredAt - S.shownAt, via);
+      const lvl = answer(p, fact, ok, S.answeredAt - S.shownAt, via, null, { got: S.input });
       onAnswer(S, fact, ok);
       S.xp += (p.xp || 0) - xp0; S.tries++;
       save();

@@ -395,8 +395,10 @@ export function factInfo(p, f, now = Date.now()) {
 // say how a fact stood at the start of a week. Misses after `end` are unknown then.
 export const FLUENCY = ['heart', 'figuring', 'learning'];
 export const FLUENCY_LABEL = { heart: 'Knows by heart', figuring: 'Figuring it out', learning: 'Still learning' };
-export function fluencyAt(rec, end = Date.now()) {
-  if (!rec || !rec.a) return 'learning';
+// missed: facts missed in the 7 days before `end`, from the daily tallies. A record keeps only
+// its latest miss, so a look back needs them.
+export function fluencyAt(rec, end = Date.now(), missed = null) {
+  if (!rec || !rec.a || missed?.has(rec)) return 'learning';
   const k = dayKey(new Date(end));
   const days = (rec.days || []).filter((d) => d < k), fast = (rec.fastDays || []).filter((d) => d < k);
   const t = midnight(end).getTime();
@@ -409,9 +411,11 @@ export function fluencyAt(rec, end = Date.now()) {
 export function fluencyCounts(p, end, land = 'mul') {
   const e = end ?? addDays(midnight(Date.now()), 1).getTime();
   const out = { heart: 0, figuring: 0, learning: 0, tables: {} };
+  const to = midnight(e), missed = new Set();
+  for (let i = 1; i <= 7; i++) for (const f of Object.keys((p.play || {})[dayKey(addDays(to, -i))]?.m || {})) if ((p.facts || {})[f]) missed.add(p.facts[f]);
   for (const { table: t } of regionsOf(land)) {
     const row = { heart: 0, figuring: 0, learning: 0 };
-    for (const f of factsForTables([t])) row[fluencyAt((p.facts || {})[f], e)]++;
+    for (const f of factsForTables([t])) row[fluencyAt((p.facts || {})[f], e, missed)]++;
     out.tables[t] = row;
     for (const g of FLUENCY) out[g] += row[g];
   }

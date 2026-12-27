@@ -392,7 +392,8 @@ export function clearRunsWith(p, partnerId) {
 // Papa play shows on both. A friend's games show on the host's list.
 export function recordGame(host, partner, rec) {
   const w = (pl) => ({ k: pl.k === 'pal' ? 'pal' : 'pro', id: pl.id, n: pl.n, look: pl.look || null });
-  emit(host, 'team', { ...rec, w: [w(partner)] });
+  // far: a game on two devices (2.3), so the weekly report can say so.
+  emit(host, 'team', { ...rec, ...(partner.k === 'far' ? { far: 1 } : {}), w: [w(partner)] });
   if (partner.k === 'pro') emit(partner.prof, 'team', { ...rec, w: [w({ k: 'pro', id: host.id, n: host.name, look: host.look || null })] });
 }
 // Team Crate: every 3rd finished Times Two game gives the host one item.

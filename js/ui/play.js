@@ -348,10 +348,10 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
     const ms = S.hinted === S.n ? hintedMs(p, ms0) : ms0; // [systems] a hinted answer is never a fast one
     const ans = S.card.answer;
     const ok = parseInt(S.input, 10) === ans;
-    if (!ok && await secondChance(p, S)) { answer(p, S.fact, false, ms, via, null, { ask }); onAnswer(S, S.fact, false); save(); S.phase = 'ask'; setInput(''); S.shownAt = S.lastKey = performance.now(); armHint(); runPower(); S.mic?.ready(); return; } // [systems] Second Chance Charm: the miss counts, the streak and the Kaimon stay
+    if (!ok && await secondChance(p, S)) { answer(p, S.fact, false, ms, via, null, { ask, got: S.input }); onAnswer(S, S.fact, false); save(); S.phase = 'ask'; setInput(''); S.shownAt = S.lastKey = performance.now(); armHint(); runPower(); S.mic?.ready(); return; } // [systems] Second Chance Charm: the miss counts, the streak and the Kaimon stay
     const region = regionByKey(S.card.table);
     const xp0 = p.xp || 0, pl0 = partnerOf(p);
-    const lv = answer(p, S.fact, ok, ms, via, null, { ask, xp: S.pack ? FAIR.xp : 0 });
+    const lv = answer(p, S.fact, ok, ms, via, null, { ask, got: S.input, xp: S.pack ? FAIR.xp : 0 });
     onAnswer(S, S.fact, ok);
     const gained = (p.xp || 0) - xp0;
     S.xp = (S.xp || 0) + gained;

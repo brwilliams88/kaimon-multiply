@@ -721,7 +721,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const ans = S.card.answer;
     const ok = parseInt(S.input, 10) === ans;
     // The Buddy gets the XP; the other two on the team get half (levels.js).
-    const res = answer(p, S.fact, ok, ms, via, crew.slice(1).map((m) => m.key), { ask: opp.ask || ask || (big && S.card.ask ? MISS : null) });
+    const res = answer(p, S.fact, ok, ms, via, crew.slice(1).map((m) => m.key), { ask: opp.ask || ask || (big && S.card.ask ? MISS : null), got: S.input });
     if (res.xp) S.teamXP = (S.teamXP || 0) + Math.round(res.xp * SHARE);
     if (res.evolved.length) S.evolved = [...(S.evolved || []), ...res.evolved];
     onAnswer(S, S.fact, ok);

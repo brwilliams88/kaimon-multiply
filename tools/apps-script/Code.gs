@@ -374,18 +374,19 @@ function report_(b) {
   });
   if (plan.error) return { ok: false, error: plan.error };
   if (plan.dup) return { ok: true, sent: 0, dup: true, confirmed: plan.confirmed, pending: plan.pending };
-  var sent = 0;
+  var sent = 0, chart = growBlob_(d.pic);
   plan.send.forEach(function (email) {
     var stop = PAGE_URL + '?a=stop&e=' + encodeURIComponent(email) + '&p=' + encodeURIComponent(pid) + '&s=' + sign_(email + '|' + pid);
-    var html = renderReportEmail_(d, { image: img ? 'cid:trainer' : null, stopUrl: stop, test: test });
+    var others = plan.confirmed.filter(function (e) { return e !== email; });
+    var html = d.pic ? renderPic_(d, { grow: chart ? 'cid:growth' : null, stopUrl: stop, test: test, others: others }) : renderReportEmail_(d, { image: img ? 'cid:trainer' : null, stopUrl: stop, test: test });
     var msg = {
       to: email,
       subject: (test ? 'Test: ' : '') + possessive_(d.trainer) + ' weekly report: ' + d.label,
       htmlBody: html,
-      body: reportText_(d) + '\n\nStop ' + possessive_(d.trainer) + ' weekly report: ' + stop,
+      body: (d.pic ? picText_(d, others) : reportText_(d)) + '\n\nStop ' + possessive_(d.trainer) + ' weekly report: ' + stop,
       name: 'Kaimon Math',
     };
-    if (img) msg.inlineImages = { trainer: img };
+    if (d.pic) { if (chart) msg.inlineImages = { growth: chart }; } else if (img) msg.inlineImages = { trainer: img };
     try { MailApp.sendEmail(msg); sent++; } catch (err) { console.error(err); }
   });
   return { ok: true, sent: sent, confirmed: plan.confirmed, pending: plan.pending };
@@ -524,7 +525,7 @@ function cleanReport_(r, trainer, week) {
   var ch = r.change || {}, pr = r.prev || {}, md = r.medals || {}, bt = r.battles || {}, dx = r.dex || {};
   var caughtList = arr(r.caughtList, 8).map(mon).filter(Boolean);
   var newEntries = arr(r.newEntries, 8).map(mon).filter(Boolean);
-  return {
+  var out = {
     trainer: trainer,
     week: week,
     label: weekLabel_(week),
@@ -555,6 +556,8 @@ function cleanReport_(r, trainer, week) {
     brief: cleanBrief_(r.brief),
     isle: { doors: int_((r.isle || {}).doors, 5), runs: int_((r.isle || {}).runs, 7) },
   };
+  out.pic = cleanPic_(r.pic, out); // the charts, from 2.3 on
+  return out;
 }
 // The 30-second read (r.brief in js/core/report.js): both lands, what is getting stronger,
 // what to work on next and the trend. Kind keys, table keys, fact ids and whole numbers
@@ -1082,6 +1085,279 @@ function renderReportEmail_(d, opt) {
   return shell_(possessive_(d.trainer) + ' weekly report',
     empty ? 'No cards this week. A few minutes a day keeps the facts fresh.' : d.cards + ' cards, ' + d.accuracy + '% right, ' + d.minutes + (d.minutes === 1 ? ' minute' : ' minutes') + ' this week.',
     rows.join(''));
+}
+
+// ---------------------------------------------------------------- the report in pictures (2.3)
+// r.pic from js/core/reportPic.js: rings, growth, the mix-up, what to practice and who they
+// played with. The device sends numbers, fact ids and first names. Everything is checked in
+// cleanPic_, and every word is made in picWords_: the same words as picWords() in the app
+// (tests/reportpic.test.mjs compares them). A game from before 2.3 sends none: null.
+function cleanPic_(x, d) {
+  if (!x || typeof x !== 'object' || x.v !== 1 || !d.cards) return null;
+  var arr = function (a, n) { return Array.isArray(a) ? a.slice(0, n) : []; };
+  var row = function (a) { var r = arr(a, 10).map(function (n) { return int_(n, 10); }); while (r.length < 10) r.push(0); return r; };
+  var sum = function (a) { return a.reduce(function (t, n) { return t + n; }, 0); };
+  var R = x.rings || {}, H = x.heart || {}, rings = { mul: row(R.mul), div: row(R.div) };
+  var heart = {};
+  ['mul', 'div'].forEach(function (l) { var n = sum(rings[l]); heart[l] = { n: n, up: Math.min(n, int_((H[l] || {}).up, 100)) }; });
+  var ac = arr(x.acc, 2), m = x.mix;
+  var got = function (v) { return typeof v === 'number' && v >= 0 && v <= 999 && Math.floor(v) === v ? v : null; };
+  var grow = arr(x.grow, 6).map(function (g) { g = g || {}; return /^\d{4}-\d{2}-\d{2}$/.test(g.week) ? { week: g.week, n: int_(g.n, 200) } : null; }).filter(Boolean);
+  return {
+    land: x.land === 'div' ? 'div' : 'mul', rings: rings, heart: heart,
+    grow: grow.length >= 3 ? grow : [], fresh: arr(x.fresh, 2).filter(anyTable_),
+    acc: [d.accuracy, intOrNull_(ac[1], 100)], cards: d.cards, up: int_(x.up, 200), days: d.daysPlayed,
+    mix: m && anyFact_(m.f) && got(m.got) !== null && m.got !== fact_(m.f).ans ? { f: String(m.f), got: m.got, n: int_(m.n, 99, 2), wk: m.wk ? 1 : 0 } : null,
+    list: arr(x.list, 3).map(function (y) {
+      if (!y || !anyFact_(y.f)) return null;
+      return { f: String(y.f), n: int_(y.n, 999), got: got(y.got), twin: anyFact_(y.twin) ? String(y.twin) : null };
+    }).filter(Boolean),
+    team: arr(x.team, 4).map(function (y) { y = y || {}; var n = typeof y.n === 'string' && y.n.trim() ? cleanName_(y.n) : ''; return n ? { n: n, one: int_(y.one, 99), two: int_(y.two, 99) } : null; })
+      .filter(function (y) { return y && y.one + y.two > 0; }),
+  };
+}
+function gap_(f) { var x = fact_(f); return x.a + ' ' + String(x.sym).trim() + ' ' + x.b; }
+function isDivFact_(f) { return String(f).indexOf('/') > 0; }
+function readWrong_(f, got) {
+  var x = fact_(f);
+  if (isDivFact_(f)) {
+    if (got >= 1 && got <= 12 && Math.abs(got - x.ans) <= 3) return { k: 'next', by: x.b, at: x.ans, was: got };
+    if (got === x.a - x.b) return { k: 'sub' };
+    return { k: 'plain' };
+  }
+  var near = [[x.a, x.b], [x.b, x.a]].map(function (y) { var by = y[0], at = y[1]; return got % by === 0 && got / by >= 1 && got / by <= 12 ? { k: 'next', by: by, at: at, was: got / by } : null; })
+    .filter(function (o) { return o && o.by > 1 && Math.abs(o.was - o.at) <= 3; }).sort(function (a, b) { return Math.abs(a.was - a.at) - Math.abs(b.was - b.at); })[0];
+  if (near) return near;
+  if (got === x.a + x.b) return { k: 'add' };
+  if (x.ans > 9 && got > 9 && String(x.ans) === String(got).split('').reverse().join('')) return { k: 'swap' };
+  return Math.abs(got - x.ans) <= 2 ? { k: 'near' } : { k: 'plain' };
+}
+var TIMES_WORD = ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times', 'nine times'];
+function timesWord_(n) { return TIMES_WORD[n] || n + ' times'; }
+function mixWords_(x, name) {
+  if (!x) return null;
+  var r = readWrong_(x.f, x.got), f = gap_(x.f), y = fact_(x.f), div = isDivFact_(x.f);
+  var typed = 'On ' + f + ', ' + name + ' typed ' + x.got + ' ' + timesWord_(x.n) + (x.wk ? '' : ' in 4 weeks') + '.';
+  var out = { trick: trickOf_(x.f), f: f, title: 'One to watch: ' + f, text: typed, strip: null };
+  if (r.k === 'next') {
+    var off = Math.abs(r.was - r.at), more = ['', 'one', 'two', 'three'][off] + ' ' + r.by + (off === 1 ? '' : 's') + ' too ' + (r.was > r.at ? 'many' : 'few');
+    var other = div ? r.by * r.was + ' \u00f7 ' + r.by : r.by === y.a ? y.a + ' \u00d7 ' + r.was : r.was + ' \u00d7 ' + y.b;
+    out.title = name + ' mixes up ' + f + ' and ' + other;
+    out.text = div ? typed + ' ' + r.was + ' \u00d7 ' + r.by + ' is ' + r.was * r.by + ', ' + more + '.' : typed + ' That is ' + more + '.';
+    var lo = Math.max(1, Math.min(r.at, r.was) - (off === 1 ? 2 : 1));
+    out.strip = { by: r.by, steps: [0, 1, 2, 3, 4].map(function (i) { var k = lo + i; return { v: k * r.by, k: k === r.at ? 'ok' : k === r.was ? 'no' : '' }; }) };
+  } else if (r.k === 'add') out.text = typed + ' That is ' + y.a + ' + ' + y.b + ', so the times sign was read as a plus.';
+  else if (r.k === 'sub') out.text = typed + ' That is ' + y.a + ' \u2212 ' + y.b + ', so it was taking away, not dividing.';
+  else if (r.k === 'swap') out.text = typed + ' The digits are right, just switched around.';
+  else if (r.k === 'near') out.text = typed + ' That is only ' + Math.abs(x.got - y.ans) + ' away.';
+  return out;
+}
+function picWords_(x, name) {
+  var up = x.heart.mul.up + x.heart.div.up, kind = x.heart.mul.up && x.heart.div.up ? '' : x.heart.mul.up ? 'times ' : 'division ';
+  var title = up ? name + ' learned ' + up + ' more ' + kind + (up === 1 ? 'fact' : 'facts') + ' by heart.'
+    : x.up ? plural_(x.up, 'fact') + ' got stronger this week.' : name + ' practiced ' + plural_(x.days, 'day') + ' this week.';
+  var acc = x.acc[0], old = x.acc[1], dn = old !== null && acc !== null ? acc - old : 0;
+  var tags = x.fresh.map(function (t) { return 'the ' + tag_(t); }).join(' and '), F = tags && tags.charAt(0).toUpperCase() + tags.slice(1);
+  var lead = F && dn <= -3 ? F + ' are brand new, so more answers were wrong this week. That is what learning something new looks like.'
+    : F ? F + ' are brand new this week, and ' + acc + '% of answers were right.'
+      : dn >= 5 ? acc + '% of answers were right, up from ' + old + '% last week.'
+        : dn <= -8 ? acc + '% of answers were right. Last week it was ' + old + '%. The facts to practice are below.'
+          : plural_(x.cards, 'card') + ', and ' + acc + '% of them were right.';
+  var L = x.land, O = L === 'mul' ? 'div' : 'mul', h = x.heart[L], o = x.heart[O], g = x.grow, g0 = g.length && g[0].n, g1 = g.length && g[g.length - 1].n;
+  return {
+    title: title, lead: lead,
+    rings: { title: h.n + ' of 100 ' + (L === 'mul' ? 'times' : 'division') + ' facts by heart', text: (O === 'div' ? 'Division is' : 'Times facts are') + ' at ' + o.n + ' of 100' + (o.up ? ', up ' + o.up + ' this week' : '') + '.' },
+    grow: g.length ? { title: g1 > g0 ? g1 + ' facts by heart, up from ' + g0 : g1 + ' facts by heart', text: 'Times and division together, over ' + g.length + ' weeks.' } : null,
+    mix: mixWords_(x.mix, name),
+    list: x.list.map(function (y) { return { f: y.f, text: gap_(y.f) + ' = ' + fact_(y.f).ans, notes: y.twin ? ['knows ' + gap_(y.twin), 'not this way yet'] : ['missed ' + timesWord_(y.n)].concat(y.got !== null ? ['typed ' + y.got] : []) }; }),
+    team: x.team.map(function (y) { var n = y.one + y.two; return { n: y.n, text: plural_(n, 'game') + ', ' + (!y.two ? 'sharing one device' : !y.one ? 'on two devices' : y.two + ' of them on two devices') }; }),
+  };
+}
+
+// The line chart. Mail apps can't draw, so the script makes the picture itself: a PNG with one
+// byte per dot (0 to 127 white to blue, 128 to 255 white to ink), points in the middle of equal
+// columns so the dates under it line up. The digits are Fredoka, 16 grays, one hex letter a dot.
+var GLYPHS = {"s0":[17,"00000000000000000000016adeda6100000003dfffffffd4000003efffffffffe20000cfffffffffffb0006fffffffffffff500bfffffc8cfffffb00fffffa000bfffff04fffff40006fffff36fffff10002fffff58ffffe00000fffff78ffffd00000effff88ffffe00000effff77fffff00000fffff66fffff20002fffff54fffff70006fffff20effffe303effffd009ffffffcffffff9003fffffffffffff4000afffffffffffa00001bfffffffffb00000019fffffff9000000000279b97200000"],"s1":[11,"000000000000000019c94000002dffff30004efffff6006fffffff707ffffffff76fffffffff7bfffffffff78fffffffff70bffdeffff700671effff700000effff700000effff700000effff700000effff700000effff700000effff700000effff700000effff700000effff700000cffff6000006fffd100000034410"],"s2":[17,"00000000000000000000016bdeca4000000006efffffffb1000007ffffffffffd10004ffffffffffff9000cfffffffffffff303ffffffa8bfffff806fffff3000bffffc08ffffe00007ffffe08ffffd0000afffff03ffff90006fffffd0015761008ffffff800000003cfffffff20000019ffffffff7000004dffffffff8000008ffffffffe5000005ffffffffe6443001efffffffffffffd36fffffffffffffff98fffffffffffffffb5fffffffffffffffa09ffffffffffffff400144444444444420"],"s3":[17,"0000000000000000000003aceeca8100000009ffffffffe5000007fffffffffff50002ffffffffffffe2008fffffffffffffa00afffff957effffe003efff80007fffff1004dfb1346cfffff0000000affffffffa0000000efffffffd20000000ffffffff700000000cffffffff500000003abefffffe118ceb300006fffff57ffffb00000fffff78fffff50006fffff65ffffffcbdffffff30dfffffffffffffc005fffffffffffff40004dffffffffff60000018effffffb300000000169b97200000"],"s4":[16,"00000000000000000007bb9100069950003ffffc009ffff6007fffff10cffff900bffffc00cffffa00fffff900cffffa04fffff600cffffa07fffff200cffffa0bffffd000cffffa0effffa000cffffa3fffff6000cffffa7fffffcbbbeffffaaffffffffffffffacffffffffffffffacffffffffffffffa7ffffffffffffffa0344444444dffffa0000000000cffffa0000000000cffffa0000000000cffffa0000000000bffff800000000004effc20000000000003200"],"s5":[15,"0000000000000000028bbbbbbbba2001effffffffffb005fffffffffffd007fffffffffffd009fffffffffffb00bffffebbbba8300dffff9000000000fffffda85000002fffffffffd30004fffffffffff6006ffffffffffff307ffffffffffffb01cffffcdffffff2006bb4007fffff4001200003fffff507ffb2009fffff36fffffccfffffe1cffffffffffff909fffffffffffe101bfffffffffe400006dffffffd30000000379a8500000"],"s6":[16,"000000000000000000000000158aa6000000004bffffff6000002cffffffff900003efffffffff90001dffffffffff60009ffffffffcb90002ffffffc510000008fffff7000000000effffc5751000003fffffffffe910006fffffffffffd3008ffffffffffffd108fffffffffffff908fffffe99effffe06fffff3005fffff24fffff3005fffff10fffffd9aeffffe00bffffffffffff8003fffffffffffe20007ffffffffff5000003bffffffc300000000269a8400000"],"s7":[16,"000000000000000007abbbbbbbbbb8408ffffffffffffff4cffffffffffffff7cffffffffffffff79ffffffffffffff42abbbbbbcfffffe0000000007fffff8000000002effffe100000001dfffff8000000008fffffd000000002ffffff500000000afffffb000000003ffffff200000000afffff7000000002fffffd0000000007fffff6000000000afffff1000000000dffffb0000000000effff90000000000effff70000000000affff400000000000344100000000"],"s8":[16,"000000023100000000003affffc500000008ffffffffa100009ffffffffffa0004ffffffffffff500affffffffffffc00dffffd44bfffff10effff9005fffff30cffffe75cfffff107ffffffffffffa001dffffffffffe2001cffffffffffe2009ffffffffffffd02ffffffdcffffff67fffff4002effffa8ffffe0000bffffb7fffff4002effffa4fffffe87dfffff70dfffffffffffff205ffffffffffff70008ffffffffff8000004cffffffc40000000048aa7500000"],"s9":[16,"000000000000000000016adedb710000004dfffffffe400002effffffffff5000afffffffffffd102fffffffffffff706fffff613cffffb08ffffc0007fffff07ffffe201bfffff13fffffebeffffff30dfffffffffffff203effffffffffff1004dffffffffffe000017effffffffa0000000007fffff6000000007fffffe10000346bffffff70007efffffffffd1000efffffffffe30000fffffffffe400000efffffffb20000009ffffea400000000044430000000000"],"s":23,"b0":[28,"000000000000000000000000000000000000038cdefdca500000000000000004cffffffffffd600000000000008ffffffffffffffa10000000000affffffffffffffffc1000000009ffffffffffffffffffb00000004ffffffffffffffffffff6000000dffffffffffffffffffffe100006ffffffffffffffffffffff80000bffffffffffffffffffffffd0001ffffffffff7216ffffffffff4005fffffffff500005fffffffff8008ffffffffc000000affffffffc00bffffffff70000005fffffffff00effffffff30000001fffffffff31fffffffff10000000dffffffff53ffffffffe00000000bffffffff64ffffffffd00000000affffffff74ffffffffd000000009ffffffff84ffffffffd000000009ffffffff84ffffffffd000000009ffffffff73ffffffffe00000000affffffff61fffffffff10000000bffffffff50fffffffff30000000dffffffff30cffffffff70000002fffffffff009ffffffffc0000007ffffffffc006fffffffff600001effffffff9002ffffffffff7216dfffffffff4000bffffffffffffffffffffffe00005ffffffffffffffffffffff800000dfffffffffffffffffffff1000005ffffffffffffffffffff80000000affffffffffffffffffd100000001bffffffffffffffffd20000000001bffffffffffffffd20000000000006efffffffffff910000000000000016cffffffe8300000000"],"b1":[18,"0000000000000000000000000000487751000000000009fffffe6000000001bfffffffe10000001bfffffffff5000002cffffffffff600002dfffffffffff70003effffffffffff7004efffffffffffff703effffffffffffff71efffffffffffffff77ffffffffffffffff78ffffffffffffffff74ffffffffffffffff709fffffffffffffff701bffffbaffffffff70007dc608ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000008ffffffff7000000007ffffffff6000000006ffffffff5000000001effffffe10000000006effffe60000000000015765100"],"b2":[28,"00000000000000000000000000000000000016acdfdb96000000000000000019ffffffffffe920000000000004efffffffffffffe500000000003effffffffffffffff8000000002effffffffffffffffff80000000cffffffffffffffffffff4000007fffffffffffffffffffffd10001effffffffffffffffffffff60007fffffffffffffffffffffffc000bfffffffffa5126dfffffffff401fffffffff8000002fffffffff703fffffffff10000009ffffffff904ffffffffd00000007ffffffffa04ffffffffc00000009ffffffffa03ffffffffb0000001effffffff900dfffffff80000009fffffffff8004dfffffd2000009ffffffffff5000046776100001bffffffffffe000000000000005dfffffffffff70000000000001affffffffffffe1000000000006efffffffffffff500000000003cffffffffffffff900000000008fffffffffffffffb0000000001cfffffffffffffffa0000000002dfffffffffffffff70000000002dffffffffffffffa20000000000cffffffffffffffebbbbbb971006ffffffffffffffffffffffffd20dfffffffffffffffffffffffff93ffffffffffffffffffffffffffc4ffffffffffffffffffffffffffd3ffffffffffffffffffffffffffd0ffffffffffffffffffffffffffc07fffffffffffffffffffffffff8008fffffffffffffffffffffffd20003677777777777777777777400"],"b3":[28,"000000000000000000000000000000000000279bceedb9510000000000000019fffffffffffe70000000000003dffffffffffffffd40000000003efffffffffffffffff700000002dfffffffffffffffffff6000000afffffffffffffffffffff200003ffffffffffffffffffffffb00009fffffffffffffffffffffff3000bffffffffffdbdffffffffff7000bffffffffb10002dffffffffa0006fffffffe2000006ffffffffb0000affffff70000007ffffffffc000006dfffa0134469fffffffffa000000047302dffffffffffffff6000000000009ffffffffffffffd100000000000dffffffffffffff4000000000000effffffffffffd30000000000000effffffffffffd30000000000000dfffffffffffffd20000000000009ffffffffffffffc1000000000002effffffffffffff800000232000014447bfffffffffe102aeffffa000000005fffffffff50dfffffff600000000affffffff73ffffffffd000000009ffffffff73fffffffff60000001effffffff61ffffffffff710015dfffffffff40cfffffffffffffffffffffffff207ffffffffffffffffffffffffb001dfffffffffffffffffffffff30005ffffffffffffffffffffff8000008ffffffffffffffffffffa00000008ffffffffffffffffffc1000000005efffffffffffffff81000000000029ffffffffffffa30000000000000016bffffdcb7100000000"],"b4":[27,"0000000000000000000000000000000018ba85100000013576410000000cfffffe300003effffff4000005fffffffe2000bfffffffc00000affffffff7000effffffff10000effffffff6000fffffffff20003fffffffff3001fffffffff20006ffffffffe0001fffffffff2000affffffffa0001fffffffff2000effffffff70001fffffffff2002fffffffff30001fffffffff2006ffffffffe00001fffffffff2009ffffffffb00001fffffffff200dffffffff700001fffffffff202fffffffff400001fffffffff206fffffffff000001fffffffff209ffffffffb000001fffffffff20dffffffff8000001fffffffff21fffffffffffffffffffffffff25fffffffffffffffffffffffff29fffffffffffffffffffffffff2bfffffffffffffffffffffffff2bfffffffffffffffffffffffff29fffffffffffffffffffffffff27fffffffffffffffffffffffff21cffffffffffffffffffffffff200577777777777778fffffffff200000000000000001fffffffff200000000000000001fffffffff200000000000000001fffffffff200000000000000001fffffffff200000000000000001fffffffff200000000000000000fffffffff200000000000000000dffffffff000000000000000000afffffffb0000000000000000001cfffffc20000000000000000000036763000"],"b5":[24,"0000000000000000000000000000079bbaaa9998887773000001cfffffffffffffffff500009ffffffffffffffffffd0001ffffffffffffffffffff2004ffffffffffffffffffff3006ffffffffffffffffffff3008ffffffffffffffffffff200afffffffffffffffffffd000cfffffffffffffffffff5000effffffff977777777510001fffffffff200000000000003ffffffffe000000000000005ffffffffffeca50000000007ffffffffffffffe710000009ffffffffffffffffd300000bffffffffffffffffff50000dffffffffffffffffffe3000ffffffffffffffffffffd102fffffffffffffffffffff801fffffffffffffffffffffe108fffffffffffffffffffff6005dfffffd646afffffffff900007cffa10000affffffffb000000000000005ffffffffd000047400000005ffffffffd003dfffb200000affffffffb02efffffe6104afffffffff91dfffffffffffffffffffff58fffffffffffffffffffffe0afffffffffffffffffffff808ffffffffffffffffffffd101dfffffffffffffffffff30002cfffffffffffffffff7000001affffffffffffffe6000000003bfffffffffffa20000000000027beffedc820000000"],"b6":[26,"000000000000000000000000000000000000000000356775100000000000000017beffffffe600000000000029efffffffffff100000000008efffffffffffff4000000002dfffffffffffffff500000003effffffffffffffff50000002efffffffffffffffff4000000cfffffffffffffffffe1000009ffffffffffffffffff6000003fffffffffffffca8773000000bffffffffffe71000000000004ffffffffffa10000000000000afffffffffa000000000000001fffffffffb0000000000000005fffffffff78aa9720000000008ffffffffffffffffa30000000bffffffffffffffffff8000000efffffffffffffffffffb10001fffffffffffffffffffffc1002ffffffffffffffffffffffa003fffffffffffffffffffffff304fffffffffffffffffffffffa03ffffffffffc98aefffffffff02fffffffff800002fffffffff31fffffffff200000bffffffff40effffffff300000cffffffff30bffffffff900004fffffffff106fffffffffb779fffffffffe001ffffffffffffffffffffffa000bfffffffffffffffffffff30002ffffffffffffffffffffa000007ffffffffffffffffffd10000008ffffffffffffffffe3000000005efffffffffffffc2000000000039ffffffffffd600000000000000169bdfdcb500000000"],"b7":[26,"00000000000000000000000000003677777777777777777752001affffffffffffffffffffffa06ffffffffffffffffffffffff79ffffffffffffffffffffffffaaffffffffffffffffffffffffcaffffffffffffffffffffffffc9ffffffffffffffffffffffffa6ffffffffffffffffffffffff70bfffffffffffffffffffffff3006abbbbbbbbbbcfffffffffd0000000000000009fffffffff7000000000000004fffffffffe100000000000001dfffffffff700000000000000afffffffffe100000000000005ffffffffff600000000000001efffffffffc00000000000000affffffffff300000000000004ffffffffff800000000000000dfffffffffd000000000000007ffffffffff400000000000001efffffffff9000000000000008fffffffffe100000000000001efffffffff7000000000000006fffffffffe100000000000000bfffffffff7000000000000001fffffffffe1000000000000005fffffffff80000000000000008fffffffff2000000000000000affffffffc0000000000000000cffffffff70000000000000000dffffffff50000000000000000effffffff40000000000000000dffffffff30000000000000000afffffffe000000000000000002dffffff500000000000000000016777720000000000000"],"b8":[27,"0000000000012332000000000000000000028effffffa30000000000000019fffffffffffb2000000000003dfffffffffffffe40000000004fffffffffffffffff500000002efffffffffffffffffe3000000cfffffffffffffffffffc000004fffffffffffffffffffff50000bfffffffffffffffffffffb0000ffffffffffa8aefffffffff0002fffffffff40003fffffffff2004fffffffff00000cffffffff4003fffffffff20001effffffff4002fffffffffd645bfffffffff2000cfffffffffffffffffffffc00006fffffffffffffffffffff600000bfffffffffffffffffffc0000001dfffffffffffffffffd20000007fffffffffffffffffff9000004fffffffffffffffffffff60001dfffffffffffffffffffffe2008fffffffffffffffffffffff800dfffffffff86468fffffffffe02fffffffff7000006fffffffff34ffffffffe0000000effffffff43ffffffffd0000000cffffffff41fffffffff1000001effffffff30fffffffffb20001bfffffffff10affffffffffbbbefffffffffc004fffffffffffffffffffffff7000dfffffffffffffffffffffe10005fffffffffffffffffffff6000008fffffffffffffffffff90000000afffffffffffffffffa0000000007efffffffffffffe6000000000002affffffffffe820000000000000017bcefdb96100000000"],"b9":[26,"000000000000000000000000000000000027acedb961000000000000006cfffffffffe9300000000001bfffffffffffffe5000000002dffffffffffffffff80000001cffffffffffffffffff700000affffffffffffffffffff20002fffffffffffffffffffffb0008ffffffffffffffffffffff200dffffffffea89bfffffffff700fffffffff200007ffffffffb02ffffffffb000002fffffffff04ffffffffb000001fffffffff12fffffffff200007fffffffff30fffffffffe978cffffffffff40afffffffffffffffffffffff503fffffffffffffffffffffff400affffffffffffffffffffff3001cfffffffffffffffffffff20001dffffffffffffffffffff0000019ffffffffffffffffffc000000039efffffffffffffff90000000000479ba7fffffffff5000000000000000bffffffffe0000000000000007fffffffff900000000000001affffffffff30000000000017effffffffffb00000038abbcfffffffffffff3000007ffffffffffffffffffa000001efffffffffffffffffd1000004fffffffffffffffffe30000005ffffffffffffffffe400000005fffffffffffffffd3000000004ffffffffffffff910000000001efffffffffffb50000000000005fffffffeb7200000000000000026776530000000000000000"],"b":37};
+function growDots_(list, W, H) {
+  var px = new Uint8Array(W * H), n = list.length, top = 74, base = H - 6, hi = 1;
+  list.forEach(function (v) { hi = Math.max(hi, v); });
+  hi = Math.max(20, hi);
+  var P = list.map(function (v, i) { return [(i + 0.5) * W / n, base - 10 - (v / hi) * (base - 10 - top)]; });
+  // Mix a color in: to is 0 (white) or 127 (blue), a is how much.
+  var mix = function (i, to, a) { if (a > 0) px[i] = Math.round(px[i] + (to - px[i]) * Math.min(1, a)); };
+  var x, y, i, k;
+  for (i = 0; i < n - 1; i++) {
+    var A = P[i], B = P[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], len = dx * dx + dy * dy;
+    for (x = Math.floor(A[0]); x < Math.ceil(B[0]); x++) {
+      var ly = A[1] + dy * Math.min(1, Math.max(0, (x + 0.5 - A[0]) / dx));
+      for (y = Math.max(0, Math.floor(ly)); y < base; y++) mix(y * W + x, 127, 0.3 * (1 - (y - top) / (base - top)) + 0.03);
+    }
+    for (x = Math.max(0, Math.floor(A[0]) - 7); x < Math.min(W, Math.ceil(B[0]) + 7); x++) {
+      var t0 = Math.min(1, Math.max(0, (x - A[0]) / dx)), my = A[1] + dy * t0, span = 9 + Math.abs(dy / dx) * 9;
+      for (y = Math.max(0, Math.floor(my - span)); y < Math.min(H, my + span); y++) {
+        var t = Math.min(1, Math.max(0, ((x + 0.5 - A[0]) * dx + (y + 0.5 - A[1]) * dy) / len)), ex = x + 0.5 - A[0] - dx * t, ey = y + 0.5 - A[1] - dy * t;
+        k = y * W + x; var a = Math.min(1, Math.max(0, 5.5 - Math.sqrt(ex * ex + ey * ey)));
+        if (a > 0) px[k] = Math.max(px[k], Math.round(px[k] + (127 - px[k]) * a));
+      }
+    }
+  }
+  for (x = 0; x < W; x++) for (y = base; y < base + 3; y++) px[y * W + x] = 26;
+  var disc = function (c, r, to) { for (y = Math.floor(c[1] - r - 1); y <= c[1] + r + 1; y++) for (x = Math.floor(c[0] - r - 1); x <= c[0] + r + 1; x++) if (x >= 0 && y >= 0 && x < W && y < H) mix(y * W + x, to, r + 0.5 - Math.sqrt(Math.pow(x + 0.5 - c[0], 2) + Math.pow(y + 0.5 - c[1], 2))); };
+  P.forEach(function (c, j) { if (j === n - 1) { disc(c, 21, 0); disc(c, 16, 127); } else { disc(c, 12, 127); disc(c, 7, 0); } });
+  // The numbers above the points, in ink.
+  P.forEach(function (c, j) {
+    var s = j === n - 1 ? 'b' : 's', tall = GLYPHS[s], ds = String(list[j]).split(''), sp = s === 'b' ? 3 : 2;
+    var w = ds.reduce(function (q, ch) { return q + GLYPHS[s + ch][0] + sp; }, -sp), gx = Math.round(Math.min(W - w, Math.max(0, c[0] - w / 2))), gy = Math.round(c[1] - (s === 'b' ? 28 : 20) - tall);
+    ds.forEach(function (ch) {
+      var G = GLYPHS[s + ch];
+      for (var q = 0; q < G[1].length; q++) { var g = parseInt(G[1].charAt(q), 16), yy = gy + Math.floor(q / G[0]); if (g && yy >= 0) px[yy * W + gx + q % G[0]] = 128 + Math.round(g / 15 * 127); }
+      gx += G[0] + sp;
+    });
+  });
+  return px;
+}
+var CRC_ = null;
+function crc_(bytes) {
+  if (!CRC_) { CRC_ = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_[n] = c >>> 0; } }
+  var r = 0xFFFFFFFF;
+  for (var i = 0; i < bytes.length; i++) r = CRC_[(r ^ bytes[i]) & 255] ^ (r >>> 8);
+  return (r ^ 0xFFFFFFFF) >>> 0;
+}
+function be_(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]; }
+// gzip(bytes) -> bytes. Its insides are the same squeezed data that a PNG holds.
+function png_(px, W, H, gzip) {
+  var raw = new Array((W + 1) * H), i, j = 0, a = 1, b = 0;
+  for (var y = 0; y < H; y++) { raw[j++] = 0; for (var x = 0; x < W; x++) raw[j++] = px[y * W + x]; }
+  for (i = 0; i < raw.length; i++) { a = (a + raw[i]) % 65521; b = (b + a) % 65521; }
+  var gz = gzip(raw), body = [0x78, 0x9C];
+  for (i = 10; i < gz.length - 8; i++) body.push(gz[i] & 255);
+  body = body.concat(be_(b * 65536 + a));
+  var pal = [], ends = [[45, 111, 232], [20, 33, 61]];
+  for (i = 0; i < 256; i++) { var e = ends[i >> 7], t = (i & 127) / 127; for (var c = 0; c < 3; c++) pal.push(Math.round(255 + (e[c] - 255) * t)); }
+  var chunk = function (name, data) { var d = name.split('').map(function (s) { return s.charCodeAt(0); }).concat(data); return be_(data.length).concat(d, be_(crc_(d))); };
+  return [137, 80, 78, 71, 13, 10, 26, 10].concat(chunk('IHDR', be_(W).concat(be_(H), [8, 3, 0, 0, 0])), chunk('PLTE', pal), chunk('IDAT', body), chunk('IEND', []));
+}
+function growBlob_(pic) {
+  if (!pic || !pic.grow.length) return null;
+  try {
+    var W = 1072, H = 330, signed = function (a) { return a.map(function (v) { return v > 127 ? v - 256 : v; }); };
+    var bytes = png_(growDots_(pic.grow.map(function (g) { return g.n; }), W, H), W, H, function (raw) { return Utilities.gzip(Utilities.newBlob(signed(raw))).getBytes(); });
+    return Utilities.newBlob(signed(bytes), 'image/png', 'growth.png');
+  } catch (err) { console.error(err); return null; } // the email still goes, with the numbers in words
+}
+
+// "j***@gmail.com": enough to know who, without giving the address away.
+function mask_(e) { var at = e.indexOf('@'); return e.charAt(0) + '***' + e.slice(at); }
+function alsoLine_(others) {
+  if (!others || !others.length) return 'Only you get this report.';
+  var m = others.map(mask_);
+  return 'This also went to ' + (m.length > 1 ? m.slice(0, -1).join(', ') + ' and ' + m[m.length - 1] : m[0]) + '.';
+}
+var BLUE = '#2D6FE8', SOFT = '#4A5B7C', LINE = '#E3EAF4';
+
+function renderPic_(d, opt) {
+  opt = opt || {};
+  var base = (opt.base || ASSET_BASE) + 'week/', app = opt.appUrl || APP_URL, x = d.pic, name = d.trainer, w = picWords_(x, name), rows = [];
+  var img = function (f) { return base + f + '?v=' + IMG_VERSION; };
+  // A section: white, with room above it. No boxes.
+  var T = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;">';
+  var sec = function (html, top) { rows.push('<tr><td class="ks" style="padding:' + (top === undefined ? 50 : top) + 'px 44px 0 44px;font-family:' + FONT + ';color:' + INK + ';">' + html + '</td></tr>'); };
+  var h = function (s) { return '<div class="kh" style="font-size:27px;line-height:32px;font-weight:700;">' + facts_(esc_(s)) + '</div>'; };
+  var sub = function (s) { return '<div style="font-size:17px;line-height:25px;color:' + SOFT + ';padding-top:7px;">' + facts_(esc_(s)) + '</div>'; };
+
+  rows.push('<tr><td style="padding:0;line-height:0;font-size:0;background:#2B6FE0;"><a href="' + app + '"><img src="' + img('header.jpg') + '" width="600" alt="Kaimon Math" style="display:block;width:100%;height:auto;border:0;"></a></td></tr>'
+    + '<tr><td class="ks" style="padding:11px 44px 12px 44px;background:' + INK + ';font-family:' + FONT + ';font-size:17px;line-height:23px;font-weight:600;color:#FFFFFF;">'
+    + T + '<tr><td style="font-family:' + FONT + ';font-size:17px;line-height:23px;font-weight:700;color:#FFFFFF;">' + esc_(possessive_(name)) + ' week</td><td align="right" style="font-family:' + FONT + ';font-size:17px;line-height:23px;font-weight:600;color:#CFE0FF;white-space:nowrap;">' + esc_(d.label) + (d.partial ? ' so far' : '') + '</td></tr></table></td></tr>');
+
+  // The headline, and minutes for each day
+  var most = Math.max.apply(null, d.daily.map(function (q) { return q.minutes; }).concat(1));
+  var bars = d.daily.map(function (q) {
+    var on = q.minutes > 0;
+    return '<td width="14%" align="center" valign="bottom" style="padding:0 5px;font-family:' + FONT + ';">' + (on ? '<div style="font-size:16px;line-height:22px;font-weight:700;color:' + INK + ';">' + q.minutes + '</div>' : '')
+      + '<div style="height:' + (on ? Math.max(8, Math.round(q.minutes / most * 72)) : 4) + 'px;line-height:4px;font-size:1px;background:' + (on ? BLUE : '#DCE5F2') + ';border-radius:' + (on ? 8 : 3) + 'px;">&nbsp;</div></td>';
+  }).join('');
+  var names = d.daily.map(function (q) { return '<td align="center" style="padding-top:7px;font-family:' + FONT + ';font-size:14px;line-height:18px;font-weight:600;color:' + (q.minutes > 0 ? '#33456A' : '#7F8DA8') + ';">' + q.name + '</td>'; }).join('');
+  sec('<div class="kt" style="font-size:42px;line-height:46px;font-weight:700;">' + facts_(esc_(w.title)) + '</div><div style="font-size:19px;line-height:28px;color:#3C4A66;padding:14px 0 26px 0;">' + facts_(esc_(w.lead)) + '</div>'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:460px;"><tr>' + bars + '</tr><tr>' + names + '</tr></table>'
+    + '<div style="font-size:16px;line-height:23px;color:' + SOFT + ';padding-top:12px;">Minutes played each day, ' + d.minutes + ' in all.</div>', 36);
+
+  // Ten rings, five to a row
+  var L = x.land, ring = function (i) {
+    var n = x.rings[L][i];
+    return '<td width="20%" align="center" valign="top" style="padding:22px 6px 0 6px;font-family:' + FONT + ';"><img src="' + img((L === 'div' ? 'd' : 'm') + (i + 1) + '-' + n + '.png') + '" width="72" alt="' + (L === 'div' ? '\u00f7' + (i + 1) : i + 1 + 's') + '" style="display:block;width:100%;max-width:72px;height:auto;border:0;margin:0 auto;"><div style="font-size:15px;line-height:20px;font-weight:600;color:' + SOFT + ';padding-top:5px;white-space:nowrap;">' + (n === 10 ? 'All 10' : n + ' of 10') + '</div></td>';
+  };
+  sec(h(w.rings.title) + sub(w.rings.text) + T + '<tr>' + [0, 1, 2, 3, 4].map(ring).join('') + '</tr><tr>' + [5, 6, 7, 8, 9].map(ring).join('') + '</tr></table>');
+
+  // Growth
+  if (w.grow) {
+    var last = x.grow.length - 1, alt = 'Facts by heart each week: ' + x.grow.map(function (g) { return g.n; }).join(', ');
+    sec(h(w.grow.title) + sub(w.grow.text) + (opt.grow ? '<img src="' + opt.grow + '" width="512" alt="' + alt + '" style="display:block;width:100%;height:auto;border:0;margin-top:6px;">'
+      + T + '<tr>' + x.grow.map(function (g, i) { var q = weekLabel_(g.week).split(' to ')[0]; return '<td width="' + (100 / (last + 1)).toFixed(2) + '%" align="center" style="padding-top:6px;font-family:' + FONT + ';font-size:13px;line-height:16px;font-weight:600;color:' + (i === last ? INK : SOFT) + ';">' + (i === last ? 'Now' : q) + '</td>'; }).join('') + '</tr></table>' : sub(alt + '.')));
+  }
+
+  var teach = function (title, text) {
+    return T + '<tr><td width="84" valign="top" style="padding:26px 18px 0 0;"><img src="' + img('teacher-k.jpg') + '" width="84" height="84" alt="" style="display:block;width:84px;height:84px;border:0;border-radius:50%;"></td>'
+      + '<td valign="middle" style="padding:26px 0 0 0;font-family:' + FONT + ';font-size:18px;line-height:26px;color:' + INK + ';"><b>' + title + '</b> ' + facts_(esc_(text)) + '</td></tr></table>';
+  };
+  // The mix-up: a piece of the count, blue for the answer and yellow for what was typed
+  if (w.mix) {
+    var steps = w.mix.strip ? '<div style="font-size:15px;line-height:20px;font-weight:600;color:' + SOFT + ';padding:20px 0 10px 0;">Counting by ' + w.mix.strip.by + 's</div>' + T + '<tr>' + w.mix.strip.steps.map(function (s) {
+      var big = s.k ? 56 : 44, c = s.k === 'ok' ? [BLUE, BLUE, '#FFFFFF'] : s.k === 'no' ? ['#FFD23F', '#FFD23F', INK] : ['#FFFFFF', '#D3E1F5', '#5B6A86'];
+      return '<td width="20%" align="center" valign="middle"><div style="width:' + big + 'px;height:' + big + 'px;line-height:' + big + 'px;margin:0 auto;border:3px solid ' + c[1] + ';border-radius:50%;background:' + c[0] + ';color:' + c[2] + ';font-family:' + FONT + ';font-size:' + (s.k ? 23 : 18) + 'px;font-weight:700;">' + s.v + '</div></td>';
+    }).join('') + '</tr><tr>' + w.mix.strip.steps.map(function (s) { return '<td align="center" valign="top" style="padding-top:6px;font-family:' + FONT + ';font-size:14px;line-height:17px;font-weight:600;color:' + (s.k === 'ok' ? '#2257BE' : INK) + ';">' + (s.k === 'ok' ? 'the answer' : s.k === 'no' ? esc_(possessive_(name)) + ' answer' : '&nbsp;') + '</td>'; }).join('') + '</tr></table>' : '';
+    sec(h(w.mix.title) + sub(w.mix.text) + steps + teach('Teacher K\u2019s trick.', w.mix.trick));
+  }
+  // What to practice
+  if (w.list.length) {
+    var N = ['', 'One', 'Two', 'Three'][w.list.length];
+    sec(h(N + ' to practice together') + T.replace('separate;', 'separate;margin-top:16px;') + w.list.map(function (y, i) {
+      var edge = 'border-top:2px solid ' + LINE + ';' + (i === w.list.length - 1 ? 'border-bottom:2px solid ' + LINE + ';' : '');
+      return '<tr><td class="kq" style="padding:14px 0;' + edge + 'font-family:' + FONT + ';font-size:31px;line-height:38px;font-weight:700;white-space:nowrap;">' + signs_(y.text) + '</td><td align="right" style="padding:12px 0;' + edge + 'font-family:' + FONT + ';font-size:16px;line-height:21px;color:' + SOFT + ';">' + y.notes.map(function (q) { return facts_(esc_(q)); }).join('<br>') + '</td></tr>';
+    }).join('') + '</table>' + (w.mix ? '' : teach('Teacher K\u2019s trick.', trickOf_(x.list[0].f))));
+  }
+  // Playing together
+  if (w.team.length) {
+    var tint = ['#12A5A0', '#8B5CF6', '#F28C28', '#2D6FE8'];
+    sec(h('Playing together') + T.replace('separate;', 'separate;margin-top:16px;') + w.team.map(function (y, i) {
+      var edge = 'border-top:2px solid ' + LINE + ';' + (i === w.team.length - 1 ? 'border-bottom:2px solid ' + LINE + ';' : '');
+      return '<tr><td width="62" style="padding:12px 0;' + edge + '"><div style="width:48px;height:48px;line-height:48px;border-radius:50%;background:' + tint[i] + ';color:#FFFFFF;font-family:' + FONT + ';font-size:22px;font-weight:700;text-align:center;">' + esc_(y.n.charAt(0).toUpperCase()) + '</div></td>'
+        + '<td style="padding:12px 0;' + edge + 'font-family:' + FONT + ';font-size:17px;line-height:23px;color:' + SOFT + ';"><b style="font-size:19px;color:' + INK + ';">' + esc_(y.n) + '</b><br>' + y.text + '</td></tr>';
+    }).join('') + '</table>');
+  }
+
+  sec('<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:0 auto;"><tr><td align="center" style="background:' + BLUE + ';border:3px solid ' + INK + ';border-radius:20px;box-shadow:0 5px 0 ' + INK + ';"><a href="' + app + '" style="display:inline-block;padding:13px 30px 14px 30px;font-family:' + FONT + ';font-size:19px;font-weight:700;color:#FFFFFF;text-decoration:none;">Open Kaimon Math</a></td></tr></table>'
+    + '<div style="font-size:16px;line-height:23px;color:' + SOFT + ';text-align:center;padding-top:20px;">Every fact is in the game: Grown-ups, then Weekly report.</div>', 44);
+  var f = 'color:#A9CBFA;';
+  rows.push('<tr><td style="padding:40px 0 0 0;"></td></tr><tr><td class="ks" align="center" style="padding:28px 44px 30px 44px;background:' + INK + ';font-family:' + FONT + ';font-size:15px;line-height:24px;color:#E3EEFF;">'
+    + '<b style="color:#FFFFFF;">' + esc_(alsoLine_(opt.others)) + '</b><br>You get it because you backed up ' + esc_(possessive_(name)) + ' progress with this email, or said yes when a grown-up added you.<br>'
+    + (opt.stopUrl ? '<a href="' + esc_(opt.stopUrl) + '" style="' + f + '">Stop ' + esc_(possessive_(name)) + ' weekly report</a><br>' : '') + '<a href="' + app + '" style="' + f + '">playkaimon.com</a></td></tr>');
+  return picShell_(possessive_(name) + ' weekly report', w.title + ' ' + w.lead, rows.join(''), !!opt.test);
+}
+function picShell_(title, preheader, rows, test) {
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>' + esc_(title) + '</title>'
+    + '<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">'
+    + '<style>body{margin:0;padding:0;background:#FFFFFF;}img{-ms-interpolation-mode:bicubic;}'
+    + '@media (max-width:620px){.ks{padding-left:24px!important;padding-right:24px!important;}.kt{font-size:36px!important;line-height:40px!important;}.kh{font-size:25px!important;line-height:30px!important;}.kq{font-size:28px!important;}}</style></head>'
+    + '<body style="margin:0;padding:0;background:#FFFFFF;"><div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#FFFFFF;">' + esc_(preheader) + '&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFFFFF;"><tr><td align="center" style="padding:0;">'
+    + (test ? '<div style="font-family:' + FONT + ';font-size:14px;line-height:20px;padding:8px 12px;color:' + SOFT + ';">Test report</div>' : '')
+    + '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;">' + rows + '</table>'
+    // A different line on every email, so Gmail never folds away parts that look like last week's.
+    + '<div style="font-family:Arial,sans-serif;font-size:11px;line-height:16px;color:#5B6B8C;padding:10px 0 14px 0;">Sent ' + sentStamp_() + '</div>'
+    + '</td></tr></table></body></html>';
+}
+// The same report in plain words, for mail apps that show no pictures.
+function picText_(d, others) {
+  var x = d.pic, w = picWords_(x, d.trainer), L = [possessive_(d.trainer) + ' week, ' + d.label, '', w.title, w.lead, ''];
+  L.push('Minutes: ' + d.daily.map(function (q) { return q.name + ' ' + q.minutes; }).join(', ') + '. ' + d.minutes + ' in all.', '', w.rings.title);
+  L.push(x.rings[x.land].map(function (n, i) { return (x.land === 'div' ? '\u00f7' + (i + 1) : i + 1 + 's') + ' ' + n; }).join(', '), w.rings.text);
+  if (w.grow) L.push('', w.grow.title, x.grow.map(function (g) { return weekLabel_(g.week).split(' to ')[0] + ': ' + g.n; }).join(', '));
+  if (w.mix) L.push('', w.mix.title, w.mix.text, 'Teacher K\u2019s trick. ' + w.mix.trick);
+  if (w.list.length) { L.push('', 'To practice together'); w.list.forEach(function (y) { L.push('  ' + y.text + ' (' + y.notes.join(', ') + ')'); }); }
+  if (w.team.length) { L.push('', 'Playing together'); w.team.forEach(function (y) { L.push('  ' + y.n + ': ' + y.text); }); }
+  L.push('', alsoLine_(others), 'Play: ' + APP_URL);
+  return L.join('\n');
 }
 
 function renderInviteEmail_(trainer, url, opt) {

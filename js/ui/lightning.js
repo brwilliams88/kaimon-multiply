@@ -233,7 +233,7 @@ export function renderLightning(root, go) {
     const ms = performance.now() - S.shownAt;
     const ans = S.card.answer;
     const ok = parseInt(S.input, 10) === ans;
-    const res = answer(p, S.fact, ok, ms, 'bolt');
+    const res = answer(p, S.fact, ok, ms, 'bolt', null, { got: S.input });
     S.xp += res.xp || 0;
     S.answered++;
     if (ok) {

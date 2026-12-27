@@ -8,6 +8,7 @@ import { parseFactId, factText, factTextFull, trickFor, LEVEL_LABEL } from './fa
 import { insights, tipText, headLine, talkText, TALK_TIP, PRACTICE, twinGaps, twinText } from './insights.js';
 import { NAMES } from './welcome2.js';
 import { isleWeek } from './isle.js';
+import { picOf } from './reportPic.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -270,6 +271,8 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
   const divIns = divTables.length ? insights(p, { start, period: 'week', now, land: 'div' }) : null;
   // Older saves have no tally of misses: the facts last missed this week, once each.
   const missed = tallied ? misses : Object.fromEntries(trickiest.map((x) => [x.f, 1]));
+  // The short version, with both lands in it. The email script from before 2.0 skips it.
+  const brief = cur.cards ? briefOf(p, { start, end: Math.min(t1, dayEnd(now)), cur, prevStart, misses: missed, reached, ins, divIns }) : null;
   return {
     v: 1,
     trainer: p.name,
@@ -307,8 +310,9 @@ export function weeklyReport(p, weekStart, now = Date.now()) {
     change: { minutes: cur.minutes - prev.minutes, cards: cur.cards - prev.cards, accuracy: diff(cur.accuracy, prev.accuracy) },
     // What to practice next: plain data (kind keys, tables, fact ids, numbers).
     insights: ins,
-    // The short version, with both lands in it. The email script from before 2.0 skips it.
-    brief: cur.cards ? briefOf(p, { start, end: Math.min(t1, dayEnd(now)), cur, prevStart, misses: missed, reached, ins, divIns }) : null,
+    brief,
+    // The charts (2.3): rings, growth, the mix-up, who they played with. Older scripts skip it.
+    pic: cur.cards ? picOf(p, { start, now, misses: missed, cur, prev, brief }) : null,
   };
 }
 

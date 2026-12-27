@@ -295,6 +295,7 @@ export function applySnapshot(p, d) {
     if (r.s) cur.s = Math.max(cur.s || 0, r.s);
     for (const f of ['t', 'td']) for (const [tb, x] of Object.entries(r[f] || {})) { const c = (cur[f] = cur[f] || {})[tb] || (cur[f][tb] = [0, 0]); c[0] += x[0] || 0; c[1] += x[1] || 0; }
     for (const k of ['m', 'kn']) for (const [id, n] of Object.entries(r[k] || {})) { const o = cur[k] = cur[k] || {}; o[id] = (o[id] || 0) + n; }
+    for (const [id, m] of Object.entries(r.wa || {})) for (const [v, n] of Object.entries(m || {})) { const w = cur.wa = cur.wa || {}, o = w[id] = w[id] || {}; o[v] = (o[v] || 0) + n; }
     for (const [id, lv] of Object.entries(r.up || {})) { const o = cur.up = cur.up || {}; o[id] = Math.max(o[id] || 0, lv); }
   }
   mergeSystems(p, d); // [systems] rewards claimed, Lucky Lantern, Evolve Crystal, Lightning Round

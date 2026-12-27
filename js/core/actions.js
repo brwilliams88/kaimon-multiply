@@ -48,6 +48,8 @@ export function apply(p, ev) {
       if (tb) { const k = typeof tb === 'number' ? 't' : 'td'; r[k] = r[k] || {}; const x = r[k][tb] || (r[k][tb] = [0, 0]); x[0]++; if (d.ok) x[1]++; }
       if (d.ok && d.q === MISS) p.bridge = (p.bridge || 0) + 1; // right missing-number cards (legends.js)
       if (!d.ok) { r.m = r.m || {}; r.m[d.f] = (r.m[d.f] || 0) + 1; }
+      // The wrong answer that was typed (2.3), for "mixes up 6 x 7 and 6 x 8" in the report.
+      if (!d.ok && Number.isInteger(d.v) && d.v >= 0 && d.v <= 999) { const w = r.wa || (r.wa = {}), o = w[d.f] || (w[d.f] = {}); if (o[d.v] || Object.keys(o).length < 6) o[d.v] = (o[d.v] || 0) + 1; }
       const after = levelRank(levelOf(p.facts[d.f]));
       if (after >= 2 && after > levelRank(before)) { r.up = r.up || {}; r.up[d.f] = Math.max(r.up[d.f] || 0, after); }
       break;
@@ -172,6 +174,7 @@ export function boostLeft(p) {
 // Convenience actions used by the screens.
 // team: in battles, the keys of the other two team Kaimon (they get half the XP).
 // opts.xp: a little more for a right answer (a Fair Share pack), on top of any boost.
+// opts.got: the number that was typed (saved as d.v when it was wrong).
 // opts.ask: MISS for a missing-number card. It is saved as d.q, never d.x: d.x is the
 // XP of every answer event, and a word there would break p.xp on every device.
 export function answer(p, factId, ok, ms, via, team, opts = {}) {
@@ -185,6 +188,8 @@ export function answer(p, factId, ok, ms, via, team, opts = {}) {
   const d = { f: factId, ok: ok ? 1 : 0, ms: Math.round(ms), via, x, b };
   if (team?.length) d.s = team.filter((k) => k && k !== b);
   if (opts.ask === MISS) d.q = MISS;
+  // got: what was typed. Kept only for a wrong answer to a plain card (a missing number is not an answer to the fact).
+  else if (!ok && opts.got !== '' && opts.got != null && Number.isInteger(+opts.got) && +opts.got >= 0 && +opts.got <= 999) d.v = +opts.got;
   emit(p, 'a', d);
   return { before, after: levelOf(p.facts[factId]), xp: x, boosted, boostLeft: boostLeft(p), evolved: evolveReady(p) };
 }
