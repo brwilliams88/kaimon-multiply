@@ -1,4 +1,5 @@
-/* Kai's two Kaimon of 2.0: Mossyshark (js/ui/mossy.js) and Glitcher (js/ui/glitch.js). */
+/* The big wild Kaimon kids drew: Mossyshark (js/ui/mossy.js), Glitcher (js/ui/glitch.js) and, at
+   the end, Rock-o-dile (js/ui/rock.js). */
 
 /* ---------- Mossyshark ---------- */
 /* The quiet line on the fare card. */
@@ -101,3 +102,19 @@
   .ms-screen.up .ms-up, .ms-words > * { transition: opacity .2s; }
   .battle .mon.gl-leave .kart { animation: none; opacity: 0; transition: opacity .3s; }
 }
+
+/* ---------- Rock-o-dile ---------- */
+.rk-quake .wild-art { animation: rkShake .16s linear 8; }
+@keyframes rkShake { 25% { transform: translate(-3px, 2px); } 75% { transform: translate(3px, -1px); } }
+.rk-rise .wild-art > .kart { animation: rkRise .55s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes rkRise { from { transform: translateY(38%) scale(.8); } }
+.rk-stones { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.rk-stones i { position: absolute; left: 50%; top: 82%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); background: var(--c); border: 2px solid var(--ink); border-radius: 26% 40% 30% 46%; opacity: 0; animation: rkStone .8s ease-out var(--d) both; }
+.rk-out i { top: 48%; }
+@keyframes rkStone { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 15% { opacity: 1; } 50% { transform: translate(calc(var(--dx) * .6), calc(var(--up) * -1)) rotate(calc(var(--r) * .6)); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 34px) rotate(var(--r)); } }
+/* Its four plates, two by two. What is left of a plate is stone; the rest is gone. */
+.rk-plates { display: inline-grid; grid-template-columns: repeat(2, 13px); gap: 2px; }
+.rk-plates i { height: 11px; border: 2px solid var(--ink); border-radius: 3px; background: linear-gradient(90deg, #C9AE8B calc(var(--n) * 25%), #fff 0); }
+.rk-plates i.off { background: none; border-style: dashed; opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .rk-quake .wild-art, .rk-rise .wild-art > .kart { animation: none; } }
+.bw-rockodile .wt-name { white-space: nowrap; }

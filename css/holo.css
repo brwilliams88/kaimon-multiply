@@ -164,3 +164,10 @@
 .hb.has-sketch { gap: 1.8cqw; padding: 3.4cqw 3.6cqw; }
 .hb.has-sketch .hb-paper { box-shadow: none; }
 .hb.has-sketch .hb-paper img { inset: 1.4cqw; width: calc(100% - 2.8cqw); height: calc(100% - 2.8cqw); }
+
+/* A drawing that is wider than tall (sketchWide) gets the whole width, with its family under it. */
+.hb-wide .hb-mid { flex-direction: column; gap: 1.8cqw; }
+.hb-wide .hb-mid .hb-line { width: 100%; flex-direction: row; justify-content: center; gap: 3cqw; padding: 1.2cqw 0; }
+.hb-wide .hb-mid .hb-step { width: 30cqw; }
+.hb-wide .hb-mid .hb-step .kart { width: 16cqw; margin-bottom: .6cqw; }
+.hb-wide .hb-mid .hb-arrow { transform: none; margin-top: -7cqw; }

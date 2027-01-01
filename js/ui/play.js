@@ -25,6 +25,7 @@ import { packHTML, packCatchHTML, animatePack } from './fairShare.js';
 import { wantsBattle, WILD } from '../core/wild.js'; // [wild] wild levels and wild battles
 import { renderBattle } from './battle.js';
 import { GLITCHER, glitchesIn, metGlitcher, glitcherBattle } from '../core/glitcher.js'; import { glitchIn } from './glitch.js'; // Glitcher
+import { ROCK, QUARRY, rockComes, metRock, rockBattle, ROCK_LEVELS } from '../core/rock.js'; import { quakeIn } from './rock.js'; // Rock-o-dile
 import { voiceSupported, stop as stopVoice } from '../core/voice.js';
 import { micMode, micButton } from './micMode.js';
 import { sfx, setSound } from '../core/sound.js'; import { setHot } from '../core/music.js';
@@ -212,9 +213,15 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
     }
     // Very rarely the picture tears, and Glitcher is there instead (core/glitcher.js). A miss
     // doesn't scare him off: he is on the next card too.
-    const instead = !guide && !bridge && !lingering && !legend && S.n > 0 && (S.glitch === 'again' || (!S.glitch && glitchesIn(p))) ? species : null;
+    const instead = !guide && !bridge && !lingering && !legend && S.rock !== 'again' && S.n > 0 && (S.glitch === 'again' || (!S.glitch && glitchesIn(p))) ? species : null;
     const comes = instead && S.glitch !== 'again';
     if (instead) { species = byId(GLITCHER); lvl = arrivalLevel(p, species); S.glitch = 'here'; }
+    // In Foursquare Quarry the ground can shake, and Rock-o-dile climbs out (core/rock.js). A
+    // miss doesn't scare it off either.
+    if (at === QUARRY) S.fours = (S.fours || 0) + 1;
+    const dug = !guide && !bridge && !lingering && !legend && !instead && (S.rock === 'again' || (!S.rock && at === QUARRY && rockComes(p, S.fours))) ? species : null;
+    const shakes = dug && S.rock !== 'again';
+    if (dug) { species = byId(ROCK); lvl = ROCK_LEVELS[0]; S.rock = 'here'; }
     S.wildLv = lvl;
     S.wildBattle = !guide && !lingering && wantsBattle(species, lvl, buddyLv);
     S.species = species;
@@ -238,6 +245,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
       ${S.pack ? packHTML(species, S.card) : `<div class="card-wild${lingering ? ' stay' : ''}${S.wildBattle ? ' strong' : ''}"><div class="wild-art">${creatureArt(species)}<span class="wild-lv" aria-label="Level ${S.wildLv}">Lv ${S.wildLv}</span></div>${S.wildBattle ? '<span class="wild-strong"><span>Strong one!</span> <span>Battle it first</span></span>' : ''}</div>
       ${beltHTML(species)}`}`;
     if (comes) glitchIn(el.front, creatureArt(instead), instead.name);
+    if (shakes) quakeIn(el.front, creatureArt(dug), dug.name);
     el.front.classList.toggle('has-pack', !!S.pack);
     el.front.classList.toggle('has-belt', !!el.front.querySelector('.belt'));
     say(`${lingering ? `${species.name} is still here.` : `${S.pack ? 'A pack of' : 'Wild'} ${species.name}.`} ${S.pack ? shareWords(S.card) : askWords(S.card)}`);
@@ -436,7 +444,8 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
         wild.querySelector('.wild-art')?.insertAdjacentHTML('beforeend', '<span class="flee-bang" aria-hidden="true">!</span><span class="flee-dust" aria-hidden="true"><i></i><i></i><i></i></span>');
         const line = el.front.querySelector('.wild-chip');
         if (S.glitch === 'here' && S.species.id === GLITCHER) S.glitch = 'again';
-        if (line) line.innerHTML = S.glitch === 'again' ? '<strong>Glitcher</strong> flickered. Still close!' : `Oh no! <strong>${esc(S.species.name)}</strong> ran away!`;
+        if (S.rock === 'here' && S.species.id === ROCK) S.rock = 'again';
+        if (line) line.innerHTML = S.rock === 'again' && S.species.id === ROCK ? '<strong>Rock-o-dile</strong> ducked!' : S.glitch === 'again' ? '<strong>Glitcher</strong> flickered. Still close!' : `Oh no! <strong>${esc(S.species.name)}</strong> ran away!`;
         setTimeout(() => sfx.escape(), 380);
         await nap(reducedMotion() ? 150 : 1150); // a tap skips ahead to the lesson
         S.wake = null;
@@ -484,8 +493,9 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
     host.className = 'wild-host';
     document.body.appendChild(host);
     document.documentElement.classList.add('wild-open');
-    const him = sp.id === GLITCHER ? glitcherBattle(p) : null;
-    if (him) { S.glitch = 'met'; metGlitcher(p); save(); }
+    const rock = sp.id === ROCK;
+    const him = sp.id === GLITCHER ? glitcherBattle(p) : rock ? rockBattle(p) : null;
+    if (rock) { S.rock = 'met'; metRock(p); save(); } else if (him) { S.glitch = 'met'; metGlitcher(p); save(); }
     setHot(true); // the place's own tune, on its toes
     const out = await new Promise((resolve) => {
       renderBattle(host, (name, params) => resolve(params || {}), { kind: 'wild', wild: { species: sp, lv: wildLv, table: S.card.table, pool, streak: S.streak, ask: bridge ? ask : null, ...him } });
@@ -508,7 +518,7 @@ export function renderPlay(root, go, { table, focus, guide, ask = null, cross = 
       if (r.evolved?.length) setTimeout(() => toast(`${byId(r.evolved[0].from.split('.')[0]).name} is evolving! Check the home screen.`, 2600), 600);
     } else {
       zone?.classList.add('ran');
-      if (msg) msg.innerHTML = out.left ? `You let <strong>${esc(sp.name)}</strong> go.` : `<strong>${esc(sp.name)}</strong> ${him ? 'glitched away' : 'ran off'}. Good battle!`;
+      if (msg) msg.innerHTML = out.left ? `You let <strong>${esc(sp.name)}</strong> go.` : `<strong>${esc(sp.name)}</strong> ${him ? him.big.ran || 'glitched away' : 'ran off'}. Good battle!`;
     }
     S.phase = 'done';
     await wait(quick(p) ? 500 : 900);

@@ -44,14 +44,14 @@ test('#001 to #058 keep their ids, numbers and pictures, and so do Kairo and Kai
 
 test('the new Kaimon', () => {
   const pick = (id) => { const { types, region, land, rarity, stages, mega } = byId(id); return [types, region, land, rarity, stages, mega?.name || null]; };
-  assert.deepEqual(pick('slipocroc'), [['leaf', 'dragon'], 1, 'mul', 'rare', 1, null]);
+  assert.deepEqual(pick('slipocroc'), [['leaf', 'dragon'], 1, 'mul', 'rare', 2, null]);
   assert.deepEqual(pick('octobuddy'), [['metal'], 8, 'mul', 'uncommon', 1, 'Mega Octobuddy']);
   assert.deepEqual(pick('xybuddy'), [['fire', 'wind'], 'legend', 'div', 'legendary', 1, null]);
   assert.deepEqual(pick('dividix'), [['legend'], 'legend', 'div', 'legendary', 1, null]);
   assert.equal(byId('xybuddy').minBuddy, undefined); // caught in the Cave of X (isle.js)
   assert.equal(byId('xybuddy').name, 'XYbuddy');
-  assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebby'], ['xybuddy', 'Maxwell'], ['mossyshark', 'Kai'], ['glitcher', 'Kai'], ['mythic', 'Kai'], ['kairos', 'Kai'], ['fry', 'Kai']]);
-  assert.deepEqual(SPECIES.filter((s) => s.sketch).map((s) => s.id), ['slipocroc', 'octobuddy', 'xybuddy', 'mossyshark', 'glitcher', 'mythic', 'kairos', 'fry'], 'every drawing has its kid');
+  assert.deepEqual(SPECIES.filter((s) => s.drawnBy).map((s) => [s.id, s.drawnBy]), [['slipocroc', 'Maxwell'], ['octobuddy', 'Sebby'], ['xybuddy', 'Maxwell'], ['mossyshark', 'Kai'], ['glitcher', 'Kai'], ['mythic', 'Kai'], ['kairos', 'Kai'], ['fry', 'Kai'], ['rockodile', 'Maxwell']]);
+  assert.deepEqual(SPECIES.filter((s) => s.sketch).map((s) => s.id), ['slipocroc', 'octobuddy', 'xybuddy', 'mossyshark', 'glitcher', 'mythic', 'kairos', 'fry', 'rockodile'], 'every drawing has its kid');
   for (const s of SPECIES) {
     assert.ok(!s.desc.includes('\u2014') && s.desc.length < 160, s.name);
     for (const t of s.types) assert.ok(TYPES[t], s.name);
@@ -59,7 +59,7 @@ test('the new Kaimon', () => {
 });
 
 test('the Dividia roster: every region has its own, forms name a real Kaimon, and all of them count', () => {
-  assert.equal(SPECIES.filter((s) => s.land === 'div').length, 48);
+  assert.equal(SPECIES.filter((s) => s.land === 'div').length, 49);
   for (const r of regionsOf('div')) {
     const own = G.regionSpecies(r.table);
     assert.ok(own.length >= 3 && own.some((s) => s.stage === 1), r.key);

@@ -18,7 +18,7 @@ const LOCKED = `
   sliceratops kindlekid-d buzzlet hexabee queenvolt huedrop prismoose flurrypup-d rivlet clampion
   puffinch cumulark nimbusoar zippit-d tickit tockbat midknight kittnyx-d xybuddy dividix
   bridgeon mossyshark glitcher halfzilla scarasix cometen sevenguin anchorgi mythic kairos
-  fry crunchfry
+  fry crunchfry rockodile
 `.trim().split(/\s+/);
 
 test('no Kaidex number has ever changed', () => {

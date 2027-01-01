@@ -112,7 +112,7 @@ const RAW = [
   ['Papazilla', 'papa', 'papa', 'papazilla', 1, 'Boss Papa\u2019s grumpy partner, in a matching black trucker hat. Big, loud, and secretly a softie.'],
   // ---- new in 2.0 ----
   ['Slip-o-croc', ['leaf', 'dragon'], 1, 'slipocroc', 1, 'A mossy crocodile that slides down the meadow river on its belly. Its eyes peek out long before it lets you near.', null,
-    { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true, sketch: 'slipocroc', drawnBy: 'Maxwell' }],
+    { id: 'slipocroc', rarity: 'rare', minBuddy: 30, arrive: 28, wildOnly: true, sketch: 'slipocroc', sketchWide: true, drawnBy: 'Maxwell' }],
   ['Octobuddy', 'metal', 8, 'octobuddy', 1, 'A small helper robot with gear eyes and eight handy arms. It fixes things and waves hello with all of them.',
     ['Mega Octobuddy', 'Every arm becomes a different tool, and the little lock on its head pops open with a click.'], { wildOnly: true, sketch: 'octobuddy', sketchMega: true, drawnBy: 'Sebby' }],
 
@@ -208,6 +208,10 @@ const RAW = [
     { land: 'div', sketch: 'fry', drawnBy: 'Kai', move: 'Burning Fries', shot: 'fry', cardHP: 550, cardHit: 60 }],
   ['Crunchfry', ['fire', 'dragon'], 'legend', 'fry', 2, 'Somebody told Fry \u201cWell done!\u201d and it took that very seriously. Now every fry is dark, salty and extra crunchy.', null,
     { land: 'div', ideaBy: 'Kai', move: 'Extra Crispy', shot: 'crunchfry', cardHP: 850, cardHit: 90 }],
+
+  // ---- new in 2.4.1: drawn by Maxwell on Dec 31, 2026 (js/core/rock.js) ----
+  ['Rock-o-dile', 'stone', 'legend', 'slipocroc', 2, 'Slip-o-croc, all grown up. Its leaves turned to stone, and six stone blades follow it everywhere it goes.', null,
+    { id: 'rockodile', land: 'div', sketch: 'rockodile', sketchWide: true, drawnBy: 'Maxwell', move: 'Four Square Slam' }],
 ];
 
 // Species ids come from the original names and must never change: saves, the Kaidex
@@ -229,6 +233,7 @@ const KEEP_ART = { Kairo: '059', Kairos: '060' };
 //              artist's grown-up has said the picture may be used.
 //   sketchMega the drawing is of its Mega form, so the drawing always shows with that
 //              picture and name (drawnName and drawnArt in js/ui/holo.js)
+//   sketchWide the drawing is wider than tall: its family goes under it, not beside it
 //   minBuddy   can only be caught once your Buddy is this level (it may be seen before)
 //   arrive     about the level it arrives at
 //   move       the name of its own special move (battle.js moveName)
@@ -271,7 +276,7 @@ export const EVOLVE = {
   splitten: [16], wholet: [12], halfin: [10, 23], trefoal: [12], cubbit: [11, 25], palmit: [12, 25], buzzlet: [12, 26],
   huedrop: [14], rivlet: [14], puffinch: [13, 27], tickit: [14, 28],
   bolty: [13, 27], kittnyx: [14, 28], lumoth: [16], twinklesaur: [14, 28],
-  fry: [30],
+  fry: [30], slipocroc: [34],
 };
 for (const s of SPECIES) s.evolveAt = s.stage < s.stages ? EVOLVE[s.line]?.[s.stage - 1] ?? null : null;
 

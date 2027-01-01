@@ -39,6 +39,8 @@ const EXPECT = {
   glitch: { badges: [5, 0], papa: false, papa2: false, cave: [0, 1], dex: 11 },
   fry: { badges: [10, 2], papa: true, papa2: false, cave: [0, 1], dex: 17 },
   crunch: { badges: [10, 2], papa: true, papa2: false, cave: [0, 1], dex: 18 },
+  rock: { badges: [10, 6], papa: true, papa2: false, cave: [0, 1], dex: 21 },
+  slip: { badges: [10, 6], papa: true, papa2: false, cave: [0, 1], dex: 22 },
   nz3: { badges: [10, 2], papa: true, papa2: false, cave: [0, 1], dex: 17 },
 };
 

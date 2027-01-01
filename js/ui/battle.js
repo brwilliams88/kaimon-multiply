@@ -39,6 +39,7 @@ import { $, on, esc, signText, xText, sheet, reducedMotion, soundButton, setFlam
 import { shootFx } from './shot.js';
 import { secondWindNow, isFinalRep, finaleHit, finaleCards, lossLine, WIND_LINES, WIND_BACK } from '../core/finale.js'; import { spinArt, catchTurn } from './kaiSpin.js'; import { setLift } from '../core/music.js'; // the finale at Papa's second gym
 import { tear, breakUp } from './glitch.js'; // Glitcher's effects
+import { plateBreak, platesHTML } from './rock.js'; // Rock-o-dile's stone armor
 import { vsHint, matchType, matchTypes } from '../data/types.js'; import { typesGuide } from './typesGuide.js'; // [types] type matchups
 import { pendingPrize } from '../core/surprise.js'; import { byId as wearItem } from '../core/wardrobe.js'; import { hatPic } from './wardrobe.js'; import { trainerLook as lookFor, charLook } from './avatars.js'; // a surprise's Boss Papa prize
 import { canSnack, useSnack, itemCount, claimSurprisePrize } from '../core/items.js'; import { towerCrystal } from '../core/tower.js'; import { claimGymCrystals } from '../core/megas.js'; import { itemIcon } from './items.js'; // [systems] Power Snack
@@ -103,7 +104,8 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
   // [wild] A wild battle (from practice, see play.js): one wild Kaimon against your
   // Buddy. The rest of your team cheers from the side and still gets half the XP.
   const isWild = kind === 'wild' && !!wild;
-  // A big wild battle (Mossyshark, js/core/mossy.js, Glitcher, js/core/glitcher.js, and Fry, js/core/fry.js):
+  // A big wild battle (Mossyshark, js/core/mossy.js, Glitcher, js/core/glitcher.js, Fry, js/core/fry.js,
+  // and Rock-o-dile, js/core/rock.js):
   // its HP goes all the way down, and then the ball never misses. Everything it does
   // differently is in this object. Every other battle has none, and nothing below that
   // asks for it runs.
@@ -169,7 +171,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     <section class="screen play battle v2 battle-${isPapa ? 'boss' : kind}${isWild ? (calm ? ' calm-mode' : '') : ' intro-on'}${fin ? ' battle-finale' : ''}${big ? ` big-wild bw-${wild.species.id}` : ''}">
       <header class="play-top">
         <button class="icon-btn" data-exit aria-label="Leave battle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
-        ${isWild ? `<div class="vs-chip wild-chip-top"><span class="vs-av wild-av">${creatureArt(opp.team[0].species)}</span><span><strong>Wild ${esc(opp.name)}</strong><small class="wild-turns" aria-live="polite"></small></span></div>`
+        ${isWild ? `<div class="vs-chip wild-chip-top"><span class="vs-av wild-av">${creatureArt(opp.team[0].species)}</span><span><strong>Wild <span class="wt-name">${esc(opp.name)}</span></strong><small class="wild-turns" aria-live="polite"></small></span></div>`
         : `<div class="vs-chip"><span class="vs-av">${trainerArt(opp)}</span><span><strong>${esc(opp.name)}</strong><small>${opName(opp.ui?.chip || (opp.kind === 'champ' ? `${regionTag(opp.table)} Gym Leader` : opp.kind === 'boss' ? 'The final gym' : opp.kind === 'dboss' ? 'Papa’s Gym 2' : opp.says ? opp.title : opp.kind === 'quiz' ? 'Pop Quiz' : 'Team Papa'))}</small></span></div>`}
         ${soundButton(p.settings.sound)}
         <div class="streak" data-tier="0" aria-live="polite" title="Streak: right answers in a row" aria-label="Streak"><span class="streak-flame" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fl-out" d="M12 1.8c.9 3.2-1.2 5-2.7 6.8C7.7 10.5 6.6 12.3 6.6 14.6a5.4 5.4 0 0 0 10.8 0c0-2.9-1.5-4.8-2.6-6.2-.3 1.6-1.1 2.5-2.1 3 .5-3.1-.1-6.5-.7-9.6z" stroke="#14213D" stroke-width="1.5" stroke-linejoin="round"/><path class="fl-in" d="M12.1 10.6c.4 1.7-.6 2.6-1.3 3.5-.5.6-.9 1.3-.9 2.1a2.2 2.2 0 0 0 4.4 0c0-1.3-.7-2.1-1.2-2.8-.2.7-.5 1-1 1.2.2-1.4 0-2.7 0-4z"/></svg></span><span class="streak-num">0</span></div>
@@ -780,6 +782,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
       if (hit.crit) el.msg.textContent = hit.special ? `${move}! Critical hit!` : 'Critical hit!';
       if (S.snack) { await nap(q ? 160 : 220); feedSnack(); } // [systems] Power Snack
       await nap(q ? 240 : 320);
+      if (big?.plates) await crackPlate(foe, me);
       if (isWild) { drawTurns(); if (big ? foe.hp <= 1 : throwNow(foe.hp, foe.max, S.answered)) return wildThrow(pw); S.n++; return next(); } // [wild]
       if (opp.tag) { S.tag = (S.tag || 0) + 1; drawTag(); if (S.tag >= opp.tag.every && foe.hp > 0) await tagStrike(); }
       if (foe.hp <= 0) {
@@ -872,6 +875,7 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     const box = $('.wild-turns', root);
     if (!box) return;
     if (big) { // no turns to count. Glitcher's three misses, if it has them
+      if (big.plates) { box.innerHTML = `<span class="wt-lv">Lv ${opp.team[0].lv}</span>${platesHTML(big.plates.parts(opp.team[0].hp))}`; return; }
       const m = big.misses, used = Math.min(m || 0, S.misses || 0);
       box.innerHTML = `<span class="wt-lv">Lv ${opp.team[0].lv}</span>${m ? `<span class="wt-pips" aria-hidden="true">${Array.from({ length: m }, (_, i) => `<i class="${i < used ? 'used' : ''}"></i>`).join('')}</span><span class="sr-only">He leaves after ${m - used} more ${m - used === 1 ? 'miss' : 'misses'}</span>` : ''}`;
       return;
@@ -896,7 +900,26 @@ export function renderBattle(root, go, { kind = 'champ', table = 1, grunt, wild 
     await Promise.all([reducedMotion() ? nap(150) : anim(el.foeMon, 'so-pop', 340), sendOut('me', { trainer: true })]);
     await nap(quick(p) ? 300 : 650);
     next();
-    el.msg.textContent = big?.misses ? `Knock his HP down! He leaves after ${big.misses} misses.` : 'Right answers knock its HP down!';
+    el.msg.textContent = big?.start ? big.start : big?.misses ? `Knock his HP down! He leaves after ${big.misses} misses.` : 'Right answers knock its HP down!';
+  }
+
+  // Rock-o-dile's armor: every fourth right answer breaks a plate. That takes levels off it,
+  // and your Buddy catches its breath.
+  async function crackPlate(foe, me) {
+    const { broken, levels, breath } = big.plates, n = broken(foe.hp);
+    if (n <= (S.plates || 0)) return;
+    S.plates = n;
+    foe.lv = levels[n];
+    drawHp(el.foeHp, opp.team, S.foe, true);
+    drawTurns();
+    sfx.crit();
+    plateBreak(el.foeMon);
+    const last = n === levels.length - 1;
+    callout('Crack!', { type: big.type, big: true, sub: `Down to Lv ${foe.lv}` });
+    const back = last ? 0 : Math.min(breath, me.max - me.hp);
+    if (back) { me.hp += back; drawHp(el.meHp, mine, S.me, true); popNumber(el.meMon, '+' + back, 'heal'); }
+    el.msg.textContent = last ? 'The last plate broke!' : `A plate broke!${back ? ` ${me.species.name} caught its breath.` : ''}`;
+    await nap(quick(p) ? 420 : 750);
   }
 
   // Glitcher's Leave: he breaks up into little squares and is gone. Nothing is lost.

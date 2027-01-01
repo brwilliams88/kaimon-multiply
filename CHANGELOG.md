@@ -2,6 +2,13 @@
 
 All notable changes. Versioning: `0.MINOR.0` marks a roadmap phase, `0.x.PATCH` is any shipped change a player or parent can notice, and `1.0.0` is the public launch. See "Versioning" in CLAUDE.md. The in-app version history (Grown-ups > What's new) reads from `js/data/changelog.js`; keep both in sync. Each release is tagged in git as `vX.Y.Z`.
 
+## v2.4.1 (2026-12-31) Something is under the quarry
+
+- The ground is shaking at Foursquare Quarry. If you have the Square Badge, practice the ÷4s and hold on tight.
+- A new Kaimon, #113, drawn by Maxwell. Flip its card to see his real drawing.
+- Is your Slip-o-croc getting strong? Keep going. It isn't done growing.
+- Happy New Year!
+
 ## v2.4.0 (2026-12-27) Who dropped these fries?
 
 - Somebody is dropping french fries on the little islands. Visit one and you might find a fry, still warm.

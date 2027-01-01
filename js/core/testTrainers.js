@@ -33,6 +33,8 @@ export const TEST_TRAINERS = [
   { key: 'mossy', label: 'Mossyshark is near (9 paid fares)', name: 'Test: Mossy' },
   { key: 'fry', label: 'Fry is under the sandbar (4 fries)', name: 'Test: Fry' },
   { key: 'crunch', label: 'Fry is about to evolve', name: 'Test: Crunchfry' },
+  { key: 'rock', label: 'Rock-o-dile is in the quarry (÷4s)', name: 'Test: Quarry' },
+  { key: 'slip', label: 'Slip-o-croc is about to evolve', name: 'Test: Slip' },
   { key: 'glitch', label: 'Glitcher glitches in next round', name: 'Test: Glitcher' },
 ];
 
@@ -152,6 +154,9 @@ const BUILD = {
     for (let i = 1; i <= 4; i++) T.event('prize', { r: `sea:palm:${today(daysAgo(now, i))}`, g: [] }, i);
   },
   crunch(T, p) { BUILD.nz1(T, p); T.catch('fry', 29, 3); T.event('bud', { k: 'fry' }, 2); T.event('prize', { r: 'test:fry', g: [['x', 'xp', xpFor(30) - xpFor(29) - 10]], b: 'fry' }, 1); },
+  // rock.js looks for this trainer's id: it comes on the second ÷4 card of a round.
+  rock(T, p) { BUILD.div(T, p); },
+  slip(T, p) { BUILD.div(T, p); T.catch('slipocroc', 31, 3); T.event('bud', { k: 'slipocroc' }, 2); T.event('prize', { r: 'test:slip', g: [['x', 'xp', xpFor(34) - xpFor(31) - 10]], b: 'slipocroc' }, 1); },
   // glitcher.js looks for this trainer's id, and only on a test copy.
   glitch(T, p) { BUILD.half(T, p); },
   xy(T, p, now) {

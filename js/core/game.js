@@ -44,7 +44,7 @@ function homeWeights(profile, table) {
   const weighted = [];
   for (const s of pool) {
     let w = 0;
-    if (s.rarity === 'rare' && s.stages === 1) w = 8;
+    if (s.rarity === 'rare' && s.stage === 1) w = 8;
     else if (s.stages === 1) w = 25;
     else if (s.stage === 1) w = 50;
     else if (s.stage === 2 && tier >= 2) w = 16;
@@ -90,7 +90,7 @@ export const asLocal = (s, table) => (wanders(s, table) ? { ...s, region: table 
 // which comes out at about 1 encounter in 10 for the same reason.
 const VARIED = { first: 30, single: 25, rare: 8, visit: 0.25, most: 0.5, wander: 0.08 };
 function variedWeights(profile, table) {
-  const locals = homeWeights(profile, table).map(([s, w]) => [s, s.stages > 1 ? (s.stage === 1 ? luckWeight(profile, s, VARIED.first) : w) : luckWeight(profile, s, s.rarity === 'rare' ? VARIED.rare : VARIED.single)]);
+  const locals = homeWeights(profile, table).map(([s, w]) => [s, s.stages > 1 && !(s.rarity === 'rare' && s.stage === 1) ? (s.stage === 1 ? luckWeight(profile, s, VARIED.first) : w) : luckWeight(profile, s, s.rarity === 'rare' ? VARIED.rare : VARIED.single)]);
   const guests = visitorsAt(table), sum = locals.reduce((t, [, w]) => t + w, 0), top = Math.max(...locals.map(([, w]) => w));
   const share = Math.max(sum * VARIED.visit, top / VARIED.most - sum) / (guests.length || 1);
   const near = [...locals, ...guests.map((s) => [s, luckWeight(profile, s, share)])], far = wanderersAt(table);
@@ -146,13 +146,13 @@ export function dexCounts(profile, list = SPECIES) {
   return { seen, caught, total };
 }
 
-// Papazilla, Halfzilla and XYbuddy join a trainer once, but the saved log can hold it twice or
+// Papazilla, Halfzilla, XYbuddy, Mossyshark and the quarry's Rock-o-dile join a trainer once, but the saved log can hold it twice or
 // more: two devices that were offline each wrote it down (papaJoin.js, isle.js).
 // Nothing saved is changed. Every number of catches a person sees goes through these two,
 // which count each of them once, on the first day it was written down.
 // daily: count it once on every day it was written down (the day's quest). An older join that
 // arrives late by sync then never takes a catch away from today.
-export const JOINERS = SPECIES.filter((s) => s.region === 'papa' || s.id === 'xybuddy' || s.id === 'mossyshark').map((s) => s.id);
+export const JOINERS = SPECIES.filter((s) => s.region === 'papa' || s.id === 'xybuddy' || s.id === 'mossyshark' || s.id === 'rockodile').map((s) => s.id);
 export function dayCatches(profile, day, { daily = false } = {}) {
   const r = profile.play?.[day] || {}, kn = { ...r.kn };
   let k = r.k || 0;

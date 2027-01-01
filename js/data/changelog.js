@@ -1,7 +1,18 @@
 // Version history shown in the app (Grown-ups > What's new). Keep in sync with CHANGELOG.md.
-export const VERSION = '2.4.0';
+export const VERSION = '2.4.1';
 
 export const CHANGELOG = [
+  {
+    version: '2.4.1',
+    date: '2026-12-31',
+    title: "Something is under the quarry",
+    items: [
+      "The ground is shaking at Foursquare Quarry. If you have the Square Badge, practice the ÷4s and hold on tight.",
+      "A new Kaimon, #113, drawn by Maxwell. Flip its card to see his real drawing.",
+      "Is your Slip-o-croc getting strong? Keep going. It isn't done growing.",
+      "Happy New Year!",
+    ],
+  },
   {
     version: '2.4.0',
     date: '2026-12-27',

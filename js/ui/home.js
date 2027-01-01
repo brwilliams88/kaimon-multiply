@@ -660,12 +660,12 @@ function evolutionMoments(p) {
   const show = (i) => {
     const x = shows[i];
     if (!x) return;
-    const kairo = x.from.id === MYTHIC_ID, fry = x.from.id === 'fry';
+    const kairo = x.from.id === MYTHIC_ID, fry = x.from.id === 'fry', rock = x.to.species.id === 'rockodile';
     evolveMoment({ p,
       from: x.from, to: x.to.species,
       kicker: kairo ? 'A whole year with Kairo... and it&#8217;s glowing!' : fry ? 'Teacher K said, &#8220;Well done!&#8221; Fry took it seriously...' : `What? ${esc(x.from.name)} is evolving!`,
       title: `${esc(x.from.name)} evolved into ${esc(x.to.species.name)}!`,
-      text: kairo ? `Kaidex #${x.to.species.num}. Kairo grew up right alongside you. Lv ${x.to.level}!` : fry ? `Extra dark, extra salty, extra crunchy. Lv ${x.to.level}!` : `All those right answers paid off. Lv ${x.to.level}!`,
+      text: kairo ? `Kaidex #${x.to.species.num}. Kairo grew up right alongside you. Lv ${x.to.level}!` : fry ? `Extra dark, extra salty, extra crunchy. Lv ${x.to.level}!` : rock ? `One by one, its leaves turned to stone. Lv ${x.to.level}!` : `All those right answers paid off. Lv ${x.to.level}!`,
       extra: kidSaid(x.to.species), // Kairos
       btn: kairo ? 'Amazing!' : 'Awesome!',
       onClose: () => setTimeout(() => show(i + 1), 250),
